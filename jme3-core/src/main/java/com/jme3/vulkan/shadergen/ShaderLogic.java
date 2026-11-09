@@ -2,7 +2,6 @@ package com.jme3.vulkan.shadergen;
 
 import com.jme3.backend.GraphicsAPI;
 import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.shadergen.vars.StructVar;
 import com.jme3.vulkan.shadergen.vars.Var;
 
 import java.util.*;
@@ -32,7 +31,6 @@ public class ShaderLogic {
     private final Map<Integer, Var> outputVaryings = new HashMap<>();
     private final Header header = new Header();
     private final Set<String> extensions = new LinkedHashSet<>();
-    private Global<? extends StructVar> pushConstants;
     private int nextVarId = 0;
 
     private ShaderLogic(Shader source, GraphicsAPI target, ShaderStage stage, boolean debug) {

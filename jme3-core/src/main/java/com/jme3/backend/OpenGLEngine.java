@@ -16,12 +16,9 @@ import com.jme3.vulkan.buffers.MappableBuffer;
 import com.jme3.vulkan.memory.MemorySize;
 import com.jme3.vulkan.render.batching.GeometryBatch;
 import com.jme3.vulkan.render.batching.GlGeometryBatch;
-import com.jme3.vulkan.render.RenderEngine;
 import com.jme3.vulkan.util.Flag;
-import com.jme3.vulkan.util.ScenePropertyStack;
-import com.jme3.vulkan.util.SceneIterationListener;
 
-public class OpenGLEngine implements RenderEngine {
+public class OpenGLEngine implements Engine, NewRenderer {
 
     private final GLRenderer renderer = new GLRenderer();
     private GlGeometryBatch opaque, sky, transparent, gui, translucent;

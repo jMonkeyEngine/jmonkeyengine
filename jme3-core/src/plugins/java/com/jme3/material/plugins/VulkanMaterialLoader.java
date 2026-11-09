@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetLoader;
 import com.jme3.vulkan.descriptors.DescriptorType;
-import com.jme3.vulkan.descriptors.UniformBinding;
 import com.jme3.vulkan.material.NewMaterialDef;
 import com.jme3.vulkan.material.technique.VulkanTechnique;
 import com.jme3.vulkan.material.uniforms.BufferUniform;

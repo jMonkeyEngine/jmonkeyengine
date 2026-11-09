@@ -5,8 +5,6 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
-import com.jme3.vulkan.util.ScenePropertyStack;
-import com.jme3.vulkan.util.SceneIterationListener;
 
 public class BaseCamera implements Camera {
 

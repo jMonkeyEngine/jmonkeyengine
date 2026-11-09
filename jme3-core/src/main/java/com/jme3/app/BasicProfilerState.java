@@ -46,11 +46,11 @@ import com.jme3.scene.Mesh;
 import com.jme3.scene.Node;
 import com.jme3.vulkan.JmePlatform;
 import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffers.mapping.BufferMapping;
 import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.buffers.saving.UpdateHint;
-import com.jme3.vulkan.material.structs.UnshadedParams;
-import com.jme3.vulkan.mesh.*;
+import com.jme3.vulkan.material.UnshadedParams;
+import com.jme3.vulkan.mesh.AdaptiveMesh;
+import com.jme3.vulkan.mesh.IndexType;
+import com.jme3.vulkan.mesh.InputRate;
 import com.jme3.vulkan.mesh.attributes.CommonAttributes;
 import com.jme3.vulkan.mesh.attributes.SingleAttrStruct;
 

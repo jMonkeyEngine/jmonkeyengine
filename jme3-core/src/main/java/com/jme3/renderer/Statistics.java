@@ -33,9 +33,9 @@ package com.jme3.renderer;
 
 import com.jme3.scene.Mesh;
 import com.jme3.shader.ShaderProgram;
-import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.GlImage;
 import com.jme3.util.collections.IntMap;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 
 /**
  * Allows tracking of real-time rendering statistics.
@@ -178,7 +178,8 @@ public class Statistics {
         }
 
         numObjects += 1;
-        numTriangles += mesh.getTriangleCount(lod) * count;
+        // todo: address triangle count with lod
+        numTriangles += mesh.getTriangleCount(/*lod*/) * count;
         numVertices += mesh.getVertexCount() * count;
     }
 
@@ -263,11 +264,12 @@ public class Statistics {
         }
 
         if (fb != null) {
-            assert fb.getNativeObject() >= 1;
-
-            if (!fbosUsed.containsKey(fb.getNativeObject())) {
-                fbosUsed.put(fb.getNativeObject(), null);
-            }
+//            assert fb.getNativeObject() >= 1;
+//
+//            if (!fbosUsed.containsKey(fb.getNativeObject())) {
+//                fbosUsed.put(fb.getNativeObject(), null);
+//            }
+            throw new UnsupportedOperationException();
         }
 
         if (wasSwitched) {

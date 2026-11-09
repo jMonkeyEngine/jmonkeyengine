@@ -62,7 +62,7 @@ import com.jme3.texture.*;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.collections.ListMap;
 import com.jme3.util.SafeArrayList;
-import com.jme3.vulkan.buffers.MappableBuffer;
+import com.jme3.vulkan.buffer.EngineBuffer;
 
 import java.io.IOException;
 import java.util.Collection;
@@ -84,7 +84,8 @@ import java.util.logging.Logger;
  *
  * @author Kirill Vainer
  */
-public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Savable {
+@Deprecated
+public class GlMaterial implements CloneableSmartAsset, Cloneable, Savable {
 
     // Version #2: Fixed issue with RenderState.apply*** flags not getting exported
     public static final int SAVABLE_VERSION = 2;
@@ -101,11 +102,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
     private boolean transparent = false;
     private boolean receivesShadows = false;
     private int sortingId = -1;
-
-    @Override
-    public void setParam(String uniform, String param, Object value) {
-        setParam(param, value);
-    }
 
     /**
      * Manages and tracks texture and buffer binding units for rendering.
@@ -206,7 +202,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      *
      * @return The sorting ID used for sorting geometries for rendering.
      */
-    @Override
     public int getSortId() {
         if (sortingId == -1 && technique != null) {
             sortingId = technique.getSortId() << 16;
@@ -433,7 +428,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      *
      * @return The additional render state.
      */
-    @Override
     public RenderState getAdditionalRenderState() {
         if (additionalState == null) {
             additionalState = RenderState.ADDITIONAL.clone();
@@ -549,7 +543,8 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
             }
 
             if (technique != null) {
-                technique.notifyParamChanged(name, type, value);
+                throw new UnsupportedOperationException();
+                //technique.notifyParamChanged(name, type, value);
             }
             if (type.isImageType()) {
                 // recompute sort id
@@ -564,7 +559,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the parameter defined in the material definition (j3md)
      * @param value the value of the parameter
      */
-    @Override
     public void setParam(String name, Object value) {
         MatParam p = getMaterialDef().getMaterialParam(name);
         setParam(name, p.getVarType(), value);
@@ -574,7 +568,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * Clear a parameter from this material. The parameter must exist
      * @param name the name of the parameter to clear
      */
-    @Override
     public void clearParam(String name) {
         checkSetParam(null, name);
         MatParam matParam = getMatParam(name);
@@ -587,7 +580,8 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
             sortingId = -1;
         }
         if (technique != null) {
-            technique.notifyParamChanged(name, null, null);
+            throw new UnsupportedOperationException();
+            //technique.notifyParamChanged(name, null, null);
         }
     }
 
@@ -620,7 +614,8 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
         }
 
         if (technique != null) {
-            technique.notifyParamChanged(name, type, value);
+            throw new UnsupportedOperationException();
+            //technique.notifyParamChanged(name, type, value);
         }
 
         // need to recompute sort ID
@@ -650,31 +645,26 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
         }
     }
 
-    @Override
     @NotFullyImplemented
-    public void setUniformBuffer(String name, MappableBuffer buffer) {
+    public void setUniformBuffer(String name, EngineBuffer buffer) {
         throw new UnsupportedOperationException("To be implemented.");
     }
 
-    @Override
     @NotFullyImplemented
     public void clearParam(String uniform, String param) {
         clearParam(param);
     }
 
-    @Override
     public <T> T getParam(String uniform, String name) {
         return getParam(name);
     }
 
-    @Override
     @SuppressWarnings("unchecked")
     public <T> T getParam(String param) {
         MatParam p = getMatParam(param);
         return p != null ? (T)p.getValue() : null;
     }
 
-    @Override
     public Texture getTexture(String name) {
         MatParamTexture param = getTextureParam(name);
         return param != null ? param.getTextureValue() : null;
@@ -687,8 +677,7 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      *              (.j3md) (e.g. Texture for Lighting.j3md)
      * @param value the Texture object previously loaded by the asset manager
      */
-    @Override
-    public void setTexture(String name, Texture<?, ?> value) {
+    public void setTexture(String name, Texture value) {
         if (value == null) {
             // clear it
             clearParam(name);
@@ -726,7 +715,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the matrix defined in the material definition (j3md)
      * @param value the Matrix4f object
      */
-    @Override
     public void setMatrix4(String name, Matrix4f value) {
         setParam(name, VarType.Matrix4, value);
     }
@@ -737,7 +725,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the boolean defined in the material definition (j3md)
      * @param value the boolean value
      */
-    @Override
     public void setBoolean(String name, boolean value) {
         setParam(name, VarType.Boolean, value);
     }
@@ -748,7 +735,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the float defined in the material definition (j3md)
      * @param value the float value
      */
-    @Override
     public void setFloat(String name, float value) {
         setParam(name, VarType.Float, value);
     }
@@ -760,7 +746,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the float defined in the material definition (j3md)
      * @param value the float value
      */
-    @Override
     public void setFloat(String name, Float value) {
         setParam(name, VarType.Float, value);
     }
@@ -771,7 +756,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the int defined in the material definition (j3md)
      * @param value the int value
      */
-    @Override
     public void setInt(String name, int value) {
         setParam(name, VarType.Int, value);
     }
@@ -782,7 +766,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the color defined in the material definition (j3md)
      * @param value the ColorRGBA value
      */
-    @Override
     public void setColor(String name, ColorRGBA value) {
         setParam(name, VarType.Vector4, value);
     }
@@ -813,7 +796,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the Vector2f defined in the material definition (j3md)
      * @param value the Vector2f value
      */
-    @Override
     public void setVector2(String name, Vector2f value) {
         setParam(name, VarType.Vector2, value);
     }
@@ -824,7 +806,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the Vector3f defined in the material definition (j3md)
      * @param value the Vector3f value
      */
-    @Override
     public void setVector3(String name, Vector3f value) {
         setParam(name, VarType.Vector3, value);
     }
@@ -835,7 +816,6 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
      * @param name the name of the Vector4f defined in the material definition (j3md)
      * @param value the Vector4f value
      */
-    @Override
     public void setVector4(String name, Vector4f value) {
         setParam(name, VarType.Vector4, value);
     }
@@ -1189,7 +1169,8 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
         resetUniformsNotSetByCurrent(shader);
 
         // Delegate rendering to the technique
-        technique.render(renderManager, shader, geometry, (GlMesh)geometry.getMesh(), lights, units);
+        throw new UnsupportedOperationException();
+        //technique.render(renderManager, shader, geometry, (GlMesh)geometry.getMesh(), lights, units);]
     }
 
     @Override
@@ -1228,7 +1209,7 @@ public class GlMaterial implements Material, CloneableSmartAsset, Cloneable, Sav
         boolean applyDefaultValues = false;
         boolean guessRenderStateApply = false;
 
-        int ver = ic.getSavableVersion(Material.class);
+        int ver = ic.getSavableVersion(GlMaterial.class);
         if (ver < 1) {
             applyDefaultValues = true;
         }

@@ -1,10 +1,6 @@
 package com.jme3.vulkan.scene;
 
 import com.jme3.bounding.BoundingBox;
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.*;
 import com.jme3.scene.Mesh;
 import com.jme3.scene.Spatial;
@@ -12,24 +8,17 @@ import com.jme3.util.TempVars;
 import com.jme3.util.collections.DynamicObjectArray;
 import com.jme3.util.collections.IntList;
 import com.jme3.util.struct.Struct;
-import com.jme3.vulkan.alloc.ConcurrentStructArray;
-import com.jme3.vulkan.alloc.SlicePointer;
-import com.jme3.vulkan.buffer.AutoBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffer.alloc.BufferType;
-import com.jme3.vulkan.buffer.alloc.MemoryAllocator;
+import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.OpLocation;
 import com.jme3.vulkan.compile.Final;
-import com.jme3.vulkan.compile.FinalWriter;
 import com.jme3.vulkan.material.experimental.ShadingTechnique;
 import com.jme3.vulkan.material.experimental.TriggeredOn;
 import com.jme3.vulkan.scene.components.Property;
 import com.jme3.vulkan.scene.components.Component;
-import com.jme3.vulkan.scene.components.ComponentPipe;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import java.io.IOException;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;

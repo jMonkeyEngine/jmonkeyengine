@@ -9,7 +9,7 @@ import java.util.Deque;
 import java.util.LinkedList;
 import java.util.concurrent.TimeUnit;
 
-@Deprecated
+@Deprecated // deprecated but keep for future reference
 public class ImmediateCommands {
 
     private final CommandPool pool;

@@ -155,6 +155,7 @@ public interface InputCapsule {
     // enums
 
     public <T extends Enum<T>> T readEnum(String name, Class<T> enumType, T defVal) throws IOException;
+    @SuppressWarnings("unchecked")
     default <T extends Enum<T>> T[] readEnumArray(String name, T[] enumValues, T[] defVal) throws IOException {
         int[] ordinals = readIntArray(name, null);
         if (ordinals == null) return defVal;

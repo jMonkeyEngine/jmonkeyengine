@@ -19,7 +19,7 @@ import java.util.function.BiFunction;
 import static com.jme3.renderer.vulkan.VulkanUtils.*;
 import static org.lwjgl.vulkan.VK14.*;
 
-public class CommandPool extends AbstractNative<Long> implements CommandAllocator {
+public class CommandPool extends AbstractNative<Long> {
 
     public enum Create implements Flag<Create> {
 
@@ -73,12 +73,12 @@ public class CommandPool extends AbstractNative<Long> implements CommandAllocato
                     .flags(this.flags.bits())
                     .queueFamilyIndex(queue.getFamilyIndex());
             LongBuffer idBuf = stack.mallocLong(1);
-            check(vkCreateCommandPool(queue.getDevice().getNativeObject(), create, null, idBuf),
+            check(vkCreateCommandPool(queue.getDevice().getHandle(), create, null, idBuf),
                     "Failed to create command pool.");
             object = idBuf.get(0);
         }
         ref = DisposableManager.reference(this);
-        queue.getDevice().getReference().addDependent(ref);
+        queue.getDevice().getLifecycle().addDependent(ref);
     }
 
     @Override

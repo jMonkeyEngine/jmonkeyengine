@@ -34,22 +34,22 @@ package com.jme3.renderer;
 import com.jme3.material.RenderState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.scene.GlMesh;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.GlVertexBuffer;
 import com.jme3.shader.ShaderProgram;
-import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.GlImage;
-import java.lang.ref.WeakReference;
 import com.jme3.shader.bufferobject.BufferObject;
+import com.jme3.texture.GlImage;
 import com.jme3.texture.GlTexture;
 import com.jme3.util.collections.IntMap;
-import com.jme3.vulkan.buffers.GlBuffer;
+import com.jme3.vulkan.buffer.EngineBuffer;
 import com.jme3.vulkan.mesh.InputRate;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+
+import java.lang.ref.WeakReference;
 
 /**
  * Represents the current state of the graphics library. This class is used
  * internally to reduce state changes. NOTE: This class is specific to OpenGL.
  */
+@Deprecated
 public class RenderContext {
     /**
      * Number of texture units that JME supports.
@@ -230,11 +230,6 @@ public class RenderContext {
      */
     public int boundRB;
 
-    /**
-     * ID of the bound vertex array.
-     *
-     * @see Renderer#renderMesh(Mesh, int, int, GlVertexBuffer[])
-     */
     public int boundVertexArray;
 
     /**
@@ -256,12 +251,6 @@ public class RenderContext {
             = new WeakReference[maxTextureUnits];
 
 
-    /**
-     * Current bound buffer object IDs for each buffer object unit.
-     *
-     * @see Renderer#setUniformBufferObject(int, com.jme3.shader.BufferObject)
-     * @see Renderer#setShaderStorageBufferObject(int, com.jme3.shader.BufferObject)
-     */
     public final WeakReference<BufferObject>[] boundBO = new WeakReference[maxBufferObjectUnits];
 
     /**
@@ -319,7 +308,7 @@ public class RenderContext {
      * Vertex attribs currently bound and enabled. If a slot is null, then
      * it is disabled.
      */
-    public final WeakReference<GlBuffer>[] boundAttribs = new WeakReference[16];
+    public final WeakReference<EngineBuffer>[] boundAttribs = new WeakReference[16];
 
     /**
      * Stores the input rate of each bound attribute, or null if no attribute
@@ -398,9 +387,9 @@ public class RenderContext {
         boundFB = null;
         boundRB = 0;
 
-        boundElementArrayVBO = 0;
+        //boundElementArrayVBO = 0;
         boundVertexArray = 0;
-        boundArrayVBO = 0;
+        //boundArrayVBO = 0;
         boundPixelPackPBO = 0;
         numTexturesSet = 0;
         boundTextureUnit = 0;

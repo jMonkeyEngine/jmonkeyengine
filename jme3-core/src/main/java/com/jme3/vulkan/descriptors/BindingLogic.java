@@ -1,7 +1,7 @@
 package com.jme3.vulkan.descriptors;
 
 import com.jme3.texture.Texture;
-import com.jme3.vulkan.alloc.BufferDescription;
+import com.jme3.vulkan.buffer.BufferDescription;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDescriptorBufferInfo;

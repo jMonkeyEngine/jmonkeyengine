@@ -31,29 +31,25 @@
  */
 package com.jme3.shader.bufferobject;
 
+import com.jme3.export.*;
+import com.jme3.renderer.Renderer;
+import com.jme3.util.NativeObject;
+import com.jme3.vulkan.buffer.DataBuffer;
+
 import java.io.IOException;
+import java.io.UnsupportedEncodingException;
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
-
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import com.jme3.export.Savable;
-import com.jme3.renderer.Renderer;
-import com.jme3.util.NativeObject;
-import com.jme3.vulkan.buffers.NioBuffer;
-import com.jme3.vulkan.buffers.stream.Updateable;
-import com.jme3.vulkan.memory.MemorySize;
 
 /**
  * A generic memory buffer that can be divided in logical regions
  * 
  * @author Riccardo Balbo
  */
-public class BufferObject extends NativeObject implements StructuredBuffer, Savable {
+@Deprecated
+public class BufferObject extends NativeObject implements Savable {
 
     /**
      * Hint to suggest the renderer how to access this buffer
@@ -107,7 +103,7 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
     private transient int binding = -1;
     protected transient DirtyRegionsIterator dirtyRegionsIterator;
 
-    protected NioBuffer data;
+    protected DataBuffer data;
     protected ArrayList<BufferRegion> regions = new ArrayList<>();
     private String name;
 
@@ -158,7 +154,7 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
      * @param length expected length of the buffer object
      */
     public void initializeEmpty(int length) {
-        data = new NioBuffer(MemorySize.bytes(length));
+        data = new DataBuffer(ByteBuffer.wrap(new byte[length]));
         data.stage();
     }
 
@@ -169,9 +165,10 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
      * @param data ByteBuffer containing the data to pass
      */
     public void setData(ByteBuffer data) {
-        this.data = new NioBuffer(MemorySize.bytes(data.remaining()), 0, false);
-        this.data.copy(data);
+        this.data = new DataBuffer(ByteBuffer.wrap(new byte[data.remaining()]));
+        //this.data.copy(data);
         this.data.stage();
+        throw new UnsupportedOperationException();
     }
 
 
@@ -181,7 +178,7 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
      * 
      * @return
      */
-    public Updateable getData() {
+    public DataBuffer getData() {
 //        if (regions.isEmpty()) {
 //            if (data == null) data = BufferUtils.createByteBuffer(0);
 //        } else {
@@ -208,7 +205,7 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
 
     @Override
     public boolean isUpdateNeeded() {
-        return super.isUpdateNeeded() || (data != null && data.getUpdateRegions().getCoverage() > 0);
+        return super.isUpdateNeeded() || (data != null && data.getTracker().getNumCovered() > 0);
     }
 
     /**
@@ -235,7 +232,6 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
      * 
      * @param lr list of regions
      */
-    @Override
     public void setRegions(List<BufferRegion> lr) {
         regions.clear();
         regions.addAll(lr);
@@ -249,7 +245,6 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
      * 
      * @return ordered list of regions
      */
-    @Override
     public BufferRegion getRegion(int i) {
         BufferRegion region = regions.get(i);
         region.bo = this;
@@ -341,8 +336,7 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
         oc.write(accessHint.ordinal(), "accessHint", 0);
         oc.write(natureHint.ordinal(), "natureHint", 0);
         oc.writeSavableArrayList(regions, "regions", null);
-        oc.write(data.mapBytes(), "data", null);
-        data.unmap();
+        oc.write(data.getBytes(), "data", null);
     }
 
     @Override
@@ -352,10 +346,11 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
         natureHint = NatureHint.values()[ic.readInt("natureHint", 0)];
         regions.addAll(ic.readSavableArrayList("regions", null));
         ByteBuffer readData = ic.readByteBuffer("data", null);
-        data = new NioBuffer(MemorySize.bytes(readData.remaining()));
-        data.copy(readData);
+//        data = new NioBuffer(MemorySize.bytes(readData.remaining()));
+//        data.copy(readData);
         data.stage();
         setUpdateNeeded(true);
+        throw new UnsupportedEncodingException();
     }
 
     @Override
@@ -363,8 +358,8 @@ public class BufferObject extends NativeObject implements StructuredBuffer, Sava
         BufferObject clone = (BufferObject) super.clone();
         clone.binding = -1;
         clone.weakRef = null;
-        clone.data = new NioBuffer(data.size());
-        clone.data.copy(data);
+//        clone.data = new NioBuffer(data.size());
+//        clone.data.copy(data);
         clone.data.stage();
         clone.regions = new ArrayList<>();
         assert clone.regions != regions;

@@ -3,12 +3,7 @@ package com.jme3.renderer.camera;
 import com.jme3.bounding.BoundingVolume;
 import com.jme3.math.*;
 import com.jme3.renderer.Camera;
-import com.jme3.scene.Spatial;
 import com.jme3.util.TempVars;
-import com.jme3.vulkan.util.SceneIterationListener;
-
-import java.util.ArrayDeque;
-import java.util.Deque;
 
 public class ParallelCamera extends ExtensionCamera {
 

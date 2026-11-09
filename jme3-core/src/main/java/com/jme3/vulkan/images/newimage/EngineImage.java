@@ -2,6 +2,7 @@ package com.jme3.vulkan.images.newimage;
 
 import com.jme3.math.IntVector;
 import com.jme3.util.destruction.Destructable;
+import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.EnumInterpreter;
@@ -19,7 +20,7 @@ import static org.lwjgl.vulkan.VK10.*;
 
 /**
  * An image on the device. Every image in the engine, whether allocated from a
- * {@link com.jme3.vulkan.buffer.alloc.MemoryAllocator} or owned by a swapchain, implements this
+ * {@link MemoryAllocator} or owned by a swapchain, implements this
  * interface.
  * <p>
  * Images are {@link Destructable}: resources created from an image, such as {@link ImageView

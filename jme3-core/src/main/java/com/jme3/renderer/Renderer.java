@@ -35,15 +35,15 @@ import com.jme3.material.RenderState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.scene.GlMesh;
 import com.jme3.scene.GlVertexBuffer;
-import com.jme3.shader.bufferobject.BufferObject;
 import com.jme3.shader.ShaderProgram;
 import com.jme3.shader.ShaderProgram.ShaderSource;
-import com.jme3.system.AppSettings;
-import com.jme3.texture.FrameBuffer;
+import com.jme3.shader.bufferobject.BufferObject;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.GlTexture;
 import com.jme3.texture.TextureImage;
 import com.jme3.util.NativeObject;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+
 import java.nio.ByteBuffer;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -191,19 +191,6 @@ public interface Renderer {
      * @param source The ShaderSource to delete.
      */
     public void deleteShaderSource(ShaderSource source);
-
-    /**
-     * Copies contents from src to dst, scaling if necessary.
-     * set copyDepth to false to only copy the color buffers.
-     *
-     * @param src the source FrameBuffer (unaffected)
-     * @param dst the destination FrameBuffer (modified)
-     * @param copyDepth true&rarr;copy depth info, false&rarr;don't copy it
-     * @deprecated  Use {@link Renderer#copyFrameBuffer(FrameBuffer,
-     *     FrameBuffer, boolean, boolean)}.
-     */
-    @Deprecated
-    public void copyFrameBuffer(FrameBuffer src, FrameBuffer dst, boolean copyDepth);
 
     /**
      * Copies contents from src to dst, scaling if necessary.
@@ -409,28 +396,6 @@ public interface Renderer {
      */
     public void setAlphaToCoverage(boolean value);
 
-    /**
-     * Specifies whether color values in the main framebuffer are in SRGB format.
-     *
-     * <p>If enabled, color values rendered to the main framebuffer undergo
-     * linear -&gt; sRGB conversion.
-     *
-     * <p>This is identical to {@link FrameBuffer#setSrgb(boolean)} except it is toggled
-     * for the main framebuffer instead of an offscreen buffer.
-     *
-     * <p>This should be set together with {@link Renderer#setLinearizeSrgbImages(boolean)}
-     *
-     * <p>As a shorthand, the user can set {@link AppSettings#setGammaCorrection(boolean)} to true
-     * to toggle both {@link Renderer#setLinearizeSrgbImages(boolean)} and
-     * {@link Renderer#setMainFrameBufferSrgb(boolean)} if the
-     * {@link Caps#Srgb} is supported by the GPU.
-     *
-     * @param srgb true for sRGB colorspace, false for linear colorspace
-     * @throws RendererException If the GPU hardware does not support sRGB.
-     *
-     * @see FrameBuffer#setSrgb(boolean)
-     * @see Caps#Srgb
-     */
     public void setMainFrameBufferSrgb(boolean srgb);
 
     /**

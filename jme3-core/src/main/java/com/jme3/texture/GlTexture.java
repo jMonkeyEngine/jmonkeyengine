@@ -37,10 +37,15 @@ import com.jme3.asset.CloneableSmartAsset;
 import com.jme3.asset.TextureKey;
 import com.jme3.export.*;
 import com.jme3.util.PlaceholderAssets;
+import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.AddressMode;
+import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.FilterMode;
 import com.jme3.vulkan.images.MipmapMode;
+import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.Sampler;
+import com.jme3.vulkan.util.Flag;
 import com.jme3.vulkan.util.IntEnum;
 
 import java.io.IOException;
@@ -62,7 +67,8 @@ import java.util.logging.Logger;
  * @author Joshua Slack
  * @version $Id: Texture.java 4131 2009-03-19 20:15:28Z blaine.dev $
  */
-public abstract class GlTexture implements Texture<GlImage>, CloneableSmartAsset, Savable, Cloneable {
+@Deprecated
+public abstract class GlTexture extends ImageView<GlImage> implements Texture<GlImage>, CloneableSmartAsset, Savable, Cloneable {
 
     public enum Type {
 
@@ -365,13 +371,6 @@ public abstract class GlTexture implements Texture<GlImage>, CloneableSmartAsset
     }
 
     /**
-     * Constructor instantiates a new <code>Texture</code> object with default
-     * attributes.
-     */
-    public GlTexture() {
-    }
-
-    /**
      * @return the MinificationFilterMode of this texture.
      */
     public MinFilter getMinFilter() {
@@ -520,7 +519,30 @@ public abstract class GlTexture implements Texture<GlImage>, CloneableSmartAsset
      */
     public abstract WrapMode getWrap(WrapAxis axis);
 
-    public abstract Type getType();
+    @Override
+    public void destroy() {
+        super.destroy();
+    }
+
+    public GlTexture(GlImage image, String name) {
+        super(image);
+        this.name = name;
+    }
+
+    public GlTexture(GlImage image, ImageView.Type type, String name) {
+        super(image, type);
+        this.name = name;
+    }
+
+    public GlTexture(GlImage image, ImageView.Type type, Flag<EngineImage.Aspect> aspects, String name) {
+        super(image, type, aspects);
+        this.name = name;
+    }
+
+    public GlTexture(GlImage image, ImageView.Type type, Format format, ColorSwizzle swizzle, Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels, int baseArrayLayer, int arrayLayers, String name) {
+        super(image, type, format, swizzle, aspects, baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
+        this.name = name;
+    }
 
     public String getName() {
         return name;

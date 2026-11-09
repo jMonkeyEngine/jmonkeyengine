@@ -41,14 +41,11 @@ import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
 import com.jme3.material.Material;
 import com.jme3.math.Matrix4f;
-import com.jme3.renderer.Camera;
 import com.jme3.scene.mesh.MorphTarget;
 import com.jme3.util.TempVars;
 import com.jme3.util.clone.Cloner;
 import com.jme3.util.clone.IdentityCloneFunction;
-import com.jme3.vulkan.buffers.MappableBuffer;
 import com.jme3.vulkan.material.MatrixTransformMaterial;
-import com.jme3.vulkan.material.NewMaterial;
 
 import java.io.IOException;
 import java.util.Queue;
@@ -63,6 +60,7 @@ import java.util.logging.Logger;
  *
  * @author Kirill Vainer
  */
+@Deprecated
 public class Geometry extends Spatial {
     // Version #1: removed shared meshes.
     // models loaded with shared mesh will be automatically fixed.
@@ -146,34 +144,6 @@ public class Geometry extends Spatial {
     }
 
     /**
-     * Create a geometry node with mesh data and material.
-     *
-     * @param name The name of this geometry
-     * @param mesh The mesh data for this geometry
-     * @param material The material for this geometry
-     */
-    public Geometry(String name, Mesh mesh, NewMaterial material) {
-        this(name, mesh);
-        setMaterial(material);
-    }
-
-    public void updateMatrixTransforms(Camera cam) {
-        Matrix4f worldViewProjection = cam.getViewProjectionMatrix().mult(worldTransform.toTransformMatrix());
-        MappableBuffer matBuffer = transforms.getTransforms().get();
-        worldViewProjection.fillFloatBuffer(matBuffer.mapFloats(), true);
-        matBuffer.unmap();
-    }
-
-    @Override
-    public boolean checkCulling(Camera cam) {
-        if (isGrouped()) {
-            setLastFrustumIntersection(Camera.FrustumIntersect.Outside);
-            return false;
-        }
-        return super.checkCulling(cam);
-    }
-
-    /**
      * @return If ignoreTransform mode is set.
      *
      * @see Geometry#setIgnoreTransform(boolean)
@@ -189,14 +159,6 @@ public class Geometry extends Spatial {
         this.ignoreTransform = ignoreTransform;
     }
 
-    /**
-     * Sets the LOD level to use when rendering the mesh of this geometry.
-     * Level 0 indicates that the default index buffer should be used,
-     * levels [1, LodLevels + 1] represent the levels set on the mesh
-     * with {@link GlMesh#setLodLevels(GlVertexBuffer[]) }.
-     *
-     * @param lod The lod level to set
-     */
     @Override
     public void setLodLevel(int lod) {
         if (mesh.getNumLodLevels() == 0) {
@@ -239,8 +201,6 @@ public class Geometry extends Spatial {
      * Returns this geometry's mesh triangle count.
      *
      * @return this geometry's mesh triangle count.
-     *
-     * @see Mesh#getTriangleCount()
      */
     @Override
     public int getTriangleCount() {
@@ -307,7 +267,8 @@ public class Geometry extends Spatial {
      * @return The bounding volume of the mesh, in model space.
      */
     public BoundingVolume getModelBound() {
-        return mesh.getBound();
+        throw new UnsupportedOperationException();
+        //return mesh.getBound();
     }
 
     /**
@@ -316,8 +277,9 @@ public class Geometry extends Spatial {
      */
     @Override
     public void updateModelBound() {
-        mesh.updateBound();
+        //mesh.updateBound();
         setBoundRefresh();
+        throw new UnsupportedOperationException();
     }
 
     /**
@@ -333,16 +295,16 @@ public class Geometry extends Spatial {
         if (mesh == null) {
             throw new IllegalStateException("Geometry \"" + getName() + "\" has null mesh.");
         }
-
-        if (mesh.getBound() != null) {
-            if (ignoreTransform) {
-                // we do not transform the model bound by the world transform,
-                // just use the model bound as-is
-                worldBound = mesh.getBound().clone(worldBound);
-            } else {
-                worldBound = mesh.getBound().transform(worldTransform, worldBound);
-            }
-        }
+        throw new UnsupportedOperationException();
+//        if (mesh.getBound() != null) {
+//            if (ignoreTransform) {
+//                // we do not transform the model bound by the world transform,
+//                // just use the model bound as-is
+//                worldBound = mesh.getBound().clone(worldBound);
+//            } else {
+//                worldBound = mesh.getBound().transform(worldTransform, worldBound);
+//            }
+//        }
     }
 
     @Override
@@ -463,20 +425,12 @@ public class Geometry extends Spatial {
         return cachedWorldMat;
     }
 
-    /**
-     * Sets the model bound to use for this geometry.
-     * This alters the bound used on the mesh as well via
-     * {@link Mesh#setBound(com.jme3.bounding.BoundingVolume) } and
-     * forces the world bounding volume to be recomputed.
-     *
-     * @param modelBound The model bound to set
-     */
     @Override
     public void setModelBound(BoundingVolume modelBound) {
         this.worldBound = null;
-        mesh.setBound(modelBound);
+        //mesh.setBound(modelBound);
         setBoundRefresh();
-
+        throw new UnsupportedOperationException();
         // NOTE: Calling updateModelBound() would cause the mesh
         // to recompute the bound based on the geometry thus making
         // this call useless!
@@ -495,13 +449,14 @@ public class Geometry extends Spatial {
         if (mesh != null) {
             // NOTE: BIHTree in mesh already checks collision with the
             // mesh's bound
-            int prevSize = results.size();
-            int added = mesh.collideWith(other, this, results);
-            int newSize = results.size();
-            for (int i = prevSize; i < newSize; i++) {
-                results.getCollisionDirect(i).setGeometry(this);
-            }
-            return added;
+            throw new UnsupportedOperationException();
+//            int prevSize = results.size();
+//            int added = mesh.collideWith(other, this, results);
+//            int newSize = results.size();
+//            for (int i = prevSize; i < newSize; i++) {
+//                results.getCollisionDirect(i).setGeometry(this);
+//            }
+//            return added;
         }
         return 0;
     }
@@ -746,8 +701,8 @@ public class Geometry extends Spatial {
     public void write(JmeExporter ex) throws IOException {
         super.write(ex);
         OutputCapsule oc = ex.getCapsule(this);
-        oc.write(mesh, "mesh", null);
         // fixme
+        //oc.write(mesh, "mesh", null);
 //        if (material != null) {
 //            oc.write(material.getAssetName(), "materialName", null);
 //        }

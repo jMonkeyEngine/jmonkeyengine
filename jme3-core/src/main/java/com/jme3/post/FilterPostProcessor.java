@@ -42,6 +42,7 @@ import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture2D;
 import com.jme3.ui.Picture;
 import com.jme3.util.SafeArrayList;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 
@@ -89,7 +90,7 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
     private Format fbFormat = Format.RGB111110F;
     private Format depthFormat = Format.Depth;
 
-    private RenderCommands commands;
+    private CommandBuffer commands;
 
     /**
      * Create a FilterProcessor

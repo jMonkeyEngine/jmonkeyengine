@@ -1,6 +1,6 @@
 package com.jme3.backend;
 
-import com.jme3.vulkan.buffer.alloc.MemoryAllocator;
+import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.descriptors.DescriptorPool;
 import com.jme3.vulkan.descriptors.DescriptorSetLayout;

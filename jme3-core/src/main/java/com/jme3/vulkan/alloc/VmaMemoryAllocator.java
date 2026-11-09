@@ -1,0 +1,347 @@
+package com.jme3.vulkan.alloc;
+
+import com.jme3.math.IntVector;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.vulkan.buffer.DataBuffer;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.buffer.SharingMode;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.devices.LogicalDevice;
+import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageInfo;
+import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.util.Flag;
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.util.vma.VmaAllocationCreateInfo;
+import org.lwjgl.util.vma.VmaAllocatorCreateInfo;
+import org.lwjgl.vulkan.VkBufferCreateInfo;
+import org.lwjgl.vulkan.VkImageCreateInfo;
+
+import java.nio.IntBuffer;
+import java.nio.LongBuffer;
+import java.util.Set;
+
+import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static org.lwjgl.util.vma.Vma.*;
+
+public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
+
+    private final LogicalDevice<?> device;
+    private final long allocator;
+    private final ResourceLifecycle lifecycle;
+
+    public VmaMemoryAllocator(LogicalDevice<?> device) {
+        this.device = device;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VmaAllocatorCreateInfo create = VmaAllocatorCreateInfo.calloc(stack)
+                    .instance(device.getInstance().getHandle())
+                    .device(device.getHandle())
+                    .physicalDevice(device.getPhysicalDevice().getHandle())
+                    .vulkanApiVersion(device.getInstance().getApiVersion().getEnum())
+                    .flags(allocatorCreateFlags(device.getEnabledExtensions()));
+            PointerBuffer ptr = stack.mallocPointer(1);
+            check(vmaCreateAllocator(create, ptr), "Failed to create memory allocator.");
+            allocator = ptr.get(0);
+        }
+        lifecycle = new ResourceLifecycle(this, () -> vmaDestroyAllocator(allocator));
+        device.getLifecycle().addDependent(lifecycle);
+    }
+
+    private int allocatorCreateFlags(Set<String> enabledExtensions) {
+        int flags = 0;
+        for (String ext : enabledExtensions) switch (ext) {
+            case "VK_KHR_dedicated_allocation": flags |= VMA_ALLOCATOR_CREATE_KHR_DEDICATED_ALLOCATION_BIT; break;
+            case "VK_KHR_bind_memory2": flags |= VMA_ALLOCATOR_CREATE_KHR_BIND_MEMORY2_BIT; break;
+            case "VK_KHR_maintenance4": flags |= VMA_ALLOCATOR_CREATE_KHR_MAINTENANCE4_BIT; break;
+            case "VK_KHR_maintenance5": flags |= VMA_ALLOCATOR_CREATE_KHR_MAINTENANCE5_BIT; break;
+            case "VK_EXT_memory_budget": flags |= VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT; break;
+            case "VK_KHR_buffer_device_address": flags |= VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT; break;
+            case "VK_EXT_memory_priority": flags |= VMA_ALLOCATOR_CREATE_EXT_MEMORY_PRIORITY_BIT; break;
+            case "VK_AMD_device_coherent_memory": flags |= VMA_ALLOCATOR_CREATE_AMD_DEVICE_COHERENT_MEMORY_BIT; break;
+            case "VK_KHR_external_memory_win32": flags |= VMA_ALLOCATOR_CREATE_KHR_EXTERNAL_MEMORY_WIN32_BIT; break;
+        }
+        return flags;
+    }
+
+    @Override
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
+    }
+
+    private VmaBuffer createBuffer(int capacity, Flag<GpuBuffer.Role> roles, VmaMemoryUsage allocUsage, Flag<VmaAllocation> allocFlags) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            LongBuffer bufferPtr = stack.mallocLong(1);
+            PointerBuffer allocPtr = stack.mallocPointer(1);
+            VkBufferCreateInfo bufCreate = VkBufferCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .size(capacity)
+                    .usage(roles.bits());
+            VmaAllocationCreateInfo allocCreate = VmaAllocationCreateInfo.calloc(stack)
+                    .usage(allocUsage.getEnum())
+                    .flags(allocFlags.bits());
+            check(vmaCreateBuffer(allocator, bufCreate, allocCreate, bufferPtr, allocPtr, null),
+                    "Failed to create buffer.");
+            return new VmaBuffer(bufferPtr.get(0), allocPtr.get(0), capacity, roles, allocFlags);
+        }
+    }
+
+    /**
+     * Dispatches to the VMA-recommended preset for {@code type}.
+     * See <a href="https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/usage_patterns.html">here</a>
+     * for more details.
+     */
+    @Override
+    public GpuBuffer createBuffer(BufferType type, int capacity, Flag<GpuBuffer.Role> roles) {
+        switch (type) {
+            case Dynamic: return createDynamicBuffer(capacity, roles);
+            case Readback: return createReadbackBuffer(capacity, roles);
+            case Local: return createLocalBuffer(capacity, roles);
+            case Streaming: return createStreamingBuffer(capacity, roles);
+            default: throw new IllegalArgumentException("Unsupported buffer type: " + type);
+        }
+    }
+
+    private GpuBuffer createDynamicBuffer(int capacity, Flag<GpuBuffer.Role> roles) {
+        return createBuffer(capacity, roles.add(GpuBuffer.Role.TransferDst), VmaMemoryUsage.Auto,
+                Flag.of(VmaAllocation.HostAccessSequentialWrite, VmaAllocation.HostAccessAllowTransferInstead));
+    }
+
+    private GpuBuffer createReadbackBuffer(int capacity, Flag<GpuBuffer.Role> roles) {
+        return createBuffer(capacity, roles.add(GpuBuffer.Role.TransferDst), VmaMemoryUsage.Auto, VmaAllocation.HostAccessRandom);
+    }
+
+    private GpuBuffer createLocalBuffer(int capacity, Flag<GpuBuffer.Role> roles) {
+        return createBuffer(capacity, roles.add(GpuBuffer.Role.TransferDst), VmaMemoryUsage.AutoPreferDevice, Flag.empty());
+    }
+
+    private GpuBuffer createStreamingBuffer(int capacity, Flag<GpuBuffer.Role> roles) {
+        return createBuffer(capacity, roles.add(GpuBuffer.Role.TransferSrc), VmaMemoryUsage.AutoPreferHost, VmaAllocation.HostAccessSequentialWrite);
+    }
+
+    /* IMAGES */
+
+    private VmaImage createImage(ImageInfo info, VmaMemoryUsage allocUsage, Flag<VmaAllocation> allocFlags) {
+        ImageInfo copy = new ImageInfo(info);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkImageCreateInfo imgCreate = VkImageCreateInfo.calloc(stack)
+                .sType$Default()
+                .flags(copy.getCreateFlags().bits())
+                .imageType(copy.getType().getEnum())
+                .format(copy.getFormat().getEnum(VulkanEnums.instance))
+                .samples(copy.getSamples())
+                .mipLevels(copy.getMipLevels())
+                .arrayLayers(copy.getArrayLayers())
+                .usage(copy.getRoles().bits())
+                .tiling(copy.getTiling().getEnum())
+                .initialLayout(copy.getLayout().getEnum())
+                .sharingMode(SharingMode.Exclusive.getEnum());
+            imgCreate.extent().set(copy.getSize().x, copy.getSize().y, copy.getSize().z);
+            VmaAllocationCreateInfo allocCreate = VmaAllocationCreateInfo.calloc(stack)
+                .usage(allocUsage.getEnum())
+                .flags(allocFlags.bits());
+            LongBuffer imgPtr = stack.mallocLong(1);
+            PointerBuffer allocPtr = stack.mallocPointer(1);
+            check(vmaCreateImage(allocator, imgCreate, allocCreate, imgPtr, allocPtr, null),
+                    "Failed to create image.");
+            return new VmaImage(imgPtr.get(0), allocPtr.get(0), copy);
+        }
+    }
+
+    @Override
+    public EngineImage createImage(ImageInfo info) {
+        return createImage(info, VmaMemoryUsage.Auto, Flag.empty());
+    }
+
+    private class VmaBuffer implements GpuBuffer {
+
+        private final long buffer, alloc;
+        private final Flag<Role> roles;
+        private final Flag<MemoryProp> memProps;
+        private final DataBuffer mapping;
+        private final int capacity;
+        private final ResourceLifecycle lifecycle;
+
+        public VmaBuffer(long buffer, long alloc, int capacity, Flag<Role> roles, Flag<VmaAllocation> allocFlags) {
+            this.buffer = buffer;
+            this.alloc = alloc;
+            this.roles = roles;
+            this.capacity = capacity;
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                IntBuffer memPropBuf = stack.mallocInt(1);
+                vmaGetAllocationMemoryProperties(allocator, alloc, memPropBuf);
+                memProps = Flag.of(memPropBuf.get(0));
+                // Mapping an AUTO*-usage allocation that wasn't created with one of these
+                // flags is undefined per VMA's contract, even if the memory type VMA chose
+                // happens to also be host-visible.
+                boolean hostAccessRequested = allocFlags.containsAny(VmaAllocation.HostAccessSequentialWrite, VmaAllocation.HostAccessRandom);
+                if (hostAccessRequested && memProps.contains(MemoryProp.HostVisible)) {
+                    PointerBuffer pmap = stack.mallocPointer(1);
+                    vmaMapMemory(allocator, alloc, pmap);
+                    mapping = new DataBuffer(MemoryUtil.memByteBuffer(pmap.get(0), capacity));
+                } else {
+                    mapping = null;
+                }
+            }
+            this.lifecycle = new ResourceLifecycle(this, () -> vmaDestroyBuffer(allocator, buffer, alloc));
+            VmaMemoryAllocator.this.lifecycle.addDependent(lifecycle);
+        }
+
+        @Override
+        public void flushCache() {
+            if (mapping != null && !memProps.contains(MemoryProp.HostCoherent)) {
+                vmaFlushAllocation(allocator, alloc, 0, mapping.capacity());
+            }
+        }
+
+        @Override
+        public long getHandle() {
+            return buffer;
+        }
+
+        @Override
+        public void invalidateCache() {
+            if (mapping != null && !memProps.contains(MemoryProp.HostCoherent)) {
+                vmaInvalidateAllocation(allocator, alloc, 0, mapping.capacity());
+            }
+        }
+
+        @Override
+        public DataBuffer cache() {
+            if (mapping == null) {
+                throw new IllegalStateException("Memory mapping unavailable.");
+            }
+            return mapping;
+        }
+
+        @Override
+        public int capacity() {
+            return capacity;
+        }
+
+        @Override
+        public int offset() {
+            return 0;
+        }
+
+        @Override
+        public Flag<Role> getRoles() {
+            return roles;
+        }
+
+        @Override
+        public Flag<MemoryProp> getMemoryProperties() {
+            return memProps;
+        }
+
+        @Override
+        public ResourceLifecycle getLifecycle() {
+            return lifecycle;
+        }
+
+    }
+
+    private class VmaImage implements EngineImage {
+
+        private final long image;
+        private final ImageInfo info;
+        private final Flag<MemoryProp> memProps;
+        private final ResourceLifecycle lifecycle;
+        private Layout layout;
+
+        public VmaImage(long image, long alloc, ImageInfo info) {
+            this.image = image;
+            this.info = info;
+            this.layout = info.getLayout();
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                IntBuffer memPropBuf = stack.mallocInt(1);
+                vmaGetAllocationMemoryProperties(allocator, alloc, memPropBuf);
+                memProps = Flag.of(memPropBuf.get(0));
+            }
+            lifecycle = new ResourceLifecycle(this, () -> vmaDestroyImage(allocator, image, alloc));
+            VmaMemoryAllocator.this.lifecycle.addDependent(lifecycle);
+        }
+
+        @Override
+        public LogicalDevice<?> getDevice() {
+            return device;
+        }
+
+        @Override
+        public long getHandle() {
+            return image;
+        }
+
+        @Override
+        public Type getType() {
+            return info.getType();
+        }
+
+        @Override
+        public Format getFormat() {
+            return info.getFormat();
+        }
+
+        @Override
+        public Layout getLayout() {
+            return layout;
+        }
+
+        @Override
+        public IntVector getSize() {
+            return info.getSize();
+        }
+
+        @Override
+        public int getSamples() {
+            return info.getSamples();
+        }
+
+        @Override
+        public int getMipLevels() {
+            return info.getMipLevels();
+        }
+
+        @Override
+        public int getArrayLayers() {
+            return info.getArrayLayers();
+        }
+
+        @Override
+        public Tiling getTiling() {
+            return info.getTiling();
+        }
+
+        @Override
+        public Flag<Role> getRoles() {
+            return info.getRoles();
+        }
+
+        @Override
+        public Flag<Create> getCreateFlags() {
+            return info.getCreateFlags();
+        }
+
+        @Override
+        public Flag<MemoryProp> getMemoryProperties() {
+            return memProps;
+        }
+
+        @Override
+        public void transitionLayout(CommandBuffer cmd, Layout layout) {
+            cmd.cmdTransitionLayout(this, this.layout, layout);
+            this.layout = layout;
+        }
+
+        @Override
+        public ResourceLifecycle getLifecycle() {
+            return lifecycle;
+        }
+
+    }
+
+}

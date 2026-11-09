@@ -31,8 +31,6 @@
  */
 package com.jme3.system;
 
-import com.jme3.opencl.DefaultPlatformChooser;
-import com.jme3.opencl.PlatformChooser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -291,7 +289,7 @@ public final class AppSettings extends HashMap<String, Object> {
         defaults.put("Resizable", false);
         defaults.put("SwapBuffers", true);
         defaults.put("OpenCL", false);
-        defaults.put("OpenCLPlatformChooser", DefaultPlatformChooser.class.getName());
+        //defaults.put("OpenCLPlatformChooser", DefaultPlatformChooser.class.getName());
         defaults.put("UseRetinaFrameBuffer", false);
         defaults.put("WindowYPosition", 0);
         defaults.put("WindowXPosition", 0);
@@ -1267,35 +1265,6 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
-     * True to enable the creation of an OpenCL context.
-     *
-     * @param support whether to create the context or not
-     */
-    public void setOpenCLSupport(boolean support) {
-        putBoolean("OpenCL", support);
-    }
-
-    public boolean isOpenCLSupport() {
-        return getBoolean("OpenCL");
-    }
-
-    /**
-     * Sets a custom platform chooser. This chooser specifies which platform and
-     * which devices are used for the OpenCL context.
-     *
-     * Default: an implementation defined one.
-     *
-     * @param chooser the class of the chooser, must have a default constructor
-     */
-    public void setOpenCLPlatformChooser(Class<? extends PlatformChooser> chooser) {
-        putString("OpenCLPlatformChooser", chooser.getName());
-    }
-
-    public String getOpenCLPlatformChooser() {
-        return getString("OpenCLPlatformChooser");
-    }
-
-    /**
      * Determine if the renderer will be run in Graphics Debug mode, which means every openGL call is checked and
      * if it returns an error code, throw a {@link com.jme3.renderer.RendererException}.<br>
      * Without this, many openGL calls might fail without notice, so turning it on is recommended for development.
@@ -1323,30 +1292,10 @@ public final class AppSettings extends HashMap<String, Object> {
         putBoolean("GraphicsDebug", debug);
     }
 
-    /**
-     * Determine if the renderer will be run in Graphics Timing mode, which means every openGL call is checked and
-     * if it runs for longer than a millisecond, log it.<br>
-     * It also keeps track of the time spent in GL Calls in general and displays them when
-     * {@link com.jme3.renderer.opengl.GL#resetStats()} is called.
-     *
-     * @return whether the context will be run in Graphics Timing Mode or not
-     * @see #setGraphicsTiming(boolean)
-     * @see com.jme3.renderer.opengl.GLTiming
-     */
     public boolean isGraphicsTiming() {
         return getBoolean("GraphicsTiming");
     }
 
-    /**
-     * Set whether the renderer will be run in Graphics Timing mode, which means every openGL call is checked and
-     * if it runs for longer than a millisecond, log it.<br>
-     * It also keeps track of the time spent in GL Calls in general and displays them when
-     * {@link com.jme3.renderer.opengl.GL#resetStats()} is called.
-     *
-     * @param timing whether the context will be run in Graphics Timing Mode or not
-     * @see #isGraphicsTiming()
-     * @see com.jme3.renderer.opengl.GLTiming
-     */
     public void setGraphicsTiming(boolean timing) {
         putBoolean("GraphicsTiming", timing);
     }

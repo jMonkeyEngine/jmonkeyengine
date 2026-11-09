@@ -1,6 +1,6 @@
 package com.jme3.vulkan.buffer;
 
-import com.jme3.vulkan.buffer.alloc.MemoryAllocator;
+import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.ExactBufferTracker;
 import com.jme3.vulkan.commands.CommandBuffer;

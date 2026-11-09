@@ -42,6 +42,7 @@ import java.io.IOException;
 /**
  * @author Joshua Slack
  */
+@Deprecated
 public class Texture2D extends GlTexture {
 
     private WrapMode wrapS = WrapMode.EdgeClamp;
@@ -59,7 +60,7 @@ public class Texture2D extends GlTexture {
      * @param img The image to use.
      */
     public Texture2D(GlImage img){
-        super();
+        super(img);
         setImage(img);
         if (img.getData(0) == null) {
             setMagFilter(MagFilter.Nearest);
@@ -70,8 +71,6 @@ public class Texture2D extends GlTexture {
     /**
      * Creates a new two-dimensional texture for the purpose of offscreen
      * rendering.
-     *
-     * @see FrameBuffer
      *
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)

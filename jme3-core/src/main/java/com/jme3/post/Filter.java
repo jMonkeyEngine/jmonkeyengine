@@ -39,11 +39,13 @@ import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.Renderer;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.FrameBuffer.FrameBufferTarget;
+import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+
 import java.io.IOException;
 import java.util.Collection;
 import java.util.Iterator;
@@ -61,6 +63,7 @@ import java.util.List;
  *
  * @author Rémy Bouquet aka Nehon
  */
+@Deprecated
 public abstract class Filter implements Savable {
 
 
@@ -81,7 +84,7 @@ public abstract class Filter implements Savable {
      */
     public class Pass {
 
-        protected FrameBuffer renderFrameBuffer;
+        protected FrameBuffer<Texture2D> renderFrameBuffer;
         protected Texture2D renderedTexture;
         protected Texture2D depthTexture;
         protected Material passMaterial;
@@ -108,25 +111,27 @@ public abstract class Filter implements Savable {
         public void init(Renderer renderer, int width, int height, Format textureFormat, Format depthBufferFormat, int numSamples, boolean renderDepth) {
             Collection<Caps> caps = renderer.getCaps();
             if (numSamples > 1 && caps.contains(Caps.FrameBufferMultisample) && caps.contains(Caps.OpenGL31)) {
-                renderFrameBuffer = new FrameBuffer(width, height, numSamples);
-                renderedTexture = new Texture2D(width, height, numSamples, textureFormat);
-                renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthBufferFormat));
-                if (renderDepth) {
-                    depthTexture = new Texture2D(width, height, numSamples, depthBufferFormat);
-                    renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthTexture));
-                }
+                throw new UnsupportedOperationException();
+//                renderFrameBuffer = new FrameBuffer(width, height, numSamples);
+//                renderedTexture = new Texture2D(width, height, numSamples, textureFormat);
+//                renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthBufferFormat));
+//                if (renderDepth) {
+//                    depthTexture = new Texture2D(width, height, numSamples, depthBufferFormat);
+//                    renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthTexture));
+//                }
             } else {
-                renderFrameBuffer = new FrameBuffer(width, height, 1);
+                //renderFrameBuffer = new FrameBuffer(width, height, 1);
                 renderedTexture = new Texture2D(width, height, textureFormat);
-                renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthBufferFormat));
+//                renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthBufferFormat));
                 if (renderDepth) {
                     depthTexture = new Texture2D(width, height, depthBufferFormat);
-                    renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthTexture));
+                    //renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthTexture));
+                    renderFrameBuffer.setDepthStencilTarget(new RenderTarget<>(depthTexture, EngineImage.Aspect.Depth, EngineImage.Layout.DepthStencilAttachmentOptimal));
                 }
             }
 
-            renderFrameBuffer.addColorTarget(FrameBufferTarget.newTarget(renderedTexture));
-            renderFrameBuffer.setName(getClass().getSimpleName());      
+            renderFrameBuffer.addColorTarget(new RenderTarget<>(renderedTexture, EngineImage.Aspect.Color, EngineImage.Layout.ColorAttachmentOptimal));
+            //renderFrameBuffer.setName(getClass().getSimpleName());
 
         }
 
@@ -203,7 +208,7 @@ public abstract class Filter implements Savable {
         }
 
         public void cleanup(Renderer r) {
-            renderFrameBuffer.dispose();
+            //renderFrameBuffer.dispose();
             renderedTexture.getImage().dispose();
             if(depthTexture!=null){
                 depthTexture.getImage().dispose();
@@ -307,7 +312,8 @@ public abstract class Filter implements Savable {
      * @param depthTexture the desired Texture
      */
     protected void setDepthTexture(GlTexture depthTexture){
-        getMaterial().setTexture("DepthTexture", depthTexture);
+        throw new UnsupportedOperationException();
+        //getMaterial().setTexture("DepthTexture", depthTexture);
     }
 
     /**

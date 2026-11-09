@@ -382,6 +382,7 @@ public class OldGlMesh implements Mesh, Savable {
      * @return The number of LOD levels set on this mesh, including the main
      * index buffer, returns zero if there are no lod levels.
      */
+    @Override
     public int getNumLodLevels() {
         return indexBuffers.size();
     }
@@ -558,6 +559,7 @@ public class OldGlMesh implements Mesh, Savable {
      *
      * @return how many triangles/elements are on this Mesh.
      */
+    @Override
     public int getTriangleCount() {
         return elementCount;
     }

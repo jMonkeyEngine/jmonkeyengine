@@ -49,8 +49,11 @@ import com.jme3.scene.CollisionData;
 import com.jme3.scene.Mesh;
 import com.jme3.scene.mesh.IndexBuffer;
 import com.jme3.util.TempVars;
+import com.jme3.util.struct.FieldArray;
+import com.jme3.util.struct.ValueField;
 
 import java.io.IOException;
+
 import static java.lang.Math.max;
 
 public class BIHTree implements CollisionData {
@@ -67,13 +70,14 @@ public class BIHTree implements CollisionData {
     // private transient CollisionResults boundResults = new CollisionResults();
     private transient float[] bihSwapTmp;
 
-    private void initTriList(Attribute<Vector3f> vb, IndexBuffer ib) {
+    private void initTriList(FieldArray<? extends ValueField<Vector3f>> vb, IndexBuffer ib) {
         pointData = new float[numTris * 3 * 3];
         int p = 0;
 
         Vector3f pos = new Vector3f();
         for (int i = 0; i < numTris * 3; i++) {
-            pos = vb.get(ib.get(i) * 3L, pos);
+            //pos = vb.get(ib.get(i), pos);
+            vb.index(ib.get(i)).get(pos);
             pointData[p++] = pos.x;
             pointData[p++] = pos.y;
             pointData[p++] = pos.z;
@@ -85,7 +89,7 @@ public class BIHTree implements CollisionData {
         }
     }
 
-    public BIHTree(Attribute<Vector3f> positions, IndexBuffer indices) {
+    public BIHTree(FieldArray<? extends ValueField<Vector3f>> positions, IndexBuffer indices) {
         maxTrisPerNode = MAX_TRIS_PER_NODE;
         bihSwapTmp = new float[9];
         numTris = indices.size() / 3;
@@ -471,7 +475,7 @@ public class BIHTree implements CollisionData {
     @Override
     public void write(JmeExporter ex) throws IOException {
         OutputCapsule oc = ex.getCapsule(this);
-        oc.write(mesh, "mesh", null);
+        //oc.write(mesh, "mesh", null);
         oc.write(root, "root", null);
         oc.write(maxTrisPerNode, "tris_per_node", 0);
         oc.write(pointData, "points", null);

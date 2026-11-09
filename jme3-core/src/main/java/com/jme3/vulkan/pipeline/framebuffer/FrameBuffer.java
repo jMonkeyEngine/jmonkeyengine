@@ -17,6 +17,10 @@ public class FrameBuffer <T extends ImageView<?>> {
         cmd.cmdBeginFrameBufferDynamic(this, loadStore);
     }
 
+    public void addColorTarget(RenderTarget<T> colorTarget) {
+        colorTargets.add(colorTarget);
+    }
+
     public void setDepthStencilTarget(RenderTarget<T> depthStencilTarget) {
         this.depthStencilTarget = depthStencilTarget;
     }

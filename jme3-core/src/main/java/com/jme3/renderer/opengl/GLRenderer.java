@@ -43,10 +43,12 @@ import com.jme3.scene.GlMesh;
 import com.jme3.scene.GlVertexBuffer;
 import com.jme3.scene.GlVertexBuffer.Format;
 import com.jme3.scene.GlVertexBuffer.Usage;
-import com.jme3.shader.*;
+import com.jme3.shader.ShaderBufferBlock;
 import com.jme3.shader.ShaderBufferBlock.BufferType;
+import com.jme3.shader.ShaderProgram;
 import com.jme3.shader.ShaderProgram.ShaderSource;
 import com.jme3.shader.ShaderProgram.ShaderType;
+import com.jme3.shader.Uniform;
 import com.jme3.shader.bufferobject.BufferObject;
 import com.jme3.system.JmeSystem;
 import com.jme3.system.Platform;
@@ -62,13 +64,9 @@ import com.jme3.util.MipMapGenerator;
 import com.jme3.util.NativeObject;
 import com.jme3.util.NativeObjectManager;
 import com.jme3.util.collections.ListMap;
-import com.jme3.util.struct.Struct;
 import com.jme3.vulkan.OpenGLEnums;
-import com.jme3.vulkan.buffer.BufferMapping;
+import com.jme3.vulkan.buffer.EngineBuffer;
 import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.mesh.InputRate;
-import com.jme3.vulkan.mesh.VertexAttr;
-import com.jme3.vulkan.mesh.VertexBuffer;
 import com.jme3.vulkan.pipeline.Topology;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
@@ -86,16 +84,14 @@ import java.util.regex.Pattern;
 
 import static org.lwjgl.opengl.ARBDrawBuffers.GL_MAX_DRAW_BUFFERS_ARB;
 import static org.lwjgl.opengl.ARBDrawInstanced.glDrawArraysInstancedARB;
-import static org.lwjgl.opengl.ARBDrawInstanced.glDrawElementsInstancedARB;
-import static org.lwjgl.opengl.ARBInstancedArrays.glVertexAttribDivisorARB;
 import static org.lwjgl.opengl.ARBMultisample.*;
-import static org.lwjgl.opengl.EXTFramebufferBlit.*;
-import static org.lwjgl.opengl.EXTFramebufferMultisample.*;
+import static org.lwjgl.opengl.EXTFramebufferBlit.glBlitFramebufferEXT;
+import static org.lwjgl.opengl.EXTFramebufferMultisample.GL_FRAMEBUFFER_INCOMPLETE_MULTISAMPLE_EXT;
+import static org.lwjgl.opengl.EXTFramebufferMultisample.GL_MAX_SAMPLES_EXT;
 import static org.lwjgl.opengl.EXTFramebufferObject.*;
 import static org.lwjgl.opengl.EXTFramebufferSRGB.GL_FRAMEBUFFER_SRGB_CAPABLE_EXT;
 import static org.lwjgl.opengl.EXTFramebufferSRGB.GL_FRAMEBUFFER_SRGB_EXT;
 import static org.lwjgl.opengl.EXTTextureArray.GL_TEXTURE_2D_ARRAY_EXT;
-import static org.lwjgl.opengl.EXTTextureArray.glFramebufferTextureLayerEXT;
 import static org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT;
 import static org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT;
 import static org.lwjgl.opengl.GL45.*;
@@ -1818,6 +1814,7 @@ public final class GLRenderer implements Renderer {
         copyFrameBuffer(src, dst, true, copyDepth);
     }
 
+    @Override
     public void copyFrameBuffer(FrameBuffer src, FrameBuffer dst, boolean copyColor, boolean copyDepth) {
         if (caps.contains(Caps.FrameBufferBlit)) {
             int srcX0 = 0;
@@ -2118,13 +2115,13 @@ public final class GLRenderer implements Renderer {
         mainFbOverride = fb;
     }
 
-
     @Override
     public FrameBuffer getCurrentFrameBuffer() {
-        if(mainFbOverride!=null){
-            return mainFbOverride;
-        }
-        return context.boundFB;
+        throw new UnsupportedOperationException();
+//        if(mainFbOverride!=null){
+//            return mainFbOverride;
+//        }
+//        return context.boundFB;
     }
 
     public void setReadDrawBuffers(FrameBuffer fb) {
@@ -2145,31 +2142,32 @@ public final class GLRenderer implements Renderer {
                             + "attachments than are supported"
                             + " by the video hardware!");
                 }
-                if (fb.isMultiTarget()) {
-                    if (!caps.contains(Caps.FrameBufferMRT)) {
-                        throw new RendererException("Multiple render targets "
-                                + " are not supported by the video hardware");
-                    }
-                    if (fb.getColorTargets().size() > limits.get(Limits.FrameBufferMrtAttachments)) {
-                        throw new RendererException("Framebuffer has more"
-                                + " multi targets than are supported"
-                                + " by the video hardware!");
-                    }
-
-                    intBuf16.clear();
-                    for (int i = 0; i < fb.getColorTargets().size(); i++) {
-                        intBuf16.put(GL_COLOR_ATTACHMENT0_EXT + i);
-                    }
-
-                    intBuf16.flip();
-                    glDrawBuffers(intBuf16);
-                } else {
-                    RenderBuffer rb = fb.getColorTarget(fb.getTargetIndex());
-                    // select this draw buffer
-                    glDrawBuffer(GL_COLOR_ATTACHMENT0_EXT + rb.getSlot());
-                    // select this read buffer
-                    glReadBuffer(GL_COLOR_ATTACHMENT0_EXT + rb.getSlot());
-                }
+                throw new UnsupportedOperationException();
+//                if (fb.isMultiTarget()) {
+//                    if (!caps.contains(Caps.FrameBufferMRT)) {
+//                        throw new RendererException("Multiple render targets "
+//                                + " are not supported by the video hardware");
+//                    }
+//                    if (fb.getColorTargets().size() > limits.get(Limits.FrameBufferMrtAttachments)) {
+//                        throw new RendererException("Framebuffer has more"
+//                                + " multi targets than are supported"
+//                                + " by the video hardware!");
+//                    }
+//
+//                    intBuf16.clear();
+//                    for (int i = 0; i < fb.getColorTargets().size(); i++) {
+//                        intBuf16.put(GL_COLOR_ATTACHMENT0_EXT + i);
+//                    }
+//
+//                    intBuf16.flip();
+//                    glDrawBuffers(intBuf16);
+//                } else {
+//                    RenderBuffer rb = fb.getColorTarget(fb.getTargetIndex());
+//                    // select this draw buffer
+//                    glDrawBuffer(GL_COLOR_ATTACHMENT0_EXT + rb.getSlot());
+//                    // select this read buffer
+//                    glReadBuffer(GL_COLOR_ATTACHMENT0_EXT + rb.getSlot());
+//                }
             }
         }
 
@@ -2181,11 +2179,12 @@ public final class GLRenderer implements Renderer {
             fb = mainFbOverride;
         }
 
-        if (context.boundFB == fb) {
-            if (fb == null || !fb.isUpdateNeeded()) {
-                return;
-            }
-        }
+        throw new UnsupportedOperationException();
+//        if (context.boundFB == fb) {
+//            if (fb == null || !fb.isUpdateNeeded()) {
+//                return;
+//            }
+//        }
 
 //        if (!mainFbSrgb && fb == null && context.boundFB != null) {
 //            glDisable(GL_FRAMEBUFFER_SRGB_EXT);
@@ -2193,52 +2192,51 @@ public final class GLRenderer implements Renderer {
 //            glDisable(GL_FRAMEBUFFER_SRGB_EXT);
 //        }
 
-        if (!caps.contains(Caps.FrameBuffer)) {
-            throw new RendererException("Framebuffer objects are not supported"
-                    + " by the video hardware");
-        }
-
+//        if (!caps.contains(Caps.FrameBuffer)) {
+//            throw new RendererException("Framebuffer objects are not supported"
+//                    + " by the video hardware");
+//        }
         // generate mipmaps for last FB if needed
-        if (context.boundFB != null && (context.boundFB.getMipMapsGenerationHint()!=null?context.boundFB.getMipMapsGenerationHint():generateMipmapsForFramebuffers)) {
-            for (RenderBuffer rb : context.boundFB.getColorTargets()) {
-                GlTexture tex = (GlTexture)rb.getTexture();
-                if (tex != null && tex.getMinFilter().usesMipMapLevels()) {
-                    try {
-                        final int textureUnitIndex = 0;
-                        setTexture(textureUnitIndex, tex);
-                    } catch (TextureUnitException exception) {
-                        throw new RuntimeException("Renderer lacks texture units?");
-                    }
-                    if (tex.getType() == GlTexture.Type.CubeMap) {
-                        glGenerateMipmapEXT(GL_TEXTURE_CUBE_MAP);
-                    } else {
-                        int textureType = convertTextureType(tex.getType(), tex.getImage().getMultiSamples(), rb.getFace());
-                        glGenerateMipmapEXT(textureType);
-                    }
-                }
-            }
-        }
+//        if (context.boundFB != null && (context.boundFB.getMipMapsGenerationHint()!=null?context.boundFB.getMipMapsGenerationHint():generateMipmapsForFramebuffers)) {
+//            for (RenderBuffer rb : context.boundFB.getColorTargets()) {
+//                GlTexture tex = (GlTexture)rb.getTexture();
+//                if (tex != null && tex.getMinFilter().usesMipMapLevels()) {
+//                    try {
+//                        final int textureUnitIndex = 0;
+//                        setTexture(textureUnitIndex, tex);
+//                    } catch (TextureUnitException exception) {
+//                        throw new RuntimeException("Renderer lacks texture units?");
+//                    }
+//                    if (tex.getType() == GlTexture.Type.CubeMap) {
+//                        glGenerateMipmapEXT(GL_TEXTURE_CUBE_MAP);
+//                    } else {
+//                        int textureType = convertTextureType(tex.getType(), tex.getImage().getMultiSamples(), rb.getFace());
+//                        glGenerateMipmapEXT(textureType);
+//                    }
+//                }
+//            }
+//        }
 
-        if (fb == null) {
-            bindFrameBuffer(null);
-        } else {
-            if (fb.isUpdateNeeded()) {
-                updateFrameBuffer(fb);
-            } else {
-                bindFrameBuffer(fb);
-            }
-
-            // update viewport to reflect framebuffer's resolution
-            setViewPort(0, 0, fb.getWidth(), fb.getHeight());
-
-            assert fb.getNativeObject() > 0;
-            assert context.boundFBO == fb.getNativeObject();
-
-            context.boundFB = fb;
-            if (debug && caps.contains(Caps.GLDebug)) {
-                if (fb.getName() != null) glObjectLabel(GL_FRAMEBUFFER, fb.getNativeObject(), fb.getName());
-            }
-        }
+//        if (fb == null) {
+//            bindFrameBuffer(null);
+//        } else {
+//            if (fb.isUpdateNeeded()) {
+//                updateFrameBuffer(fb);
+//            } else {
+//                bindFrameBuffer(fb);
+//            }
+//
+//            // update viewport to reflect framebuffer's resolution
+//            setViewPort(0, 0, fb.getWidth(), fb.getHeight());
+//
+//            assert fb.getNativeObject() > 0;
+//            assert context.boundFBO == fb.getNativeObject();
+//
+//            context.boundFB = fb;
+//            if (debug && caps.contains(Caps.GLDebug)) {
+//                if (fb.getName() != null) glObjectLabel(GL_FRAMEBUFFER, fb.getNativeObject(), fb.getName());
+//            }
+//        }
     }
 
     @Override
@@ -2248,13 +2246,14 @@ public final class GLRenderer implements Renderer {
 
     private void readFrameBufferWithGLFormat(FrameBuffer fb, ByteBuffer byteBuf, int glFormat, int dataType) {
         if (fb != null) {
-            RenderBuffer rb = fb.getColorTarget();
-            if (rb == null) {
-                throw new IllegalArgumentException("Specified framebuffer"
-                        + " does not have a colorbuffer");
-            }
-
-            setFrameBuffer(fb);
+            throw new UnsupportedOperationException();
+//            RenderBuffer rb = fb.getColorTarget();
+//            if (rb == null) {
+//                throw new IllegalArgumentException("Specified framebuffer"
+//                        + " does not have a colorbuffer");
+//            }
+//
+//            setFrameBuffer(fb);
 
 
         } else {
@@ -2264,38 +2263,34 @@ public final class GLRenderer implements Renderer {
         glReadPixels(vpX, vpY, vpW, vpH, glFormat, dataType, byteBuf);
     }
 
-    @Override
-    public void readFrameBufferWithFormat(FrameBuffer fb, ByteBuffer byteBuf, GlImage.Format format) {
-        GLImageFormat glFormat = texUtil.getImageFormatWithError(format, false);
-        readFrameBufferWithGLFormat(fb, byteBuf, glFormat.format, glFormat.dataType);
-    }
-
-    private void deleteRenderBuffer(FrameBuffer fb, RenderBuffer rb) {
-        intBuf1.put(0, rb.getRenderBufferId());
-        glDeleteRenderbuffersEXT(intBuf1);
+    private void deleteRenderBuffer(FrameBuffer fb, RenderTarget rb) {
+        throw new UnsupportedOperationException();
+        //intBuf1.put(0, rb.getRenderBufferId());
+        //glDeleteRenderbuffersEXT(intBuf1);
     }
 
     @Override
     public void deleteFrameBuffer(FrameBuffer fb) {
-        if (fb.getNativeObject() != -1) {
-            if (context.boundFBO == fb.getNativeObject()) {
-                glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
-                context.boundFBO = 0;
-            }
-
-            if (fb.getDepthTarget() != null) {
-                deleteRenderBuffer(fb, fb.getDepthTarget());
-            }
-            if (fb.getColorTarget() != null) {
-                deleteRenderBuffer(fb, fb.getColorTarget());
-            }
-
-            intBuf1.put(0, fb.getNativeObject());
-            glDeleteFramebuffersEXT(intBuf1);
-            fb.resetObject();
-
-            statistics.onDeleteFrameBuffer();
-        }
+        throw new UnsupportedOperationException();
+//        if (fb.getNativeObject() != -1) {
+//            if (context.boundFBO == fb.getNativeObject()) {
+//                glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
+//                context.boundFBO = 0;
+//            }
+//
+//            if (fb.getDepthTarget() != null) {
+//                deleteRenderBuffer(fb, fb.getDepthTarget());
+//            }
+//            if (fb.getColorTarget() != null) {
+//                deleteRenderBuffer(fb, fb.getColorTarget());
+//            }
+//
+//            intBuf1.put(0, fb.getNativeObject());
+//            glDeleteFramebuffersEXT(intBuf1);
+//            fb.resetObject();
+//
+//            statistics.onDeleteFrameBuffer();
+//        }
     }
 
     /*********************************************************************\
@@ -2928,16 +2923,17 @@ public final class GLRenderer implements Renderer {
         glDeleteBuffers(bufferId);
     }
 
-    public void updateBufferData(GlBuffer buffer, int bindTarget) {
-        if (!buffer.isInitialized()) {
-            glGenBuffers(intBuf1);
-            buffer.initialize(this, intBuf1.get(0));
-        }
-        bindBuffer(buffer, bindTarget);
-        try (BufferMapping m = buffer.map()) {
-            glBufferData(bindTarget, m.getBytes(), convertUsage(buffer.getUsage()));
-        }
-        buffer.clearUpdateNeeded();
+    public void updateBufferData(EngineBuffer buffer, int bindTarget) {
+        throw new UnsupportedOperationException();
+//        if (!buffer.isInitialized()) {
+//            glGenBuffers(intBuf1);
+//            buffer.initialize(this, intBuf1.get(0));
+//        }
+//        bindBuffer(buffer, bindTarget);
+//        try (BufferMapping m = buffer.map()) {
+//            glBufferData(bindTarget, m.getBytes(), convertUsage(buffer.getUsage()));
+//        }
+//        buffer.clearUpdateNeeded();
     }
 
     private int resolveUsageHint(BufferObject.AccessHint ah, BufferObject.NatureHint nh) {
@@ -3008,24 +3004,24 @@ public final class GLRenderer implements Renderer {
 
             objManager.registerObject(bo);
         }
-
-        DirtyRegions regions = bo.getData().getUpdateRegions();
-        try (BufferMapping m = bo.getData().map()) {
-            if (regions.getCoverage() >= bo.getData().size().getBytes()) {
-                glBindBuffer(type, bufferId);
-                glBufferData(type, m.getBytes(), usage);
-                glBindBuffer(type, 0);
-            } else if (regions.getCoverage() > 0) {
-                ByteBuffer data = m.getBytes();
-                glBindBuffer(type, bufferId);
-                for (DirtyRegions.Region r : regions) {
-                    glBufferSubData(type, r.getOffset(), data.position((int)r.getOffset()).limit((int)r.getEnd()));
-                }
-                regions.clear();
-                glBindBuffer(type, 0);
-            }
-        }
-        bo.clearUpdateNeeded();
+        throw new UnsupportedOperationException();
+//        DirtyRegions regions = bo.getData().getUpdateRegions();
+//        try (BufferMapping m = bo.getData().map()) {
+//            if (regions.getCoverage() >= bo.getData().size().getBytes()) {
+//                glBindBuffer(type, bufferId);
+//                glBufferData(type, m.getBytes(), usage);
+//                glBindBuffer(type, 0);
+//            } else if (regions.getCoverage() > 0) {
+//                ByteBuffer data = m.getBytes();
+//                glBindBuffer(type, bufferId);
+//                for (DirtyRegions.Region r : regions) {
+//                    glBufferSubData(type, r.getOffset(), data.position((int)r.getOffset()).limit((int)r.getEnd()));
+//                }
+//                regions.clear();
+//                glBindBuffer(type, 0);
+//            }
+//        }
+        //bo.clearUpdateNeeded();
 
 //        DirtyRegionsIterator it = bo.getDirtyRegions();
 //        BufferRegion reg;
@@ -3092,69 +3088,70 @@ public final class GLRenderer implements Renderer {
         attribList.copyNewToOld();
     }
 
-    public void setVertexAttrib(VertexBuffer<Struct<VertexAttr>> vb) {
-        if (context.boundShaderProgram <= 0) {
-            throw new IllegalStateException("Cannot render mesh without shader bound");
-        }
-        if (vb.getStruct().getFields().size() != 1) {
-            throw new UnsupportedOperationException("Interleaved vertex buffers are not supported with OpenGL.");
-        }
-        //NamedAttribute attrInfo = vb.getBinding().getFirstAttribute();
-        VertexAttr attr = vb.getStruct().getFields().getFirst();
-        ShaderAttribute shaderAttr = context.boundShader.getAttribute(attr.getName());
-        int loc = shaderAttr.getLocation();
-        if (loc == ShaderVariable.LOC_UNKNOWN) {
-            loc = Math.max(ShaderVariable.LOC_NOT_DEFINED, glGetAttribLocation(context.boundShaderProgram, "in" + attr.getName()));
-            shaderAttr.setLocation(loc);
-        }
-        if (loc == ShaderVariable.LOC_NOT_DEFINED) {
-            return;
-        }
+    public void setVertexAttrib(GlVertexBuffer vb) {
+        throw new UnsupportedOperationException();
+//        if (context.boundShaderProgram <= 0) {
+//            throw new IllegalStateException("Cannot render mesh without shader bound");
+//        }
+//        if (vb.getStruct().getFields().size() != 1) {
+//            throw new UnsupportedOperationException("Interleaved vertex buffers are not supported with OpenGL.");
+//        }
+//        //NamedAttribute attrInfo = vb.getBinding().getFirstAttribute();
+//        VertexAttr attr = vb.getStruct().getFields().getFirst();
+//        ShaderAttribute shaderAttr = context.boundShader.getAttribute(attr.getName());
+//        int loc = shaderAttr.getLocation();
+//        if (loc == ShaderVariable.LOC_UNKNOWN) {
+//            loc = Math.max(ShaderVariable.LOC_NOT_DEFINED, glGetAttribLocation(context.boundShaderProgram, "in" + attr.getName()));
+//            shaderAttr.setLocation(loc);
+//        }
+//        if (loc == ShaderVariable.LOC_NOT_DEFINED) {
+//            return;
+//        }
+//
+//        if (vb.getRate() == InputRate.Instance && !caps.contains(Caps.MeshInstancing)) {
+//            throw new RendererException("Instancing is not supported by the graphics hardware.");
+//        }
+//        int slotsRequired = attr.getFormats().length;
 
-        if (vb.getRate() == InputRate.Instance && !caps.contains(Caps.MeshInstancing)) {
-            throw new RendererException("Instancing is not supported by the graphics hardware.");
-        }
-        int slotsRequired = attr.getFormats().length;
-
-        GlBuffer buffer = (GlBuffer)vb.getBuffer();
-        if (buffer.isUpdateNeeded()) {
-            updateBufferData(buffer, GL_ARRAY_BUFFER);
-        }
-
-        for (int i = 0; i < slotsRequired; i++) {
-            if (!context.attribIndexList.moveToNew(loc + i)) {
-                glEnableVertexAttribArray(loc + i);
-            }
-        }
-        if (context.boundAttribs[loc] == null || context.boundAttribs[loc].get() != buffer) {
-            assert buffer.isInitialized();
-            bindBuffer(buffer, GL_ARRAY_BUFFER);
-            int slotOffset = attr.getStructLocalOffset();
-            for (int i = 0; i < slotsRequired; i++) {
-                int slot = loc + i;
-                com.jme3.vulkan.formats.Format f = attr.getFormats()[i];
-                glVertexAttribPointer(slot,
-                        f.getComponents(),
-                        f.getGlComponent(),
-                        f.getSpace().isNormalized(),
-                        vb.getStride(),
-                        slotOffset);
-                slotOffset += f.getBytes();
-                boolean instanced = vb.getRate() == InputRate.Instance;
-                if (instanced && context.boundAttribRate[slot] != InputRate.Instance) {
-                    // non-instanced -> instanced
-                    glVertexAttribDivisorARB(slot, 1); // to conform with vulkan, instance span is set to 1
-                } else if (!instanced && context.boundAttribRate[slot] == InputRate.Instance) {
-                    // instanced -> non-instanced
-                    glVertexAttribDivisorARB(slot, 0);
-                }
-                context.boundAttribs[slot] = buffer.getWeakReference();
-                context.boundAttribRate[slot] = vb.getRate();
-            }
-        }
-        if (debug && caps.contains(Caps.GLDebug)) {
-            glObjectLabel(GL_BUFFER, buffer.getId(), attr.getName());
-        }
+//        EngineBuffer buffer = vb.getData();
+//        if (buffer.isUpdateNeeded()) {
+//            updateBufferData(buffer, GL_ARRAY_BUFFER);
+//        }
+//
+//        for (int i = 0; i < slotsRequired; i++) {
+//            if (!context.attribIndexList.moveToNew(loc + i)) {
+//                glEnableVertexAttribArray(loc + i);
+//            }
+//        }
+//        if (context.boundAttribs[loc] == null || context.boundAttribs[loc].get() != buffer) {
+//            assert buffer.isInitialized();
+//            bindBuffer(buffer, GL_ARRAY_BUFFER);
+//            int slotOffset = attr.getStructLocalOffset();
+//            for (int i = 0; i < slotsRequired; i++) {
+//                int slot = loc + i;
+//                com.jme3.vulkan.formats.Format f = attr.getFormats()[i];
+//                glVertexAttribPointer(slot,
+//                        f.getComponents(),
+//                        f.getGlComponent(),
+//                        f.getSpace().isNormalized(),
+//                        vb.getStride(),
+//                        slotOffset);
+//                slotOffset += f.getBytes();
+//                boolean instanced = vb.getRate() == InputRate.Instance;
+//                if (instanced && context.boundAttribRate[slot] != InputRate.Instance) {
+//                    // non-instanced -> instanced
+//                    glVertexAttribDivisorARB(slot, 1); // to conform with vulkan, instance span is set to 1
+//                } else if (!instanced && context.boundAttribRate[slot] == InputRate.Instance) {
+//                    // instanced -> non-instanced
+//                    glVertexAttribDivisorARB(slot, 0);
+//                }
+//                context.boundAttribs[slot] = buffer.getWeakReference();
+//                context.boundAttribRate[slot] = vb.getRate();
+//            }
+//        }
+//        if (debug && caps.contains(Caps.GLDebug)) {
+//            glObjectLabel(GL_BUFFER, buffer.getId(), attr.getName());
+//        }
     }
 
     public void drawTriangleArray(Topology topology, int instances, int vertices) {
@@ -3166,34 +3163,36 @@ public final class GLRenderer implements Renderer {
         }
     }
 
-    public void drawTriangleList(IdxBuffer<GlBuffer> indexBuf, Topology topology, int instances, int vertices) {
-        if (indexBuf.getBuffer().isUpdateNeeded()) {
-            updateBufferData(indexBuf.getBuffer(), GL_ELEMENT_ARRAY_BUFFER);
-        }
-
-        bindBuffer(indexBuf.getBuffer(), GL_ELEMENT_ARRAY_BUFFER);
-        boolean useInstancing = instances > 1 && caps.contains(Caps.MeshInstancing);
-        if (useInstancing) {
-            glDrawElementsInstancedARB(topology.getEnum(OpenGLEnums.instance),
-                    (int)indexBuf.size().getBytes() / indexBuf.getType().getBytes(),
-                    indexBuf.getType().getEnum(OpenGLEnums.instance),
-                    0,
-                    instances);
-        } else {
-            glDrawRangeElements(topology.getEnum(OpenGLEnums.instance),
-                    0,
-                    vertices,
-                    (int)indexBuf.size().getBytes() / indexBuf.getType().getBytes(),
-                    indexBuf.getType().getEnum(OpenGLEnums.instance),
-                    0);
-        }
+    public void drawTriangleList(IdxBuffer indexBuf, Topology topology, int instances, int vertices) {
+        throw new UnsupportedOperationException();
+//        if (indexBuf.getBuffer().isUpdateNeeded()) {
+//            updateBufferData(indexBuf.getBuffer(), GL_ELEMENT_ARRAY_BUFFER);
+//        }
+//
+//        bindBuffer(indexBuf.getBuffer(), GL_ELEMENT_ARRAY_BUFFER);
+//        boolean useInstancing = instances > 1 && caps.contains(Caps.MeshInstancing);
+//        if (useInstancing) {
+//            glDrawElementsInstancedARB(topology.getEnum(OpenGLEnums.instance),
+//                    (int)indexBuf.size().getBytes() / indexBuf.getType().getBytes(),
+//                    indexBuf.getType().getEnum(OpenGLEnums.instance),
+//                    0,
+//                    instances);
+//        } else {
+//            glDrawRangeElements(topology.getEnum(OpenGLEnums.instance),
+//                    0,
+//                    vertices,
+//                    (int)indexBuf.size().getBytes() / indexBuf.getType().getBytes(),
+//                    indexBuf.getType().getEnum(OpenGLEnums.instance),
+//                    0);
+//        }
     }
 
-    private void bindBuffer(GlBuffer buffer, int target) {
-        if (!Objects.equals(context.boundBuffers.get(target), buffer.getId())) {
-            glBindBuffer(target, buffer.getId());
-            context.boundBuffers.put(target, buffer.getId());
-        }
+    private void bindBuffer(EngineBuffer buffer, int target) {
+        throw new UnsupportedOperationException();
+//        if (!Objects.equals(context.boundBuffers.get(target), buffer.getId())) {
+//            glBindBuffer(target, buffer.getId());
+//            context.boundBuffers.put(target, buffer.getId());
+//        }
     }
 
     /*==============*\
@@ -3325,4 +3324,10 @@ public final class GLRenderer implements Renderer {
             return glIsEnabled(GL_FRAMEBUFFER_SRGB_EXT);
         }
     }
+
+    @Override
+    public void readFrameBufferWithFormat(FrameBuffer fb, ByteBuffer byteBuf, GlImage.Format format) {
+        throw new UnsupportedOperationException();
+    }
+
 }

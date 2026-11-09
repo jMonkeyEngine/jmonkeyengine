@@ -75,6 +75,11 @@ public interface Mesh {
         return getInstanceBuffers().stream().findAny().map(StructArray::length).orElse(0);
     }
 
+    default int getTriangleCount() {
+        IdxBuffer idx = getIndexBuffer();
+        return idx != null ? idx.getIndexCount() / 3 : getVertexCount() / 3;
+    }
+
     /**
      * Gets this mesh's required position data: the vertex buffer containing
      * {@link CommonAttributes#Position}, paired with that attribute itself via
@@ -98,5 +103,7 @@ public interface Mesh {
     FaceWinding getFaceWinding();
 
     boolean isPrimitiveRestart();
+
+    int getNumLodLevels();
 
 }
