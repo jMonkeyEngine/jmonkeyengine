@@ -33,7 +33,7 @@ public class TextureBinding extends DescriptorBinding<Texture> {
             } else { // requires enabling null descriptors feature/extension
                 bufInfo.get().imageView(VK_NULL_HANDLE)
                     .sampler(VK_NULL_HANDLE)
-                    .imageView(EngineImage.Layout.Undefined.getEnum());
+                    .imageLayout(EngineImage.Layout.Undefined.getEnum());
             }
         }
         write.pImageInfo(bufInfo);

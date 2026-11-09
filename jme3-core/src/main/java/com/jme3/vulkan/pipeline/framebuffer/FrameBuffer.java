@@ -1,16 +1,21 @@
 package com.jme3.vulkan.pipeline.framebuffer;
 
-import com.jme3.texture.ImageView;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageView;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FrameBuffer <T extends ImageView> {
+public class FrameBuffer <T extends ImageView<?>> {
 
     private final List<RenderTarget<T>> colorTargets = new ArrayList<>();
     private RenderTarget<T> depthStencilTarget;
+
+    public void begin(CommandBuffer cmd, LoadStorePolicy loadStore) {
+        cmd.cmdBeginFrameBufferDynamic(this, loadStore);
+    }
 
     public void setDepthStencilTarget(RenderTarget<T> depthStencilTarget) {
         this.depthStencilTarget = depthStencilTarget;

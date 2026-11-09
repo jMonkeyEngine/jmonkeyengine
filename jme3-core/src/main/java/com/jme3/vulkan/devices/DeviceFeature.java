@@ -9,6 +9,12 @@ public interface DeviceFeature {
 
     Float evaluateSupport(PNextChain features);
 
+    /**
+     * @param features features a device supports
+     * @return true if the device supports this feature, so it can be enabled
+     */
+    boolean isSupported(PNextChain features);
+
     static DeviceFeature anisotropy(Float pass) {
         return new BooleanDeviceFeature(pass) {
             @Override
@@ -108,6 +114,11 @@ public interface DeviceFeature {
         public Float evaluateSupport(PNextChain features) {
             boolean rejectOnFail = score == null;
             return isFeatureSupported(features) ? (rejectOnFail ? 0f : score) : (rejectOnFail ? null : 0f);
+        }
+
+        @Override
+        public boolean isSupported(PNextChain features) {
+            return isFeatureSupported(features);
         }
 
         protected abstract boolean isFeatureSupported(PNextChain features);

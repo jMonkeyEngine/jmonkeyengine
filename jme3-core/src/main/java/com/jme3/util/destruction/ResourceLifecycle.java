@@ -204,10 +204,10 @@ public class ResourceLifecycle {
     public void awaitPreviousAccesses(CommandBuffer cmd, Access access, Flag<PipelineStage> stageMask) {
         pruneCompletedDeviceAccesses();
         if (pendingDeviceWrite != null) {
-            cmd.await(pendingDeviceWrite.getSemaphore(), stageMask);
+            cmd.await(pendingDeviceWrite, stageMask);
         }
         if (access.isWrite()) for (TimelineSemaphore.SignalEvent read : pendingDeviceReads) {
-            cmd.await(read.getSemaphore(), stageMask);
+            cmd.await(read, stageMask);
         }
     }
 

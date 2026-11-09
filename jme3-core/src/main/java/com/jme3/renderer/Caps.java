@@ -33,11 +33,12 @@ package com.jme3.renderer;
 
 import com.jme3.shader.ShaderProgram;
 import com.jme3.shader.ShaderProgram.ShaderSource;
-import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.FrameBuffer.RenderBuffer;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.GlTexture;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+
 import java.util.Collection;
 
 /**
@@ -506,30 +507,31 @@ public enum Caps {
         }
     }
 
-    private static boolean supportsColorBuffer(Collection<Caps> caps, RenderBuffer colorBuf) {
-        Format colorFmt = colorBuf.getFormat();
-        if (colorFmt.isDepthFormat()) {
-            return false;
-        }
-
-        if (colorFmt.isCompressed()) {
-            return false;
-        }
-
-        switch (colorFmt) {
-            case RGB111110F:
-                return caps.contains(Caps.PackedFloatColorBuffer);
-            case RGB16F_to_RGB111110F:
-            case RGB16F_to_RGB9E5:
-            case RGB9E5:
-                return false;
-            default:
-                if (colorFmt.isFloatingPont()) {
-                    return caps.contains(Caps.FloatColorBuffer);
-                }
-
-                return true;
-        }
+    private static boolean supportsColorBuffer(Collection<Caps> caps, RenderTarget<?> colorBuf) {
+        throw new UnsupportedOperationException();
+//        Format colorFmt = colorBuf.getView().getImage().getFormat();
+//        if (colorFmt.isDepthFormat()) {
+//            return false;
+//        }
+//
+//        if (colorFmt.isCompressed()) {
+//            return false;
+//        }
+//
+//        switch (colorFmt) {
+//            case RGB111110F:
+//                return caps.contains(Caps.PackedFloatColorBuffer);
+//            case RGB16F_to_RGB111110F:
+//            case RGB16F_to_RGB9E5:
+//            case RGB9E5:
+//                return false;
+//            default:
+//                if (colorFmt.isFloatingPont()) {
+//                    return caps.contains(Caps.FloatColorBuffer);
+//                }
+//
+//                return true;
+//        }
     }
 
     /**
@@ -541,38 +543,39 @@ public enum Caps {
      * @return True if it is supported, false otherwise.
      */
     public static boolean supports(Collection<Caps> caps, FrameBuffer fb) {
-        if (!caps.contains(Caps.FrameBuffer)) {
-            return false;
-        }
-
-        if (fb.getSamples() > 1
-                && !caps.contains(Caps.FrameBufferMultisample)) {
-            return false;
-        }
-
-        RenderBuffer depthBuf = fb.getDepthTarget();
-        if (depthBuf != null) {
-            Format depthFmt = depthBuf.getFormat();
-            if (!depthFmt.isDepthFormat()) {
-                return false;
-            } else {
-                if (depthFmt == Format.Depth32F
-                        && !caps.contains(Caps.FloatDepthBuffer)) {
-                    return false;
-                }
-
-                if (depthFmt == Format.Depth24Stencil8
-                        && !caps.contains(Caps.PackedDepthStencilBuffer)) {
-                    return false;
-                }
-            }
-        }
-        for (RenderBuffer clr : fb.getColorTargets()) {
-            if (!supportsColorBuffer(caps, clr)) {
-                return false;
-            }
-        }
-        return true;
+        throw new UnsupportedOperationException();
+//        if (!caps.contains(Caps.FrameBuffer)) {
+//            return false;
+//        }
+//
+//        if (fb.getSamples() > 1
+//                && !caps.contains(Caps.FrameBufferMultisample)) {
+//            return false;
+//        }
+//
+//        RenderBuffer depthBuf = fb.getDepthTarget();
+//        if (depthBuf != null) {
+//            Format depthFmt = depthBuf.getFormat();
+//            if (!depthFmt.isDepthFormat()) {
+//                return false;
+//            } else {
+//                if (depthFmt == Format.Depth32F
+//                        && !caps.contains(Caps.FloatDepthBuffer)) {
+//                    return false;
+//                }
+//
+//                if (depthFmt == Format.Depth24Stencil8
+//                        && !caps.contains(Caps.PackedDepthStencilBuffer)) {
+//                    return false;
+//                }
+//            }
+//        }
+//        for (RenderBuffer clr : fb.getColorTargets()) {
+//            if (!supportsColorBuffer(caps, clr)) {
+//                return false;
+//            }
+//        }
+//        return true;
     }
 
     /**

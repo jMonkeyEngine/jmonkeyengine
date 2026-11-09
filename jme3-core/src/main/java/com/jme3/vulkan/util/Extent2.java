@@ -3,6 +3,7 @@ package com.jme3.vulkan.util;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkExtent2D;
 
+@Deprecated
 public final class Extent2 {
 
     public int x, y;

@@ -1,8 +1,8 @@
 package com.jme3.vulkan.descriptors;
 
+import com.jme3.texture.Texture;
 import com.jme3.vulkan.alloc.BufferDescription;
 import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.images.newimage.EngineImage;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDescriptorBufferInfo;
 import org.lwjgl.vulkan.VkDescriptorImageInfo;
@@ -44,11 +44,11 @@ public interface BindingLogic<E, T> {
         return new BufferBindingLogic();
     }
 
-    BindingLogic<EngineImage, ImageArtifact> TEXTURE = new BindingLogic<EngineImage, ImageArtifact>() {
+    BindingLogic<Texture, ImageArtifact> TEXTURE = new BindingLogic<Texture, ImageArtifact>() {
         @Override
-        public ImageArtifact emit(EngineImage artifact) {
-            return artifact != null ? new ImageArtifact(artifact.getView().getHandle(), artifact.getSampler().getHandle(),
-                    artifact.getImage().getLayout().getEnum()) : null;
+        public ImageArtifact emit(Texture texture) {
+            return texture != null ? new ImageArtifact(texture.getView().getHandle(), texture.getSampler().getHandle(),
+                    texture.getImage().getLayout().getEnum()) : null;
         }
 
         @Override

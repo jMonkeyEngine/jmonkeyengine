@@ -1,10 +1,13 @@
 package com.jme3.vulkan.images.newimage;
 
-import com.jme3.math.FastMath;
 import com.jme3.math.IntVector;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.util.Flag;
 
+/**
+ * Description of an image to create. Images copy the info they are created from, so an info
+ * can be changed and reused afterward.
+ */
 public class ImageInfo {
 
     private static final int COMPUTE_OPTIMAL_MIPS = -1;
@@ -25,6 +28,19 @@ public class ImageInfo {
 
     public ImageInfo(EngineImage.Type type) {
         this.type = type;
+    }
+
+    public ImageInfo(ImageInfo info) {
+        type = info.type;
+        format = info.format;
+        layout = info.layout;
+        size.set(info.size);
+        samples = info.samples;
+        mipLevels = info.mipLevels;
+        arrayLayers = info.arrayLayers;
+        tiling = info.tiling;
+        roles = info.roles;
+        createFlags = info.createFlags;
     }
 
     public ImageInfo addRoles(Flag<EngineImage.Role> roles) {
@@ -153,7 +169,11 @@ public class ImageInfo {
     }
 
     public int getMipLevels() {
-        return mipLevels != COMPUTE_OPTIMAL_MIPS ? mipLevels : FastMath.log2(Math.max(Math.max(size.x, size.y), size.z));
+        if (mipLevels != COMPUTE_OPTIMAL_MIPS) {
+            return mipLevels;
+        }
+        // floor(log2(largest dimension)) + 1, so the last level is 1x1x1
+        return Integer.SIZE - Integer.numberOfLeadingZeros(Math.max(Math.max(size.x, size.y), size.z));
     }
 
     public int getArrayLayers() {

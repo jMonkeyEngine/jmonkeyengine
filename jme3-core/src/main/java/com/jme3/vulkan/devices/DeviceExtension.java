@@ -59,7 +59,7 @@ public class DeviceExtension {
     }
 
     public static DeviceExtension optional(String name, float successWeight) {
-        return new DeviceExtension(name, successWeight);
+        return new DeviceExtension(name, successWeight, 0f);
     }
 
 }

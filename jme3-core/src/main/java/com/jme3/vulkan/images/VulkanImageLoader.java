@@ -1,19 +1,18 @@
 package com.jme3.vulkan.images;
 
 import com.jme3.asset.*;
+import com.jme3.math.IntVector;
 import com.jme3.util.BufferUtils;
 import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.buffer.alloc.BufferType;
+import com.jme3.vulkan.buffer.alloc.MemoryAllocator;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.buffers.BasicVulkanBuffer;
 import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.memory.MemoryProp;
-import com.jme3.vulkan.memory.MemorySize;
+import com.jme3.vulkan.images.newimage.ImageInfo;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
-import com.jme3.vulkan.sync.SyncGroup;
 import com.jme3.vulkan.util.Flag;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkBufferImageCopy;
+import org.lwjgl.system.MemoryUtil;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -25,8 +24,6 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-
-import static org.lwjgl.vulkan.VK10.*;
 
 public class VulkanImageLoader implements AssetLoader {
 
@@ -40,7 +37,8 @@ public class VulkanImageLoader implements AssetLoader {
                     throw new AssetLoadException("The given image cannot be loaded " + info.getKey());
                 }
                 if (info.getKey() instanceof ImageKey) {
-                    return loadGpuImage(((ImageKey)info.getKey()).getPool(), data);
+                    ImageKey key = (ImageKey)info.getKey();
+                    return upload(key.getAllocator(), key.getPool(), data);
                 }
                 return data;
             }
@@ -67,7 +65,7 @@ public class VulkanImageLoader implements AssetLoader {
                     flipImage(data, width, height, 32);
                 }
                 ByteBuffer buffer = BufferUtils.createByteBuffer(width * height * 4);
-                buffer.put(data);
+                buffer.put(data).flip();
                 return new ImageData(buffer, width, height, Format.ABGR8_SRGB_Pack32);
             }
             case BufferedImage.TYPE_3BYTE_BGR: { // most common in JPEG images
@@ -75,7 +73,7 @@ public class VulkanImageLoader implements AssetLoader {
                     flipImage(data, width, height, 24);
                 }
                 ByteBuffer buffer = BufferUtils.createByteBuffer(width * height * 3);
-                buffer.put(data);
+                buffer.put(data).flip();
                 return new ImageData(buffer, width, height, Format.BGR8_SRGB);
             }
             case BufferedImage.TYPE_BYTE_GRAY: { // grayscale fonts
@@ -83,7 +81,7 @@ public class VulkanImageLoader implements AssetLoader {
                     flipImage(data, width, height, 8);
                 }
                 ByteBuffer buffer = BufferUtils.createByteBuffer(width * height);
-                buffer.put(data);
+                buffer.put(data).flip();
                 return new ImageData(buffer, width, height, Format.R8_SRGB);
             }
         }
@@ -152,42 +150,38 @@ public class VulkanImageLoader implements AssetLoader {
         }
     }
 
-    private BasicVulkanImage loadGpuImage(CommandPool transferPool, ImageData data) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            BasicVulkanBuffer staging = new BasicVulkanBuffer(
-                    transferPool.getDevice(), MemorySize.bytes(data.getBuffer().limit()));
-            try (BasicVulkanBuffer.Builder s = staging.build()) {
-                s.setUsage(GpuBuffer.Role.TransferSrc);
-                s.setMemFlags(Flag.of(MemoryProp.HostVisible, MemoryProp.HostCoherent));
-            }
-            staging.copy(data.getBuffer());
-            BasicVulkanImage image = new BasicVulkanImage(transferPool.getDevice(), EngineImage.Type.TwoDimensional);
-            try (BasicVulkanImage.Builder i = image.build()) {
-                i.setSize(data.getWidth(), data.getHeight());
-                i.setFormat(data.getFormat());
-                i.setTiling(EngineImage.Tiling.Optimal);
-                i.setUsage(Flag.of(EngineImage.Role.TransferDst, EngineImage.Role.Sampled));
-                i.setMemoryProps(MemoryProp.DeviceLocal);
-            }
-            CommandBuffer commands = transferPool.allocateTransientCommandBuffer();
+    /**
+     * Uploads {@code data} to a new sampled image through a staging buffer, waiting until the
+     * upload completes.
+     *
+     * @param allocator allocator to create the image and staging buffer from
+     * @param transferPool pool to allocate the upload commands from
+     * @param data image data to upload
+     * @return image in {@link EngineImage.Layout#ShaderReadOnlyOptimal}
+     */
+    public static EngineImage upload(MemoryAllocator allocator, CommandPool transferPool, ImageData data) {
+        int size = data.getBuffer().capacity();
+        GpuBuffer staging = allocator.createBuffer(BufferType.Streaming, size, GpuBuffer.Role.TransferSrc);
+        try {
+            MemoryUtil.memCopy(MemoryUtil.memAddress(data.getBuffer(), 0), staging.cache().getAddress(), size);
+            staging.flushCache();
+            EngineImage image = allocator.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                    .setSize(data.getWidth(), data.getHeight(), 1)
+                    .setFormat(data.getFormat())
+                    .setTiling(EngineImage.Tiling.Optimal)
+                    .setRoles(Flag.of(EngineImage.Role.TransferDst, EngineImage.Role.Sampled)));
+            CommandBuffer commands = transferPool.allocate(CommandBuffer.Level.Primary);
             commands.beginRecording();
             image.transitionLayout(commands, EngineImage.Layout.TransferDstOptimal);
-            VkBufferImageCopy.Buffer region = VkBufferImageCopy.calloc(1, stack)
-                    .bufferOffset(0)
-                    .bufferRowLength(0) // padding bytes
-                    .bufferImageHeight(0); // padding bytes
-            region.imageSubresource().aspectMask(EngineImage.Aspect.Color.bits())
-                    .mipLevel(0)
-                    .baseArrayLayer(0)
-                    .layerCount(1);
-            region.imageOffset().set(0, 0, 0);
-            region.imageExtent().set(data.getWidth(), data.getHeight(), 1);
-            vkCmdCopyBufferToImage(commands.getBuffer(), staging.getId(),
-                    image.getNativeObject(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, region);
+            commands.cmdCopy(staging, image, new BufferImageCopy().add(0,
+                    new IntVector(data.getWidth(), data.getHeight(), 1), EngineImage.Aspect.Color));
             image.transitionLayout(commands, EngineImage.Layout.ShaderReadOnlyOptimal);
-            commands.endAndSubmit(SyncGroup.ASYNC);
+            commands.endRecording();
+            commands.submit();
             transferPool.getQueue().waitIdle();
             return image;
+        } finally {
+            staging.destroy();
         }
     }
 
@@ -195,8 +189,8 @@ public class VulkanImageLoader implements AssetLoader {
         return new Key<>(name);
     }
 
-    public static ImageKey key(CommandPool pool, String name) {
-        return new ImageKey(pool, name);
+    public static ImageKey key(MemoryAllocator allocator, CommandPool pool, String name) {
+        return new ImageKey(allocator, pool, name);
     }
 
     public static class Key <T> extends AssetKey<T> {
@@ -222,18 +216,26 @@ public class VulkanImageLoader implements AssetLoader {
 
     }
 
-    public static class ImageKey extends Key<VulkanImage> {
+    /**
+     * Key that loads an image straight to an {@link EngineImage} on the device.
+     */
+    public static class ImageKey extends Key<EngineImage> {
 
+        private final MemoryAllocator allocator;
         private final CommandPool pool;
 
-        public ImageKey(CommandPool pool, String name) {
-            super(name);
+        public ImageKey(MemoryAllocator allocator, CommandPool pool, String name) {
+            this(allocator, pool, name, false);
+        }
+
+        public ImageKey(MemoryAllocator allocator, CommandPool pool, String name, boolean flip) {
+            super(name, flip);
+            this.allocator = allocator;
             this.pool = pool;
         }
 
-        public ImageKey(CommandPool pool, String name, boolean flip) {
-            super(name, flip);
-            this.pool = pool;
+        public MemoryAllocator getAllocator() {
+            return allocator;
         }
 
         public CommandPool getPool() {

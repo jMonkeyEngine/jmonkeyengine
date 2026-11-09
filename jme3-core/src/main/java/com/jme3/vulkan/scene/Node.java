@@ -5,8 +5,6 @@ import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Mesh;
-import com.jme3.vulkan.material.experimental.Material;
-import com.jme3.vulkan.scene.components.Component;
 import com.jme3.vulkan.scene.components.Property;
 
 import java.util.Set;
@@ -33,27 +31,17 @@ public class Node {
         return id;
     }
 
-    public int getGeometricId() {
-        return scene.getGeometricId(id);
+    public <T> void set(Class<? extends Property<T>> type, T value) {
+        scene.getComponent(type).set(id, value);
     }
 
-    public void addMaterial(Material material) {
-        scene.addMaterial(id, material);
+    public <T> void set(Class<? extends Property<T>> type, T value, InheritMode inherit) {
+        Property<T> p = scene.getComponent(type);
+        p.setInheritMode(id, inherit);
+        p.set(id, value);
     }
 
-    public void removeMaterial(Material material) {
-        scene.removeMaterial(id, material);
-    }
-
-    public void removeMaterial(Class<? extends Material> type) {
-        scene.removeMaterial(id, type);
-    }
-
-    public void clearMaterials() {
-        scene.clearMaterials(id);
-    }
-
-    public <T> T getProperty(Class<? extends Property<T>> type) {
+    public <T> T get(Class<? extends Property<T>> type) {
         return scene.getComponent(type).get(id);
     }
 
@@ -66,8 +54,12 @@ public class Node {
      * @return this node's value for {@code type}, or {@code defaultValue}
      * @param <T> property value type
      */
-    public <T> T getProperty(Class<? extends Property<T>> type, T defaultValue) {
+    public <T> T get(Class<? extends Property<T>> type, T defaultValue) {
         return scene.getProperty(type, id, defaultValue);
+    }
+
+    public void setTag(String tag) {
+        scene.setTag(tag, id);
     }
 
     /**

@@ -32,22 +32,16 @@
 package com.jme3.scene;
 
 import com.jme3.export.*;
-import com.jme3.util.*;
+import com.jme3.util.BufferUtils;
 import com.jme3.util.natives.GlNative;
-import com.jme3.vulkan.buffers.ConcurrentBuffer;
-import com.jme3.vulkan.buffers.UpdateFlagBuffer;
-import com.jme3.vulkan.buffers.MappableBuffer;
-import com.jme3.vulkan.memory.MemorySize;
-import com.jme3.vulkan.mesh.*;
-import com.jme3.vulkan.mesh.attribute.Attribute;
+import com.jme3.vulkan.buffer.DataBuffer;
+import com.jme3.vulkan.mesh.InputRate;
 import com.jme3.vulkan.util.IntEnum;
 
 import java.io.IOException;
-import java.nio.*;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Objects;
-import java.util.function.Function;
+import java.nio.Buffer;
+import java.nio.ByteBuffer;
+import java.nio.ShortBuffer;
 
 /**
  * A <code>VertexBuffer</code> contains a particular type of geometry
@@ -63,10 +57,10 @@ import java.util.function.Function;
  * For a 3D vector, a single component is one of the dimensions, X, Y or Z.</li>
  * </ul>
  *
- * @deprecated this is fully replaced by
+ * @deprecated this is fully replaced by string names
  */
 @Deprecated
-public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, Cloneable {
+public class GlVertexBuffer extends GlNative implements Savable, Cloneable {
 
     /**
      * Type of buffer. Specifies the actual attribute it defines.
@@ -250,44 +244,26 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
      * is used. This can determine if a vertex buffer is placed in VRAM
      * or held in video memory, but no guarantees are made; it's only a hint.
      */
+    @Deprecated
     public enum Usage {
         /**
          * Mesh data is sent once and very rarely updated.
          */
-        Static(DataAccess.Static),
+        Static(),
         /**
          * Mesh data is updated occasionally (once per frame or less).
          */
-        Dynamic(DataAccess.Dynamic),
+        Dynamic(),
         /**
          * Mesh data is updated every frame.
          */
-        Stream(DataAccess.Stream),
+        Stream(),
         /**
          * Mesh data is <em>not</em> sent to GPU at all. It is only
          * used by the CPU.
          */
         @Deprecated
-        CpuOnly(null);
-
-        private final DataAccess access;
-
-        Usage(DataAccess access) {
-            this.access = access;
-        }
-
-        public DataAccess getAccess() {
-            return access;
-        }
-
-        public static Usage fromDataAccess(DataAccess access) {
-            for (Usage u : values()) {
-                if (u.access == access) {
-                    return u;
-                }
-            }
-            return Usage.CpuOnly;
-        }
+        CpuOnly();
 
     }
 
@@ -362,8 +338,7 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
      * derived from components * format.getComponentSize()
      */
     protected transient int componentsLength = 0;
-    protected ConcurrentBuffer<UpdateFlagBuffer> data;
-    protected Function<AttributeMappingInfo, Attribute> mapper;
+    protected DataBuffer data;
     protected Usage usage;
     protected Format format;
     protected boolean normalized = false;
@@ -400,35 +375,11 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
         return name;
     }
 
-    @Override
-    public MappableBuffer createBuffer(int elements, Usage usage) {
-        return new ConcurrentBuffer<>(new UpdateFlagBuffer(new MemorySize(elements, format.getComponentSize())));
-    }
-
-    @Override
-    public void setOffset(long offset) {}
-
-    @Override
-    public Collection<NamedAttribute> getAttributes() {
-        return Collections.EMPTY_LIST;
-    }
-
-    @Override
-    public NamedAttribute getFirstAttribute() {
-        return null;
-    }
-
-    @Override
-    public <T extends Attribute> T mapAttribute(String name, MappableBuffer vertices, int size) {
-        return (T)mapper.apply(new AttributeMappingInfo(this, data, getNumElements(), 0));
-    }
-
     /**
      * @return The offset after which the data is sent to the GPU.
      *
      * @see #setOffset(int)
      */
-    @Override
     public long getOffset() {
         return offset;
     }
@@ -446,12 +397,10 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
      *
      * @see #setStride(int)
      */
-    @Override
     public int getStride() {
         return stride;
     }
 
-    @Override
     public IntEnum<InputRate> getInputRate() {
         return null;
     }
@@ -480,7 +429,7 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
      * @return A native buffer, in the specified {@link Format format}.
      */
     public Buffer getData() {
-        return data.getBuffer().getBuffer();
+        return data.getBytes();
     }
 
     /**
@@ -581,7 +530,7 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
         if (data == null) {
             return 0;
         }
-        int elements = data.getBuffer().getBuffer().limit() / components;
+        int elements = data.limit() / components;
         if (format == Format.Half) {
             elements /= 2;
         }
@@ -618,7 +567,8 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
         this.format = format;
         this.components = components;
         this.componentsLength = components * format.getComponentSize();
-        data = new ConcurrentBuffer<>(new UpdateFlagBuffer(new MemorySize(vertices * components, format.getComponentSize()), padding * components));
+        //data = new ConcurrentBuffer<>(new UpdateFlagBuffer(new MemorySize(vertices * components, format.getComponentSize()), padding * components));
+        data = new DataBuffer(ByteBuffer.wrap(new byte[vertices * components * format.componentSize]));
     }
 
     /**
@@ -633,7 +583,7 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
      * @param data A native buffer, the format of which matches the {@link Format}
      * argument.
      */
-    public void setupData(Usage usage, int components, Format format, Buffer data, Function<AttributeMappingInfo, Attribute> mapper) {
+    public void setupData(Usage usage, int components, Format format, Buffer data) {
         if (object != -1) {
             throw new UnsupportedOperationException("Data has already been sent. Cannot setupData again.");
         }
@@ -649,20 +599,17 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
 //            }
 //        }
 
-        this.data = new ConcurrentBuffer<>(new UpdateFlagBuffer(new MemorySize(data)));
-        this.data.copy(data);
         this.components = components;
         this.usage = usage;
         this.format = format;
         this.componentsLength = components * format.getComponentSize();
-        this.mapper = mapper;
         setUpdateNeeded();
+        throw new UnsupportedOperationException();
     }
 
     /**
      * Called to update the data in the buffer with new data. Can only
-     * be called after {@link #setupData(Usage, int, Format, Buffer, Function)
-     * setupData} has been called. Note that it is fine to call this method on the
+     * be called after setupData has been called. Note that it is fine to call this method on the
      * data already set, e.g. vb.updateData(vb.getData()), this will just
      * set the proper update flag indicating the data should be sent to the GPU
      * again.
@@ -674,21 +621,11 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
      * @param data The data buffer to set
      */
     public void updateData(Buffer data) {
-        Objects.requireNonNull(data, "Vertex data buffer cannot be null.");
-        this.data.getBuffer().resize(new MemorySize(data));
-        this.data.copy(data);
-        setUpdateNeeded();
-    }
-
-    @Override
-    public boolean isUpdateNeeded() {
-        return data.getBuffer().isUpdateNeeded() || super.isUpdateNeeded();
-    }
-
-    @Override
-    public void clearUpdateNeeded() {
-        super.clearUpdateNeeded();
-        data.getBuffer().pollUpdate();
+        throw new UnsupportedOperationException();
+//        Objects.requireNonNull(data, "Vertex data buffer cannot be null.");
+//        this.data.getBuffer().resize(new MemorySize(data));
+//        this.data.copy(data);
+//        setUpdateNeeded();
     }
 
     /**
@@ -721,19 +658,20 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
      */
     @Deprecated
     public void copyElements(int inIndex, GlVertexBuffer outVb, int outIndex, int len) {
-        if (data == null) {
-            throw new NullPointerException("No data present to copy.");
-        }
-        if (outVb.data == null) {
-            outVb.data = new ConcurrentBuffer<>(new UpdateFlagBuffer(data.size(), data.getBuffer().getPadding()));
-        } else if (outVb.data.size().getBytesPerElement() != data.size().getBytesPerElement()) {
-            throw new IllegalArgumentException("Buffer element size mismatch.");
-        } else {
-            outVb.data.getBuffer().resize(data.size());
-        }
-        outVb.data.copy(data);
-        outVb.data.unmap();
-        data.unmap();
+        throw new UnsupportedOperationException();
+//        if (data == null) {
+//            throw new NullPointerException("No data present to copy.");
+//        }
+//        if (outVb.data == null) {
+//            outVb.data = new ConcurrentBuffer<>(new UpdateFlagBuffer(data.size(), data.getBuffer().getPadding()));
+//        } else if (outVb.data.size().getBytesPerElement() != data.size().getBytesPerElement()) {
+//            throw new IllegalArgumentException("Buffer element size mismatch.");
+//        } else {
+//            outVb.data.getBuffer().resize(data.size());
+//        }
+//        outVb.data.copy(data);
+//        outVb.data.unmap();
+//        data.unmap();
     }
 
     /**
@@ -791,8 +729,8 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
             // the position information doesn't get clobbered by another
             // reading thread during cloning (and vice versa) since this is
             // a purely read-only operation.
-            vb.updateData(data.mapBytes());
-            data.unmap();
+//            vb.updateData(data.mapBytes());
+//            data.unmap();
         }
 
         return vb;
@@ -810,8 +748,8 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
         vb.components = components;
         vb.componentsLength = componentsLength;
         if (data != null) {
-            vb.data = new ConcurrentBuffer<>(new UpdateFlagBuffer(data.size(), 0, false));
-            vb.data.copy(data);
+//            vb.data = new ConcurrentBuffer<>(new UpdateFlagBuffer(data.size(), 0, false));
+//            vb.data.copy(data);
         }
         vb.format = format;
         vb.object = -1;
@@ -828,7 +766,7 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
     public String toString() {
         String dataTxt = null;
         if (data != null) {
-            dataTxt = ", elements=" + data.getBuffer().getBuffer().limit();
+            dataTxt = ", elements=" + data.limit();
         }
         return getClass().getSimpleName() + "[fmt=" + format.name()
                 + ", usage=" + usage.name()
@@ -861,7 +799,7 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
         oc.write(stride, "stride", 0);
         oc.write(instanceSpan, "instanceSpan", 0);
         if (data != null) {
-            oc.write(data.mapBytes(), "data", null);
+//            oc.write(data.mapBytes(), "data", null);
         }
     }
 
@@ -878,8 +816,8 @@ public class GlVertexBuffer extends GlNative implements VertexBinding, Savable, 
         componentsLength = components * format.getComponentSize();
         ByteBuffer data = ic.readByteBuffer("data", null);
         if (data != null) {
-            this.data = new ConcurrentBuffer<>(new UpdateFlagBuffer(MemorySize.dynamic(data.capacity(), format.getComponentSize())));
-            this.data.copy(data);
+//            this.data = new ConcurrentBuffer<>(new UpdateFlagBuffer(MemorySize.dynamic(data.capacity(), format.getComponentSize())));
+//            this.data.copy(data);
         }
     }
 

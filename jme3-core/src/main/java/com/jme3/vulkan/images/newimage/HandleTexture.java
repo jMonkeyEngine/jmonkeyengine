@@ -24,7 +24,7 @@ public class HandleTexture implements Texture {
     }
 
     @Override
-    public ImageView getView() {
+    public ImageView<?> getView() {
         return baseTexture.getView();
     }
 

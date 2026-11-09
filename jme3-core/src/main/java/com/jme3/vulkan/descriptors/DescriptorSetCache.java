@@ -1,6 +1,6 @@
 package com.jme3.vulkan.descriptors;
 
-import com.jme3.vulkan.frames.Frame;
+import com.jme3.vulkan.frames.FrameCycle;
 
 import java.util.*;
 
@@ -30,7 +30,7 @@ public class DescriptorSetCache <K> {
 
     private final DescriptorPool pool;
     private final DescriptorSetLayout layout;
-    private final Frame frames;
+    private final FrameCycle frames;
     private final Map<K, Entry> entries = new HashMap<>();
     private final List<Version> pending = new ArrayList<>();
     private final Queue<DescriptorSet> free = new ArrayDeque<>();
@@ -40,7 +40,7 @@ public class DescriptorSetCache <K> {
      * @param layout layout of every set
      * @param frames frame tracker, advanced once per frame after the upcoming slot's fence is waited on
      */
-    public DescriptorSetCache(DescriptorPool pool, DescriptorSetLayout layout, Frame frames) {
+    public DescriptorSetCache(DescriptorPool pool, DescriptorSetLayout layout, FrameCycle frames) {
         this.pool = pool;
         this.layout = layout;
         this.frames = frames;

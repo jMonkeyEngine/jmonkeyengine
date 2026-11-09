@@ -35,6 +35,8 @@ public class VulkanEnums implements EnumInterpreter {
             case RGB32_SFloat: return VK_FORMAT_R32G32B32_SFLOAT;
             case RG32_SFloat: return VK_FORMAT_R32G32_SFLOAT;
             case R32_SFloat: return VK_FORMAT_R32_SFLOAT;
+            case R32_SInt: return VK_FORMAT_R32_SINT;
+            case R32_UInt: return VK_FORMAT_R32_UINT;
             case RGBA8_SRGB: return VK_FORMAT_R8G8B8A8_SRGB;
             case R8_SRGB: return VK_FORMAT_R8_SRGB;
             case BGR8_SRGB: return VK_FORMAT_B8G8R8_SRGB;

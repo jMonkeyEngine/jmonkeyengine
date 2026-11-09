@@ -22,44 +22,41 @@ import java.util.function.IntPredicate;
  * }</pre>
  * <p>
  * Nodes are handed to techniques through {@link Section sections}: a section is a range of the
- * list that a technique may sort in place and {@link Section#markRendered(int) mark} the nodes of
- * that it rendered. {@link Section#commit() Committing} the section stably partitions it so the
- * rendered nodes occupy the front of the range, followed by the nodes the technique left alone,
- * each group keeping the order the technique left it in.
+ * list that a technique may sort in place, and from which it {@link Section#partition(IntPredicate)
+ * takes} the nodes it renders. Taking nodes moves them to the front of the section and advances the
+ * section past them, so passing one section to each technique in turn gives each the nodes the
+ * previous ones left, and leaves the range holding the nodes taken first, in the order they were
+ * taken and left in, grouped by technique, followed by the nodes no technique took.
  * <p>
- * Techniques are expected to render a section's nodes in the order they sort them in, so the
- * section order of the rendered nodes is their render order. (Only positions are marked, not the
- * order of marking.) Giving each technique in turn a section of what the previous ones left
- * therefore leaves each range holding its rendered nodes first, in render order and grouped by
- * technique, followed by the nodes no technique rendered. Kept for the next pass from a similar
- * view, the list is then already almost sorted, which powersort takes advantage of to sort it in
- * close to linear time:
+ * Techniques are expected to render the nodes they take in the order they leave them in, so the
+ * order of the taken nodes is their render order. Kept for the next pass from a similar view, the
+ * list is then already almost sorted, which powersort takes advantage of to sort it in close to
+ * linear time:
  * <pre>{@code
- * int start = bucketStart;
+ * RenderList.Section s = list.open(bucketStart, bucketEnd);
  * for (ShadingTechnique t : techniques) {
- *     RenderList.Section s = list.open(start, bucketEnd);
- *     t.render(cmd, vp, s);       // sorts s, renders nodes, marks them
- *     start += s.commit();        // [start, start + rendered) now holds what t rendered
+ *     t.render(cmd, vp, s);       // takes the nodes it renders, sorts and renders them
  * }
  * }</pre>
- * Only one section can be open at a time, and the list must not be modified while one is open.
+ * A section, and every section taken from it, stays usable until the list is modified or another
+ * section is opened; using it afterwards throws.
  * <p>
  * Memory: besides the node array, the list keeps one bit per node id up to the highest id added
- * for membership, one bit per node of the largest section opened so far for rendered marks, and one scratch array, shared between sorting and partitioning, of
- * roughly the length of that section. Both only grow, and are reused every frame; {@link #trimToSize()}
- * releases them.
+ * for membership, and one scratch array, shared between sorting and partitioning, of roughly the
+ * length of the largest section opened so far. Both only grow, and are reused every frame;
+ * {@link #trimToSize()} releases them.
  */
 public final class RenderList {
 
     private static final int[] EMPTY = new int[0];
-    private static final long[] EMPTY_MARKS = new long[0];
+    private static final long[] EMPTY_BITS = new long[0];
 
     private int[] nodes;
     private int size = 0;
     private int[] scratch = EMPTY;
-    private long[] marks = EMPTY_MARKS;
-    private long[] members = EMPTY_MARKS; // bit per node id
-    private final Section section = new Section();
+    private long[] members = EMPTY_BITS; // bit per node id
+    private final Section section = new Section(); // the section opened from the list, reused
+    private int generation = 0; // incremented by every modification and open, to invalidate sections
 
     public RenderList() {
         this(64);
@@ -76,7 +73,7 @@ public final class RenderList {
      * @return true if {@code node} was added
      */
     public boolean add(int node) {
-        checkClosed();
+        generation++; // invalidates sections
         if (!addMember(node)) {
             return false;
         }
@@ -95,7 +92,7 @@ public final class RenderList {
      * @throws IllegalArgumentException if {@code node} is already in the list at another index
      */
     public void set(int index, int node) {
-        checkClosed();
+        generation++; // invalidates sections
         checkIndex(index, size);
         int old = nodes[index];
         if (old == node) {
@@ -125,7 +122,7 @@ public final class RenderList {
      * @return true if {@code node} was in the list
      */
     public boolean remove(int node) {
-        checkClosed();
+        generation++; // invalidates sections
         if (!contains(node)) {
             return false;
         }
@@ -149,7 +146,7 @@ public final class RenderList {
      * @return number of nodes removed
      */
     public int removeIf(IntPredicate filter) {
-        checkClosed();
+        generation++; // invalidates sections
         int[] a = nodes;
         int write = 0, read = 0;
         try {
@@ -192,7 +189,7 @@ public final class RenderList {
      * instead.
      */
     public void clear() {
-        checkClosed();
+        generation++; // invalidates sections
         for (int i = 0; i < size; i++) {
             removeMember(nodes[i]);
         }
@@ -213,11 +210,11 @@ public final class RenderList {
 
     /**
      * Shrinks the node array to the current size and the membership bits to the highest node id
-     * present, and releases the scratch and mark memory, e.g. after a spike in rendered nodes.
-     * Scratch and marks are allocated again by the next section that needs them.
+     * present, and releases the scratch memory, e.g. after a spike in rendered nodes. Scratch is
+     * allocated again by the next section or sort that needs it.
      */
     public void trimToSize() {
-        checkClosed();
+        generation++; // invalidates sections
         if (nodes.length != size) {
             nodes = size > 0 ? Arrays.copyOf(nodes, size) : EMPTY;
         }
@@ -226,10 +223,9 @@ public final class RenderList {
             words--;
         }
         if (words != members.length) {
-            members = words > 0 ? Arrays.copyOf(members, words) : EMPTY_MARKS;
+            members = words > 0 ? Arrays.copyOf(members, words) : EMPTY_BITS;
         }
         scratch = EMPTY;
-        marks = EMPTY_MARKS;
     }
 
     /**
@@ -240,33 +236,25 @@ public final class RenderList {
      * @param comparator node order
      */
     public void sort(int fromIndex, int toIndex, IntComparator comparator) {
-        checkClosed();
+        generation++; // invalidates sections
         checkRange(fromIndex, toIndex);
         ensureScratch(toIndex - fromIndex);
         PowerSort.sort(nodes, fromIndex, toIndex, comparator, scratch);
     }
 
     /**
-     * Opens a section over {@code [fromIndex, toIndex)} to hand to a technique. The returned object
-     * is reused by every call, so it is only valid until {@link Section#commit()}.
+     * Opens a section over {@code [fromIndex, toIndex)} to hand to techniques. The returned object
+     * is reused by every call, so it, and every section taken from it, is only valid until the next
+     * call or until the list is modified.
      *
      * @param fromIndex index of the section's first node
      * @param toIndex index after the section's last node
      * @return the open section
-     * @throws IllegalStateException if a section is already open
      */
     public Section open(int fromIndex, int toIndex) {
-        checkClosed();
         checkRange(fromIndex, toIndex);
-        int length = toIndex - fromIndex;
-        ensureScratch(length);
-        int words = (length + 63) >>> 6;
-        if (marks.length < words) {
-            marks = new long[words];
-        } else {
-            Arrays.fill(marks, 0, words, 0L);
-        }
-        section.open(fromIndex, length);
+        ensureScratch(toIndex - fromIndex);
+        section.reset(fromIndex, toIndex - fromIndex, ++generation);
         return section;
     }
 
@@ -306,12 +294,6 @@ public final class RenderList {
         }
     }
 
-    private void checkClosed() {
-        if (section.open) {
-            throw new IllegalStateException("A section is open.");
-        }
-    }
-
     private void checkRange(int fromIndex, int toIndex) {
         if (fromIndex < 0 || toIndex > size || fromIndex > toIndex) {
             throw new IndexOutOfBoundsException("from " + fromIndex + ", to " + toIndex + ", size " + size);
@@ -326,40 +308,32 @@ public final class RenderList {
 
     /**
      * Range of a {@link RenderList} handed to one technique. Indices are relative to the start
-     * of the section. The technique may reorder the section's nodes freely (with {@link #sort}
-     * or {@link #swap}), then renders nodes in section order and {@link #markRendered marks} each
-     * node it renders; whoever opened the section then {@link #commit() commits} it.
+     * of the section. The technique {@link #partition(IntPredicate) takes} the nodes it renders out
+     * of the section, may reorder them freely (with {@link #sort} or {@link #swap}), and renders
+     * them in the order it leaves them in.
      * <p>
-     * {@link #partition(IntPredicate)} narrows a section down to a subsection. Subsections start
-     * at the same position as the section opened from the list, so an index means the same node
-     * in all of them, and they share its rendered marks. A subsection stays usable until the
-     * section opened from the list is committed.
+     * Taking nodes splits a section: the nodes taken move to the front of the section and are
+     * returned as a new section, and the section itself then starts after them, so it no longer
+     * contains them. A technique can take one group of nodes after another (e.g. one per pipeline
+     * or pass), each from what the earlier ones left, and sections taken from a section can be split
+     * the same way. Every section stays usable until the list is modified or another section is
+     * opened.
      */
     public final class Section {
 
-        private final Section root; // the section opened from the list, which holds the state shared with its subsections
-        private int from, length;
-        private int generation; // for a subsection, the opening of root it belongs to
-        private int rendered; // root only
-        private boolean open = false; // root only
+        private int from, length; // absolute list indices
+        private int generation; // opening of the list this section belongs to
 
-        private Section() {
-            this.root = this;
+        private Section() {}
+
+        private Section(int from, int length, int generation) {
+            reset(from, length, generation);
         }
 
-        private Section(Section root, int from, int length) {
-            this.root = root;
+        private void reset(int from, int length, int generation) {
             this.from = from;
             this.length = length;
-            this.generation = root.generation;
-        }
-
-        private void open(int from, int length) {
-            this.from = from;
-            this.length = length;
-            this.rendered = 0;
-            this.open = true;
-            generation++;
+            this.generation = generation;
         }
 
         /**
@@ -384,8 +358,7 @@ public final class RenderList {
         }
 
         /**
-         * Stably sorts the whole section with powersort. Rendered marks belong to positions, not
-         * nodes, so sorting should happen before any node is marked.
+         * Stably sorts the whole section with powersort.
          *
          * @param comparator node order
          */
@@ -406,7 +379,6 @@ public final class RenderList {
             if (fromIndex < 0 || toIndex > length || fromIndex > toIndex) {
                 throw new IndexOutOfBoundsException("from " + fromIndex + ", to " + toIndex + ", length " + length);
             }
-            checkUnmarked();
             PowerSort.sort(nodes, from + fromIndex, from + toIndex, comparator, scratch);
         }
 
@@ -417,26 +389,28 @@ public final class RenderList {
             checkOpen();
             checkIndex(i, length);
             checkIndex(j, length);
-            checkUnmarked();
             int t = nodes[from + i];
             nodes[from + i] = nodes[from + j];
             nodes[from + j] = t;
         }
 
         /**
-         * Stably partitions this section so the nodes {@code filter} accepts come first, followed
-         * by the rest, each group keeping its order, and gets a subsection of just the accepted
-         * nodes, e.g. to set aside the nodes a technique can't render. Index {@code i} of the
-         * subsection is index {@code i} of this section. If {@code filter} throws, every node is
-         * kept: the accepted ones first, then the untested and rejected ones.
+         * Takes the nodes {@code filter} accepts out of this section, as a new section. The accepted
+         * nodes are stably moved to the front of this section, which is then advanced past them, so
+         * afterwards this section holds only the rejected nodes, in the order they had. Index
+         * {@code i} of the new section is index {@code i} of this section before the call.
+         * <p>
+         * Taken nodes count as rendered: they are left in the list in front of the nodes no technique
+         * took, so a technique should take exactly the nodes it renders.
+         * <p>
+         * If {@code filter} throws, this section keeps every node, the accepted ones first, then the
+         * untested and rejected ones.
          *
-         * @param filter accepts the nodes the subsection contains
-         * @return subsection of the accepted nodes
-         * @throws IllegalStateException if any node is already marked rendered
+         * @param filter accepts the nodes to take
+         * @return section of the taken nodes, in the order they had
          */
         public Section partition(IntPredicate filter) {
             checkOpen();
-            checkUnmarked();
             int[] a = nodes;
             int end = from + length, read = from, write = from, rejected = 0;
             try {
@@ -454,117 +428,15 @@ public final class RenderList {
                 System.arraycopy(a, read, a, write, untested);
                 System.arraycopy(scratch, 0, a, write + untested, rejected);
             }
-            return new Section(root, from, write - from);
-        }
-
-        /**
-         * Marks the node at {@code index} as rendered. Marking a node twice has no further effect.
-         *
-         * @param index index within this section
-         */
-        public int markRendered(int index) {
-            checkOpen();
-            checkIndex(index, length);
-            long bit = 1L << index; // shifts use only the low 6 bits
-            int word = index >>> 6;
-            if ((marks[word] & bit) == 0) {
-                marks[word] |= bit;
-                root.rendered++;
-            }
-            return nodes[from + index];
-        }
-
-        /**
-         * Marks every node in {@code [fromIndex, toIndex)} as rendered, e.g. after drawing them
-         * in one instanced call.
-         */
-        public void markRendered(int fromIndex, int toIndex) {
-            checkOpen();
-            if (fromIndex < 0 || toIndex > length || fromIndex > toIndex) {
-                throw new IndexOutOfBoundsException("from " + fromIndex + ", to " + toIndex + ", length " + length);
-            }
-            for (int i = fromIndex; i < toIndex;) {
-                int word = i >>> 6;
-                int end = Math.min(toIndex, (word + 1) << 6);
-                // bits i through end - 1 of this word
-                long mask = (-1L << i) & (end - (word << 6) == 64 ? -1L : ~(-1L << end));
-                root.rendered += Long.bitCount(mask & ~marks[word]);
-                marks[word] |= mask;
-                i = end;
-            }
-        }
-
-        public boolean isRendered(int index) {
-            checkOpen();
-            checkIndex(index, length);
-            return (marks[index >>> 6] & (1L << index)) != 0;
-        }
-
-        /**
-         * @return number of nodes of this section marked rendered so far
-         */
-        public int getRenderedCount() {
-            if (root == this) {
-                return rendered;
-            }
-            checkOpen();
-            int count = 0, words = length >>> 6;
-            for (int w = 0; w < words; w++) {
-                count += Long.bitCount(marks[w]);
-            }
-            if ((length & 63) != 0) {
-                count += Long.bitCount(marks[words] & ~(-1L << length));
-            }
-            return count;
-        }
-
-        /**
-         * Closes this section, stably moving the nodes marked rendered to the front of its range:
-         * afterwards, list indices {@code [start, start + count)} hold exactly the rendered nodes and
-         * {@code [start + count, end)} the rest, both in the order they had in the section.
-         *
-         * @return number of rendered nodes
-         * @throws IllegalStateException if this is a {@link #partition subsection}
-         */
-        public int commit() {
-            checkOpen();
-            if (root != this) {
-                throw new IllegalStateException("Only the section opened from the list can be committed.");
-            }
-            open = false;
-            int r = rendered;
-            if (r == 0 || r == length) {
-                return r;
-            }
-            int[] a = nodes;
-            long[] m = marks;
-            // the leading rendered nodes are already in place
-            int i = 0;
-            while ((m[i >>> 6] & (1L << i)) != 0) {
-                i++;
-            }
-            int write = from + i, skipped = 0;
-            for (; i < length; i++) {
-                int node = a[from + i];
-                if ((m[i >>> 6] & (1L << i)) != 0) {
-                    a[write++] = node;
-                } else {
-                    scratch[skipped++] = node;
-                }
-            }
-            System.arraycopy(scratch, 0, a, write, skipped);
-            return r;
+            Section taken = new Section(from, write - from, generation);
+            length -= write - from;
+            from = write;
+            return taken;
         }
 
         private void checkOpen() {
-            if (!root.open || generation != root.generation) {
-                throw new IllegalStateException("Section is not open.");
-            }
-        }
-
-        private void checkUnmarked() {
-            if (root.rendered > 0) {
-                throw new IllegalStateException("Cannot reorder a section after nodes are marked rendered.");
+            if (generation != RenderList.this.generation) {
+                throw new IllegalStateException("Section is no longer valid: the list was modified or another section opened.");
             }
         }
 

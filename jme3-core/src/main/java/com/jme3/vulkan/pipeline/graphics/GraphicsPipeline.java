@@ -48,7 +48,6 @@ public class GraphicsPipeline implements Pipeline, Destructable {
             throw new IllegalArgumentException("Layout push constants " + layout.getPushConstantRanges()
                     + " do not match the key's " + key.getPushConstants() + ".");
         }
-        validateShaders(shaders);
         this.layout = layout;
         this.dynamicStates = Collections.unmodifiableSet(collectDynamicStates(key));
         LogicalDevice<?> device = layout.getDevice();
@@ -82,19 +81,6 @@ public class GraphicsPipeline implements Pipeline, Destructable {
         long h = handle;
         lifecycle = new ResourceLifecycle(this, () -> vkDestroyPipeline(deviceHandle, h, null));
         layout.getLifecycle().addDependent(lifecycle);
-    }
-
-    private static void validateShaders(List<PipelineShader> shaders) {
-        int stages = 0;
-        for (PipelineShader s : shaders) {
-            if ((stages & s.getStage().bits()) != 0) {
-                throw new IllegalArgumentException("More than one " + s.getStage() + " shader.");
-            }
-            stages |= s.getStage().bits();
-        }
-        if ((stages & VK_SHADER_STAGE_VERTEX_BIT) == 0) {
-            throw new IllegalArgumentException("Graphics pipeline requires a vertex shader.");
-        }
     }
 
     private static Set<DynamicState> collectDynamicStates(PipelineKey key) {

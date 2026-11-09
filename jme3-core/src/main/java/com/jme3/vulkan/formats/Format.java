@@ -13,6 +13,8 @@ public enum Format {
     RGB32_SFloat(12, 3, Space.SFloat, Aspects.Color, GL_FLOAT),
     RG32_SFloat(8, 2, Space.SFloat, Aspects.Color, GL_FLOAT),
     R32_SFloat(4, 1, Space.SFloat, Aspects.Color, GL_FLOAT),
+    R32_SInt(4, 1, Space.SInt, Aspects.Color, GL_INT),
+    R32_UInt(4, 1, Space.UInt, Aspects.Color, GL_UINT),
 
     RGBA8_SRGB(4, 4, Space.SRGB, Aspects.Color, GL_UBYTE),
     R8_SRGB(1, 1, Space.SRGB, Aspects.Color, GL_UBYTE),
@@ -32,6 +34,7 @@ public enum Format {
         SFloat(false),
         SNorm(true),
         UNorm(true),
+        SInt(false),
         UInt(false),
         SRGB(true);
 

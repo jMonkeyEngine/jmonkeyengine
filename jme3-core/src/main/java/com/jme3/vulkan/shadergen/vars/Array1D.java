@@ -10,6 +10,8 @@ import java.lang.reflect.AnnotatedElement;
 
 public class Array1D <T extends Var> implements Var {
 
+    public static final int LENGTH_UNBOUNDED = -1;
+
     public static Array1D<Int> ints(int... elements) {
         Array1D<Int> a = new Array1D<>(Int.class, elements.length);
         StringBuilder expression = new StringBuilder("{");

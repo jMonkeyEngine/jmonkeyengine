@@ -35,7 +35,7 @@ import com.jme3.profile.AppProfiler;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.texture.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 
 /**
  * Scene processors are used to compute/render things before and after the classic render of the scene.

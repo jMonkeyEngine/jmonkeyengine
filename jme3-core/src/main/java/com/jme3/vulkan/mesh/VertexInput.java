@@ -46,9 +46,39 @@ public class VertexInput {
      * @param mesh mesh to read vertex/instance buffers from
      */
     public VertexInput(Function<String, Integer> attributeLocation, Mesh mesh) {
+        this(attributeLocation, Collections.emptyMap(), mesh);
+    }
+
+    /**
+     * Like {@link #VertexInput(Function, Mesh)}, but also reads every location in
+     * {@code nullFormats} that no buffer of {@code mesh} fills from the null binding: a binding
+     * after the mesh's buffers with a stride of zero, which every such attribute reads at offset
+     * zero in the format {@code nullFormats} gives it. The null binding is left out if the mesh
+     * fills every location.
+     * <p>
+     * The null attributes depend only on {@code nullFormats} and on which locations the mesh
+     * fills, so meshes with the same buffer layouts get equal layouts, and so can share a
+     * pipeline, regardless of which buffers they lack.
+     *
+     * @param attributeLocation maps an attribute name to the shader location it occupies, or null
+     * @param nullFormats format to read each location the shader consumes with when no buffer
+     *                    fills it, e.g. a shader's {@link com.jme3.vulkan.shadergen.Shader#getNullAttributeFormats() null formats}
+     * @param mesh mesh to read vertex/instance buffers from
+     */
+    public VertexInput(Function<String, Integer> attributeLocation, Map<Integer, Format> nullFormats, Mesh mesh) {
         BitSet filledAttrLoc = new BitSet();
         int bindingIndex = addBuffers(attributeLocation, mesh.getVertexBuffers(), InputRate.Vertex, filledAttrLoc, 0);
-        addBuffers(attributeLocation, mesh.getInstanceBuffers(), InputRate.Instance, filledAttrLoc, bindingIndex);
+        bindingIndex = addBuffers(attributeLocation, mesh.getInstanceBuffers(), InputRate.Instance, filledAttrLoc, bindingIndex);
+        boolean anyNull = false;
+        for (Map.Entry<Integer, Format> e : nullFormats.entrySet()) {
+            if (!filledAttrLoc.get(e.getKey())) {
+                add(new AttributeEntry(e.getKey(), bindingIndex, 0, e.getValue()));
+                anyNull = true;
+            }
+        }
+        if (anyNull) {
+            add(new BindingEntry(bindingIndex, 0, InputRate.Vertex));
+        }
     }
 
     /**
@@ -60,8 +90,24 @@ public class VertexInput {
      * @param mesh mesh to read vertex/instance buffers from
      * @return buffers to bind, where element {@code i} belongs at binding index {@code i}
      */
-    @SuppressWarnings("unchecked")
     public static List<StructArray<? extends Struct<VertexAttr>>> getReferencedBuffers(Function<String, Integer> attributeLocation, Mesh mesh) {
+        return getReferencedBuffers(attributeLocation, Collections.emptyMap(), mesh);
+    }
+
+    /**
+     * Gets the vertex and instance buffers of {@code mesh} that the layout built by
+     * {@link #VertexInput(Function, Map, Mesh)} gives a binding, in binding index order, followed
+     * by a null element if the layout has a null binding.
+     *
+     * @param attributeLocation maps an attribute name to the shader location it occupies, or null
+     * @param nullFormats the same null formats the layout was built with
+     * @param mesh mesh to read vertex/instance buffers from
+     * @return buffers to bind, where element {@code i} belongs at binding index {@code i}, and a
+     *         null element stands for the null binding
+     */
+    @SuppressWarnings("unchecked")
+    public static List<StructArray<? extends Struct<VertexAttr>>> getReferencedBuffers(Function<String, Integer> attributeLocation,
+                                                                                   Map<Integer, Format> nullFormats, Mesh mesh) {
         List<StructArray<? extends Struct<VertexAttr>>> bound = new ArrayList<>();
         BitSet filledAttrLoc = new BitSet();
         for (Collection<StructArray<? extends Struct<VertexAttr>>> buffers : Arrays.asList(mesh.getVertexBuffers(), mesh.getInstanceBuffers())) {
@@ -69,6 +115,12 @@ public class VertexInput {
                 if (claimLocations(attributeLocation, vb.getStruct(), filledAttrLoc, null)) {
                     bound.add(vb);
                 }
+            }
+        }
+        for (Integer loc : nullFormats.keySet()) {
+            if (!filledAttrLoc.get(loc)) {
+                bound.add(null);
+                break;
             }
         }
         return bound;

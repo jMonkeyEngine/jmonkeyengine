@@ -2,7 +2,7 @@ package com.jme3.vulkan.pipeline.framebuffer;
 
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.images.VulkanImageView;
+import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.vulkan.EXTLegacyDithering;
@@ -10,7 +10,8 @@ import org.lwjgl.vulkan.KHRMaintenance7;
 
 import static org.lwjgl.vulkan.VK13.*;
 
-public interface VulkanFrameBuffer <T extends RenderTarget<VulkanImageView>> extends FrameBuffer<T> {
+@Deprecated
+public interface VulkanFrameBuffer <T extends RenderTarget<ImageView<?>>> {
 
     enum Render implements Flag<Render> {
 

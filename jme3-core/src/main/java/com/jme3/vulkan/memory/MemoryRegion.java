@@ -5,7 +5,7 @@ import com.jme3.util.natives.AbstractNative;
 import com.jme3.util.natives.DisposableManager;
 import com.jme3.vulkan.buffers.VulkanBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.images.VulkanImage;
+import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -47,8 +47,8 @@ public class MemoryRegion extends AbstractNative<Long> {
                 "Failed to bind buffer memory.");
     }
 
-    public void bind(VulkanImage image, long offset) {
-        check(vkBindImageMemory(device.getNativeObject(), image.getId(), object, offset),
+    public void bind(EngineImage image, long offset) {
+        check(vkBindImageMemory(device.getNativeObject(), image.getHandle(), object, offset),
                 "Failed to bind image memory.");
     }
 

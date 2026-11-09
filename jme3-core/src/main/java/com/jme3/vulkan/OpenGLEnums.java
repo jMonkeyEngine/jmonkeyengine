@@ -21,6 +21,8 @@ public class OpenGLEnums implements EnumInterpreter {
             case RGB32_SFloat: return GL_RGB32F;
             case RG32_SFloat: return GL_RG32F;
             case R32_SFloat: return GL_R32F;
+            case R32_SInt: return GL_R32I;
+            case R32_UInt: return GL_R32UI;
             case RGBA8_SRGB: return GL_RGBA8;
             case R8_SRGB: return GL_R8;
             case BGR8_SRGB: return GL_BGR;

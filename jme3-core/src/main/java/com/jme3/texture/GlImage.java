@@ -41,10 +41,14 @@ import com.jme3.renderer.Caps;
 import com.jme3.renderer.Renderer;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.texture.image.LastTextureState;
+import com.jme3.math.IntVector;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.util.natives.GlNative;
-import com.jme3.vulkan.images.GpuImage;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.util.IntEnum;
+import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.util.Flag;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -62,11 +66,109 @@ import java.util.List;
  * @author Joshua Slack
  * @version $Id: Image.java 4131 2009-03-19 20:15:28Z blaine.dev $
  */
-public class GlImage extends GlNative implements GpuImage, Savable /*, Cloneable*/ {
+public class GlImage extends GlNative implements EngineImage, Savable /*, Cloneable*/ {
+
+    /**
+     * OpenGL images are deleted by the renderer through {@link GlNative}, not by a
+     * {@link ResourceLifecycle}, so they have no lifecycle of their own.
+     *
+     * @return {@link ResourceLifecycle#NULL}
+     */
+    @Override
+    public ResourceLifecycle getLifecycle() {
+        return ResourceLifecycle.NULL;
+    }
 
     @Override
-    public IntEnum<EngineImage.Type> getType() {
-        return EngineImage.Type.TwoDimensional;
+    public void destroy() {
+        dispose();
+    }
+
+    /**
+     * Not supported: OpenGL images don't belong to a Vulkan device.
+     *
+     * @throws UnsupportedOperationException always
+     */
+    @Override
+    public LogicalDevice<?> getDevice() {
+        throw new UnsupportedOperationException("OpenGL images don't belong to a Vulkan device.");
+    }
+
+    /**
+     * @return OpenGL texture id
+     */
+    @Override
+    public long getHandle() {
+        return object;
+    }
+
+    @Override
+    public EngineImage.Type getType() {
+        return depth > 1 ? EngineImage.Type.ThreeDimensional : EngineImage.Type.TwoDimensional;
+    }
+
+    /**
+     * OpenGL has no image layouts.
+     *
+     * @return {@link EngineImage.Layout#General}
+     */
+    @Override
+    public EngineImage.Layout getLayout() {
+        return EngineImage.Layout.General;
+    }
+
+    @Override
+    public IntVector getSize() {
+        return new IntVector(width, height, Math.max(depth, 1));
+    }
+
+    @Override
+    public int getSamples() {
+        return multiSamples;
+    }
+
+    @Override
+    public int getMipLevels() {
+        return mipMapSizes != null ? mipMapSizes.length : 1;
+    }
+
+    /**
+     * @return number of data buffers for array and cube map images (each buffer is one layer
+     * or face), or 1 for 3D images, whose buffers are depth slices
+     */
+    @Override
+    public int getArrayLayers() {
+        return depth > 1 || data == null ? 1 : Math.max(data.size(), 1);
+    }
+
+    @Override
+    public EngineImage.Tiling getTiling() {
+        return EngineImage.Tiling.Optimal;
+    }
+
+    @Override
+    public Flag<EngineImage.Role> getRoles() {
+        return Flag.of(EngineImage.Role.Sampled, EngineImage.Role.TransferDst);
+    }
+
+    @Override
+    public Flag<EngineImage.Create> getCreateFlags() {
+        return Flag.empty();
+    }
+
+    @Override
+    public Flag<MemoryProp> getMemoryProperties() {
+        return Flag.empty();
+    }
+
+    /**
+     * Not supported: OpenGL has no image layouts.
+     *
+     * @throws UnsupportedOperationException always
+     */
+    @Override
+    public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
+        throw new UnsupportedOperationException("OpenGL images have no layouts.");
     }
 
     public enum Format {
@@ -1087,7 +1189,6 @@ public class GlImage extends GlNative implements GpuImage, Savable /*, Cloneable
         throw new UnsupportedOperationException("Not supported yet.");
     }
 
-    @Override
     public long getId() {
         return object;
     }
@@ -1097,7 +1198,6 @@ public class GlImage extends GlNative implements GpuImage, Savable /*, Cloneable
      *
      * @return the width of this image.
      */
-    @Override
     public int getWidth() {
         return width;
     }
@@ -1107,7 +1207,6 @@ public class GlImage extends GlNative implements GpuImage, Savable /*, Cloneable
      *
      * @return the height of this image.
      */
-    @Override
     public int getHeight() {
         return height;
     }
@@ -1117,21 +1216,8 @@ public class GlImage extends GlNative implements GpuImage, Savable /*, Cloneable
      *
      * @return the depth of this image.
      */
-    @Override
     public int getDepth() {
         return depth;
-    }
-
-    @Override
-    public int getMipmaps() {
-        // todo: check for accuracy (maybe refactor gl mipmaps?)
-        return mipMapSizes.length;
-    }
-
-    @Override
-    public int getLayers() {
-        // todo: implement properly
-        return 1;
     }
 
     /**

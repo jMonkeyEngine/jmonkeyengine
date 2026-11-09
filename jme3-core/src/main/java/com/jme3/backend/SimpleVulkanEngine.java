@@ -1,96 +1,64 @@
 package com.jme3.backend;
 
 import com.jme3.app.Application;
-import com.jme3.material.plugins.VulkanMaterialLoader;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.OpaqueComparator;
-import com.jme3.renderer.queue.TransparentComparator;
-import com.jme3.scene.Geometry;
-import com.jme3.texture.ImageView;
 import com.jme3.vulkan.ColorSpace;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.VulkanLogger;
-import com.jme3.vulkan.buffer.BufferStream;
-import com.jme3.vulkan.commands.*;
-import com.jme3.vulkan.descriptors.*;
-import com.jme3.vulkan.descriptors.uniforms.BufferBinding;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.buffer.alloc.BufferType;
+import com.jme3.vulkan.buffer.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.alloc.VmaMemoryAllocator;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.commands.CommandPool;
+import com.jme3.vulkan.descriptors.DescriptorSet;
 import com.jme3.vulkan.devices.DeviceFeature;
 import com.jme3.vulkan.devices.DeviceFilter;
 import com.jme3.vulkan.devices.GeneralPhysicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.*;
+import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.material.exp2.RenderSession;
-import com.jme3.vulkan.material.experimental.*;
-import com.jme3.vulkan.material.shader.ShaderModule;
-import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.memory.MemoryProp;
-import com.jme3.vulkan.pipeline.*;
-import com.jme3.util.cache.InlineTimedCache;
-import com.jme3.vulkan.pipeline.framebuffer.*;
-import com.jme3.vulkan.material.experimental.PipelineKey;
-import com.jme3.vulkan.pipeline.graphics.GraphicsPipeline;
-import com.jme3.vulkan.render.bucket.GeometryBucket;
-import com.jme3.vulkan.render.bucket.GraphicsElement;
-import com.jme3.vulkan.render.bucket.VulkanRenderElement;
+import com.jme3.vulkan.images.newimage.ImageInfo;
+import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.pipeline.framebuffer.OutputFrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.surface.Surface;
 import com.jme3.vulkan.surface.Swapchain;
 import com.jme3.vulkan.sync.BinarySemaphore;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.sync.TimelineSemaphore;
+import com.jme3.vulkan.util.Flag;
 import org.lwjgl.vulkan.*;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 public class SimpleVulkanEngine implements Engine {
 
     private final Application app;
-    private final Frame[] framesInFlight;
-    private long frameCount = -1;
+    private final FrameCycle frameCycle;
+    private final List<LogicalFrame[]> frameHooks = new ArrayList<>();
 
     private VulkanInstance instance;
     private Surface surface;
     private LogicalDevice<GeneralPhysicalDevice> device;
+    private MemoryAllocator allocator;
     private Swapchain swapchain;
-    private DescriptorPool descriptorPool;
-    private CommandPool graphicsPool, transientGraphicsPool;
-    private BufferStream stream;
+    private CommandPool transientGraphicsPool;
     private OutputFrameBuffer outFrameBuffer;
-
-    private final InlineTimedCache<Pipeline> pipelineCache = new InlineTimedCache<>();
-    private final InlineTimedCache<PipelineLayout> pipelineLayoutCache = new InlineTimedCache<>();
-    private final InlineTimedCache<ShaderModule> shaderCache = new InlineTimedCache<>();
-    private final InlineTimedCache<DescriptorSetLayout> descSetLayoutCache = new InlineTimedCache<>();
 
     private DescriptorSet globalBindings;
 
     public SimpleVulkanEngine(Application app, int framesInFlight) {
         this.app = app;
-        this.framesInFlight = new Frame[framesInFlight];
+        this.frameCycle = new FrameCycle(framesInFlight);
         initialize();
-        app.getViewPort().addGeometryBucket("Opaque", new GeometryBucket(new OpaqueComparator()));
-        app.getViewPort().addGeometryBucket("Sky", new GeometryBucket(new OpaqueComparator()) {
-            @Override
-            public void setupRender(ViewPort vp, StandardRenderSettings settings) {
-                settings.pushViewPort(settings.getViewPort().clone().toMaxDepth());
-            }
-            @Override
-            public void cleanupRender(ViewPort vp, StandardRenderSettings settings) {
-                settings.popViewPort();
-            }
-        });
-        app.getViewPort().addGeometryBucket("Transparent", new GeometryBucket(new TransparentComparator()));
-        app.getViewPort().addGeometryBucket("Translucent", new GeometryBucket(new TransparentComparator()));
     }
 
     private void initialize() {
-
-        app.getAssetManager().registerLoader(VulkanMaterialLoader.class, "j4md");
 
         instance = VulkanInstance.build(VulkanInstance.Version.v11, i -> {
             i.addGlfwExtensions();
@@ -132,20 +100,8 @@ public class SimpleVulkanEngine implements Engine {
             d.addFeature(DeviceFeature.dynamicRendering(null)); // required!
         });
 
-        descriptorPool = new DescriptorPool(device, 1000,
-                new PoolSize(DescriptorType.UniformBuffer, 1000),
-                new PoolSize(DescriptorType.StorageBuffer, 1000),
-                new PoolSize(DescriptorType.CombinedImageSampler, 1000));
-        graphicsPool = new CommandPool(device.getPhysicalDevice().getGraphics(), CommandPool.Create.ResetCommandBuffer);
+        allocator = new VmaMemoryAllocator(device);
         transientGraphicsPool = new CommandPool(device.getPhysicalDevice().getGraphics(), CommandPool.Create.Transient);
-
-        VulkanImageView renderDepth = createPresentDepth();
-        CommandBuffer initCmds = transientGraphicsPool.allocate(CommandBuffer.Level.Primary);
-        initCmds.beginRecording();
-        renderDepth.getImage().transitionLayout(initCmds, EngineImage.Layout.DepthStencilAttachmentOptimal);
-        TimelineSemaphore.SignalEvent initEvent = initCmds.signalEvent(new TimelineSemaphore(device));
-        initCmds.endRecording();
-        initCmds.submit();
 
         swapchain = Swapchain.build(device, surface, s -> {
             s.addSupportedQueue(device.getPhysicalDevice().getGraphics());
@@ -153,143 +109,106 @@ public class SimpleVulkanEngine implements Engine {
             s.selectFormat(Swapchain.format(Format.BGRA8_SRGB, ColorSpace.SrgbNonlinear));
             s.selectMode(Swapchain.PresentMode.Mailbox);
             s.selectExtentByWindow();
-            s.selectImageCount(framesInFlight.length);
+            s.selectImageCount(frameCycle.count());
         });
         swapchain.setUpdater(new SwapchainUpdater());
 
-        outFrameBuffer = new OutputFrameBuffer(swapchain, null);
-        stream = new BufferStream(device, 500);
-        for (int i = 0; i < framesInFlight.length; i++) {
-            framesInFlight[i] = new Frame();
-        }
+        // the depth image matches the swapchain's extent, so it is created after the swapchain
+        ImageView<EngineImage> renderDepth = createPresentDepth();
+        TimelineSemaphore.SignalEvent initEvent = transientGraphicsPool.submit(CommandBuffer.Level.Primary, cmd -> {
+            renderDepth.getImage().transitionLayout(cmd, EngineImage.Layout.DepthStencilAttachmentOptimal);
+        }).getCompletionSignal().createEvent();
 
-        globalBindings = descriptorPool.allocateSets(DescriptorSetLayout.build(device, l -> {
-            l.setCache(descSetLayoutCache);
-            l.addBinding(0, new BufferBinding(DescriptorType.UniformBuffer, ShaderStage.All));
-        }))[0];
+        outFrameBuffer = new OutputFrameBuffer(swapchain);
 
         initEvent.awaitSignal(3000L);
-        outFrameBuffer.setDepthTarget(VulkanRenderTarget.createDepthTarget(renderDepth));
+        outFrameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(renderDepth));
 
     }
 
-    private VulkanImageView createPresentDepth() {
-        VulkanImage depth = BasicVulkanImage.build(device, EngineImage.Type.TwoDimensional, i -> {
-            i.setSize(swapchain.getExtent().x, swapchain.getExtent().y);
-            i.setFormat(device.getPhysicalDevice().findSupportedFormat(
-                    EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
-                    Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt));
-            i.setTiling(EngineImage.Tiling.Optimal);
-            i.setUsage(EngineImage.Role.DepthStencilAttachment);
-            i.setMemoryProps(MemoryProp.DeviceLocal);
-        });
-        return VulkanImageView.build(depth, ImageView.Type.TwoDemensional, v -> {
-            v.setAspect(EngineImage.Aspect.Depth);
-        });
+    private ImageView<EngineImage> createPresentDepth() {
+        EngineImage depth = allocator.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                .setSize(swapchain.getExtent().x, swapchain.getExtent().y, 1)
+                .setFormat(device.getPhysicalDevice().findSupportedFormat(
+                        EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
+                        Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt))
+                .setTiling(EngineImage.Tiling.Optimal)
+                .setRoles(EngineImage.Role.DepthStencilAttachment));
+        return new ImageView<>(depth, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth);
     }
 
     @Override
-    public RenderSession createRenderSession(float tpf) {
-        frameCount++;
-        return getCurrentFrame().init();
+    public GpuBuffer createBuffer(BufferType type, int capacity, Flag<GpuBuffer.Role> roles) {
+        return allocator.createBuffer(type, capacity, roles);
     }
 
     @Override
-    public DescriptorSet createShaderBindings(Consumer<ShaderSetBuilder> builder) {
-        DescriptorSetLayout layout = DescriptorSetLayout.build(device, l -> {
-            l.setCache(descSetLayoutCache);
-            builder.accept(l);
-        });
-        return descriptorPool.allocateSets(layout)[0];
+    public EngineImage createImage(ImageInfo info) {
+        return allocator.createImage(info);
     }
 
-    private Frame getCurrentFrame() {
-        return framesInFlight[(int)(frameCount % framesInFlight.length)];
+    @Override
+    public void runNextFrame(float tpf) {
+        frameCycle.advance();
+        for (LogicalFrame[] frames : frameHooks) {
+            frames[frameCycle.current()].run(this, tpf);
+        }
     }
 
-    public FrameBuffer<?> getOutputFrameBuffer() {
+    @Override
+    public void addFrameHook(FrameFactory<?> factory) {
+        LogicalFrame[] frames = new LogicalFrame[frameCycle.count()];
+        for (int i = 0; i < frames.length; i++) {
+            frames[i] = factory.createFrame(i);
+        }
+        frameHooks.add(frames);
+    }
+
+    @Override
+    public FrameCycle getFrameCycle() {
+        return frameCycle;
+    }
+
+    public LogicalDevice<GeneralPhysicalDevice> getDevice() {
+        return device;
+    }
+
+    @Override
+    public BinarySemaphore createSemaphore() {
+        return new BinarySemaphore(device);
+    }
+
+    @Override
+    public TimelineSemaphore createTimelineSemaphore(long initialPayload) {
+        return new TimelineSemaphore(device, initialPayload);
+    }
+
+    @Override
+    public Fence createFence(boolean signaled) {
+        return new Fence(device, signaled);
+    }
+
+    @Override
+    public CommandPool createCommandPool(Queue queue, Flag<CommandPool.Create> flags) {
+        switch (queue) {
+            case Graphics: return new CommandPool(device.getPhysicalDevice().getGraphics(), flags);
+            case Compute: return new CommandPool(device.getPhysicalDevice().getCompute(), flags);
+            default: throw new UnsupportedOperationException("Unsupported queue: " + queue);
+        }
+    }
+
+    public CommandPool getTransientGraphicsPool() {
+        return transientGraphicsPool;
+    }
+
+    @Override
+    public void presentRenderedFrame(Swapchain.PresentImage image, Semaphore... waits) {
+        swapchain.present(device.getPhysicalDevice().getPresent(), image, waits);
+    }
+
+    @Override
+    public OutputFrameBuffer getOutputFrameBuffer() {
         return outFrameBuffer;
-    }
-
-    public class Frame implements RenderSession<SimpleVulkanEngine> {
-
-        private final CommandBuffer graphics = graphicsPool.allocate(CommandBuffer.Level.Primary);
-        private final Semaphore imageAcquired = new BinarySemaphore(device);
-        private final Semaphore renderComplete = new BinarySemaphore(device);
-        private final Fence inFlight = new Fence(device, true);
-        private boolean outputAvailable = false;
-
-        protected Frame init() {
-            inFlight.block(5000L);
-            outputAvailable = outFrameBuffer.acquireNextTarget(imageAcquired, null, 5000L);
-            graphics.reset();
-            graphics.beginRecording();
-            return this;
-        }
-
-        @Override
-        public void close() {
-            if (!outputAvailable) return;
-            Swapchain.PresentImage present = outFrameBuffer.getCurrentImage();
-            present.transitionLayout(graphics, EngineImage.Layout.PresentSrc);
-            graphics.await(imageAcquired, PipelineStage.ColorAttachmentOutput);
-            graphics.signal(renderComplete);
-            graphics.endRecording();
-            graphics.submit(inFlight);
-            swapchain.present(device.getPhysicalDevice().getPresent(), present, renderComplete);
-        }
-
-        @Override
-        public SimpleVulkanEngine getEngine() {
-            return SimpleVulkanEngine.this;
-        }
-
-        @Override
-        public void render(Collection<ViewPort> viewPorts, Queue<ShadingTechnique> techniques) {
-            graphics.stageShaderSets(0, globalBindings.bind());
-            for (ViewPort vp : viewPorts) {
-                if (!vp.isEnabled()) {
-                    continue;
-                }
-                VulkanFrameBuffer fbo = (VulkanFrameBuffer)vp.getOutputFrameBuffer();
-                fbo.beginDynamicRender(graphics,
-                        EngineImage.Load.DontCare, EngineImage.Store.Store,
-                        EngineImage.Load.DontCare, EngineImage.Store.DontCare);
-                //settings.pushViewPort(vp.getArea());
-                //settings.pushScissor(vp.getArea().toScissor(null));
-                for (GeometryBucket b : vp.gatherGeometry(s -> s.runControlRender(SimpleVulkanEngine.this, vp))) {
-                    //b.setupRender(vp, settings);
-                    //settings.applySettings();
-                    for (ShadingTechnique t : techniques) {
-                        t.update(this, vp, b);
-                        if (b.isEmpty()) {
-                            break;
-                        }
-                    }
-                    //b.cleanupRender(vp, settings);
-                }
-                //settings.popViewPort();
-                //settings.popScissor();
-                fbo.endDynamicRender(graphics);
-            }
-
-        }
-
-        @Override
-        public GraphicsElement createRenderElement(ViewPort vp, Geometry g, PipelineKey key) {
-            return new EngineRenderElement(graphics, vp.getOutputFrameBuffer(), vp.getCamera(), g, key);
-        }
-
-        @Override
-        public void stageShaderSet(int location, SetBindCommand sets) {
-            graphics.stageShaderSets(location, sets);
-        }
-
-        @Override
-        public void bindShaderSets() {
-            graphics.cmdBindStagedSets();
-        }
-
     }
 
     private class SwapchainUpdater implements Consumer<Swapchain> {
@@ -299,7 +218,7 @@ public class SimpleVulkanEngine implements Engine {
         @Override
         public void accept(Swapchain swapchain) {
             swapchain.update();
-            VulkanImageView depth = createPresentDepth();
+            ImageView<EngineImage> depth = createPresentDepth();
             CommandBuffer cmd = transientGraphicsPool.allocate(CommandBuffer.Level.Primary);
             cmd.beginRecording();
             depth.getImage().transitionLayout(cmd, EngineImage.Layout.DepthStencilAttachmentOptimal);
@@ -307,53 +226,11 @@ public class SimpleVulkanEngine implements Engine {
             cmd.endRecording();
             cmd.submit();
             event.awaitSignal(1000L);
-            outFrameBuffer.setDepthTarget(VulkanRenderTarget.createDepthTarget(depth));
-        }
-
-    }
-
-    private class EngineRenderElement extends VulkanRenderElement {
-
-        private final CommandBuffer cmd;
-        private final FrameBuffer frameBuffer;
-        private final VertexPipeline pipeline;
-
-        public EngineRenderElement(CommandBuffer cmd, FrameBuffer frameBuffer, Camera cam, Geometry g, PipelineKey key) {
-            super(cam, g);
-            this.cmd = cmd;
-            this.frameBuffer = frameBuffer;
-            this.pipeline = GraphicsPipeline.build(device, p -> {
-                p.setCache(pipelineCache);
-                p.setLayoutCache(pipelineLayoutCache);
-                p.setShaderCache(shaderCache);
-                p.setSetLayoutCache(descSetLayoutCache);
-                p.setLayout(PipelineLayout.build(device, l -> {
-                    l.setCache(pipelineLayoutCache);
-                    cmd.fillPipelineLayoutSets(l);
-                }));
-                p.setFrameBuffer(frameBuffer);
-                p.setDynamic(DynamicState.ViewPort, true);
-                p.setDynamic(DynamicState.Scissor, true);
-                p.setDepthClamp(true);
-                p.applyGeometry(app.getAssetManager(), getMesh(), getMaterial(), state);
-//                p.applyRenderState(new RenderState().integrateGeometryStates(getGeometry(), new RenderState(),
-//                        getMaterial().getAdditionalRenderState(), state.getState()));
-            });
-        }
-
-        @Override
-        public void bind() {
-            cmd.cmdBindPipeline(pipeline);
-        }
-
-        @Override
-        public void render() {
-            getMesh().render(cmd, pipeline);
-        }
-
-        @Override
-        public long getPipelineSortPosition() {
-            return 0;
+            RenderTarget<ImageView<?>> old = outFrameBuffer.getDepthStencilTarget();
+            outFrameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(depth));
+            if (old != null) {
+                old.getView().getImage().destroy(); // also destroys the old view
+            }
         }
 
     }

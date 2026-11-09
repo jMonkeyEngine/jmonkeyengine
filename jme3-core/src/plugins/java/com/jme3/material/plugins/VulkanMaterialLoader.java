@@ -19,6 +19,7 @@ import java.io.InputStream;
 import java.util.*;
 import java.util.function.Function;
 
+@Deprecated
 public class VulkanMaterialLoader implements AssetLoader {
 
     private static final Map<String, Function<JsonNode, VulkanUniform<?>>> uniformLoaders = new HashMap<>();

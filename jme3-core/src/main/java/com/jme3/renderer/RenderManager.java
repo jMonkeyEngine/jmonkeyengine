@@ -31,26 +31,22 @@
  */
 package com.jme3.renderer;
 
-import com.jme3.material.*;
-import com.jme3.renderer.pipeline.ForwardPipeline;
-import com.jme3.renderer.pipeline.DefaultPipelineContext;
-import com.jme3.renderer.pipeline.RenderPipeline;
-import com.jme3.renderer.pipeline.PipelineContext;
 import com.jme3.light.DefaultLightFilter;
 import com.jme3.light.LightFilter;
 import com.jme3.light.LightList;
+import com.jme3.material.*;
 import com.jme3.math.Matrix4f;
 import com.jme3.post.SceneProcessor;
 import com.jme3.profile.AppProfiler;
 import com.jme3.profile.AppStep;
-import com.jme3.profile.VpStep;
+import com.jme3.renderer.pipeline.DefaultPipelineContext;
+import com.jme3.renderer.pipeline.ForwardPipeline;
+import com.jme3.renderer.pipeline.PipelineContext;
+import com.jme3.renderer.pipeline.RenderPipeline;
 import com.jme3.renderer.queue.GeometryList;
 import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.renderer.queue.RenderQueue.Bucket;
-import com.jme3.renderer.queue.RenderQueue.ShadowMode;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.jme3.shader.ShaderProgram;
 import com.jme3.shader.UniformBinding;
@@ -58,15 +54,10 @@ import com.jme3.shader.UniformBindingManager;
 import com.jme3.shader.VarType;
 import com.jme3.system.NullRenderer;
 import com.jme3.system.Timer;
-import com.jme3.texture.FrameBuffer;
 import com.jme3.util.SafeArrayList;
 import com.jme3.vulkan.render.batching.GlGeometryBatch;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -237,85 +228,13 @@ public class RenderManager {
     }
 
     /**
-     * Returns the pre ViewPort with the given name.
-     *
-     * @param viewName The name of the pre ViewPort to look up
-     * @return The ViewPort, or null if not found.
-     *
-     * @see #createPreView(java.lang.String, com.jme3.renderer.Camera)
-     */
-    public ViewPort getPreView(String viewName) {
-        for (int i = 0; i < preViewPorts.size(); i++) {
-            if (preViewPorts.get(i).getName().equals(viewName)) {
-                return preViewPorts.get(i);
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Removes the pre ViewPort with the specified name.
-     *
-     * @param viewName The name of the pre ViewPort to remove
-     * @return True if the ViewPort was removed successfully.
-     *
-     * @see #createPreView(java.lang.String, com.jme3.renderer.Camera)
-     */
-    public boolean removePreView(String viewName) {
-        for (int i = 0; i < preViewPorts.size(); i++) {
-            if (preViewPorts.get(i).getName().equals(viewName)) {
-                preViewPorts.remove(i);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Removes the specified pre ViewPort.
      *
      * @param view The pre ViewPort to remove
      * @return True if the ViewPort was removed successfully.
-     *
-     * @see #createPreView(java.lang.String, com.jme3.renderer.Camera)
      */
     public boolean removePreView(ViewPort view) {
         return preViewPorts.remove(view);
-    }
-
-    /**
-     * Returns the main ViewPort with the given name.
-     *
-     * @param viewName The name of the main ViewPort to look up
-     * @return The ViewPort, or null if not found.
-     *
-     * @see #createMainView(java.lang.String, com.jme3.renderer.Camera)
-     */
-    public ViewPort getMainView(String viewName) {
-        for (int i = 0; i < viewPorts.size(); i++) {
-            if (viewPorts.get(i).getName().equals(viewName)) {
-                return viewPorts.get(i);
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Removes the main ViewPort with the specified name.
-     *
-     * @param viewName The main ViewPort name to remove
-     * @return True if the ViewPort was removed successfully.
-     *
-     * @see #createMainView(java.lang.String, com.jme3.renderer.Camera)
-     */
-    public boolean removeMainView(String viewName) {
-        for (int i = 0; i < viewPorts.size(); i++) {
-            if (viewPorts.get(i).getName().equals(viewName)) {
-                viewPorts.remove(i);
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -323,47 +242,9 @@ public class RenderManager {
      *
      * @param view The main ViewPort to remove
      * @return True if the ViewPort was removed successfully.
-     *
-     * @see #createMainView(java.lang.String, com.jme3.renderer.Camera)
      */
     public boolean removeMainView(ViewPort view) {
         return viewPorts.remove(view);
-    }
-
-    /**
-     * Returns the post ViewPort with the given name.
-     *
-     * @param viewName The name of the post ViewPort to look up
-     * @return The ViewPort, or null if not found.
-     *
-     * @see #createPostView(java.lang.String, com.jme3.renderer.Camera)
-     */
-    public ViewPort getPostView(String viewName) {
-        for (int i = 0; i < postViewPorts.size(); i++) {
-            if (postViewPorts.get(i).getName().equals(viewName)) {
-                return postViewPorts.get(i);
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Removes the post ViewPort with the specified name.
-     *
-     * @param viewName The post ViewPort name to remove
-     * @return True if the ViewPort was removed successfully.
-     *
-     * @see #createPostView(java.lang.String, com.jme3.renderer.Camera)
-     */
-    public boolean removePostView(String viewName) {
-        for (int i = 0; i < postViewPorts.size(); i++) {
-            if (postViewPorts.get(i).getName().equals(viewName)) {
-                postViewPorts.remove(i);
-
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -371,8 +252,6 @@ public class RenderManager {
      *
      * @param view The post ViewPort to remove
      * @return True if the ViewPort was removed successfully.
-     *
-     * @see #createPostView(java.lang.String, com.jme3.renderer.Camera)
      */
     public boolean removePostView(ViewPort view) {
         return postViewPorts.remove(view);
@@ -382,7 +261,6 @@ public class RenderManager {
      * Returns a read-only list of all pre ViewPorts.
      *
      * @return a read-only list of all pre ViewPorts
-     * @see #createPreView(java.lang.String, com.jme3.renderer.Camera)
      */
     public List<ViewPort> getPreViews() {
         return Collections.unmodifiableList(preViewPorts);
@@ -392,7 +270,6 @@ public class RenderManager {
      * Returns a read-only list of all main ViewPorts.
      *
      * @return a read-only list of all main ViewPorts
-     * @see #createMainView(java.lang.String, com.jme3.renderer.Camera)
      */
     public List<ViewPort> getMainViews() {
         return Collections.unmodifiableList(viewPorts);
@@ -402,56 +279,9 @@ public class RenderManager {
      * Returns a read-only list of all post ViewPorts.
      *
      * @return a read-only list of all post ViewPorts
-     * @see #createPostView(java.lang.String, com.jme3.renderer.Camera)
      */
     public List<ViewPort> getPostViews() {
         return Collections.unmodifiableList(postViewPorts);
-    }
-
-    /**
-     * Creates a new pre ViewPort, to display the given camera's content.
-     *
-     * <p>The view will be processed before the main and post viewports.
-     *
-     * @param viewName the desired viewport name
-     * @param cam the Camera to use for rendering (alias created)
-     * @return a new instance
-     */
-    public ViewPort createPreView(String viewName, Camera cam) {
-        ViewPort vp = new ViewPort(viewName, cam);
-        preViewPorts.add(vp);
-        return vp;
-    }
-
-    /**
-     * Creates a new main ViewPort, to display the given camera's content.
-     *
-     * <p>The view will be processed before the post viewports but after
-     * the pre viewports.
-     *
-     * @param viewName the desired viewport name
-     * @param cam the Camera to use for rendering (alias created)
-     * @return a new instance
-     */
-    public ViewPort createMainView(String viewName, Camera cam) {
-        ViewPort vp = new ViewPort(viewName, cam);
-        viewPorts.add(vp);
-        return vp;
-    }
-
-    /**
-     * Creates a new post ViewPort, to display the given camera's content.
-     *
-     * <p>The view will be processed after the pre and main viewports.
-     *
-     * @param viewName the desired viewport name
-     * @param cam the Camera to use for rendering (alias created)
-     * @return a new instance
-     */
-    public ViewPort createPostView(String viewName, Camera cam) {
-        ViewPort vp = new ViewPort(viewName, cam);
-        postViewPorts.add(vp);
-        return vp;
     }
 
     private void notifyReshape(ViewPort vp, int w, int h) {
@@ -485,27 +315,28 @@ public class RenderManager {
      * @param h the new height (in pixels)
      */
     public void notifyReshape(int w, int h) {
-        for (ViewPort vp : preViewPorts) {
-            if (vp.getOutputFrameBuffer() == null) {
-                Camera cam = vp.getCamera();
-                cam.resize(w, h, true);
-            }
-            notifyReshape(vp, w, h);
-        }
-        for (ViewPort vp : viewPorts) {
-            if (vp.getOutputFrameBuffer() == null) {
-                Camera cam = vp.getCamera();
-                cam.resize(w, h, true);
-            }
-            notifyReshape(vp, w, h);
-        }
-        for (ViewPort vp : postViewPorts) {
-            if (vp.getOutputFrameBuffer() == null) {
-                Camera cam = vp.getCamera();
-                cam.resize(w, h, true);
-            }
-            notifyReshape(vp, w, h);
-        }
+        throw new UnsupportedOperationException();
+//        for (ViewPort vp : preViewPorts) {
+//            if (vp.getOutputFrameBuffer() == null) {
+//                Camera cam = vp.getCamera();
+//                cam.resize(w, h, true);
+//            }
+//            notifyReshape(vp, w, h);
+//        }
+//        for (ViewPort vp : viewPorts) {
+//            if (vp.getOutputFrameBuffer() == null) {
+//                Camera cam = vp.getCamera();
+//                cam.resize(w, h, true);
+//            }
+//            notifyReshape(vp, w, h);
+//        }
+//        for (ViewPort vp : postViewPorts) {
+//            if (vp.getOutputFrameBuffer() == null) {
+//                Camera cam = vp.getCamera();
+//                cam.resize(w, h, true);
+//            }
+//            notifyReshape(vp, w, h);
+//        }
     }
 
     /**
@@ -698,15 +529,6 @@ public class RenderManager {
         this.handleTranslucentBucket = handleTranslucentBucket;
     }
 
-    /**
-     * Internal use only. Sets the world matrix to use for future
-     * rendering. This has no effect unless objects are rendered manually
-     * using {@link GlMaterial#render(com.jme3.scene.Geometry, com.jme3.renderer.RenderManager) }.
-     * Using {@link #renderGeometry(com.jme3.scene.Geometry) } will
-     * override this value.
-     *
-     * @param mat The world matrix to set
-     */
     public void setWorldMatrix(Matrix4f mat) {
         uniformBindingManager.setWorldMatrix(mat);
     }
@@ -751,7 +573,6 @@ public class RenderManager {
      * @see Technique
      * @see RenderState
      * @see com.jme3.material.GlMaterial#selectTechnique(java.lang.String, com.jme3.renderer.RenderManager)
-     * @see com.jme3.material.GlMaterial#render(com.jme3.scene.Geometry, com.jme3.renderer.RenderManager)
      */
     public void renderGeometry(Geometry geom) {
         if (renderFilter != null && !renderFilter.test(geom)) {
@@ -786,73 +607,73 @@ public class RenderManager {
      * @deprecated use {@link GlGeometryBatch} instead
      */
     public void renderGeometry(Geometry geom, LightList lightList) {
-
-        if (renderFilter != null && !renderFilter.test(geom)) {
-            return;
-        }
-        
-        this.renderer.pushDebugGroup(geom.getName());
-        if (geom.isIgnoreTransform()) {
-            setWorldMatrix(Matrix4f.IDENTITY);
-        } else {
-            setWorldMatrix(geom.getWorldMatrix());
-        }
-
-        // Use material override to pass the current target index (used in api such as GL ES
-        // that do not support glDrawBuffer)
-        FrameBuffer currentFb = this.renderer.getCurrentFrameBuffer();
-        if (currentFb != null && !currentFb.isMultiTarget()) {
-            this.boundDrawBufferId.setValue(currentFb.getTargetIndex());
-        }
-
-        if (!(geom.getMaterial() instanceof GlMaterial)) {
-            throw new UnsupportedOperationException("Cannot render " + geom.getMaterial().getClass() + " in an OpenGL context.");
-        }
-
-        GlMaterial material = (GlMaterial)geom.getMaterial();
-
-        // If forcedTechnique exists, we try to force it for the render.
-        // If it does not exist in the mat def, we check for forcedMaterial and render the geom if not null.
-        // Otherwise, the geometry is not rendered.
-        if (forcedTechnique != null) {
-            MaterialDef matDef = material.getMaterialDef();
-            if (matDef.getTechniqueDefs(forcedTechnique) != null) {
-
-                Technique activeTechnique = material.getActiveTechnique();
-
-                String previousTechniqueName = activeTechnique != null
-                        ? activeTechnique.getDef().getName()
-                        : TechniqueDef.DEFAULT_TECHNIQUE_NAME;
-
-                material.selectTechnique(forcedTechnique, this);
-                //saving forcedRenderState for future calls
-                RenderState tmpRs = forcedRenderState;
-                if (material.getActiveTechnique().getDef().getForcedRenderState() != null) {
-                    // forcing forced technique renderState
-                    forcedRenderState
-                            = material.getActiveTechnique().getDef().getForcedRenderState();
-                }
-                // use geometry's material
-                material.render(geom, lightList, this);
-                material.selectTechnique(previousTechniqueName, this);
-
-                //restoring forcedRenderState
-                forcedRenderState = tmpRs;
-
-                //Reverted this part from revision 6197
-                // If forcedTechnique does not exist and forcedMaterial is not set,
-                // the geometry MUST NOT be rendered.
-            } else if (forcedMaterial != null) {
-                // use forced material
-                forcedMaterial.render(geom, lightList, this);
-            }
-        } else if (forcedMaterial != null) {
-            // use forced material
-            forcedMaterial.render(geom, lightList, this);
-        } else {
-            material.render(geom, lightList, this);
-        }
-        this.renderer.popDebugGroup();
+        throw new UnsupportedOperationException();
+//        if (renderFilter != null && !renderFilter.test(geom)) {
+//            return;
+//        }
+//
+//        this.renderer.pushDebugGroup(geom.getName());
+//        if (geom.isIgnoreTransform()) {
+//            setWorldMatrix(Matrix4f.IDENTITY);
+//        } else {
+//            setWorldMatrix(geom.getWorldMatrix());
+//        }
+//
+//        // Use material override to pass the current target index (used in api such as GL ES
+//        // that do not support glDrawBuffer)
+//        FrameBuffer currentFb = this.renderer.getCurrentFrameBuffer();
+//        if (currentFb != null && !currentFb.isMultiTarget()) {
+//            this.boundDrawBufferId.setValue(currentFb.getTargetIndex());
+//        }
+//
+//        if (!(geom.getMaterial() instanceof GlMaterial)) {
+//            throw new UnsupportedOperationException("Cannot render " + geom.getMaterial().getClass() + " in an OpenGL context.");
+//        }
+//
+//        GlMaterial material = (GlMaterial)geom.getMaterial();
+//
+//        // If forcedTechnique exists, we try to force it for the render.
+//        // If it does not exist in the mat def, we check for forcedMaterial and render the geom if not null.
+//        // Otherwise, the geometry is not rendered.
+//        if (forcedTechnique != null) {
+//            MaterialDef matDef = material.getMaterialDef();
+//            if (matDef.getTechniqueDefs(forcedTechnique) != null) {
+//
+//                Technique activeTechnique = material.getActiveTechnique();
+//
+//                String previousTechniqueName = activeTechnique != null
+//                        ? activeTechnique.getDef().getName()
+//                        : TechniqueDef.DEFAULT_TECHNIQUE_NAME;
+//
+//                material.selectTechnique(forcedTechnique, this);
+//                //saving forcedRenderState for future calls
+//                RenderState tmpRs = forcedRenderState;
+//                if (material.getActiveTechnique().getDef().getForcedRenderState() != null) {
+//                    // forcing forced technique renderState
+//                    forcedRenderState
+//                            = material.getActiveTechnique().getDef().getForcedRenderState();
+//                }
+//                // use geometry's material
+//                material.render(geom, lightList, this);
+//                material.selectTechnique(previousTechniqueName, this);
+//
+//                //restoring forcedRenderState
+//                forcedRenderState = tmpRs;
+//
+//                //Reverted this part from revision 6197
+//                // If forcedTechnique does not exist and forcedMaterial is not set,
+//                // the geometry MUST NOT be rendered.
+//            } else if (forcedMaterial != null) {
+//                // use forced material
+//                forcedMaterial.render(geom, lightList, this);
+//            }
+//        } else if (forcedMaterial != null) {
+//            // use forced material
+//            forcedMaterial.render(geom, lightList, this);
+//        } else {
+//            material.render(geom, lightList, this);
+//        }
+//        this.renderer.popDebugGroup();
     }
 
     /**
@@ -886,69 +707,41 @@ public class RenderManager {
      * @param scene The scene to preload
      */
     public void preloadScene(Spatial scene) {
-        if (scene instanceof Node) {
-            // recurse for all children
-            Node n = (Node) scene;
-            List<Spatial> children = n.getChildren();
-            for (int i = 0; i < children.size(); i++) {
-                preloadScene(children.get(i));
-            }
-        } else if (scene instanceof Geometry) {
-            // addUserEvent to the render queue
-            Geometry gm = (Geometry) scene;
-            if (gm.getMaterial() == null) {
-                throw new IllegalStateException("No material is set for Geometry: " + gm.getName());
-            }
-
-            // fixme
-            //gm.getMaterial().preload(this, gm);
-            Mesh mesh = gm.getMesh();
-            if (mesh != null
-                    && mesh.getVertexCount() != 0
-                    && mesh.getTriangleCount() != 0) {
-                // fixme
-//                for (VertexBuffer vb : mesh.getBufferList().getArray()) {
-//                    if (vb.getData() != null && vb.getUsage() != VertexBuffer.Usage.CpuOnly) {
-//                        renderer.updateBufferData(vb);
-//                    }
-//                }
-            }
-        }
+        throw new UnsupportedOperationException();
+//        if (scene instanceof Node) {
+//            // recurse for all children
+//            Node n = (Node) scene;
+//            List<Spatial> children = n.getChildren();
+//            for (int i = 0; i < children.size(); i++) {
+//                preloadScene(children.get(i));
+//            }
+//        } else if (scene instanceof Geometry) {
+//            // addUserEvent to the render queue
+//            Geometry gm = (Geometry) scene;
+//            if (gm.getMaterial() == null) {
+//                throw new IllegalStateException("No material is set for Geometry: " + gm.getName());
+//            }
+//
+//            // fixme
+//            //gm.getMaterial().preload(this, gm);
+//            Mesh mesh = gm.getMesh();
+//            if (mesh != null
+//                    && mesh.getVertexCount() != 0
+//                    && mesh.getTriangleCount() != 0) {
+//                // fixme
+////                for (VertexBuffer vb : mesh.getBufferList().getArray()) {
+////                    if (vb.getData() != null && vb.getUsage() != VertexBuffer.Usage.CpuOnly) {
+////                        renderer.updateBufferData(vb);
+////                    }
+////                }
+//            }
+//        }
     }
-    
-    /**
-     * Flattens the given scene graph into the ViewPort's RenderQueue,
-     * checking for culling as the call goes down the graph recursively.
-     *
-     * <p>First, the scene is checked for culling based on the <code>Spatial</code>s
-     * {@link Spatial#setCullHint(com.jme3.scene.Spatial.CullHint) cull hint},
-     * if the camera frustum contains the scene, then this method is recursively
-     * called on its children.
-     *
-     * <p>When the scene's leaves or {@link Geometry geometries} are reached,
-     * they are each enqueued into the
-     * {@link ViewPort#getQueue() ViewPort's render queue}.
-     *
-     * <p>In addition to enqueuing the visible geometries, this method
-     * also scenes which cast or receive shadows, by putting them into the
-     * RenderQueue's
-     * {@link RenderQueue#addToQueue(com.jme3.scene.Geometry, com.jme3.renderer.queue.RenderQueue.Bucket)
-     * shadow queue}. Each Spatial which has its
-     * {@link Spatial#setShadowMode(com.jme3.renderer.queue.RenderQueue.ShadowMode) shadow mode}
-     * set to not off, will be put into the appropriate shadow queue, note that
-     * this process does not check for frustum culling on any
-     * {@link ShadowMode#Cast shadow casters}, as they don't have to be
-     * in the eye camera frustum to cast shadows on objects that are inside it.
-     *
-     * @param scene The scene to flatten into the queue
-     * @param vp The ViewPort provides the {@link ViewPort#getCamera() camera}
-     *     used for culling and the {@link ViewPort#getQueue() queue} used to
-     *     contain the flattened scene graph.
-     */
+
     public void renderScene(Spatial scene, ViewPort vp) {
         // reset of the camera plane state for proper culling
         // (must be 0 for the first note of the scene to be rendered)
-        vp.getCamera().setPlaneState(0);
+        //vp.getCamera().setPlaneState(0);
         // queue the scene for rendering
         renderSubScene(scene, vp);
     }
@@ -964,26 +757,27 @@ public class RenderManager {
         if (!scene.checkCulling(vp.getCamera())) {
             return;
         }
-        scene.runControlRender(this, vp);
-        if (scene instanceof Node) {
-            // Recurse for all children
-            Node n = (Node) scene;
-            List<Spatial> children = n.getChildren();
-            // Saving cam state for culling
-            int camState = vp.getCamera().getPlaneState();
-            for (int i = 0; i < children.size(); i++) {
-                // Restoring cam state before proceeding children recursively
-                vp.getCamera().setPlaneState(camState);
-                renderSubScene(children.get(i), vp);
-            }
-        } else if (scene instanceof Geometry) {
-            // addUserEvent to the render queue
-            Geometry gm = (Geometry) scene;
-            if (gm.getMaterial() == null) {
-                throw new IllegalStateException("No material is set for Geometry: " + gm.getName());
-            }
-            vp.getQueue().addToQueue(gm, scene.getQueueBucket());
-        }
+        throw new UnsupportedOperationException();
+//        scene.runControlRender(this, vp);
+//        if (scene instanceof Node) {
+//            // Recurse for all children
+//            Node n = (Node) scene;
+//            List<Spatial> children = n.getChildren();
+//            // Saving cam state for culling
+//            int camState = vp.getCamera().getPlaneState();
+//            for (int i = 0; i < children.size(); i++) {
+//                // Restoring cam state before proceeding children recursively
+//                vp.getCamera().setPlaneState(camState);
+//                renderSubScene(children.get(i), vp);
+//            }
+//        } else if (scene instanceof Geometry) {
+//            // addUserEvent to the render queue
+//            Geometry gm = (Geometry) scene;
+//            if (gm.getMaterial() == null) {
+//                throw new IllegalStateException("No material is set for Geometry: " + gm.getName());
+//            }
+//            vp.getQueue().addToQueue(gm, scene.getQueueBucket());
+//        }
     }
 
     /**
@@ -1009,34 +803,13 @@ public class RenderManager {
         return renderer;
     }
 
-    /**
-     * Flushes the ViewPort's {@link ViewPort#getQueue() render queue}
-     * by rendering each of its visible buckets.
-     * By default, the queues will be cleared automatically after rendering,
-     * so there's no need to clear them manually.
-     *
-     * @param vp The ViewPort of which the queue will be flushed
-     *
-     * @see RenderQueue#renderQueue(com.jme3.renderer.queue.RenderQueue.Bucket,
-     *     com.jme3.renderer.RenderManager, com.jme3.renderer.Camera)
-     * @see #renderGeometryList(com.jme3.renderer.queue.GeometryList)
-     */
     public void flushQueue(ViewPort vp) {
         renderViewPortQueues(vp, true);
     }
 
-    /**
-     * Clears the queue of the given ViewPort.
-     * Simply calls {@link RenderQueue#clear() } on the ViewPort's
-     * {@link ViewPort#getQueue() render queue}.
-     *
-     * @param vp The ViewPort of which the queue will be cleared.
-     *
-     * @see RenderQueue#clear()
-     * @see ViewPort#getQueue()
-     */
     public void clearQueue(ViewPort vp) {
-        vp.getQueue().clear();
+        throw new UnsupportedOperationException();
+        //vp.getQueue().clear();
     }
 
     /**
@@ -1118,57 +891,58 @@ public class RenderManager {
      * @see #renderTranslucentQueue(com.jme3.renderer.ViewPort)
      */
     public void renderViewPortQueues(ViewPort vp, boolean flush) {
-        RenderQueue rq = vp.getQueue();
-        Camera cam = vp.getCamera();
-        boolean depthRangeChanged = false;
-
-        // render opaque objects with default depth range
-        // opaque objects are sorted front-to-back, reducing overdraw
-        if (prof != null) {
-            prof.vpStep(VpStep.RenderBucket, vp, Bucket.Opaque);
-        }
-        rq.renderQueue(Bucket.Opaque, this, cam, flush);
-
-        // render the sky, with depth range set to the farthest
-        if (!rq.isQueueEmpty(Bucket.Sky)) {
-            if (prof != null) {
-                prof.vpStep(VpStep.RenderBucket, vp, Bucket.Sky);
-            }
-            renderer.setDepthRange(1, 1);
-            rq.renderQueue(Bucket.Sky, this, cam, flush);
-            depthRangeChanged = true;
-        }
-
-
-        // transparent objects are last because they require blending with the
-        // rest of the scene's objects. Consequently, they are sorted
-        // back-to-front.
-        if (!rq.isQueueEmpty(Bucket.Transparent)) {
-            if (prof != null) {
-                prof.vpStep(VpStep.RenderBucket, vp, Bucket.Transparent);
-            }
-            if (depthRangeChanged) {
-                renderer.setDepthRange(0, 1);
-                depthRangeChanged = false;
-            }
-            rq.renderQueue(Bucket.Transparent, this, cam, flush);
-        }
-
-        if (!rq.isQueueEmpty(Bucket.Gui)) {
-            if (prof != null) {
-                prof.vpStep(VpStep.RenderBucket, vp, Bucket.Gui);
-            }
-            renderer.setDepthRange(0, 0);
-            setCamera(cam, true);
-            rq.renderQueue(Bucket.Gui, this, cam, flush);
-            setCamera(cam, false);
-            depthRangeChanged = true;
-        }
-
-        // restore range to default
-        if (depthRangeChanged) {
-            renderer.setDepthRange(0, 1);
-        }
+        throw new UnsupportedOperationException();
+//        RenderQueue rq = vp.getQueue();
+//        Camera cam = vp.getCamera();
+//        boolean depthRangeChanged = false;
+//
+//        // render opaque objects with default depth range
+//        // opaque objects are sorted front-to-back, reducing overdraw
+//        if (prof != null) {
+//            prof.vpStep(VpStep.RenderBucket, vp, Bucket.Opaque);
+//        }
+//        rq.renderQueue(Bucket.Opaque, this, cam, flush);
+//
+//        // render the sky, with depth range set to the farthest
+//        if (!rq.isQueueEmpty(Bucket.Sky)) {
+//            if (prof != null) {
+//                prof.vpStep(VpStep.RenderBucket, vp, Bucket.Sky);
+//            }
+//            renderer.setDepthRange(1, 1);
+//            rq.renderQueue(Bucket.Sky, this, cam, flush);
+//            depthRangeChanged = true;
+//        }
+//
+//
+//        // transparent objects are last because they require blending with the
+//        // rest of the scene's objects. Consequently, they are sorted
+//        // back-to-front.
+//        if (!rq.isQueueEmpty(Bucket.Transparent)) {
+//            if (prof != null) {
+//                prof.vpStep(VpStep.RenderBucket, vp, Bucket.Transparent);
+//            }
+//            if (depthRangeChanged) {
+//                renderer.setDepthRange(0, 1);
+//                depthRangeChanged = false;
+//            }
+//            rq.renderQueue(Bucket.Transparent, this, cam, flush);
+//        }
+//
+//        if (!rq.isQueueEmpty(Bucket.Gui)) {
+//            if (prof != null) {
+//                prof.vpStep(VpStep.RenderBucket, vp, Bucket.Gui);
+//            }
+//            renderer.setDepthRange(0, 0);
+//            setCamera(cam, true);
+//            rq.renderQueue(Bucket.Gui, this, cam, flush);
+//            setCamera(cam, false);
+//            depthRangeChanged = true;
+//        }
+//
+//        // restore range to default
+//        if (depthRangeChanged) {
+//            renderer.setDepthRange(0, 1);
+//        }
     }
 
     /**
@@ -1184,44 +958,46 @@ public class RenderManager {
      * @see #setHandleTranslucentBucket(boolean)
      */
     public void renderTranslucentQueue(ViewPort vp) {
-        if (prof != null) {
-            prof.vpStep(VpStep.RenderBucket, vp, Bucket.Translucent);
-        }
-
-        RenderQueue rq = vp.getQueue();
-        if (!rq.isQueueEmpty(Bucket.Translucent) && handleTranslucentBucket) {
-            rq.renderQueue(Bucket.Translucent, this, vp.getCamera(), true);
-        }
+        throw new UnsupportedOperationException();
+//        if (prof != null) {
+//            prof.vpStep(VpStep.RenderBucket, vp, Bucket.Translucent);
+//        }
+//
+//        RenderQueue rq = vp.getQueue();
+//        if (!rq.isQueueEmpty(Bucket.Translucent) && handleTranslucentBucket) {
+//            rq.renderQueue(Bucket.Translucent, this, vp.getCamera(), true);
+//        }
     }
 
     private void setViewPort(Camera cam) {
+        throw new UnsupportedOperationException();
         // this will make sure to clearReservations viewport only if needed
-        if (cam != prevCam || cam.isViewportChanged()) {
-            viewX      = (int) (cam.getViewPortLeft() * cam.getWidth());
-            viewY      = (int) (cam.getViewPortBottom() * cam.getHeight());
-            int viewX2 = (int) (cam.getViewPortRight() * cam.getWidth());
-            int viewY2 = (int) (cam.getViewPortTop() * cam.getHeight());
-            viewWidth  = viewX2 - viewX;
-            viewHeight = viewY2 - viewY;
-            uniformBindingManager.setViewPort(viewX, viewY, viewWidth, viewHeight);
-            renderer.setViewPort(viewX, viewY, viewWidth, viewHeight);
-            renderer.setClipRect(viewX, viewY, viewWidth, viewHeight);
-            cam.clearViewportChanged();
-            prevCam = cam;
-
-//            float translateX = viewWidth == viewX ? 0 : -(viewWidth + viewX) / (viewWidth - viewX);
-//            float translateY = viewHeight == viewY ? 0 : -(viewHeight + viewY) / (viewHeight - viewY);
-//            float scaleX = viewWidth == viewX ? 1f : 2f / (viewWidth - viewX);
-//            float scaleY = viewHeight == viewY ? 1f : 2f / (viewHeight - viewY);
+//        if (cam != prevCam || cam.isViewportChanged()) {
+//            viewX      = (int) (cam.getViewPortLeft() * cam.getWidth());
+//            viewY      = (int) (cam.getViewPortBottom() * cam.getHeight());
+//            int viewX2 = (int) (cam.getViewPortRight() * cam.getWidth());
+//            int viewY2 = (int) (cam.getViewPortTop() * cam.getHeight());
+//            viewWidth  = viewX2 - viewX;
+//            viewHeight = viewY2 - viewY;
+//            uniformBindingManager.setViewPort(viewX, viewY, viewWidth, viewHeight);
+//            renderer.setViewPort(viewX, viewY, viewWidth, viewHeight);
+//            renderer.setClipRect(viewX, viewY, viewWidth, viewHeight);
+//            cam.clearViewportChanged();
+//            prevCam = cam;
+//
+////            float translateX = viewWidth == viewX ? 0 : -(viewWidth + viewX) / (viewWidth - viewX);
+////            float translateY = viewHeight == viewY ? 0 : -(viewHeight + viewY) / (viewHeight - viewY);
+////            float scaleX = viewWidth == viewX ? 1f : 2f / (viewWidth - viewX);
+////            float scaleY = viewHeight == viewY ? 1f : 2f / (viewHeight - viewY);
+////
+////            orthoMatrix.loadIdentity();
+////            orthoMatrix.setTranslation(translateX, translateY, 0);
+////            orthoMatrix.setScale(scaleX, scaleY, 0);
 //
 //            orthoMatrix.loadIdentity();
-//            orthoMatrix.setTranslation(translateX, translateY, 0);
-//            orthoMatrix.setScale(scaleX, scaleY, 0);
-
-            orthoMatrix.loadIdentity();
-            orthoMatrix.setTranslation(-1f, -1f, 0f);
-            orthoMatrix.setScale(2f / cam.getWidth(), 2f / cam.getHeight(), 0f);
-        }
+//            orthoMatrix.setTranslation(-1f, -1f, 0f);
+//            orthoMatrix.setScale(2f / cam.getWidth(), 2f / cam.getHeight(), 0f);
+//        }
     }
 
     private void setViewProjection(Camera cam, boolean ortho) {
@@ -1233,23 +1009,6 @@ public class RenderManager {
         }
     }
 
-    /**
-     * Sets the camera to use for rendering.
-     *
-     * <p>First, the camera's
-     * {@link Camera#setViewPort(float, float, float, float) view port parameters}
-     * are applied. Then, the camera's {@link Camera#getViewMatrix() view} and
-     * {@link Camera#getProjectionMatrix() projection} matrices are set
-     * on the renderer. If <code>ortho</code> is <code>true</code>, then
-     * instead of using the camera's view and projection matrices, an ortho
-     * matrix is computed and used instead of the view projection matrix.
-     * The ortho matrix converts from the range (0 ~ Width, 0 ~ Height, -1 ~ +1)
-     * to the clip range (-1 ~ +1, -1 ~ +1, -1 ~ +1).
-     *
-     * @param cam The camera to set
-     * @param ortho True if to use orthographic projection (for GUI rendering),
-     *     false if to use the camera's view and projection matrices.
-     */
     public void setCamera(Camera cam, boolean ortho) {
         // Tell the light filter which camera to use for filtering.
         if (lightFilter != null) {
@@ -1268,12 +1027,13 @@ public class RenderManager {
      * @see #renderViewPort(com.jme3.renderer.ViewPort, float)
      */
     public void renderViewPortRaw(ViewPort vp) {
-        setCamera(vp.getCamera(), false);
-        List<Spatial> scenes = vp.getScenes();
-        for (int i = scenes.size() - 1; i >= 0; i--) {
-            renderScene(scenes.get(i), vp);
-        }
-        flushQueue(vp);
+        throw new UnsupportedOperationException();
+//        setCamera(vp.getCamera(), false);
+//        List<Spatial> scenes = vp.getScenes();
+//        for (int i = scenes.size() - 1; i >= 0; i--) {
+//            renderScene(scenes.get(i), vp);
+//        }
+//        flushQueue(vp);
     }
 
     /**
@@ -1283,14 +1043,15 @@ public class RenderManager {
      * @param vp 
      */
     public void applyViewPort(ViewPort vp) {
-        renderer.setFrameBuffer(vp.getOutputFrameBuffer());
-        setCamera(vp.getCamera(), false);
-        if (vp.isClearDepth() || vp.isClearColor() || vp.isClearStencil()) {
-            if (vp.isClearColor()) {
-                renderer.setBackgroundColor(vp.getBackgroundColor());
-            }
-            renderer.clearBuffers(vp.isClearColor(), vp.isClearDepth(), vp.isClearStencil());
-        }
+        throw new UnsupportedOperationException();
+//        renderer.setFrameBuffer(vp.getOutputFrameBuffer());
+//        setCamera(vp.getCamera(), false);
+//        if (vp.isClearDepth() || vp.isClearColor() || vp.isClearStencil()) {
+//            if (vp.isClearColor()) {
+//                renderer.setBackgroundColor(vp.getBackgroundColor());
+//            }
+//            renderer.clearBuffers(vp.isClearColor(), vp.isClearDepth(), vp.isClearStencil());
+//        }
     }
     
     /**
@@ -1327,21 +1088,6 @@ public class RenderManager {
         context.endViewPortRender(this, vp);
     }
 
-    /**
-     * Called by the application to render any ViewPorts
-     * added to this RenderManager.
-     *
-     * <p>Renders any viewports that were added using the following methods:
-     * <ul>
-     * <li>{@link #createPreView(java.lang.String, com.jme3.renderer.Camera) }</li>
-     * <li>{@link #createMainView(java.lang.String, com.jme3.renderer.Camera) }</li>
-     * <li>{@link #createPostView(java.lang.String, com.jme3.renderer.Camera) }</li>
-     * </ul>
-     *
-     * @param tpf Time per frame value
-     * @param mainFrameBufferActive true to render viewports with no output
-     *     FrameBuffer, false to skip them
-     */
     public void render(float tpf, boolean mainFrameBufferActive) {
         if (renderer instanceof NullRenderer) {
             return;

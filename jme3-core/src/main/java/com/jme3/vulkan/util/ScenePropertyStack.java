@@ -6,6 +6,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.Function;
 
+@Deprecated
 public class ScenePropertyStack <T> implements SceneProperty<T> {
 
     private final Function<Spatial, T> propertyFetch;

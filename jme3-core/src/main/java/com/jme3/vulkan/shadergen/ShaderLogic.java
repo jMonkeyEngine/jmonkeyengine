@@ -31,6 +31,7 @@ public class ShaderLogic {
     private final Map<Integer, Var> inputVaryings = new HashMap<>();
     private final Map<Integer, Var> outputVaryings = new HashMap<>();
     private final Header header = new Header();
+    private final Set<String> extensions = new LinkedHashSet<>();
     private Global<? extends StructVar> pushConstants;
     private int nextVarId = 0;
 
@@ -43,7 +44,15 @@ public class ShaderLogic {
 
     public String compileBlocks() {
         StringBuilder glsl = new StringBuilder();
-        glsl.append(header).append('\n');
+        // extension directives must follow #version and come before anything else
+        String head = ((Block)header).code.toString();
+        int version = head.indexOf("#version");
+        int afterVersion = version < 0 ? 0 : head.indexOf('\n', version) + 1;
+        glsl.append(head, 0, afterVersion);
+        for (String e : extensions) {
+            glsl.append("#extension ").append(e).append(" : require\n");
+        }
+        glsl.append(head, afterVersion, head.length()).append('\n');
         blocks.values().stream().sorted().forEach(b -> {
             glsl.append(b.code).append('\n');
         });
@@ -81,6 +90,16 @@ public class ShaderLogic {
         if (!activeBlocks.isEmpty()) {
             activeBlocks.peek().add(String.format(code, args));
         }
+    }
+
+    /**
+     * Adds a {@code #extension name : require} directive to the stage, once however many times it
+     * is required.
+     *
+     * @param name GLSL extension name
+     */
+    public void requireExtension(String name) {
+        extensions.add(name);
     }
 
     public void addHeaderLine(String code) {

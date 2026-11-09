@@ -8,8 +8,6 @@ import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.util.PNextChain;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Struct;
-import org.lwjgl.util.vma.Vma;
-import org.lwjgl.util.vma.VmaAllocatorCreateInfo;
 import org.lwjgl.vulkan.*;
 
 import java.util.*;
@@ -105,27 +103,22 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
 
         @Override
         protected LogicalDevice<T> construct() {
-            featureChain.add(p -> VkPhysicalDeviceFeatures2.calloc().pNext(p));
+            featureChain.add(p -> VkPhysicalDeviceFeatures2.calloc().sType$Default().pNext(p));
             findSuitablePhysicalDevice();
             VkDeviceCreateInfo create = VkDeviceCreateInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO)
                     .pQueueCreateInfos(physical.createQueueFamilyInfo(stack));
             if (instance.getApiVersion().is(VulkanInstance.Version.v10)) {
-                featureChain.free();
+                // Vulkan 1.0 only accepts core features, through pEnabledFeatures
+                physical.getFeatures(featureChain.get(VkPhysicalDeviceFeatures2.class).features());
                 enabledFeatures = new PNextChain();
-                VkPhysicalDeviceFeatures2 f2 = enabledFeatures.add(p -> VkPhysicalDeviceFeatures2.calloc().pNext(p));
+                VkPhysicalDeviceFeatures2 f2 = enabledFeatures.add(p -> VkPhysicalDeviceFeatures2.calloc().sType$Default().pNext(p));
                 if (enableAllFeatures) {
                     physical.getFeatures(f2.features());
                 } else {
-                    VkPhysicalDeviceFeatures available = physical.getFeatures(VkPhysicalDeviceFeatures.malloc(stack));
-                    for (DeviceFeature f : features) if (f instanceof LegacyDeviceFeature) {
-                        LegacyDeviceFeature legacy = (LegacyDeviceFeature) f;
-                        Float score = legacy.evaluateSupport(available);
-                        if (score != null && score > 0f) {
-                            legacy.enableFeature(f2.features());
-                        }
-                    }
+                    enableSupportedFeatures();
                 }
+                featureChain.free();
                 create.pEnabledFeatures(f2.features());
             } else {
                 physical.getFeatures(featureChain.get(VkPhysicalDeviceFeatures2.class));
@@ -133,21 +126,22 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                     enabledFeatures = featureChain;
                 } else {
                     enabledFeatures = featureChain.copyStructure();
-                    for (DeviceFeature f : features) {
-                        Float score = f.evaluateSupport(featureChain);
-                        if (score != null && score > 0f) {
-                            f.enableFeature(enabledFeatures);
-                        }
-                    }
+                    enableSupportedFeatures();
                     featureChain.free();
                 }
                 create.pNext(enabledFeatures.get(VkPhysicalDeviceFeatures2.class));
             }
-            if (!extensions.isEmpty()) {
-                PointerBuffer exts = stack.mallocPointer(extensions.size());
-                for (DeviceExtension e : extensions) {
+            // optional extensions the chosen device does not support must not be enabled
+            Set<String> supportedExts = getExtensionNames(physical);
+            for (DeviceExtension e : extensions) {
+                if (supportedExts.contains(e.getName())) {
                     enabledExtensions.add(e.getName());
-                    exts.put(stack.UTF8(e.getName()));
+                }
+            }
+            if (!enabledExtensions.isEmpty()) {
+                PointerBuffer exts = stack.mallocPointer(enabledExtensions.size());
+                for (String e : enabledExtensions) {
+                    exts.put(stack.UTF8(e));
                 }
                 create.ppEnabledExtensionNames(exts.flip());
             }
@@ -168,8 +162,6 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                 enabledFeatures.free();
             });
             physical.createQueues(LogicalDevice.this);
-            VmaAllocatorCreateInfo alloc = VmaAllocatorCreateInfo.calloc(stack);
-            Vma.vmaCreateAllocator(alloc, ptr);
             return LogicalDevice.this;
         }
 
@@ -206,9 +198,7 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                     deviceWeight += weight;
                 }
                 if (!extensions.isEmpty()) {
-                    Set<String> deviceExts = device.getExtensionProperties().stream()
-                            .map(VkExtensionProperties::extensionNameString)
-                            .collect(Collectors.toCollection(HashSet::new));
+                    Set<String> deviceExts = getExtensionNames(device);
                     for (DeviceExtension e : extensions) {
                         Float weight = e.evaluate(deviceExts);
                         if (weight == null) {
@@ -223,8 +213,26 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                 }
             }
             if (physical == null) {
-                throw new NullPointerException("Failed to find a suitable physical vulkan device.");
+                throw new IllegalStateException("Failed to find a suitable physical vulkan device.");
             }
+        }
+
+        /**
+         * Enables each requested feature the chosen device supports in {@link #enabledFeatures},
+         * judged by the device's features queried into {@link #featureChain}.
+         */
+        private void enableSupportedFeatures() {
+            for (DeviceFeature f : features) {
+                if (f.isSupported(featureChain)) {
+                    f.enableFeature(enabledFeatures);
+                }
+            }
+        }
+
+        private Set<String> getExtensionNames(T device) {
+            return device.getExtensionProperties().stream()
+                    .map(VkExtensionProperties::extensionNameString)
+                    .collect(Collectors.toCollection(HashSet::new));
         }
 
         public void addExtension(DeviceExtension extension) {

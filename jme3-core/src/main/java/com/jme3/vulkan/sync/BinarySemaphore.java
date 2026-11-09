@@ -1,38 +1,46 @@
 package com.jme3.vulkan.sync;
 
-import com.jme3.util.natives.AbstractNative;
-import com.jme3.util.natives.DisposableManager;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.devices.LogicalDevice;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkSemaphoreCreateInfo;
-import org.lwjgl.vulkan.VkSemaphoreTypeCreateInfo;
 
 import static com.jme3.renderer.vulkan.VulkanUtils.*;
-import static org.lwjgl.vulkan.VK12.*;
+import static org.lwjgl.vulkan.VK10.*;
 
-public class BinarySemaphore extends AbstractNative<Long> implements Semaphore {
+/**
+ * Binary semaphore, destroyed along with its device.
+ */
+public class BinarySemaphore implements Semaphore, Destructable {
 
     private final LogicalDevice<?> device;
+    private final long handle;
+    private final ResourceLifecycle lifecycle;
 
     public BinarySemaphore(LogicalDevice<?> device) {
         this.device = device;
+        VkDevice vkDevice = device.getHandle();
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            VkSemaphoreTypeCreateInfo type = VkSemaphoreTypeCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO)
-                    .semaphoreType(VK_SEMAPHORE_TYPE_BINARY);
-            VkSemaphoreCreateInfo create = VkSemaphoreCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO)
-                    .pNext(type);
-            object = getLong(stack, ptr -> check(vkCreateSemaphore(device.getNativeObject(), create, null, ptr),
+            // semaphores are binary by default, which works without Vulkan 1.2
+            VkSemaphoreCreateInfo create = VkSemaphoreCreateInfo.calloc(stack).sType$Default();
+            handle = getLong(stack, ptr -> check(vkCreateSemaphore(vkDevice, create, null, ptr),
                     "Failed to create semaphore."));
         }
-        ref = DisposableManager.reference(this);
-        device.getReference().addDependent(ref);
+        long h = handle;
+        lifecycle = new ResourceLifecycle(this, () -> vkDestroySemaphore(vkDevice, h, null));
+        device.getLifecycle().addDependent(lifecycle);
+    }
+
+    @Override
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
     }
 
     @Override
     public long getSemaphoreObject() {
-        return object;
+        return handle;
     }
 
     @Override
@@ -40,9 +48,8 @@ public class BinarySemaphore extends AbstractNative<Long> implements Semaphore {
         return 0;
     }
 
-    @Override
-    public Runnable createDestroyer() {
-        return () -> vkDestroySemaphore(device.getNativeObject(), object, null);
+    public LogicalDevice<?> getDevice() {
+        return device;
     }
 
 }

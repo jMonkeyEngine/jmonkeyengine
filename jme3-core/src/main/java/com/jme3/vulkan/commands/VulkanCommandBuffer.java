@@ -12,6 +12,7 @@ import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.IdxBuffer;
 import com.jme3.vulkan.concurrent.Access;
 import com.jme3.vulkan.descriptors.DescriptorSet;
+import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.BufferImageCopy;
 import com.jme3.vulkan.images.ImageCopy;
 import com.jme3.vulkan.images.newimage.EngineImage;
@@ -21,6 +22,9 @@ import com.jme3.vulkan.mesh.VertexAttr;
 import com.jme3.vulkan.mesh.VertexInput;
 import com.jme3.vulkan.pipeline.Pipeline;
 import com.jme3.vulkan.pipeline.PipelineStage;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.sync.TimelineSemaphore;
@@ -34,6 +38,7 @@ import java.nio.LongBuffer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -133,7 +138,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
             vkCmdPipelineBarrier(buffer, srcLayout.getStageHint().bits(), dstLayout.getStageHint().bits(),
                     0, null, null, barrier);
         }
-        addResource(image);
+        useResource(image.getLifecycle(), Access.Write, srcLayout.getStageHint().add(dstLayout.getStageHint()));
     }
 
     @Override
@@ -158,8 +163,8 @@ public class VulkanCommandBuffer implements CommandBuffer {
             }
             vkCmdCopyImage(buffer, src.getHandle(), src.getLayout().getEnum(), dst.getHandle(), dst.getLayout().getEnum(), imgCopy.flip());
         }
-        addResource(src);
-        addResource(dst);
+        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
     }
 
     @Override
@@ -179,7 +184,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
                     .bufferOffset(bufferOffset + r.getBufferOffset());
             c.imageOffset().set(r.getImageOffset().x, r.getImageOffset().y, r.getImageOffset().z);
             c.imageExtent().set(r.getImageSize().x, r.getImageSize().y, r.getImageSize().z);
-            bufImgCopy.imageSubresource()
+            c.imageSubresource()
                 .mipLevel(r.getImageMipLevel())
                 .baseArrayLayer(r.getImageBaseLayer())
                 .layerCount(r.getImageLayerCount())
@@ -195,7 +200,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
                     populateBufferImageCopyInfo(stack, src.offset(), copy));
         }
         useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        addResource(dst);
+        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
     }
 
     @Override
@@ -204,7 +209,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
             vkCmdCopyImageToBuffer(buffer, src.getHandle(), src.getLayout().getEnum(), dst.getHandle(),
                     populateBufferImageCopyInfo(stack, dst.offset(), copy));
         }
-        addResource(src);
+        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
         useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
     }
 
@@ -261,13 +266,23 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdBindVertices(Mesh mesh, Function<String, Integer> attributeLocation) {
-        List<StructArray<? extends Struct<VertexAttr>>> bound = VertexInput.getReferencedBuffers(attributeLocation, mesh);
+    public void cmdBindVertices(Mesh mesh, Function<String, Integer> attributeLocation, Map<Integer, Format> nullFormats, GpuBuffer nullBuffer) {
+        List<StructArray<? extends Struct<VertexAttr>>> bound = VertexInput.getReferencedBuffers(attributeLocation, nullFormats, mesh);
         if (bound.isEmpty()) return;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             LongBuffer handles = stack.mallocLong(bound.size());
             LongBuffer offsets = stack.mallocLong(bound.size());
             for (StructArray<?> a : bound) {
+                if (a == null) {
+                    // the null binding: every attribute reads offset zero with zero stride
+                    if (nullBuffer == null) {
+                        throw new IllegalArgumentException("Mesh lacks attributes the shader reads, but no null buffer was given.");
+                    }
+                    useResource(nullBuffer.getLifecycle(), Access.Read, PipelineStage.VertexInput);
+                    handles.put(nullBuffer.getHandle());
+                    offsets.put(nullBuffer.offset());
+                    continue;
+                }
                 useResource(a.getBuffer().getLifecycle(), Access.Read, PipelineStage.VertexInput);
                 handles.put(a.getBuffer().getHandle());
                 offsets.put(a.absoluteOffset());
@@ -287,6 +302,40 @@ public class VulkanCommandBuffer implements CommandBuffer {
             vkCmdDrawIndexed(buffer, idx.getIndexCount(), instances, 0, 0, 0);
         } else {
             vkCmdDraw(buffer, mesh.getVertexCount(), instances, 0, 0);
+        }
+    }
+
+    @Override
+    public void cmdBeginFrameBufferDynamic(FrameBuffer<?> fb, LoadStorePolicy loadStore) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkRenderingInfo render = VkRenderingInfo.calloc(stack)
+                    .sType(VK_STRUCTURE_TYPE_RENDERING_INFO)
+                    .flags(0);
+            int w = Integer.MAX_VALUE;
+            int h = Integer.MAX_VALUE;
+            if (!fb.getColorTargets().isEmpty()) {
+                VkRenderingAttachmentInfo.Buffer colors = VkRenderingAttachmentInfo.calloc(fb.getColorTargets().size(), stack);
+                for (RenderTarget<?> t : fb.getColorTargets()) {
+                    t.populate(colors.get().sType$Default(), loadStore.getColorLoad(), loadStore.getColorStore());
+                    t.transition(this);
+                    w = Math.min(w, t.getView().getImage().getSize().x);
+                    h = Math.min(h, t.getView().getImage().getSize().y);
+                }
+                render.pColorAttachments(colors.flip());
+            }
+            if (fb.getDepthStencilTarget() != null) {
+                VkRenderingAttachmentInfo att = fb.getDepthStencilTarget().populate(VkRenderingAttachmentInfo.calloc(stack).sType$Default(), loadStore.getDepthLoad(), loadStore.getDepthStore());
+                render.pDepthAttachment(att);
+                if (fb.getDepthStencilTarget().getView().getAspects().contains(EngineImage.Aspect.Stencil)) {
+                    render.pStencilAttachment(att);
+                }
+                fb.getDepthStencilTarget().transition(this);
+                w = Math.min(w, fb.getDepthStencilTarget().getView().getImage().getSize().x);
+                h = Math.min(h, fb.getDepthStencilTarget().getView().getImage().getSize().y);
+            }
+            render.renderArea().offset().set(0, 0);
+            render.renderArea().extent().set(w, h);
+            vkCmdBeginRendering(buffer, render);
         }
     }
 

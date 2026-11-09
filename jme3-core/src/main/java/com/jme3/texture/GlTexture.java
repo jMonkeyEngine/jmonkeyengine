@@ -40,8 +40,8 @@ import com.jme3.util.PlaceholderAssets;
 import com.jme3.vulkan.images.AddressMode;
 import com.jme3.vulkan.images.FilterMode;
 import com.jme3.vulkan.images.MipmapMode;
+import com.jme3.vulkan.images.newimage.Sampler;
 import com.jme3.vulkan.util.IntEnum;
-import org.lwjgl.vulkan.VK10;
 
 import java.io.IOException;
 import java.util.logging.Level;
@@ -62,7 +62,7 @@ import java.util.logging.Logger;
  * @author Joshua Slack
  * @version $Id: Texture.java 4131 2009-03-19 20:15:28Z blaine.dev $
  */
-public abstract class GlTexture implements Texture<GlTexture, GlImage>, ImageView<GlImage>, CloneableSmartAsset, Savable, Cloneable {
+public abstract class GlTexture implements Texture<GlImage>, CloneableSmartAsset, Savable, Cloneable {
 
     public enum Type {
 
@@ -364,11 +364,6 @@ public abstract class GlTexture implements Texture<GlTexture, GlImage>, ImageVie
         }
     }
 
-    @Override
-    public long getId() {
-        return VK10.VK_NULL_HANDLE;
-    }
-
     /**
      * Constructor instantiates a new <code>Texture</code> object with default
      * attributes.
@@ -471,8 +466,18 @@ public abstract class GlTexture implements Texture<GlTexture, GlImage>, ImageVie
     }
 
     @Override
-    public GlTexture getView() {
-        return this;
+    public Sampler getSampler() {
+        return null;
+    }
+
+    /**
+     * Not supported: OpenGL textures have no Vulkan image view.
+     *
+     * @return null
+     */
+    @Override
+    public com.jme3.vulkan.images.newimage.ImageView<GlImage> getView() {
+        return null;
     }
 
     @Override
@@ -516,31 +521,6 @@ public abstract class GlTexture implements Texture<GlTexture, GlImage>, ImageVie
     public abstract WrapMode getWrap(WrapAxis axis);
 
     public abstract Type getType();
-
-    @Override
-    public IntEnum<ImageView.Type> getViewType() {
-        return ImageView.Type.of(getType());
-    }
-
-    @Override
-    public int getBaseMipmap() {
-        return 0;
-    }
-
-    @Override
-    public int getMipmapCount() {
-        return 0;
-    }
-
-    @Override
-    public int getBaseLayer() {
-        return 0;
-    }
-
-    @Override
-    public int getLayerCount() {
-        return 0;
-    }
 
     public String getName() {
         return name;

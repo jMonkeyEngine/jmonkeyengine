@@ -54,7 +54,6 @@ import com.jme3.util.TempVars;
 import com.jme3.util.clone.Cloner;
 import com.jme3.util.clone.IdentityCloneFunction;
 import com.jme3.util.clone.JmeCloneable;
-import com.jme3.vulkan.util.SceneIterationListener;
 
 import java.io.IOException;
 import java.util.*;
@@ -70,6 +69,7 @@ import java.util.logging.Logger;
  * @author Joshua Slack
  * @version $Revision: 4075 $, $Data$
  */
+@Deprecated
 public abstract class Spatial implements Iterable<Spatial>, Savable, Cloneable, Collidable,
         CloneableSmartAsset, JmeCloneable, HasLocalTransform {
     private static final Logger logger = Logger.getLogger(Spatial.class.getName());

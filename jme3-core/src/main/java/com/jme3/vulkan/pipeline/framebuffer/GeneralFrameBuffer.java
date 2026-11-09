@@ -1,12 +1,11 @@
 package com.jme3.vulkan.pipeline.framebuffer;
 
-import com.jme3.texture.ImageView;
 import com.jme3.util.natives.Disposable;
 import com.jme3.util.natives.DisposableManager;
 import com.jme3.util.natives.DisposableReference;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.images.VulkanImageView;
+import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.pass.RenderPass;
 import com.jme3.vulkan.util.Flag;
@@ -63,13 +62,13 @@ public class GeneralFrameBuffer implements VulkanFrameBuffer<VulkanRenderTarget>
     }
 
     @Override
-    public VulkanRenderTarget createColorTarget(ImageView view) {
-        return VulkanRenderTarget.createColorTarget((VulkanImageView)view);
+    public VulkanRenderTarget createColorTarget(ImageView<?> view) {
+        return VulkanRenderTarget.createColorTarget(view);
     }
 
     @Override
-    public VulkanRenderTarget createDepthTarget(ImageView view) {
-        return VulkanRenderTarget.createDepthTarget((VulkanImageView)view);
+    public VulkanRenderTarget createDepthTarget(ImageView<?> view) {
+        return VulkanRenderTarget.createDepthTarget(view);
     }
 
     @Override
@@ -139,20 +138,20 @@ public class GeneralFrameBuffer implements VulkanFrameBuffer<VulkanRenderTarget>
                 for (VulkanRenderTarget t : colorTargets) {
                     t.fill(colors.get().sType(VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO), colorLoad, colorStore);
                     t.transition(cmd);
-                    w = Math.min(w, t.getView().getImage().getWidth());
-                    h = Math.min(h, t.getView().getImage().getHeight());
+                    w = Math.min(w, t.getView().getImage().getSize().x);
+                    h = Math.min(h, t.getView().getImage().getSize().y);
                 }
                 render.pColorAttachments(colors.flip());
             }
             if (depthTarget != null) {
                 VkRenderingAttachmentInfo att = depthTarget.fill(VkRenderingAttachmentInfo.calloc(stack).sType(VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO), colorLoad, colorStore);
                 render.pDepthAttachment(att);
-                if (depthTarget.getView().getAspect().contains(EngineImage.Aspect.Stencil)) {
+                if (depthTarget.getView().getAspects().contains(EngineImage.Aspect.Stencil)) {
                     render.pStencilAttachment(att);
                 }
                 depthTarget.transition(cmd);
-                w = Math.min(w, depthTarget.getView().getImage().getWidth());
-                h = Math.min(h, depthTarget.getView().getImage().getHeight());
+                w = Math.min(w, depthTarget.getView().getImage().getSize().x);
+                h = Math.min(h, depthTarget.getView().getImage().getSize().y);
             }
             render.renderArea().offset().set(0, 0);
             render.renderArea().extent().set(w, h);
@@ -162,7 +161,7 @@ public class GeneralFrameBuffer implements VulkanFrameBuffer<VulkanRenderTarget>
 
     @Override
     public boolean isUsingStencil() {
-        return depthTarget != null && depthTarget.getView().getAspect().contains(EngineImage.Aspect.Stencil);
+        return depthTarget != null && depthTarget.getView().getAspects().contains(EngineImage.Aspect.Stencil);
     }
 
     @Override
@@ -202,16 +201,16 @@ public class GeneralFrameBuffer implements VulkanFrameBuffer<VulkanRenderTarget>
                 int w = Integer.MAX_VALUE;
                 int h = Integer.MAX_VALUE;
                 for (VulkanRenderTarget c : colorTargets) {
-                    att.put(c.getView().getId());
+                    att.put(c.getView().getHandle());
                     targetVersions[versionIndex++] = c.getVersion();
-                    w = Math.min(w, c.getView().getImage().getWidth());
-                    h = Math.min(h, c.getView().getImage().getHeight());
+                    w = Math.min(w, c.getView().getImage().getSize().x);
+                    h = Math.min(h, c.getView().getImage().getSize().y);
                 }
                 if (depthTarget != null) {
-                    att.put(depthTarget.getView().getId());
+                    att.put(depthTarget.getView().getHandle());
                     targetVersions[versionIndex] = depthTarget.getVersion();
-                    w = Math.min(w, depthTarget.getView().getImage().getWidth());
-                    h = Math.min(h, depthTarget.getView().getImage().getHeight());
+                    w = Math.min(w, depthTarget.getView().getImage().getSize().x);
+                    h = Math.min(h, depthTarget.getView().getImage().getSize().y);
                 } else {
                     targetVersions[versionIndex] = -1;
                 }

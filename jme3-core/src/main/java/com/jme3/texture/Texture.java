@@ -5,14 +5,16 @@ import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.Sampler;
 
 /**
- * Combination of a {@link Sampler} with an {@link ImageView}. Note that platforms like
- * OpenGL samplers and image views are not seperate entities.
+ * Combination of a {@link Sampler} with an {@link ImageView}, as read by shaders through a
+ * combined image sampler descriptor.
+ *
+ * @see com.jme3.vulkan.images.newimage.BasicTexture
  */
-public interface Texture {
+public interface Texture <T extends EngineImage> {
 
     Sampler getSampler();
 
-    ImageView getView();
+    ImageView<T> getView();
 
     default EngineImage getImage() {
         return getView().getImage();

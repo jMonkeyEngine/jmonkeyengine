@@ -5,8 +5,8 @@ import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.buffer.BufferCopy;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.concurrent.Access;
-import com.jme3.vulkan.concurrent.DeviceData;
 import com.jme3.vulkan.descriptors.DescriptorSet;
+import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.BufferImageCopy;
 import com.jme3.vulkan.images.ImageCopy;
 import com.jme3.vulkan.images.newimage.EngineImage;
@@ -14,6 +14,8 @@ import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.mesh.VertexInput;
 import com.jme3.vulkan.pipeline.Pipeline;
 import com.jme3.vulkan.pipeline.PipelineStage;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
 import com.jme3.vulkan.shadergen.PushConstants;
 import com.jme3.vulkan.shadergen.vars.StructVar;
 import com.jme3.vulkan.sync.Fence;
@@ -23,6 +25,8 @@ import com.jme3.vulkan.util.Flag;
 import com.jme3.vulkan.util.IntEnum;
 
 import java.nio.ByteBuffer;
+import java.util.Collections;
+import java.util.Map;
 import java.util.function.Function;
 
 import static org.lwjgl.vulkan.VK10.VK_COMMAND_BUFFER_LEVEL_PRIMARY;
@@ -37,10 +41,8 @@ import static org.lwjgl.vulkan.VK10.VK_COMMAND_BUFFER_LEVEL_SECONDARY;
  * it becomes eligible to be {@link #reset()} and recorded again. {@link #isRecording()}
  * and {@link #isExecuting()} reflect where in this lifecycle the buffer currently is.
  * <p>
- * {@code cmd*} methods that take a {@link GpuBuffer} register it with {@link #useResource}
- * so that its use by this command buffer is ordered against its other uses; {@link
- * EngineImage} parameters are not, since {@link EngineImage} does not yet implement
- * {@link DeviceData}.
+ * {@code cmd*} methods that take a {@link GpuBuffer} or {@link EngineImage} register it with
+ * {@link #useResource} so that its use by this command buffer is ordered against its other uses.
  */
 public interface CommandBuffer {
 
@@ -214,7 +216,26 @@ public interface CommandBuffer {
      * @param attributeLocation the same attribute location function the bound pipeline's vertex
      *                          input layout was built with
      */
-    void cmdBindVertices(Mesh mesh, Function<String, Integer> attributeLocation);
+    default void cmdBindVertices(Mesh mesh, Function<String, Integer> attributeLocation) {
+        cmdBindVertices(mesh, attributeLocation, Collections.emptyMap(), null);
+    }
+
+    /**
+     * Like {@link #cmdBindVertices(Mesh, Function)}, but for a vertex input layout
+     * {@link VertexInput#VertexInput(Function, Map, Mesh) built with null formats}: if the layout
+     * has a null binding, {@code nullBuffer} is bound there at offset zero and registered with
+     * {@link #useResource} as {@link Access#Read}.
+     *
+     * @param mesh mesh whose buffers to bind
+     * @param attributeLocation the same attribute location function the bound pipeline's vertex
+     *                          input layout was built with
+     * @param nullFormats the same null formats the bound pipeline's vertex input layout was built with
+     * @param nullBuffer zero-filled vertex buffer to bind at the null binding, at least as large as
+     *                   the largest null format (or covered by robust buffer access); may be null
+     *                   if {@code mesh} fills every location in {@code nullFormats}
+     * @throws IllegalArgumentException if the layout has a null binding and {@code nullBuffer} is null
+     */
+    void cmdBindVertices(Mesh mesh, Function<String, Integer> attributeLocation, Map<Integer, Format> nullFormats, GpuBuffer nullBuffer);
 
     /**
      * Draws {@code mesh} once per instance (once if it has no instance buffers). If {@code mesh}
@@ -225,6 +246,8 @@ public interface CommandBuffer {
      * @param mesh mesh to draw
      */
     void cmdDraw(Mesh mesh);
+
+    void cmdBeginFrameBufferDynamic(FrameBuffer<?> fb, LoadStorePolicy loadStore);
 
     /**
      * Opens this command buffer for recording. Subsequent {@code cmd*} calls are recorded

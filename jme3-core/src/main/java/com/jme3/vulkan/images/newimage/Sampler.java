@@ -1,12 +1,18 @@
 package com.jme3.vulkan.images.newimage;
 
+import com.jme3.util.destruction.Destructable;
 import com.jme3.vulkan.images.AddressMode;
 import com.jme3.vulkan.images.BorderColor;
 import com.jme3.vulkan.images.FilterMode;
 import com.jme3.vulkan.images.MipmapMode;
 import com.jme3.vulkan.pipeline.CompareOp;
 
-public interface Sampler {
+/**
+ * Describes how shaders read texels from an {@link ImageView}.
+ *
+ * @see VulkanSampler
+ */
+public interface Sampler extends Destructable {
 
     int U_AXIS = 0, V_AXIS = 1, W_AXIS = 2;
 

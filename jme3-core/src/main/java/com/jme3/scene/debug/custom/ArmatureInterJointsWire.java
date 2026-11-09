@@ -33,14 +33,10 @@ package com.jme3.scene.debug.custom;
  */
 
 
-import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.GlVertexBuffer;
 import com.jme3.scene.GlVertexBuffer.Type;
-import com.jme3.util.struct.StructField;
 import com.jme3.vulkan.mesh.AdaptiveMesh;
-import com.jme3.vulkan.mesh.InputRate;
-import com.jme3.vulkan.mesh.attributes.AttributeMapping;
 import com.jme3.vulkan.pipeline.Topology;
 
 import java.nio.FloatBuffer;

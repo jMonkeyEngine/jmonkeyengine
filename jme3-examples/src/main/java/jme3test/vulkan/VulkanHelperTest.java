@@ -11,7 +11,14 @@ import com.jme3.scene.Mesh;
 import com.jme3.vulkan.ColorSpace;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.buffer.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.alloc.VmaMemoryAllocator;
+import com.jme3.vulkan.images.newimage.BasicTexture;
 import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageInfo;
+import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.images.newimage.SamplerInfo;
+import com.jme3.vulkan.images.newimage.VulkanSampler;
 import com.jme3.vulkan.pipeline.cache.PipelineCache;
 import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.vulkan.render.batching.GeometryBatch;
@@ -19,7 +26,6 @@ import com.jme3.vulkan.render.batching.VulkanGeometryBatch;
 import com.jme3.vulkan.shaderc.ShadercLoader;
 import com.jme3.system.AppSettings;
 import com.jme3.system.vulkan.LwjglVulkanContext;
-import com.jme3.texture.ImageView;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.commands.CommandBuffer;
@@ -33,7 +39,6 @@ import com.jme3.vulkan.frames.UpdateFrame;
 import com.jme3.vulkan.frames.UpdateFrameManager;
 import com.jme3.vulkan.images.*;
 import com.jme3.vulkan.material.MatrixTransformMaterial;
-import com.jme3.vulkan.memory.MemoryProp;
 import com.jme3.vulkan.memory.MemorySize;
 import com.jme3.vulkan.mesh.*;
 import com.jme3.vulkan.pass.Attachment;
@@ -63,6 +68,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
     private VulkanInstance instance;
     private Surface surface;
     private LogicalDevice<GeneralPhysicalDevice> device;
+    private MemoryAllocator allocator;
     private Swapchain swapchain;
     private RenderPass renderPass;
     private CommandPool graphicsPool;
@@ -72,7 +78,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
     private boolean applicationStopped = false;
 
     // framebuffer
-    private VulkanImageView depthView;
+    private ImageView<EngineImage> depthView;
 
     // commands
     private CommandBatch graphics, perFrameData, sharedData;
@@ -147,6 +153,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
             s.selectImageCount(2);
         });
 
+        allocator = new VmaMemoryAllocator(device);
         DescriptorPool descriptorPool = new DescriptorPool(device, 10,
                 new PoolSize(DescriptorType.UniformBuffer, 3),
                 new PoolSize(DescriptorType.StorageBuffer, 4),
@@ -228,17 +235,12 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         frames = new UpdateFrameManager<>(2, Frame::new);
 
         // material color texture
-        VulkanImage image = assetManager.loadAsset(VulkanImageLoader.key(initPool, "Common/Textures/MissingTexture.png"));
-        VulkanImageView imgView = new VulkanImageView(image, ImageView.Type.TwoDemensional);
-        try (VulkanImageView.Builder i = imgView.build()) {
-            i.setAspect(EngineImage.Aspect.Color);
-        }
-        VulkanTexture texture = new VulkanTexture(device, imgView);
-        try (SamplerInfo.Builder t = texture.build()) {
-            t.setMinMagFilters(FilterMode.Linear, FilterMode.Linear);
-            t.setEdgeModes(AddressMode.Repeat);
-            t.setMipmapMode(MipmapMode.Linear);
-        }
+        EngineImage image = assetManager.loadAsset(VulkanImageLoader.key(allocator, initPool, "Common/Textures/MissingTexture.png"));
+        BasicTexture texture = new BasicTexture(image.createView(), new VulkanSampler(device, new SamplerInfo()
+                .setMinFilter(FilterMode.Linear)
+                .setMagFilter(FilterMode.Linear)
+                .setEdgeMode(AddressMode.Repeat, AddressMode.Repeat, AddressMode.Repeat)
+                .setMipmapMode(MipmapMode.Linear)));
 
         graphics = new BasicCommandBatch();
         perFrameData = new BasicCommandBatch();
@@ -283,6 +285,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
             swapchain.update();
             CommandBuffer cmd = device.getShortTermPool(device.getPhysicalDevice().getGraphics()).allocateTransientCommandBuffer();
             cmd.beginRecording();
+            depthView.getImage().destroy(); // also destroys the old view
             depthView = createDepthAttachment(cmd);
             cmd.endAndSubmit();
             cmd.getPool().getQueue().waitIdle();
@@ -305,22 +308,16 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         frames.update(tpf);
     }
 
-    private VulkanImageView createDepthAttachment(CommandBuffer cmd) {
+    private ImageView<EngineImage> createDepthAttachment(CommandBuffer cmd) {
         Format depthFormat = device.getPhysicalDevice().findSupportedFormat(
                 EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt);
-        BasicVulkanImage image = new BasicVulkanImage(device, EngineImage.Type.TwoDimensional);
-        try (BasicVulkanImage.Builder i = image.build()) {
-            i.setSize(swapchain.getExtent().x, swapchain.getExtent().y);
-            i.setFormat(depthFormat);
-            i.setTiling(EngineImage.Tiling.Optimal);
-            i.setUsage(EngineImage.Role.DepthStencilAttachment);
-            i.setMemoryProps(MemoryProp.DeviceLocal);
-        }
-        VulkanImageView view = new VulkanImageView(image, ImageView.Type.TwoDemensional);
-        try (VulkanImageView.Builder v = view.build()) {
-            v.setAspect(EngineImage.Aspect.Depth);
-        }
+        EngineImage image = allocator.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                .setSize(swapchain.getExtent().x, swapchain.getExtent().y, 1)
+                .setFormat(depthFormat)
+                .setTiling(EngineImage.Tiling.Optimal)
+                .setRoles(EngineImage.Role.DepthStencilAttachment));
+        ImageView<EngineImage> view = new ImageView<>(image, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth);
         image.transitionLayout(cmd, EngineImage.Layout.DepthStencilAttachmentOptimal);
         return view;
     }

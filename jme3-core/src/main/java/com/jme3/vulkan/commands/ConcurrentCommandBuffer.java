@@ -4,6 +4,7 @@ import com.jme3.scene.Mesh;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.BufferCopy;
 import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.descriptors.DescriptorSet;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.PipelineStage;
@@ -77,6 +78,11 @@ public class ConcurrentCommandBuffer implements CommandBuffer {
     @Override
     public void cmdBindVertices(Mesh mesh, Function<String, Integer> attributeLocation) {
         getCurrent().cmdBindVertices(mesh, attributeLocation);
+    }
+
+    @Override
+    public void cmdBindVertices(Mesh mesh, Function<String, Integer> attributeLocation, Map<Integer, Format> nullFormats, GpuBuffer nullBuffer) {
+        getCurrent().cmdBindVertices(mesh, attributeLocation, nullFormats, nullBuffer);
     }
 
     @Override

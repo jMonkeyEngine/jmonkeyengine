@@ -45,12 +45,12 @@ public class CommandDataAccess {
      */
     public void await(CommandBuffer cmd, Access access, Flag<PipelineStage> stageMask) {
         if (pendingWrite != null) {
-            cmd.await(pendingWrite.getSemaphore(), stageMask);
+            cmd.await(pendingWrite, stageMask);
         }
         if (access.isWrite()) {
             pruneCompleted();
             for (TimelineSemaphore.SignalEvent read : pendingReads) {
-                cmd.await(read.getSemaphore(), stageMask);
+                cmd.await(read, stageMask);
             }
         }
     }

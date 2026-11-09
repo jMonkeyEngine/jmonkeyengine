@@ -39,7 +39,7 @@ public class PBR extends Shader {
     private final Sampler<Sampler2D> normalMap = Global.sampler(1, 3, new Sampler2D());
 
     @EntryPoint(ShaderStage.Vertex)
-    public void vertex(@In(0) @Attr("position") Vec3 inPosition, @In(1) Vec2 inTexCoord, @In(2) Vec3 inNormal, @In(3) Vec4 inTangent,
+    public void vertex(@In(0) Vec3 position, @In(1) Vec2 texCoord, @In(2) Vec3 normal, @In(3) Vec4 tangent,
                        @Out(0) Vec2 outTexCoord, @Out(1) Vec3 outNormal, @Out(2) Vec4 outTangent, @Out(3) Vec3 outWorldPosition) {
     }
 

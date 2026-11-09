@@ -165,7 +165,6 @@ public class Scene {
     private long[] globalLights;    // manual bitset for global lights virtually attached to every root node
     private final Map<Class<? extends Component>, Component> components = new HashMap<>();
     private MeshType meshes; // cached, since meshes are looked up per node while rendering
-    private final Map<Class<? extends ComponentPipe>, ComponentPipe> pipes = new HashMap<>();
     private final Map<Class<? extends ShadingTechnique>, ShadingTechnique> techniques = new HashMap<>();
     private final Map<String, Tag> tags = new HashMap<>();
 
@@ -178,21 +177,15 @@ public class Scene {
     private final BitSet usedLightSlots = new BitSet();
     private boolean refreshGlobalLights = false;
 
-    public Scene(MemoryAllocator alloc) {
-        this(alloc, 512, 256, 64);
+    public Scene() {
+        this(512, 256, 64);
     }
 
-    public Scene(MemoryAllocator alloc, int nodeCapacity, int geometryCapacity, int lightCapacity) {
+    public Scene(int nodeCapacity, int geometryCapacity, int lightCapacity) {
         assert nodeCapacity > 0 && geometryCapacity > 0 && lightCapacity > 0 : "Capacity must be positive.";
         nodeInfo = new int[nodeCapacity * INFO_SIZE];
         transforms = new float[nodeCapacity * TRANSFORMS_SIZE];
         hierarchyOrder = new int[nodeCapacity];
-        lights = new AutoBuffer<>(alloc,
-                new ConcurrentStructArray<>(lightCapacity, Light::new),
-                BufferType.Dynamic, GpuBuffer.Role.Storage);
-        geometricLightMasks = new AutoBuffer<>(alloc,
-                new SlicePointer(0, 1028), // i'm too tired to figure out the math for size here again
-                BufferType.Streaming, GpuBuffer.Role.Storage);
     }
 
     private static int[] grow(int[] array) {
@@ -995,18 +988,6 @@ public class Scene {
             components.put(type, t);
         }
         return (T)t;
-    }
-
-    @SuppressWarnings("unchecked")
-    public <T extends ComponentPipe> T getPipe(Class<T> type, Function<Scene, T> compute) {
-        T l = (T)pipes.get(type);
-        if (l == null) {
-            pipes.put(type, l = compute.apply(this));
-            for (Class t : l.getObservedTypes()) {
-                getComponent(t).addPipe(l);
-            }
-        }
-        return l;
     }
 
     /**

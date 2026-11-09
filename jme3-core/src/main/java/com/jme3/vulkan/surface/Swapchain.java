@@ -1,19 +1,19 @@
 package com.jme3.vulkan.surface;
 
-import com.jme3.texture.ImageView;
+import com.jme3.math.IntVector;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.util.AbstractNativeBuilder;
 import com.jme3.util.natives.AbstractNative;
 import com.jme3.util.natives.DisposableManager;
-import com.jme3.util.natives.DisposableReference;
 import com.jme3.vulkan.*;
 import com.jme3.vulkan.buffer.SharingMode;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.VulkanImageView;
-import com.jme3.vulkan.images.VulkanImage;
 import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.memory.MemoryProp;
 import com.jme3.vulkan.pipeline.framebuffer.GeneralFrameBuffer;
 import com.jme3.vulkan.pass.RenderPass;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
@@ -63,7 +63,7 @@ public class Swapchain extends AbstractNative<Long> {
     private final Surface surface;
     private final List<PresentImage> images = new ArrayList<>();
     private final Consumer<Builder> config;
-    private final RenderTarget<VulkanImageView> outputTarget = RenderTarget.createColorTarget(null);
+    private final RenderTarget<ImageView<PresentImage>> outputTarget = RenderTarget.createColorTarget(null);
     private Extent2 extent;
     private Format format;
     private int imageLayers = 1;
@@ -86,7 +86,7 @@ public class Swapchain extends AbstractNative<Long> {
         return () -> KHRSwapchain.vkDestroySwapchainKHR(device.getNativeObject(), object, null);
     }
 
-    public RenderTarget<VulkanImageView> acquireNextImage(MemoryStack stack, Semaphore signal, Fence fence, long timeoutMillis) {
+    public RenderTarget<ImageView<PresentImage>> acquireNextImage(MemoryStack stack, Semaphore signal, Fence fence, long timeoutMillis) {
         IntBuffer imageIndex = stack.mallocInt(1);
         int code = KHRSwapchain.vkAcquireNextImageKHR(device.getNativeObject(), object,
                 TimeUnit.MILLISECONDS.toNanos(timeoutMillis), signal != null ? signal.getSemaphoreObject() : VK_NULL_HANDLE,
@@ -106,7 +106,7 @@ public class Swapchain extends AbstractNative<Long> {
         return outputTarget;
     }
 
-    public RenderTarget<VulkanImageView> acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
+    public RenderTarget<ImageView<PresentImage>> acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             return acquireNextImage(stack, signal, fence, timeoutMillis);
         }
@@ -175,7 +175,7 @@ public class Swapchain extends AbstractNative<Long> {
         return format;
     }
 
-    public RenderTarget<VulkanImageView> getOutputTarget() {
+    public RenderTarget<ImageView<PresentImage>> getOutputTarget() {
         return outputTarget;
     }
 
@@ -193,17 +193,34 @@ public class Swapchain extends AbstractNative<Long> {
         return b.build();
     }
 
-    public class PresentImage implements VulkanImage {
+    /**
+     * Image owned by the swapchain. Its {@link #getLifecycle() lifecycle} only destroys what
+     * was created from it, such as its color view, since the swapchain itself frees the image.
+     * Present images are destroyed when the swapchain is rebuilt.
+     */
+    public class PresentImage implements EngineImage {
 
         private final LogicalDevice<?> device;
         private final long id;
-        private final VulkanImageView colorView;
+        private final IntVector size;
+        private final ResourceLifecycle lifecycle;
+        private final ImageView<PresentImage> colorView;
+        private EngineImage.Layout layout = EngineImage.Layout.Undefined;
         private GeneralFrameBuffer frameBuffer;
 
         private PresentImage(LogicalDevice<?> device, long id) {
             this.device = device;
             this.id = id;
-            colorView = VulkanImageView.build(this, ImageView.Type.TwoDemensional, v -> v.setLayerCount(imageLayers));
+            this.size = new IntVector(extent.x, extent.y, 1);
+            lifecycle = new ResourceLifecycle(this, () -> {});
+            device.getLifecycle().addDependent(lifecycle);
+            colorView = new ImageView<>(this, imageLayers > 1
+                    ? ImageView.Type.TwoDimensionalArray : ImageView.Type.TwoDimensional);
+        }
+
+        @Override
+        public ResourceLifecycle getLifecycle() {
+            return lifecycle;
         }
 
         @Override
@@ -212,48 +229,13 @@ public class Swapchain extends AbstractNative<Long> {
         }
 
         @Override
-        public long getId() {
+        public long getHandle() {
             return id;
         }
 
         @Override
-        public IntEnum<EngineImage.Type> getType() {
+        public EngineImage.Type getType() {
             return EngineImage.Type.TwoDimensional;
-        }
-
-        @Override
-        public int getWidth() {
-            return extent.x;
-        }
-
-        @Override
-        public int getHeight() {
-            return extent.y;
-        }
-
-        @Override
-        public int getDepth() {
-            return 1; // swapchain images are always 2D
-        }
-
-        @Override
-        public int getMipmaps() {
-            return 1; // swapchain images always have only 1 mipmap
-        }
-
-        @Override
-        public int getLayers() {
-            return imageLayers;
-        }
-
-        @Override
-        public int getSamples() {
-            return 1;
-        }
-
-        @Override
-        public Flag<EngineImage.Role> getUsage() {
-            return imageUsage;
         }
 
         @Override
@@ -262,26 +244,60 @@ public class Swapchain extends AbstractNative<Long> {
         }
 
         @Override
+        public EngineImage.Layout getLayout() {
+            return layout;
+        }
+
+        @Override
+        public IntVector getSize() {
+            return size;
+        }
+
+        @Override
+        public int getSamples() {
+            return 1;
+        }
+
+        @Override
+        public int getMipLevels() {
+            return 1; // swapchain images always have only 1 mipmap
+        }
+
+        @Override
+        public int getArrayLayers() {
+            return imageLayers;
+        }
+
+        @Override
         public EngineImage.Tiling getTiling() {
             return EngineImage.Tiling.Optimal;
         }
 
         @Override
-        public IntEnum<SharingMode> getSharingMode() {
-            return SharingMode.Exclusive;
+        public Flag<EngineImage.Role> getRoles() {
+            return imageUsage;
         }
 
         @Override
-        public void addNativeDependent(DisposableReference ref) {
-            Swapchain.this.ref.addDependent(ref);
+        public Flag<EngineImage.Create> getCreateFlags() {
+            return Flag.empty();
+        }
+
+        /**
+         * @return no properties, since swapchain image memory is not exposed
+         */
+        @Override
+        public Flag<MemoryProp> getMemoryProperties() {
+            return Flag.empty();
         }
 
         @Override
-        public void transitionLayout(MemoryStack stack, CommandBuffer commands, EngineImage.Layout layout) {
-            throw new UnsupportedOperationException("Cannot transition swapchain image.");
+        public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
+            cmd.cmdTransitionLayout(this, this.layout, layout);
+            this.layout = layout;
         }
 
-        public VulkanImageView getColorView() {
+        public ImageView<PresentImage> getColorView() {
             return colorView;
         }
 
@@ -386,6 +402,10 @@ public class Swapchain extends AbstractNative<Long> {
                     check(KHRSwapchain.vkGetSwapchainImagesKHR(device.getNativeObject(), object, c, b),
                             "Failed to get swapchain images."));
             Objects.requireNonNull(imgs, "Swapchain contains no images.");
+            for (PresentImage i : images) {
+                i.destroy();
+            }
+            images.clear();
             for (int i = 0; i < imgs.limit(); i++) {
                 images.add(new PresentImage(device, imgs.get(i)));
             }

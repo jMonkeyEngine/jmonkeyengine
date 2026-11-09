@@ -27,7 +27,7 @@ public class TextureUniform extends DescriptorBinding<Texture> {
         for (int i = 0; i < count; i++) {
             Texture tex = resources[start + i];
             if (tex != null) {
-                imgInfo.get().imageView(tex.getView().getId()).sampler(tex.getId()).imageLayout(layout.getEnum());
+                imgInfo.get().imageView(tex.getView().getHandle()).sampler(tex.getSampler().getHandle()).imageLayout(layout.getEnum());
             } else {
                 imgInfo.get().imageView(VK10.VK_NULL_HANDLE);
             }

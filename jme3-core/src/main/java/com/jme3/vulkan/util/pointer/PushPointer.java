@@ -3,6 +3,7 @@ package com.jme3.vulkan.util.pointer;
 import java.util.ArrayList;
 import java.util.Collection;
 
+@Deprecated
 public class PushPointer <T> implements Pointer<T> {
 
     private T value;

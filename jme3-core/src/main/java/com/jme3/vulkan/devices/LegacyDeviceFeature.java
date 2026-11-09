@@ -10,6 +10,8 @@ public interface LegacyDeviceFeature extends DeviceFeature {
 
     Float evaluateSupport(VkPhysicalDeviceFeatures features);
 
+    boolean isSupported(VkPhysicalDeviceFeatures features);
+
     @Override
     default void enableFeature(PNextChain features) {
         enableFeature(features.get(VkPhysicalDeviceFeatures2.class).features());
@@ -18,6 +20,11 @@ public interface LegacyDeviceFeature extends DeviceFeature {
     @Override
     default Float evaluateSupport(PNextChain features) {
         return evaluateSupport(features.get(VkPhysicalDeviceFeatures2.class).features());
+    }
+
+    @Override
+    default boolean isSupported(PNextChain features) {
+        return isSupported(features.get(VkPhysicalDeviceFeatures2.class).features());
     }
 
 }

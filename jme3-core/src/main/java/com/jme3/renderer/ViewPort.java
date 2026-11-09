@@ -35,31 +35,35 @@ import com.jme3.bounding.BoundingBox;
 import com.jme3.math.ColorRGBA;
 import com.jme3.post.SceneProcessor;
 import com.jme3.renderer.pipeline.RenderPipeline;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Spatial;
 import com.jme3.util.SafeArrayList;
-import com.jme3.util.collections.IntComparator;
-import com.jme3.util.collections.IntList;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.material.experimental.ShadingTechnique;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
 import com.jme3.vulkan.render.Bucket;
+import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
- * Represents a view inside the display
- * window or a {@link FrameBuffer} to which scenes will be rendered.
+ * Represents a view inside the display window or an {@link #setOutputFrameBuffer(FrameBuffer)
+ * output framebuffer} to which a {@link Scene} is rendered.
  *
- * <p>A viewport has a camera
- * which is used to render a set of {@link #attachScene(com.jme3.scene.Spatial) scenes}.
- * A view port has a location on the screen.
- * By default, a view port does not clear the framebuffer, but it can be
- * set to {@link #setClearFlags(boolean, boolean, boolean) clear the framebuffer}.
- * The background color which the color buffer is cleared to can be specified
- * via the {@link #setBackgroundColor(com.jme3.math.ColorRGBA)} method.
+ * <p>A viewport has a camera, fixed at construction, through which its
+ * {@link #setScene(Scene) scene} is viewed, and an {@link #getArea() area} of the output it
+ * renders to. By default, a viewport does not clear the framebuffer, but it can be set to
+ * {@link #setClearFlags(boolean, boolean, boolean) clear the framebuffer}. The background color
+ * which the color buffer is cleared to can be specified via the
+ * {@link #setBackgroundColor(com.jme3.math.ColorRGBA)} method.
+ *
+ * <p>{@link #render(CommandBuffer, Collection) Rendering} culls the scene's nodes against the
+ * camera and groups the visible nodes by their world bucket hint, ordering each group with the
+ * {@link #getBuckets() bucket} registered for its hint. Groups are rendered one after another,
+ * each passed through a sequence of {@link ShadingTechnique shading techniques} in order; a
+ * technique takes the nodes it renders, so every node is rendered by the first technique that
+ * accepts it. The visible nodes are kept in a {@link RenderList} between frames, so their order
+ * from one frame is a close starting point for the next.
  *
  * <p>A ViewPort has a list of {@link SceneProcessor}s which can
  * control how the ViewPort is rendered by the {@link RenderManager}.
@@ -68,26 +72,28 @@ import java.util.stream.Collectors;
  *
  * @see RenderManager
  * @see SceneProcessor
- * @see Spatial
+ * @see Scene
+ * @see ShadingTechnique
  * @see Camera
  */
 public class ViewPort {
 
     protected final Camera cam;
-    @Deprecated protected final SafeArrayList<Scene> sceneList = new SafeArrayList<>(Scene.class);
     protected final SafeArrayList<SceneProcessor> processors = new SafeArrayList<>(SceneProcessor.class);
     protected Scene scene;
     protected RenderPipeline pipeline;
     protected FrameBuffer out = null;
 
     protected final ColorRGBA backColor = new ColorRGBA(0, 0, 0, 0);
-    protected boolean clearDepth = false;
-    protected boolean clearColor = false;
-    protected boolean clearStencil = false;
+    @Deprecated protected boolean clearDepth = false;
+    @Deprecated protected boolean clearColor = false;
+    @Deprecated protected boolean clearStencil = false;
     private boolean enabled = true;
+    private final LoadStorePolicy loadStore = new LoadStorePolicy();
 
     private final ViewPortArea area;
     private final Map<Integer, Bucket> buckets = new HashMap<>();
+    private final RenderList renderList = new RenderList();
 
     /**
      * Creates a new viewport.
@@ -101,20 +107,97 @@ public class ViewPort {
         this.area = area;
     }
 
-    public void render(CommandBuffer cmd, Collection<ShadingTechnique> techniques) {
-        BoundingBox box = new BoundingBox();
-        Scene.Group culled = scene.createHierarchalGroup(node -> {
-            scene.getWorldBounds(node, box);
-            Camera.FrustumIntersect intersect = cam.contains(box);
-            return intersect != Camera.FrustumIntersect.Outside;
-        });
-        IntList list = culled.toList();
-        list.sort((o1, o2) -> {
-            int c = Integer.compare(scene.getWorldBucketHint(o1), scene.getWorldBucketHint(o2));
-            if (c == 0) c = bucketComp.compare(o1, o2);
-            return c;
-        });
+    @SafeVarargs
+    public final void render(CommandBuffer cmd, Class<? extends ShadingTechnique>... techniqueTypes) {
+        render(cmd, Arrays.asList(techniqueTypes));
+    }
 
+    /**
+     * Renders the nodes of {@link #getScene() the scene} visible to the camera.
+     * <p>
+     * Visible nodes are ordered by their world bucket hint, lowest first, and within each hint by
+     * the {@link #getBuckets() bucket} registered for it, if any. Each bucket is then rendered in
+     * turn: every technique, in the order {@code techniques} iterates them, is handed a
+     * {@link RenderList.Section section} of the bucket's nodes that no earlier technique rendered,
+     * so a node is rendered by the first technique that takes it, and a bucket is finished before
+     * the next one starts.
+     * <p>
+     * The visible nodes are kept from frame to frame in the order they were rendered in, so the
+     * next frame's sort, from a similar view, has little to do.
+     *
+     * @param cmd command buffer to record into
+     * @param techniqueTypes techniques to render with, rendered in the collection's iterator order
+     */
+    public void render(CommandBuffer cmd, Collection<Class<? extends ShadingTechnique>> techniqueTypes) {
+        if (scene == null) {
+            return;
+        }
+        List<ShadingTechnique> techniques = new ArrayList<>(techniqueTypes.size());
+        for (Class<? extends ShadingTechnique> type : techniqueTypes) {
+            ShadingTechnique tech = scene.getTechnique(type);
+            if (tech != null) {
+                techniques.add(tech);
+            }
+        }
+        BoundingBox box = new BoundingBox();
+        Scene.Group visible = scene.createHierarchalGroup(node -> {
+            scene.getWorldBounds(node, box);
+            return cam.contains(box) != Camera.FrustumIntersect.Outside;
+        });
+        // IMPORTANT: removeIf() preserves the previous sorted node order, which could already be close
+        // to the order we need, while clear() wipes that order out.
+        renderList.removeIf(node -> !visible.contains(node));
+        visible.intStream().forEach(renderList::add);
+        renderList.sort(0, renderList.size(), this::compareNodes);
+        int end = renderList.size();
+        for (int bucketStart = 0; bucketStart < end;) {
+            int hint = scene.getWorldBucketHint(renderList.get(bucketStart));
+            int bucketEnd = bucketStart + 1;
+            while (bucketEnd < end && scene.getWorldBucketHint(renderList.get(bucketEnd)) == hint) {
+                bucketEnd++;
+            }
+            // each technique takes the nodes it renders out of the section, leaving the rest for the next
+            RenderList.Section section = renderList.open(bucketStart, bucketEnd);
+            for (ShadingTechnique t : techniques) {
+                if (section.isEmpty()) {
+                    break;
+                }
+                t.render(cmd, this, section);
+            }
+            bucketStart = bucketEnd;
+        }
+    }
+
+    /**
+     * Orders nodes by world bucket hint, then by the bucket registered for that hint.
+     */
+    private int compareNodes(int a, int b) {
+        int hint = scene.getWorldBucketHint(a);
+        int c = Integer.compare(hint, scene.getWorldBucketHint(b));
+        if (c != 0) {
+            return c;
+        }
+        Bucket bucket = buckets.get(hint);
+        return bucket != null ? bucket.compare(this, a, b) : 0;
+    }
+
+    /**
+     * Sets the scene rendered by {@link #render(CommandBuffer, Collection)}.
+     *
+     * @param scene scene to render, or null to render nothing
+     */
+    public void setScene(Scene scene) {
+        if (this.scene != scene) {
+            this.scene = scene;
+            renderList.clear();
+        }
+    }
+
+    /**
+     * @return scene rendered by {@link #render(CommandBuffer, Collection)}, or null
+     */
+    public Scene getScene() {
+        return scene;
     }
 
     public Map<Integer, Bucket> getBuckets() {
@@ -308,60 +391,6 @@ public class ViewPort {
      */
     public Camera getCamera() {
         return cam;
-    }
-
-    /**
-     * Attaches a new scene to render in this ViewPort.
-     *
-     * @param scene The scene to attach
-     *
-     * @see Spatial
-     */
-    public void attachScene(Spatial scene) {
-        if (scene == null) {
-            throw new IllegalArgumentException("Scene cannot be null.");
-        }
-        sceneList.add(scene);
-        if (scene instanceof Geometry) {
-            scene.forceRefresh(true, false, true);
-        }
-    }
-
-    /**
-     * Detaches a scene from rendering.
-     *
-     * @param scene The scene to detach
-     *
-     * @see #attachScene(com.jme3.scene.Spatial)
-     */
-    public void detachScene(Spatial scene) {
-        if (scene == null) {
-            throw new IllegalArgumentException("Scene cannot be null.");
-        }
-        sceneList.remove(scene);
-        if (scene instanceof Geometry) {
-            scene.forceRefresh(true, false, true);
-        }
-    }
-
-    /**
-     * Removes all attached scenes.
-     *
-     * @see #attachScene(com.jme3.scene.Spatial)
-     */
-    public void clearScenes() {
-        sceneList.clear();
-    }
-
-    /**
-     * Returns a list of all attached scenes.
-     *
-     * @return a list of all attached scenes.
-     *
-     * @see #attachScene(com.jme3.scene.Spatial)
-     */
-    public SafeArrayList<Spatial> getScenes() {
-        return sceneList;
     }
 
     /**

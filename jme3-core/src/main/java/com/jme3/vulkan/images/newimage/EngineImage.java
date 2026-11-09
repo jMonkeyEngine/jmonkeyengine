@@ -1,9 +1,9 @@
 package com.jme3.vulkan.images.newimage;
 
 import com.jme3.math.IntVector;
-import com.jme3.texture.Texture;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.EnumInterpreter;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.memory.MemoryProp;
@@ -17,6 +17,15 @@ import org.lwjgl.vulkan.VK14;
 
 import static org.lwjgl.vulkan.VK10.*;
 
+/**
+ * An image on the device. Every image in the engine, whether allocated from a
+ * {@link com.jme3.vulkan.buffer.alloc.MemoryAllocator} or owned by a swapchain, implements this
+ * interface.
+ * <p>
+ * Images are {@link Destructable}: resources created from an image, such as {@link ImageView
+ * image views}, register as dependents of its {@link #getLifecycle() lifecycle}, so destroying
+ * the image destroys them first.
+ */
 public interface EngineImage extends Destructable {
 
     enum Create implements Flag<Create> {
@@ -195,6 +204,11 @@ public interface EngineImage extends Destructable {
 
     }
 
+    /**
+     * @return device this image belongs to
+     */
+    LogicalDevice<?> getDevice();
+
     long getHandle();
 
     Type getType();
@@ -258,6 +272,13 @@ public interface EngineImage extends Destructable {
     Flag<Role> getRoles();
 
     /**
+     * Gets the flags this image was created with.
+     *
+     * @return create flags
+     */
+    Flag<Create> getCreateFlags();
+
+    /**
      * Gets the properties of the memory backing this image.
      *
      * @return memory properties
@@ -274,11 +295,14 @@ public interface EngineImage extends Destructable {
     void transitionLayout(CommandBuffer cmd, Layout layout);
 
     /**
-     * Creates an image view that sees all aspects of this image. The type of image view
-     * is auto-detected from the properties of this image.
+     * Creates an image view that sees every mip level, array layer and aspect of this image.
+     * The type of image view is detected from the properties of this image.
      *
-     * @return image view
+     * @return image view, destroyed along with this image
+     * @see ImageView.Type#of(EngineImage)
      */
-    Texture createTexture();
+    default ImageView<EngineImage> createView() {
+        return new ImageView<>(this);
+    }
 
 }

@@ -1,11 +1,12 @@
 package com.jme3.vulkan.shadergen;
 
+import com.jme3.backend.Engine;
 import com.jme3.backend.GraphicsAPI;
 import com.jme3.scene.Mesh;
+import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.descriptors.*;
-import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.frames.Frame;
+import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.PushConstantRange;
 import com.jme3.vulkan.shadergen.vars.*;
@@ -30,6 +31,7 @@ public abstract class Shader {
     private final Map<Object, Global<?, ?>> usedGlobals = new HashMap<>();
     private final Map<ShaderStage, String> sources = new EnumMap<>(ShaderStage.class);
     private final Map<String, Integer> vertexAttributes = new HashMap<>();
+    private final Map<Integer, Format> nullAttributeFormats = new HashMap<>();
     private final List<DescriptorSetCache<Object>> descriptors = new ArrayList<>();
     private List<DescriptorSetLayout> orderedSetLayouts;
     private DescriptorPool pool;
@@ -49,11 +51,11 @@ public abstract class Shader {
         return v != null ? v.glsl() : 460;
     }
 
-    public void compile(LogicalDevice<?> device, Frame frames, int keys) {
-        compile(device, frames, keys, false);
+    public void compile(Engine engine, int descriptorKeyCount) {
+        compile(engine, descriptorKeyCount, false);
     }
 
-    public void compile(LogicalDevice<?> device, Frame frames, int keys, boolean debug) {
+    public void compile(Engine engine, int descriptorKeyCount, boolean debug) {
         if (orderedSetLayouts != null) {
             throw new IllegalStateException("Shader \"" + name + "\" is already compiled.");
         }
@@ -61,11 +63,13 @@ public abstract class Shader {
         availableGlobals.clear();
         usedGlobals.clear();
         sources.clear();
+        vertexAttributes.clear();
+        nullAttributeFormats.clear();
         Map<ShaderStage, Method> entries = findEntryPoints(name);
         for (Map.Entry<ShaderStage, Method> e : entries.entrySet()) {
             sources.put(e.getKey(), compileStage(e.getKey(), e.getValue(), debug));
         }
-        createSetLayouts(device, frames, keys);
+        createSetLayouts(engine, descriptorKeyCount);
     }
 
     private String compileStage(ShaderStage stage, Method entry, boolean debug) {
@@ -73,8 +77,12 @@ public abstract class Shader {
         logic = ShaderLogic.init(this, target, stage, debug);
         logic.addHeaderLine("#version %d", version);
         gl = new BuiltIn();
+        if (stage == ShaderStage.Task || stage == ShaderStage.Mesh) {
+            logic.requireExtension("GL_EXT_mesh_shader");
+        }
         compileGlobals(this);
         compileComputeWork(entry, stage);
+        compileMeshOutput(entry, stage);
         Var[] args = compileFunction(entry, "main", false);
         if (args == null) {
             throw new IllegalStateException("Entry point was not compiled.");
@@ -94,15 +102,32 @@ public abstract class Shader {
     }
 
     private void compileComputeWork(Method entry, ShaderStage stage) {
+        boolean workgroups = stage == ShaderStage.Compute || stage == ShaderStage.Task || stage == ShaderStage.Mesh;
         Work work = entry.getAnnotation(Work.class);
         if (work != null) {
-            if (stage != ShaderStage.Compute) {
-                throw new IllegalStateException("@Work can only be attached to compute shaders.");
+            if (!workgroups) {
+                throw new IllegalStateException("@Work can only be attached to compute, task, and mesh shaders.");
             }
             logic.addHeaderLine("layout(local_size_x=%d,local_size_y=%d,local_size_z=%d)in;",
                     work.x(), work.y(), work.z());
-        } else if (stage == ShaderStage.Compute) {
-            throw new IllegalStateException("Work group size not defined on compute shader.");
+        } else if (workgroups) {
+            throw new IllegalStateException("Work group size not defined on " + stage + " shader.");
+        }
+    }
+
+    private void compileMeshOutput(Method entry, ShaderStage stage) {
+        MeshOutput output = entry.getAnnotation(MeshOutput.class);
+        if (output != null) {
+            if (stage != ShaderStage.Mesh) {
+                throw new IllegalStateException("@MeshOutput can only be attached to mesh shaders.");
+            }
+            if (output.maxVertices() <= 0 || output.maxPrimitives() <= 0) {
+                throw new IllegalStateException("Mesh shader must be able to output at least one vertex and primitive.");
+            }
+            logic.addHeaderLine("layout(%s,max_vertices=%d,max_primitives=%d)out;",
+                    output.primitive().getGlsl(), output.maxVertices(), output.maxPrimitives());
+        } else if (stage == ShaderStage.Mesh) {
+            throw new IllegalStateException("Mesh output not defined on mesh shader.");
         }
     }
 
@@ -120,6 +145,26 @@ public abstract class Shader {
         return entries;
     }
 
+    /**
+     * Records the formats to read the vertex input at {@code location} with from the null binding:
+     * a single 32-bit component of the input's numeric type, one per location it occupies. The
+     * remaining components of a vector input are filled in by the vertex input stage as (0, 0, 1).
+     */
+    private void putNullAttributeFormats(int location, String type) {
+        Format format;
+        if (type.startsWith("i")) {
+            format = Format.R32_SInt;
+        } else if (type.startsWith("u")) {
+            format = Format.R32_UInt;
+        } else {
+            format = Format.R32_SFloat;
+        }
+        int locations = type.equals(Mat3.TYPE) ? 3 : type.equals(Mat4.TYPE) ? 4 : 1;
+        for (int i = 0; i < locations; i++) {
+            nullAttributeFormats.put(location + i, format);
+        }
+    }
+
     private void compileEntryPointArguments(ShaderStage stage, Method entry, Var[] args) {
         Parameter[] params = entry.getParameters();
         for (int i = 0; i < params.length; i++) {
@@ -130,12 +175,8 @@ public abstract class Shader {
                 if (out != null) throw new IllegalStateException("Shader parameter cannot be both in and out.");
                 logic.addInputVarying(in.value(), args[i]);
                 if (stage == ShaderStage.Vertex) {
-                    Attr attr = p.getAnnotation(Attr.class);
-                    if (attr != null) {
-                        vertexAttributes.put(attr.value(), in.value());
-                    } else {
-                        vertexAttributes.put(p.getName(), in.value());
-                    }
+                    vertexAttributes.put(p.getName(), in.value());
+                    putNullAttributeFormats(in.value(), args[i].getType());
                 }
             } else if (out != null) {
                 logic.addOutputVarying(out.value(), args[i]);
@@ -261,14 +302,14 @@ public abstract class Shader {
      * pipeline layout's set layouts to be contiguous, so any set number below the highest one used
      * that no stage uses is given an empty layout.
      */
-    private void createSetLayouts(LogicalDevice<?> device, Frame frames, int keys) {
+    private void createSetLayouts(Engine engine, int keys) {
         Map<Integer, DescriptorSetLayout.Builder> builders = new HashMap<>();
         Map<DescriptorType, Integer> perKey = new EnumMap<>(DescriptorType.class);
         BitSet usedSets = new BitSet();
         for (Global<?, ?> used : usedGlobals.values()) {
             if (used instanceof DescriptorGlobal) {
                 DescriptorGlobal<?> g = (DescriptorGlobal<?>)used;
-                builders.computeIfAbsent(g.getSet(), k -> DescriptorSetLayout.build())
+                builders.computeIfAbsent(g.getSet(), k -> engine.createDescriptorSetLayout())
                         .addBinding(g.getType(), g.getBinding(), g.getDescriptorCount(), g.getStages(), g.getBindingLogic());
                 perKey.merge(g.getType(), g.getDescriptorCount(), Integer::sum);
                 usedSets.set(g.getSet());
@@ -277,19 +318,19 @@ public abstract class Shader {
         int sets = usedSets.length();
         List<DescriptorSetLayout> ordered = new ArrayList<>(sets);
         for (int i = 0; i < sets; i++) {
-            ordered.add(builders.getOrDefault(i, DescriptorSetLayout.build()).build(device));
+            ordered.add(builders.getOrDefault(i, engine.createDescriptorSetLayout()).build());
         }
         orderedSetLayouts = Collections.unmodifiableList(ordered);
-        int setsPerKey = frames.count() + 1;
+        int setsPerKey = engine.getFrameCycle().count() + 1;
         PoolSize[] sizes = new PoolSize[perKey.size()];
         int i = 0;
         for (Map.Entry<DescriptorType, Integer> e : perKey.entrySet()) {
             sizes[i++] = new PoolSize(e.getKey(), e.getValue() * keys * setsPerKey);
         }
-        pool = new DescriptorPool(device, Math.max(usedSets.cardinality() * keys * setsPerKey, 1), sizes);
+        pool = engine.createDescriptorPool(Math.max(usedSets.cardinality() * keys * setsPerKey, 1), sizes);
         // sets without any bindings get no cache
         for (int s = 0; s < orderedSetLayouts.size(); s++) {
-            descriptors.add(usedSets.get(s) ? new DescriptorSetCache<>(pool, orderedSetLayouts.get(s), frames) : null);
+            descriptors.add(usedSets.get(s) ? new DescriptorSetCache<>(pool, orderedSetLayouts.get(s), engine.getFrameCycle()) : null);
         }
     }
 
@@ -355,6 +396,18 @@ public abstract class Shader {
     }
 
     /**
+     * Gets the format to read each vertex input location with when a mesh has no attribute for it,
+     * for a {@link com.jme3.vulkan.mesh.VertexInput#VertexInput(Function, Map, Mesh) vertex input
+     * layout's} null binding. Each is a single 32-bit component matching the input's numeric type,
+     * so a buffer of at least 4 zero bytes serves every location.
+     *
+     * @return null attribute format of every vertex input location, by location
+     */
+    public Map<Integer, Format> getNullAttributeFormats() {
+        return Collections.unmodifiableMap(nullAttributeFormats);
+    }
+
+    /**
      * Gets the descriptor sets to render {@code key} with this frame, writing any changed resources first.
      *
      * @param key key to render
@@ -415,6 +468,28 @@ public abstract class Shader {
 
     public void draw(CommandBuffer cmd, Mesh mesh) {
         bindVertices(cmd, mesh);
+        cmd.cmdDraw(mesh);
+    }
+
+    /**
+     * Binds {@code mesh}'s vertex buffers for a pipeline whose vertex input layout was built with
+     * this shader's {@link #getNullAttributeFormats() null formats}, binding {@code nullBuffer}
+     * for the attributes {@code mesh} lacks.
+     *
+     * @param cmd command buffer to record to
+     * @param mesh mesh to bind
+     * @param nullBuffer zero-filled vertex buffer of at least 4 bytes
+     */
+    public void bindVertices(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer) {
+        cmd.cmdBindVertices(mesh, vertexAttributes::get, nullAttributeFormats, nullBuffer);
+    }
+
+    /**
+     * Like {@link #draw(CommandBuffer, Mesh)}, but binds {@code nullBuffer} for the attributes
+     * {@code mesh} lacks (see {@link #bindVertices(CommandBuffer, Mesh, GpuBuffer)}).
+     */
+    public void draw(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer) {
+        bindVertices(cmd, mesh, nullBuffer);
         cmd.cmdDraw(mesh);
     }
 
@@ -723,16 +798,402 @@ public abstract class Shader {
 
     }
 
+    /**
+     * GLSL's built-in variables for Vulkan (GLSL 4.60 with {@code GL_KHR_vulkan_glsl}). Each is only
+     * valid in the stages noted, and in the direction noted (read for "in", write for "out");
+     * using one elsewhere fails when the generated source is compiled.
+     * <p>
+     * Variables that require a GLSL extension are methods instead of fields, and add the
+     * extension's {@code #extension} directive to the stage when called.
+     */
     protected class BuiltIn {
 
         private BuiltIn() {}
 
+        /*------------------------*\
+        | VERTEX                   |
+        \*------------------------*/
+
+        /** Vertex: in. Index of the vertex, including the vertex offset or base vertex of the draw. */
         public final Int vertexIndex = new Int(logic.getTarget() == GraphicsAPI.Vulkan ? "gl_VertexIndex" : "gl_VertexID");
+
+        /** Vertex: in. Index of the instance, including the first instance of the draw. */
         public final Int instanceIndex = new Int(logic.getTarget() == GraphicsAPI.Vulkan ? "gl_InstanceIndex" : "gl_InstanceID");
-        public final Flt pointSize = new Flt("gl_PointSize");
+
+        /** Vertex: in. Index of the draw within a multi-draw indirect command. */
         public final Int drawId = new Int("gl_DrawID");
+
+        /** Vertex: in. Vertex offset of the draw ({@code vertexOffset} or {@code firstVertex}). */
         public final Int baseVertex = new Int("gl_BaseVertex");
+
+        /** Vertex: in. First instance of the draw. */
+        public final Int baseInstance = new Int("gl_BaseInstance");
+
+        /*------------------------*\
+        | PER-VERTEX OUTPUTS       |
+        \*------------------------*/
+
+        /**
+         * Vertex, tessellation evaluation, geometry: out. Clip-space position of the vertex. In
+         * tessellation control shaders, use {@link #out(Int)} instead.
+         */
         public final Vec4 clipPosition = new Vec4("gl_Position");
+
+        /** Vertex, tessellation evaluation, geometry: out. Size of a rasterized point in pixels. */
+        public final Flt pointSize = new Flt("gl_PointSize");
+
+        /**
+         * Vertex, tessellation evaluation, geometry: out. Fragment: in. Clip distances of the
+         * vertex, interpolated in fragment shaders. Must be redeclared with a size to be written.
+         */
+        public final Array1D<Flt> clipDistance = new Array1D<>("gl_ClipDistance", Flt.class, -1);
+
+        /**
+         * Vertex, tessellation evaluation, geometry: out. Fragment: in. Cull distances of the
+         * vertex, interpolated in fragment shaders. Must be redeclared with a size to be written.
+         */
+        public final Array1D<Flt> cullDistance = new Array1D<>("gl_CullDistance", Flt.class, -1);
+
+        /*------------------------*\
+        | TESSELLATION             |
+        \*------------------------*/
+
+        /** Tessellation control, tessellation evaluation: in. Number of vertices in the input patch. */
+        public final Int patchVerticesIn = new Int("gl_PatchVerticesIn");
+
+        /**
+         * Tessellation control, geometry: in. Index of the shader invocation: the output patch
+         * vertex in tessellation control shaders, the instance in geometry shaders.
+         */
+        public final Int invocationId = new Int("gl_InvocationID");
+
+        /** Tessellation evaluation: in. Coordinate of the vertex within the abstract patch. */
+        public final Vec3 tessCoord = new Vec3("gl_TessCoord");
+
+        /** Tessellation control: out (patch). Tessellation evaluation: in. Outer tessellation levels. */
+        public final Array1D<Flt> tessLevelOuter = new Array1D<>("gl_TessLevelOuter", Flt.class, 4);
+
+        /** Tessellation control: out (patch). Tessellation evaluation: in. Inner tessellation levels. */
+        public final Array1D<Flt> tessLevelInner = new Array1D<>("gl_TessLevelInner", Flt.class, 2);
+
+        /*------------------------*\
+        | GEOMETRY                 |
+        \*------------------------*/
+
+        /** Geometry: in. Index of the input primitive. */
+        public final Int primitiveIdIn = new Int("gl_PrimitiveIDIn");
+
+        /**
+         * Tessellation control, tessellation evaluation, fragment: in. Geometry: out. Index of the
+         * primitive within the draw.
+         */
+        public final Int primitiveId = new Int("gl_PrimitiveID");
+
+        /** Geometry: out. Fragment: in. Layer of a layered framebuffer the primitive is rendered to. */
+        public final Int layer = new Int("gl_Layer");
+
+        /** Geometry: out. Fragment: in. Viewport the primitive is rendered to. */
+        public final Int viewportIndex = new Int("gl_ViewportIndex");
+
+        /*------------------------*\
+        | FRAGMENT                 |
+        \*------------------------*/
+
+        /** Fragment: in. Window-space coordinate of the fragment: pixel center, depth, and 1/w. */
+        public final Vec4 fragCoord = new Vec4("gl_FragCoord");
+
+        /** Fragment: in. True if the fragment belongs to a front-facing primitive. */
+        public final Bool frontFacing = new Bool("gl_FrontFacing");
+
+        /** Fragment: in. Coordinate of the fragment within a point primitive, from 0 to 1. */
+        public final Vec2 pointCoord = new Vec2("gl_PointCoord");
+
+        /** Fragment: in. Index of the sample being shaded. Forces per-sample shading. */
+        public final Int sampleId = new Int("gl_SampleID");
+
+        /** Fragment: in. Position of the sample being shaded within the pixel. Forces per-sample shading. */
+        public final Vec2 samplePosition = new Vec2("gl_SamplePosition");
+
+        /** Fragment: in. Coverage mask of the fragment, 32 samples per element. */
+        public final Array1D<Int> sampleMaskIn = new Array1D<>("gl_SampleMaskIn", Int.class, -1);
+
+        /** Fragment: in. True if the invocation is a helper invocation that writes no outputs. */
+        public final Bool helperInvocation = new Bool("gl_HelperInvocation");
+
+        /** Fragment: out. Depth of the fragment, replacing the interpolated depth. */
+        public final Flt fragDepth = new Flt("gl_FragDepth");
+
+        /** Fragment: out. Coverage mask of the fragment, 32 samples per element. */
+        public final Array1D<Int> sampleMask = new Array1D<>("gl_SampleMask", Int.class, -1);
+
+        /*------------------------*\
+        | COMPUTE, TASK, MESH      |
+        \*------------------------*/
+
+        /** Compute, task, mesh: in. Number of workgroups dispatched. */
+        public final UVec3 numWorkGroups = new UVec3("gl_NumWorkGroups");
+
+        /** Compute, task, mesh: constant. Size of a workgroup, as set by {@link Work}. */
+        public final UVec3 workGroupSize = new UVec3("gl_WorkGroupSize");
+
+        /** Compute, task, mesh: in. Index of the invocation's workgroup. */
+        public final UVec3 workGroupId = new UVec3("gl_WorkGroupID");
+
+        /** Compute, task, mesh: in. Index of the invocation within its workgroup. */
+        public final UVec3 localInvocationId = new UVec3("gl_LocalInvocationID");
+
+        /** Compute, task, mesh: in. Index of the invocation within the dispatch. */
+        public final UVec3 globalInvocationId = new UVec3("gl_GlobalInvocationID");
+
+        /** Compute, task, mesh: in. Flattened index of the invocation within its workgroup. */
+        public final UInt localInvocationIndex = new UInt("gl_LocalInvocationIndex");
+
+        /*------------------------*\
+        | ARRAYED PER-VERTEX       |
+        \*------------------------*/
+
+        /**
+         * Tessellation control, tessellation evaluation, geometry: in. Gets the per-vertex outputs
+         * of the previous stage for input vertex {@code vertex}.
+         */
+        public PerVertex in(int vertex) {
+            return new PerVertex("gl_in[" + vertex + "]");
+        }
+
+        /** Like {@link #in(int)}, with a dynamic index. */
+        public PerVertex in(Int vertex) {
+            return new PerVertex("gl_in[" + vertex + "]");
+        }
+
+        /**
+         * Tessellation control: out. Gets the per-vertex outputs of output patch vertex
+         * {@code vertex}. An invocation may only write its own vertex, at {@link #invocationId}.
+         */
+        public PerVertex out(Int vertex) {
+            return new PerVertex("gl_out[" + vertex + "]");
+        }
+
+        /*------------------------*\
+        | MESH (GL_EXT_mesh_shader)|
+        \*------------------------*/
+
+        /** Mesh: out. Vertex indices of each point primitive output, when {@link MeshOutput#primitive()} is points. */
+        public final Array1D<UInt> primitivePointIndices = new Array1D<>("gl_PrimitivePointIndicesEXT", UInt.class, Array1D.LENGTH_UNBOUNDED);
+
+        /** Mesh: out. Vertex indices of each line primitive output, when {@link MeshOutput#primitive()} is lines. */
+        public final Array1D<UVec2> primitiveLineIndices = new Array1D<>("gl_PrimitiveLineIndicesEXT", UVec2.class, Array1D.LENGTH_UNBOUNDED);
+
+        /** Mesh: out. Vertex indices of each triangle primitive output, when {@link MeshOutput#primitive()} is triangles. */
+        public final Array1D<UVec3> primitiveTriangleIndices = new Array1D<>("gl_PrimitiveTriangleIndicesEXT", UVec3.class, Array1D.LENGTH_UNBOUNDED);
+
+        /**
+         * Mesh: out. Gets the built-in outputs of output vertex {@code vertex}
+         * ({@code gl_MeshVerticesEXT}).
+         */
+        public PerVertex meshVertex(int vertex) {
+            return new PerVertex("gl_MeshVerticesEXT[" + vertex + "]");
+        }
+
+        /** Like {@link #meshVertex(int)}, with a dynamic index. */
+        public PerVertex meshVertex(Int vertex) {
+            return new PerVertex("gl_MeshVerticesEXT[" + vertex + "]");
+        }
+
+        /** Like {@link #meshVertex(int)}, with a dynamic index. */
+        public PerVertex meshVertex(UInt vertex) {
+            return new PerVertex("gl_MeshVerticesEXT[" + vertex + "]");
+        }
+
+        /**
+         * Mesh: out. Gets the built-in outputs of output primitive {@code primitive}
+         * ({@code gl_MeshPrimitivesEXT}).
+         */
+        public MeshPrimitive meshPrimitive(int primitive) {
+            return new MeshPrimitive("gl_MeshPrimitivesEXT[" + primitive + "]");
+        }
+
+        /** Like {@link #meshPrimitive(int)}, with a dynamic index. */
+        public MeshPrimitive meshPrimitive(Int primitive) {
+            return new MeshPrimitive("gl_MeshPrimitivesEXT[" + primitive + "]");
+        }
+
+        /** Like {@link #meshPrimitive(int)}, with a dynamic index. */
+        public MeshPrimitive meshPrimitive(UInt primitive) {
+            return new MeshPrimitive("gl_MeshPrimitivesEXT[" + primitive + "]");
+        }
+
+        /**
+         * Mesh: sets the number of vertices and primitives the workgroup outputs
+         * ({@code SetMeshOutputsEXT}). Must be called before writing any output, with the same
+         * values in every invocation.
+         *
+         * @param vertexCount number of output vertices, at most {@link MeshOutput#maxVertices()}
+         * @param primitiveCount number of output primitives, at most {@link MeshOutput#maxPrimitives()}
+         */
+        public void setMeshOutputs(UInt vertexCount, UInt primitiveCount) {
+            logic.add("SetMeshOutputsEXT(%s,%s);", vertexCount, primitiveCount);
+        }
+
+        /*------------------------*\
+        | TASK (GL_EXT_mesh_shader)|
+        \*------------------------*/
+
+        /**
+         * Task: launches a grid of mesh shader workgroups and ends the task shader invocation
+         * ({@code EmitMeshTasksEXT}). Must be called exactly once, in uniform control flow, with the
+         * same values in every invocation. The task payload, if any, is passed to the mesh shaders.
+         *
+         * @param x number of mesh workgroups in x
+         * @param y number of mesh workgroups in y
+         * @param z number of mesh workgroups in z
+         */
+        public void emitMeshTasks(UInt x, UInt y, UInt z) {
+            logic.add("EmitMeshTasksEXT(%s,%s,%s);", x, y, z);
+        }
+
+        /*------------------------*\
+        | EXTENSIONS               |
+        \*------------------------*/
+
+        /**
+         * All graphics stages: in. Index of the view being rendered with multiview
+         * ({@code GL_EXT_multiview}, Vulkan only).
+         */
+        public Int viewIndex() {
+            requireVulkan("gl_ViewIndex");
+            logic.requireExtension("GL_EXT_multiview");
+            return new Int("gl_ViewIndex");
+        }
+
+        /**
+         * All stages: in. Index of the physical device executing the shader in a device group
+         * ({@code GL_EXT_device_group}, Vulkan only).
+         */
+        public Int deviceIndex() {
+            requireVulkan("gl_DeviceIndex");
+            logic.requireExtension("GL_EXT_device_group");
+            return new Int("gl_DeviceIndex");
+        }
+
+        /** All stages: in. Number of invocations in a subgroup ({@code GL_KHR_shader_subgroup_basic}). */
+        public UInt subgroupSize() {
+            logic.requireExtension("GL_KHR_shader_subgroup_basic");
+            return new UInt("gl_SubgroupSize");
+        }
+
+        /** All stages: in. Index of the invocation within its subgroup ({@code GL_KHR_shader_subgroup_basic}). */
+        public UInt subgroupInvocationId() {
+            logic.requireExtension("GL_KHR_shader_subgroup_basic");
+            return new UInt("gl_SubgroupInvocationID");
+        }
+
+        /** Compute, task, mesh: in. Number of subgroups in the workgroup ({@code GL_KHR_shader_subgroup_basic}). */
+        public UInt numSubgroups() {
+            logic.requireExtension("GL_KHR_shader_subgroup_basic");
+            return new UInt("gl_NumSubgroups");
+        }
+
+        /** Compute, task, mesh: in. Index of the subgroup within the workgroup ({@code GL_KHR_shader_subgroup_basic}). */
+        public UInt subgroupId() {
+            logic.requireExtension("GL_KHR_shader_subgroup_basic");
+            return new UInt("gl_SubgroupID");
+        }
+
+        /** All stages: in. Mask of the invocation's own bit in its subgroup ({@code GL_KHR_shader_subgroup_ballot}). */
+        public UVec4 subgroupEqMask() {
+            return subgroupMask("gl_SubgroupEqMask");
+        }
+
+        /** All stages: in. Mask of the invocation's bit and every higher bit ({@code GL_KHR_shader_subgroup_ballot}). */
+        public UVec4 subgroupGeMask() {
+            return subgroupMask("gl_SubgroupGeMask");
+        }
+
+        /** All stages: in. Mask of every bit higher than the invocation's ({@code GL_KHR_shader_subgroup_ballot}). */
+        public UVec4 subgroupGtMask() {
+            return subgroupMask("gl_SubgroupGtMask");
+        }
+
+        /** All stages: in. Mask of the invocation's bit and every lower bit ({@code GL_KHR_shader_subgroup_ballot}). */
+        public UVec4 subgroupLeMask() {
+            return subgroupMask("gl_SubgroupLeMask");
+        }
+
+        /** All stages: in. Mask of every bit lower than the invocation's ({@code GL_KHR_shader_subgroup_ballot}). */
+        public UVec4 subgroupLtMask() {
+            return subgroupMask("gl_SubgroupLtMask");
+        }
+
+        private UVec4 subgroupMask(String name) {
+            logic.requireExtension("GL_KHR_shader_subgroup_ballot");
+            return new UVec4(name);
+        }
+
+        private void requireVulkan(String name) {
+            if (logic.getTarget() != GraphicsAPI.Vulkan) {
+                throw new UnsupportedOperationException(name + " is only available when targeting Vulkan.");
+            }
+        }
+
+    }
+
+    /**
+     * The built-in per-vertex outputs of one vertex in {@code gl_in}, {@code gl_out}, or
+     * {@code gl_MeshVerticesEXT}.
+     */
+    protected static class PerVertex {
+
+        public final Vec4 position;
+        public final Flt pointSize;
+        public final Array1D<Flt> clipDistance;
+        public final Array1D<Flt> cullDistance;
+
+        private PerVertex(String vertex) {
+            position = new Vec4(vertex + ".gl_Position");
+            pointSize = new Flt(vertex + ".gl_PointSize");
+            clipDistance = new Array1D<>(vertex + ".gl_ClipDistance", Flt.class, -1);
+            cullDistance = new Array1D<>(vertex + ".gl_CullDistance", Flt.class, -1);
+        }
+
+    }
+
+    /**
+     * The built-in per-primitive outputs of one primitive in {@code gl_MeshPrimitivesEXT}.
+     */
+    protected static class MeshPrimitive {
+
+        private final ShaderLogic logic = ShaderLogic.get();
+        private final String primitive;
+
+        /** Index of the primitive, read by fragment shaders as {@code gl_PrimitiveID}. */
+        public final Int primitiveId;
+
+        /** Layer of a layered framebuffer the primitive is rendered to. */
+        public final Int layer;
+
+        /** Viewport the primitive is rendered to. */
+        public final Int viewportIndex;
+
+        /** True to cull the primitive. */
+        public final Bool cullPrimitive;
+
+        private MeshPrimitive(String primitive) {
+            this.primitive = primitive;
+            primitiveId = new Int(primitive + ".gl_PrimitiveID");
+            layer = new Int(primitive + ".gl_Layer");
+            viewportIndex = new Int(primitive + ".gl_ViewportIndex");
+            cullPrimitive = new Bool(primitive + ".gl_CullPrimitiveEXT");
+        }
+
+        /**
+         * Gets the fragment shading rate of the primitive ({@code GL_EXT_fragment_shading_rate}).
+         *
+         * @return shading rate output
+         */
+        public Int primitiveShadingRate() {
+            logic.requireExtension("GL_EXT_fragment_shading_rate");
+            return new Int(primitive + ".gl_PrimitiveShadingRateEXT");
+        }
 
     }
 
@@ -964,13 +1425,6 @@ public abstract class Shader {
         public void Void() {
             logic.add("%s;", var);
         }
-
-    }
-
-    public static class Source {
-
-        private final String code;
-        private final Map<String, Integer> attributeLocations = new HashMap<>();
 
     }
 

@@ -3,7 +3,7 @@ package com.jme3.vulkan.pipeline.framebuffer;
 import com.jme3.math.ColorRGBA;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.images.VulkanImageView;
+import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.vulkan.util.Flag;
@@ -14,7 +14,7 @@ import org.lwjgl.vulkan.VkRenderingAttachmentInfo;
 public class VulkanRenderTarget {
 
     private final Flag<EngineImage.Aspect> aspects;
-    private VulkanImageView view;
+    private ImageView<?> view;
     private EngineImage.Layout layout;
     private ColorBlendAttachment colorBlend;
     private ColorRGBA clearColor = ColorRGBA.BlackNoAlpha;
@@ -22,26 +22,26 @@ public class VulkanRenderTarget {
     private int clearStencil = 0;
     private long version = 0;
 
-    public static VulkanRenderTarget createColorTarget(VulkanImageView view) {
+    public static VulkanRenderTarget createColorTarget(ImageView<?> view) {
         return new VulkanRenderTarget(EngineImage.Aspect.Color, view, EngineImage.Layout.ColorAttachmentOptimal);
     }
 
-    public static VulkanRenderTarget createDepthTarget(VulkanImageView view) {
+    public static VulkanRenderTarget createDepthTarget(ImageView<?> view) {
         return new VulkanRenderTarget(EngineImage.Aspect.Depth, view, EngineImage.Layout.DepthStencilAttachmentOptimal);
     }
 
-    public static VulkanRenderTarget createStencilTarget(VulkanImageView view) {
+    public static VulkanRenderTarget createStencilTarget(ImageView<?> view) {
         return new VulkanRenderTarget(EngineImage.Aspect.Stencil, view, EngineImage.Layout.DepthStencilAttachmentOptimal);
     }
 
-    protected VulkanRenderTarget(Flag<EngineImage.Aspect> aspects, VulkanImageView view, EngineImage.Layout layout) {
+    protected VulkanRenderTarget(Flag<EngineImage.Aspect> aspects, ImageView<?> view, EngineImage.Layout layout) {
         this.aspects = aspects;
         this.layout = layout;
         setView(view);
     }
 
-    public VulkanRenderTarget setView(VulkanImageView view) {
-        assert view.getAspect().contains(aspects) : "Image does not have the required aspects for this target.";
+    public VulkanRenderTarget setView(ImageView<?> view) {
+        assert view.getAspects().contains(aspects) : "Image does not have the required aspects for this target.";
         if (this.view != view) {
             this.view = view;
             version++;
@@ -49,11 +49,11 @@ public class VulkanRenderTarget {
         return this;
     }
 
-    public VulkanImageView getView() {
+    public ImageView<?> getView() {
         return view;
     }
 
-    public RenderTarget<VulkanImageView> setColorBlend(ColorBlendAttachment colorBlend) {
+    public RenderTarget<ImageView<?>> setColorBlend(ColorBlendAttachment colorBlend) {
         return null;
     }
 
@@ -62,7 +62,7 @@ public class VulkanRenderTarget {
     }
 
     public VkRenderingAttachmentInfo fill(VkRenderingAttachmentInfo attachment, EngineImage.Load load, EngineImage.Store store) {
-        attachment.imageView(getView().getId()).imageLayout(layout.getEnum());
+        attachment.imageView(getView().getHandle()).imageLayout(layout.getEnum());
         attachment.loadOp(load.getEnum(VulkanEnums.instance)).storeOp(store.getEnum(VulkanEnums.instance));
         if (aspects.containsAny(EngineImage.Aspect.Color)) {
             attachment.clearValue().color().float32()

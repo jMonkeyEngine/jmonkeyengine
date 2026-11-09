@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
@@ -84,8 +85,23 @@ public class PipelineKey {
      * @return a key describing the pipeline {@code node} currently needs
      */
     public static PipelineKey create(Node node, Function<String, Integer> attributeLocation) {
+        return create(node, attributeLocation, Collections.emptyMap());
+    }
+
+    /**
+     * Like {@link #create(Node, Function)}, but locations in {@code nullFormats} that
+     * {@code node}'s mesh doesn't fill are read from the vertex input layout's null binding
+     * (see {@link VertexInput#VertexInput(Function, Map, Mesh)}).
+     *
+     * @param node node to read render state from
+     * @param attributeLocation maps a vertex attribute name to the shader location it
+     *                          occupies, or null if the shader doesn't consume it
+     * @param nullFormats format to read each shader location with when the mesh doesn't fill it
+     * @return a key describing the pipeline {@code node} currently needs
+     */
+    public static PipelineKey create(Node node, Function<String, Integer> attributeLocation, Map<Integer, Format> nullFormats) {
         PipelineKey key = new PipelineKey();
-        key.populate(node, attributeLocation);
+        key.populate(node, attributeLocation, nullFormats);
         return key;
     }
 
@@ -105,12 +121,12 @@ public class PipelineKey {
             winding = mesh.getFaceWinding();
             primitiveRestart = mesh.isPrimitiveRestart();
         }
-        polygonMode = node.getProperty(PolygonModeType.class, polygonMode);
-        cullMode = node.getProperty(CullModeType.class, cullMode);
-        depthTest = node.getProperty(DepthTestType.class, depthTest);
-        colorWriteMask = node.getProperty(ColorWriteMask.class, colorWriteMask);
-        blend = node.getProperty(Blend.class, blend);
-        stencil = node.getProperty(Stencil.class, stencil);
+        polygonMode = node.get(PolygonModeType.class, polygonMode);
+        cullMode = node.get(CullModeType.class, cullMode);
+        depthTest = node.get(DepthTestType.class, depthTest);
+        colorWriteMask = node.get(ColorWriteMask.class, colorWriteMask);
+        blend = node.get(Blend.class, blend);
+        stencil = node.get(Stencil.class, stencil);
     }
 
     /**
@@ -125,9 +141,22 @@ public class PipelineKey {
      *                          occupies, or null if the shader doesn't consume it
      */
     protected void populate(Node node, Function<String, Integer> attributeLocation) {
+        populate(node, attributeLocation, Collections.emptyMap());
+    }
+
+    /**
+     * Like {@link #populate(Node, Function)}, but locations in {@code nullFormats} that
+     * {@code node}'s mesh doesn't fill are read from the vertex input layout's null binding.
+     *
+     * @param node node to read render state from
+     * @param attributeLocation maps a vertex attribute name to the shader location it
+     *                          occupies, or null if the shader doesn't consume it
+     * @param nullFormats format to read each shader location with when the mesh doesn't fill it
+     */
+    protected void populate(Node node, Function<String, Integer> attributeLocation, Map<Integer, Format> nullFormats) {
         populate(node);
         Mesh mesh = node.getMesh();
-        vertexInput = mesh != null ? new VertexInput(attributeLocation, mesh) : VertexInput.empty();
+        vertexInput = mesh != null ? new VertexInput(attributeLocation, nullFormats, mesh) : VertexInput.empty();
     }
 
     private Topology topology = Topology.TriangleList;

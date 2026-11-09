@@ -1,10 +1,8 @@
 package com.jme3.vulkan.buffer.alloc;
 
-import com.jme3.math.FastMath;
 import com.jme3.math.IntVector;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.util.natives.*;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
@@ -12,10 +10,8 @@ import com.jme3.vulkan.buffer.SharingMode;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
-import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.memory.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.PointerBuffer;
@@ -25,7 +21,6 @@ import org.lwjgl.util.vma.VmaAllocationCreateInfo;
 import org.lwjgl.util.vma.VmaAllocatorCreateInfo;
 import org.lwjgl.vulkan.VkBufferCreateInfo;
 import org.lwjgl.vulkan.VkImageCreateInfo;
-import org.lwjgl.vulkan.VkImageViewCreateInfo;
 
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
@@ -51,7 +46,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
                     .vulkanApiVersion(device.getInstance().getApiVersion().getEnum())
                     .flags(allocatorCreateFlags(device.getEnabledExtensions()));
             PointerBuffer ptr = stack.mallocPointer(1);
-            vmaCreateAllocator(create, ptr);
+            check(vmaCreateAllocator(create, ptr), "Failed to create memory allocator.");
             allocator = ptr.get(0);
         }
         lifecycle = new ResourceLifecycle(this, () -> vmaDestroyAllocator(allocator));
@@ -76,7 +71,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
 
     @Override
     public ResourceLifecycle getLifecycle() {
-        return null;
+        return lifecycle;
     }
 
     private VmaBuffer createBuffer(int capacity, Flag<GpuBuffer.Role> roles, VmaMemoryUsage allocUsage, Flag<VmaAllocation> allocFlags) {
@@ -90,7 +85,8 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
             VmaAllocationCreateInfo allocCreate = VmaAllocationCreateInfo.calloc(stack)
                     .usage(allocUsage.getEnum())
                     .flags(allocFlags.bits());
-            vmaCreateBuffer(allocator, bufCreate, allocCreate, bufferPtr, allocPtr, null);
+            check(vmaCreateBuffer(allocator, bufCreate, allocCreate, bufferPtr, allocPtr, null),
+                    "Failed to create buffer.");
             return new VmaBuffer(bufferPtr.get(0), allocPtr.get(0), capacity, roles, allocFlags);
         }
     }
@@ -131,27 +127,29 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
     /* IMAGES */
 
     private VmaImage createImage(ImageInfo info, VmaMemoryUsage allocUsage, Flag<VmaAllocation> allocFlags) {
+        ImageInfo copy = new ImageInfo(info);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkImageCreateInfo imgCreate = VkImageCreateInfo.calloc(stack)
                 .sType$Default()
-                .imageType(info.getType().getEnum())
-                .format(info.getFormat().getEnum(VulkanEnums.instance))
-                .samples(info.getSamples())
-                .mipLevels(info.getMipLevels())
-                .arrayLayers(info.getArrayLayers())
-                .usage(info.getRoles().bits())
-                .tiling(info.getTiling().getEnum())
-                .initialLayout(info.getLayout().getEnum())
-                .sharingMode(SharingMode.Exclusive.getEnum())
-                .flags(info.getArrayLayers());
-            imgCreate.extent().set(info.getSize().x, info.getSize().y, info.getSize().z);
+                .flags(copy.getCreateFlags().bits())
+                .imageType(copy.getType().getEnum())
+                .format(copy.getFormat().getEnum(VulkanEnums.instance))
+                .samples(copy.getSamples())
+                .mipLevels(copy.getMipLevels())
+                .arrayLayers(copy.getArrayLayers())
+                .usage(copy.getRoles().bits())
+                .tiling(copy.getTiling().getEnum())
+                .initialLayout(copy.getLayout().getEnum())
+                .sharingMode(SharingMode.Exclusive.getEnum());
+            imgCreate.extent().set(copy.getSize().x, copy.getSize().y, copy.getSize().z);
             VmaAllocationCreateInfo allocCreate = VmaAllocationCreateInfo.calloc(stack)
                 .usage(allocUsage.getEnum())
                 .flags(allocFlags.bits());
             LongBuffer imgPtr = stack.mallocLong(1);
             PointerBuffer allocPtr = stack.mallocPointer(1);
-            vmaCreateImage(allocator, imgCreate, allocCreate, imgPtr, allocPtr, null);
-            return new VmaImage(imgPtr.get(0), allocPtr.get(0), info);
+            check(vmaCreateImage(allocator, imgCreate, allocCreate, imgPtr, allocPtr, null),
+                    "Failed to create image.");
+            return new VmaImage(imgPtr.get(0), allocPtr.get(0), copy);
         }
     }
 
@@ -191,6 +189,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
                 }
             }
             this.lifecycle = new ResourceLifecycle(this, () -> vmaDestroyBuffer(allocator, buffer, alloc));
+            VmaMemoryAllocator.this.lifecycle.addDependent(lifecycle);
         }
 
         @Override
@@ -249,26 +248,28 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
 
     private class VmaImage implements EngineImage {
 
-        private final long image, alloc;
-        private final Destructor destructor;
+        private final long image;
         private final ImageInfo info;
         private final Flag<MemoryProp> memProps;
+        private final ResourceLifecycle lifecycle;
+        private Layout layout;
 
         public VmaImage(long image, long alloc, ImageInfo info) {
             this.image = image;
-            this.alloc = alloc;
-            this.destructor = new Destructor(this) {
-                @Override
-                protected void runDestroy() {
-                    vmaDestroyImage(allocator, image, alloc);
-                }
-            };
             this.info = info;
+            this.layout = info.getLayout();
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 IntBuffer memPropBuf = stack.mallocInt(1);
                 vmaGetAllocationMemoryProperties(allocator, alloc, memPropBuf);
                 memProps = Flag.of(memPropBuf.get(0));
             }
+            lifecycle = new ResourceLifecycle(this, () -> vmaDestroyImage(allocator, image, alloc));
+            VmaMemoryAllocator.this.lifecycle.addDependent(lifecycle);
+        }
+
+        @Override
+        public LogicalDevice<?> getDevice() {
+            return device;
         }
 
         @Override
@@ -288,7 +289,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
 
         @Override
         public Layout getLayout() {
-            return info.getLayout();
+            return layout;
         }
 
         @Override
@@ -322,68 +323,24 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
         }
 
         @Override
+        public Flag<Create> getCreateFlags() {
+            return info.getCreateFlags();
+        }
+
+        @Override
         public Flag<MemoryProp> getMemoryProperties() {
             return memProps;
         }
 
         @Override
         public void transitionLayout(CommandBuffer cmd, Layout layout) {
-            cmd.cmdTransitionLayout(this, info.getLayout(), layout);
-            info.setLayout(layout);
+            cmd.cmdTransitionLayout(this, this.layout, layout);
+            this.layout = layout;
         }
 
         @Override
-        public ImageView createTexture() {
-            ImageView.Type type = ImageView.Type.OneDimensional;
-            if (info.getType() == EngineImage.Type.TwoDimensional
-                    && FastMath.isMultipleOf(info.getArrayLayers(), 6)
-                    && info.getCreateFlags().contains(Create.CubeCompatible)) {
-                if (info.getArrayLayers() == 6) {
-                    type = ImageView.Type.Cube;
-                } else {
-                    type = ImageView.Type.CubeArray;
-                }
-            } else if (info.getType() == EngineImage.Type.TwoDimensional) {
-                if (info.getArrayLayers() > 1) {
-                    type = ImageView.Type.OneDimensionalArray;
-                } else {
-                    type = ImageView.Type.TwoDimensional;
-                }
-            } else if (info.getType() == EngineImage.Type.ThreeDimensional) {
-                if (info.getArrayLayers() > 1) {
-                    type = ImageView.Type.TwoDimensionalArray;
-                } else {
-                    type = ImageView.Type.ThreeDimensional;
-                }
-            }
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                VkImageViewCreateInfo create = VkImageViewCreateInfo.calloc(stack)
-                    .sType$Default()
-                    .viewType(type.getEnum(VulkanEnums.instance))
-                    .image(image)
-                    .format(info.getFormat().getEnum(VulkanEnums.instance));
-                create.components()
-                    .r(ColorSwizzle.Component.R.getEnum(VulkanEnums.instance))
-                    .g(ColorSwizzle.Component.G.getEnum(VulkanEnums.instance))
-                    .b(ColorSwizzle.Component.B.getEnum(VulkanEnums.instance))
-                    .a(ColorSwizzle.Component.A.getEnum(VulkanEnums.instance));
-                create.subresourceRange()
-                    .baseMipLevel(0)
-                    .baseMipLevel(info.getMipLevels())
-                    .baseArrayLayer(0)
-                    .layerCount(info.getArrayLayers())
-                    .aspectMask(info.getFormat().getAspects().getImageAspect().bits());
-                LongBuffer ptr = stack.mallocLong(1);
-                check(vkCreateImageView(device.getNativeObject(), create, null, ptr),
-                        "Failed to create image view");
-                long viewHandle = ptr.get(0);
-                return new ImageView<>(this, viewHandle, () -> vkDestroyImageView(device.getNativeObject(), viewHandle, null));
-            }
-        }
-
-        @Override
-        public Destructor getDestructor() {
-            return destructor;
+        public ResourceLifecycle getLifecycle() {
+            return lifecycle;
         }
 
     }

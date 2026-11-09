@@ -85,7 +85,7 @@ public class PlaceholderAssets {
     }
     
     public static GlImage getPlaceholderImage(AssetManager assetManager){
-        return assetManager.loadTexture("Common/Textures/MissingTexture.png").getImage();
+        return (GlImage)assetManager.loadTexture("Common/Textures/MissingTexture.png").getImage();
     }
     
     public static Material getPlaceholderMaterial(AssetManager assetManager){
