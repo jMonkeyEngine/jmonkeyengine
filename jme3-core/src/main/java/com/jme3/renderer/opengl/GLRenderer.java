@@ -89,6 +89,7 @@ public final class GLRenderer implements Renderer {
 
     private static final Logger logger = Logger.getLogger(GLRenderer.class.getName());
     private static final boolean VALIDATE_SHADER = false;
+    private static final int HDR_READBACK_BUFFER_CHUNK = 256 * 1024;
     private static final Pattern GLVERSION_PATTERN = Pattern.compile(".*?(\\d+)\\.(\\d+).*");
 
     private final ByteBuffer nameBuf = BufferUtils.createByteBuffer(250);
@@ -102,6 +103,7 @@ public final class GLRenderer implements Renderer {
     private final EnumSet<Caps> caps = EnumSet.noneOf(Caps.class);
     private final EnumMap<Limits, Integer> limits = new EnumMap<>(Limits.class);
 
+    private ByteBuffer hdrReadbackScratch;
     private FrameBuffer mainFbOverride = null;
     private int defaultFBO = 0;
 
@@ -1040,6 +1042,7 @@ public final class GLRenderer implements Renderer {
     @Override
     public void resetGLObjects() {
         logger.log(Level.FINE, "Resetting objects and invalidating state");
+        releaseHdrReadbackScratch();
         objManager.resetObjects();
         for (IntMap.Entry<FrameBufferState> entry : frameBufferStates) {
             FrameBufferState state = entry.getValue();
@@ -1055,6 +1058,7 @@ public final class GLRenderer implements Renderer {
     @Override
     public void cleanup() {
         logger.log(Level.FINE, "Deleting objects and invalidating state");
+        releaseHdrReadbackScratch();
         texUtil.cleanup();
         objManager.deleteAllObjects(this);
         statistics.clearMemory();
@@ -2824,20 +2828,34 @@ public final class GLRenderer implements Renderer {
             throw new IllegalArgumentException("Framebuffer destination must be writable with at least "
                     + components + " bytes remaining");
         }
-        ByteBuffer floats = BufferUtils.createByteBuffer(Math.multiplyExact(components, Float.BYTES));
-        try {
-            gl.glReadPixels(vpX, vpY, vpW, vpH, GL.GL_RGBA, GL.GL_FLOAT, floats);
-            FloatBuffer values = floats.asFloatBuffer();
-            // GL readback leaves the caller's position and limit unchanged.
-            ByteBuffer destination = byteBuf.duplicate();
-            for (int i = 0; i < components; i += 4) {
-                destination.put(normalizedByte(values.get(i + (bgra ? 2 : 0))));
-                destination.put(normalizedByte(values.get(i + 1)));
-                destination.put(normalizedByte(values.get(i + (bgra ? 0 : 2))));
-                destination.put(normalizedByte(values.get(i + 3)));
-            }
-        } finally {
-            BufferUtils.destroyDirectBuffer(floats);
+        int bytes = Math.multiplyExact(components, Float.BYTES);
+        if (hdrReadbackScratch == null || hdrReadbackScratch.capacity() < bytes) {
+            long chunks = (bytes + (long) HDR_READBACK_BUFFER_CHUNK - 1) / HDR_READBACK_BUFFER_CHUNK;
+            long roundedCapacity = chunks * HDR_READBACK_BUFFER_CHUNK;
+            int capacity = roundedCapacity > Integer.MAX_VALUE ? bytes : (int) roundedCapacity;
+            ByteBuffer replacement = BufferUtils.createByteBuffer(capacity);
+            releaseHdrReadbackScratch();
+            hdrReadbackScratch = replacement;
+        }
+
+        ByteBuffer floats = hdrReadbackScratch.clear().limit(bytes);
+        gl.glReadPixels(vpX, vpY, vpW, vpH, GL.GL_RGBA, GL.GL_FLOAT, floats);
+        FloatBuffer values = floats.asFloatBuffer();
+        // GL readback leaves the caller's position and limit unchanged.
+        ByteBuffer destination = byteBuf.duplicate();
+        for (int i = 0; i < components; i += 4) {
+            destination.put(normalizedByte(values.get(i + (bgra ? 2 : 0))));
+            destination.put(normalizedByte(values.get(i + 1)));
+            destination.put(normalizedByte(values.get(i + (bgra ? 0 : 2))));
+            destination.put(normalizedByte(values.get(i + 3)));
+        }
+    }
+
+    private void releaseHdrReadbackScratch() {
+        ByteBuffer buffer = hdrReadbackScratch;
+        hdrReadbackScratch = null;
+        if (buffer != null) {
+            BufferUtils.destroyDirectBuffer(buffer);
         }
     }
 

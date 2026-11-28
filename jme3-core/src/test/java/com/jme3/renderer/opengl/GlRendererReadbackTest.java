@@ -33,6 +33,7 @@ package com.jme3.renderer.opengl;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -226,12 +227,53 @@ class GlRendererReadbackTest {
         assertNull(gl.destination);
     }
 
+    @Test
+    void glesFloatReadbackReusesScratchAfterGrowingAndShrinking() {
+        int width = 128;
+        int height = 129;
+        int components = width * height * 4;
+        final Readback gl = new Readback(true, new float[components]);
+        FrameBuffer small = framebuffer(Image.Format.RGBA16F);
+        final FrameBuffer large = framebuffer(Image.Format.RGBA16F, width, height);
+        final ByteBuffer smallOutput = BufferUtils.createByteBuffer(4);
+        final ByteBuffer largeOutput = BufferUtils.createByteBuffer(components);
+
+        try {
+            gl.renderer.readFrameBuffer(small, smallOutput);
+            final ByteBuffer initialScratch = gl.destination;
+            gl.renderer.readFrameBuffer(small, smallOutput);
+            assertSame(initialScratch, gl.destination);
+
+            gl.renderer.readFrameBuffer(large, largeOutput);
+            final ByteBuffer grownScratch = gl.destination;
+            assertNotSame(initialScratch, grownScratch);
+            assertEquals(components * Float.BYTES, grownScratch.remaining());
+
+            gl.pixels[0] = .75f;
+            gl.pixels[3] = 1f;
+            gl.renderer.readFrameBuffer(small, smallOutput);
+            assertSame(grownScratch, gl.destination);
+            assertEquals(4 * Float.BYTES, grownScratch.remaining());
+            assertArrayEquals(new int[] {191, 0, 0, 255}, bytes(smallOutput, 0, 4));
+
+            gl.renderer.readFrameBuffer(large, largeOutput);
+            assertSame(grownScratch, gl.destination);
+            assertEquals(components * Float.BYTES, grownScratch.remaining());
+        } finally {
+            gl.renderer.cleanup();
+        }
+    }
+
     private static FrameBuffer framebuffer(Image.Format format) {
         return framebuffer(format, 1);
     }
 
     private static FrameBuffer framebuffer(Image.Format format, int height) {
-        FrameBuffer fb = new FrameBuffer(1, height, 1);
+        return framebuffer(format, 1, height);
+    }
+
+    private static FrameBuffer framebuffer(Image.Format format, int width, int height) {
+        FrameBuffer fb = new FrameBuffer(width, height, 1);
         fb.addColorTarget(FrameBuffer.FrameBufferTarget.newTarget(format));
         fb.setId(1);
         fb.clearUpdateNeeded();
@@ -268,7 +310,7 @@ class GlRendererReadbackTest {
                         destination = (ByteBuffer) args[6];
                         if (type == GL.GL_FLOAT) {
                             FloatBuffer floats = destination.asFloatBuffer();
-                            for (int i = 0; i < pixels.length; i++) {
+                            for (int i = 0; i < Math.min(pixels.length, floats.remaining()); i++) {
                                 floats.put(i, pixels[i]);
                             }
                         }
