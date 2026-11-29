@@ -242,17 +242,20 @@ public class IosInputHandler implements TouchInput {
         int type = intData[0];
         switch (type) {
             case LibJGLIOSInputBridge.EVENT_TOUCH_DOWN:
-                if (!IosJoyInput.dispatchPointerDown(intData[1], nativeX(floatData[0]), touchY(floatData[1]), time)) {
+                // The joystick uses the GUI camera size, which can differ from the touch surface size.
+                if (width <= 0 || height <= 0 || !IosJoyInput.dispatchNormalizedPointerDown(intData[1],
+                        nativeX(floatData[0]) / width, touchY(floatData[1]) / height, time)) {
                     injectTouchDown(intData[1], time, nativeX(floatData[0]), nativeY(floatData[1]));
                 }
                 break;
             case LibJGLIOSInputBridge.EVENT_TOUCH_UP:
-                if (!IosJoyInput.dispatchPointerUp(intData[1], nativeX(floatData[0]), touchY(floatData[1]), time)) {
+                if (!IosJoyInput.dispatchPointerUp(intData[1], time)) {
                     injectTouchUp(intData[1], time, nativeX(floatData[0]), nativeY(floatData[1]));
                 }
                 break;
             case LibJGLIOSInputBridge.EVENT_TOUCH_MOVE:
-                if (!IosJoyInput.dispatchPointerMove(intData[1], nativeX(floatData[0]), touchY(floatData[1]), time)) {
+                if (width <= 0 || height <= 0 || !IosJoyInput.dispatchNormalizedPointerMove(intData[1],
+                        nativeX(floatData[0]) / width, touchY(floatData[1]) / height, time)) {
                     injectTouchMove(intData[1], time, nativeX(floatData[0]), nativeY(floatData[1]));
                 }
                 break;
