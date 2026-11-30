@@ -35,6 +35,8 @@ public class IosInputHandler implements TouchInput {
     private IosTouchHandler touchHandler;
     private float scaleX = 1f;
     private float scaleY = 1f;
+    private float mouseScaleX = 1f;
+    private float mouseScaleY = 1f;
 
     private int toJmeMouseButton(int sdlButton) {
         switch (sdlButton) {
@@ -170,6 +172,20 @@ public class IosInputHandler implements TouchInput {
         if (height > 0) {
             this.height = height;
         }
+    }
+
+    /**
+     * Updates the input dimensions and the scale from SDL window coordinates to jME coordinates.
+     *
+     * @param width the jME input width
+     * @param height the jME input height
+     * @param windowWidth the SDL window width
+     * @param windowHeight the SDL window height
+     */
+    public void setInputSize(int width, int height, int windowWidth, int windowHeight) {
+        setFramebufferSize(width, height);
+        mouseScaleX = this.width > 0 && windowWidth > 0 ? (float) this.width / windowWidth : 1f;
+        mouseScaleY = this.height > 0 && windowHeight > 0 ? (float) this.height / windowHeight : 1f;
     }
 
     public boolean isMouseEventsInvertX() {
@@ -318,21 +334,13 @@ public class IosInputHandler implements TouchInput {
         return isNormalized(value) ? value * Math.max(height, 1) : value;
     }
 
-    private float nativeDeltaX(float value) {
-        return Math.abs(value) <= 1f ? value * Math.max(width, 1) : value;
-    }
-
-    private float nativeDeltaY(float value) {
-        return Math.abs(value) <= 1f ? value * Math.max(height, 1) : value;
-    }
-
     private float mouseX(float value) {
-        float x = nativeX(value);
+        float x = value * mouseScaleX;
         return mouseEventsInvertX ? invertX(x) : x;
     }
 
     private float mouseY(float value) {
-        float y = invertY(nativeY(value));
+        float y = invertY(value * mouseScaleY);
         return mouseEventsInvertY ? invertY(y) : y;
     }
 
@@ -341,12 +349,12 @@ public class IosInputHandler implements TouchInput {
     }
 
     private float mouseDeltaX(float value) {
-        float deltaX = nativeDeltaX(value);
+        float deltaX = value * mouseScaleX;
         return mouseEventsInvertX ? -deltaX : deltaX;
     }
 
     private float mouseDeltaY(float value) {
-        float deltaY = -nativeDeltaY(value);
+        float deltaY = -value * mouseScaleY;
         return mouseEventsInvertY ? -deltaY : deltaY;
     }
 
