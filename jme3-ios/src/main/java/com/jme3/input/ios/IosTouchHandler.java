@@ -164,26 +164,11 @@ public class IosTouchHandler {
     // TODO: Ring Buffer for mouse events?
     protected InputEvent generateMouseEvent(TouchEvent event) {
         InputEvent inputEvent = null;
-        int newX;
-        int newY;
-        int newDX;
-        int newDY;
 
-        if (iosInput.isMouseEventsInvertX()) {
-            newX = (int) (iosInput.invertX(event.getX()));
-            newDX = (int)event.getDeltaX() * -1;
-        } else {
-            newX = (int) event.getX();
-            newDX = (int)event.getDeltaX();
-        }
-
-        if (iosInput.isMouseEventsInvertY()) {
-            newY = (int) (iosInput.invertY(event.getY()));
-            newDY = (int)event.getDeltaY() * -1;
-        } else {
-            newY = (int) event.getY();
-            newDY = (int)event.getDeltaY();
-        }
+        boolean flipX = iosInput.isMouseEventsInvertX();
+        boolean flipY = iosInput.isMouseEventsInvertY();
+        int newX = (int) (flipX ? iosInput.invertX(event.getX()) : event.getX());
+        int newY = (int) (flipY ? iosInput.invertY(event.getY()) : event.getY());
 
         switch (event.getType()) {
             case DOWN:
@@ -200,7 +185,13 @@ public class IosTouchHandler {
 
             case HOVER_MOVE:
             case MOVE:
-                inputEvent = new MouseMotionEvent(newX, newY, newDX, newDY, (int)event.getScaleSpan(), (int)event.getDeltaScaleSpan());
+                // Derive deltas from quantized positions so subpixel moves build up across events.
+                float previousX = event.getX() - event.getDeltaX();
+                float previousY = event.getY() - event.getDeltaY();
+                int oldX = (int) (flipX ? iosInput.invertX(previousX) : previousX);
+                int oldY = (int) (flipY ? iosInput.invertY(previousY) : previousY);
+                inputEvent = new MouseMotionEvent(newX, newY, newX - oldX, newY - oldY,
+                        (int) event.getScaleSpan(), (int) event.getDeltaScaleSpan());
                 inputEvent.setTime(event.getTime());
                 break;
         }

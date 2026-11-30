@@ -2,6 +2,7 @@ package com.jme3.input.ios;
 
 import com.jme3.input.RawInputListener;
 import com.jme3.input.MouseInput;
+import com.jme3.input.MouseMotionAccumulator;
 import com.jme3.input.TouchInput;
 import com.jme3.input.event.InputEvent;
 import com.jme3.input.event.KeyInputEvent;
@@ -37,6 +38,7 @@ public class IosInputHandler implements TouchInput {
     private float scaleY = 1f;
     private float mouseScaleX = 1f;
     private float mouseScaleY = 1f;
+    private final MouseMotionAccumulator mouseMotion = new MouseMotionAccumulator();
 
     private int toJmeMouseButton(int sdlButton) {
         switch (sdlButton) {
@@ -95,6 +97,7 @@ public class IosInputHandler implements TouchInput {
     @Override
     public void destroy() {
         initialized = false;
+        mouseMotion.clear();
         touchEventPool.destroy();
         if (touchHandler != null) {
             touchHandler.destroy();
@@ -149,6 +152,7 @@ public class IosInputHandler implements TouchInput {
         mouseEventsEnabled = settings.isEmulateMouse();
         mouseEventsInvertX = settings.isEmulateMouseFlipX();
         mouseEventsInvertY = settings.isEmulateMouseFlipY();
+        mouseMotion.clear();
 
         // view width and height are 0 until the view is displayed on the screen
         //if (view.getWidth() != 0 && view.getHeight() != 0) {
@@ -166,6 +170,9 @@ public class IosInputHandler implements TouchInput {
     }
 
     public void setFramebufferSize(int width, int height) {
+        if ((width > 0 && this.width != width) || (height > 0 && this.height != height)) {
+            mouseMotion.clear();
+        }
         if (width > 0) {
             this.width = width;
         }
@@ -184,8 +191,13 @@ public class IosInputHandler implements TouchInput {
      */
     public void setInputSize(int width, int height, int windowWidth, int windowHeight) {
         setFramebufferSize(width, height);
-        mouseScaleX = this.width > 0 && windowWidth > 0 ? (float) this.width / windowWidth : 1f;
-        mouseScaleY = this.height > 0 && windowHeight > 0 ? (float) this.height / windowHeight : 1f;
+        float newScaleX = this.width > 0 && windowWidth > 0 ? (float) this.width / windowWidth : 1f;
+        float newScaleY = this.height > 0 && windowHeight > 0 ? (float) this.height / windowHeight : 1f;
+        if (mouseScaleX != newScaleX || mouseScaleY != newScaleY) {
+            mouseScaleX = newScaleX;
+            mouseScaleY = newScaleY;
+            mouseMotion.clear();
+        }
     }
 
     public boolean isMouseEventsInvertX() {
@@ -288,8 +300,8 @@ public class IosInputHandler implements TouchInput {
                 MouseMotionEvent motion = new MouseMotionEvent(
                         Math.round(mouseX(floatData[0])),
                         Math.round(mouseY(floatData[1])),
-                        Math.round(mouseDeltaX(floatData[2])),
-                        Math.round(mouseDeltaY(floatData[3])),
+                        mouseMotion.addX(mouseDeltaX(floatData[2])),
+                        mouseMotion.addY(mouseDeltaY(floatData[3])),
                         0,
                         0);
                 motion.setTime(time);

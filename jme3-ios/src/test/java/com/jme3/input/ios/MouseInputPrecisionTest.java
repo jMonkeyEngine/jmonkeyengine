@@ -34,6 +34,8 @@ package com.jme3.input.ios;
 import com.jme3.input.RawInputListenerAdapter;
 import com.jme3.input.event.MouseButtonEvent;
 import com.jme3.input.event.MouseMotionEvent;
+import com.jme3.input.event.TouchEvent;
+import com.jme3.system.AppSettings;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -44,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class MouseInputPrecisionTest {
 
     @Test
-    void shouldScaleNativeMouseCoordinates() {
+    void shouldScaleNativeMouseCoordinatesAndAccumulateSignedMotion() {
         IosInputHandler input = new IosInputHandler();
         input.setInputSize(1000, 800, 500, 400);
         List<MouseMotionEvent> motion = new ArrayList<>();
@@ -60,19 +62,44 @@ class MouseInputPrecisionTest {
                 buttons.add(event);
             }
         });
-        input.dispatchBridgeEvent(new int[]{LibJGLIOSInputBridge.EVENT_MOUSE_MOTION},
-                new float[]{0.75f, 0.75f, 0.5f, -0.5f}, 1);
+        int[] motionType = {LibJGLIOSInputBridge.EVENT_MOUSE_MOTION};
+        input.dispatchBridgeEvent(motionType, new float[]{0.75f, 0.75f, 0.25f, -0.25f}, 1);
+        input.setInputSize(1000, 800, 500, 400);
+        input.dispatchBridgeEvent(motionType, new float[]{1f, 0.5f, 0.25f, -0.25f}, 2);
+        input.dispatchBridgeEvent(motionType, new float[]{0.75f, 0.75f, -0.25f, 0.25f}, 3);
+        input.dispatchBridgeEvent(motionType, new float[]{0.5f, 1f, -0.25f, 0.25f}, 4);
         input.dispatchBridgeEvent(new int[]{LibJGLIOSInputBridge.EVENT_MOUSE_BUTTON, 1, 1},
-                new float[]{0.75f, 0.75f}, 2);
+                new float[]{0.5f, 1f}, 5);
         input.dispatchQueuedEvents();
 
-        assertEquals(1, motion.size());
-        assertEquals(1, motion.get(0).getDX());
-        assertEquals(1, motion.get(0).getDY());
+        assertEquals(4, motion.size());
+        assertEquals(List.of(0, 1, 0, -1), motion.stream().map(MouseMotionEvent::getDX).toList());
+        assertEquals(List.of(0, 1, 0, -1), motion.stream().map(MouseMotionEvent::getDY).toList());
         assertEquals(2, motion.get(0).getX());
         assertEquals(799, motion.get(0).getY());
         assertEquals(1, buttons.size());
-        assertEquals(motion.get(0).getX(), buttons.get(0).getX());
-        assertEquals(motion.get(0).getY(), buttons.get(0).getY());
+        assertEquals(motion.get(3).getX(), buttons.get(0).getX());
+        assertEquals(motion.get(3).getY(), buttons.get(0).getY());
+    }
+
+    @Test
+    void shouldReportSubpixelTouchMotionWithInvertedMouseAxes() {
+        AppSettings settings = new AppSettings(false);
+        settings.setResolution(1000, 800);
+        settings.setEmulateMouseFlipAxis(true, true);
+        IosInputHandler input = new IosInputHandler();
+        input.loadSettings(settings);
+        IosTouchHandler touchHandler = new IosTouchHandler(input);
+        TouchEvent touch = new TouchEvent();
+
+        touch.set(TouchEvent.Type.MOVE, 10.75f, 20.25f, 0.5f, -0.5f);
+        MouseMotionEvent first = (MouseMotionEvent) touchHandler.generateMouseEvent(touch);
+        assertEquals(0, first.getDX());
+        assertEquals(0, first.getDY());
+
+        touch.set(TouchEvent.Type.MOVE, 11.25f, 19.75f, 0.5f, -0.5f);
+        MouseMotionEvent second = (MouseMotionEvent) touchHandler.generateMouseEvent(touch);
+        assertEquals(-1, second.getDX());
+        assertEquals(1, second.getDY());
     }
 }
