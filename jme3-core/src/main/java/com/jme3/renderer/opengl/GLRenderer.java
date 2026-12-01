@@ -89,6 +89,7 @@ public final class GLRenderer implements Renderer {
 
     private static final Logger logger = Logger.getLogger(GLRenderer.class.getName());
     private static final boolean VALIDATE_SHADER = false;
+    private static final int HDR_READBACK_BUFFER_CHUNK = 256 * 1024;
     private static final Pattern GLVERSION_PATTERN = Pattern.compile(".*?(\\d+)\\.(\\d+).*");
 
     private final ByteBuffer nameBuf = BufferUtils.createByteBuffer(250);
@@ -102,6 +103,7 @@ public final class GLRenderer implements Renderer {
     private final EnumSet<Caps> caps = EnumSet.noneOf(Caps.class);
     private final EnumMap<Limits, Integer> limits = new EnumMap<>(Limits.class);
 
+    private ByteBuffer hdrReadbackScratch;
     private FrameBuffer mainFbOverride = null;
     private int defaultFBO = 0;
 
@@ -1040,6 +1042,7 @@ public final class GLRenderer implements Renderer {
     @Override
     public void resetGLObjects() {
         logger.log(Level.FINE, "Resetting objects and invalidating state");
+        releaseHdrReadbackScratch();
         objManager.resetObjects();
         for (IntMap.Entry<FrameBufferState> entry : frameBufferStates) {
             FrameBufferState state = entry.getValue();
@@ -1055,6 +1058,7 @@ public final class GLRenderer implements Renderer {
     @Override
     public void cleanup() {
         logger.log(Level.FINE, "Deleting objects and invalidating state");
+        releaseHdrReadbackScratch();
         texUtil.cleanup();
         objManager.deleteAllObjects(this);
         statistics.clearMemory();
@@ -2775,10 +2779,11 @@ public final class GLRenderer implements Renderer {
 
     @Override
     public void readFrameBuffer(FrameBuffer fb, ByteBuffer byteBuf) {
-        readFrameBufferWithGLFormat(fb, byteBuf, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE);
+        readFrameBufferWithGLFormat(fb, byteBuf, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, Image.Format.RGBA8);
     }
 
-    private void readFrameBufferWithGLFormat(FrameBuffer fb, ByteBuffer byteBuf, int glFormat, int dataType) {
+    private void readFrameBufferWithGLFormat(FrameBuffer fb, ByteBuffer byteBuf, int glFormat, int dataType,
+            Image.Format outputFormat) {
         if (fb != null) {
             RenderBuffer rb = fb.getColorTarget();
             if (rb == null) {
@@ -2793,13 +2798,75 @@ public final class GLRenderer implements Renderer {
             setFrameBuffer(null);
         }
 
+        FrameBuffer bound = context.boundFB;
+        RenderBuffer readTarget = bound == null ? null : bound.getColorTarget();
+        boolean glesByteRead = gl instanceof GLES_30 && dataType == GL.GL_UNSIGNED_BYTE
+                && (outputFormat == Image.Format.RGBA8 || outputFormat == Image.Format.BGRA8);
+        if (glesByteRead && bound != null && bound.isMultiTarget()) {
+            // MRT controls draw attachments, not the independently selected read buffer.
+            int index = getInteger(GL2.GL_READ_BUFFER) - GLFbo.GL_COLOR_ATTACHMENT0_EXT;
+            readTarget = index >= 0 && index < bound.getNumColorTargets()
+                    ? bound.getColorTarget(index) : null;
+        }
+        if (glesByteRead && readTarget != null) {
+            Texture texture = readTarget.getTexture();
+            Image.Format readFormat = texture == null ? readTarget.getFormat() : texture.getImage().getFormat();
+            if (readFormat.isFloatingPont()) {
+                // EXT_color_buffer_float (ReadPixels): floating-point surfaces require
+                // RGBA/FLOAT on GLES. Convert to the requested normalized byte format
+                // without gamma correction, just as desktop GL's byte readback does.
+                readFloatFrameBufferAsBytes(byteBuf, outputFormat == Image.Format.BGRA8);
+                return;
+            }
+        }
         gl.glReadPixels(vpX, vpY, vpW, vpH, glFormat, dataType, byteBuf);
+    }
+
+    private void readFloatFrameBufferAsBytes(ByteBuffer byteBuf, boolean bgra) {
+        int components = Math.multiplyExact(Math.multiplyExact(vpW, vpH), 4);
+        if (byteBuf.remaining() < components || byteBuf.isReadOnly()) {
+            throw new IllegalArgumentException("Framebuffer destination must be writable with at least "
+                    + components + " bytes remaining");
+        }
+        int bytes = Math.multiplyExact(components, Float.BYTES);
+        if (hdrReadbackScratch == null || hdrReadbackScratch.capacity() < bytes) {
+            long chunks = (bytes + (long) HDR_READBACK_BUFFER_CHUNK - 1) / HDR_READBACK_BUFFER_CHUNK;
+            long roundedCapacity = chunks * HDR_READBACK_BUFFER_CHUNK;
+            int capacity = roundedCapacity > Integer.MAX_VALUE ? bytes : (int) roundedCapacity;
+            ByteBuffer replacement = BufferUtils.createByteBuffer(capacity);
+            releaseHdrReadbackScratch();
+            hdrReadbackScratch = replacement;
+        }
+
+        ByteBuffer floats = hdrReadbackScratch.clear().limit(bytes);
+        gl.glReadPixels(vpX, vpY, vpW, vpH, GL.GL_RGBA, GL.GL_FLOAT, floats);
+        FloatBuffer values = floats.asFloatBuffer();
+        // GL readback leaves the caller's position and limit unchanged.
+        ByteBuffer destination = byteBuf.duplicate();
+        for (int i = 0; i < components; i += 4) {
+            destination.put(normalizedByte(values.get(i + (bgra ? 2 : 0))));
+            destination.put(normalizedByte(values.get(i + 1)));
+            destination.put(normalizedByte(values.get(i + (bgra ? 0 : 2))));
+            destination.put(normalizedByte(values.get(i + 3)));
+        }
+    }
+
+    private void releaseHdrReadbackScratch() {
+        ByteBuffer buffer = hdrReadbackScratch;
+        hdrReadbackScratch = null;
+        if (buffer != null) {
+            BufferUtils.destroyDirectBuffer(buffer);
+        }
+    }
+
+    private static byte normalizedByte(float value) {
+        return (byte) Math.round(Math.max(0f, Math.min(1f, value)) * 255f);
     }
 
     @Override
     public void readFrameBufferWithFormat(FrameBuffer fb, ByteBuffer byteBuf, Image.Format format) {
         GLImageFormat glFormat = texUtil.getImageFormatWithError(format, false);
-        readFrameBufferWithGLFormat(fb, byteBuf, glFormat.format, glFormat.dataType);
+        readFrameBufferWithGLFormat(fb, byteBuf, glFormat.format, glFormat.dataType, format);
     }
 
     private void deleteRenderBuffer(RenderBuffer rb) {
