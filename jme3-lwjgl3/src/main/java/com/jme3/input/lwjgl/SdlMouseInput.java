@@ -34,6 +34,7 @@ package com.jme3.input.lwjgl;
 import com.jme3.cursors.plugins.JmeCursor;
 import com.jme3.input.JoyInput;
 import com.jme3.input.MouseInput;
+import com.jme3.input.MouseMotionAccumulator;
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.MouseButtonEvent;
 import com.jme3.input.event.MouseMotionEvent;
@@ -73,6 +74,7 @@ public class SdlMouseInput implements MouseInput, SdlEventListener {
     private final Queue<MouseMotionEvent> mouseMotionEvents = new ArrayDeque<>();
     private final Queue<MouseButtonEvent> mouseButtonEvents = new ArrayDeque<>();
     private final Vector2f inputScale = new Vector2f(1f, 1f);
+    private final MouseMotionAccumulator relativeMotion = new MouseMotionAccumulator();
 
     private final LwjglWindow context;
     private RawInputListener listener;
@@ -171,13 +173,14 @@ public class SdlMouseInput implements MouseInput, SdlEventListener {
             final int yDelta;
 
             if (relativeMode) {
-                xDelta = Math.round(event.motion().xrel() * inputScale.x);
-                yDelta = -Math.round(event.motion().yrel() * inputScale.y);
+                xDelta = relativeMotion.addX(event.motion().xrel() * inputScale.x);
+                yDelta = relativeMotion.addY(-event.motion().yrel() * inputScale.y);
                 mouseX += xDelta;
                 mouseY += yDelta;
                 x = mouseX;
                 y = mouseY;
             } else {
+                relativeMotion.clear();
                 x = toInputX(event.motion().x());
                 y = toInputY(event.motion().y());
                 xDelta = x - mouseX;
@@ -264,6 +267,7 @@ public class SdlMouseInput implements MouseInput, SdlEventListener {
     }
 
     private void initCurrentMousePosition() {
+        relativeMotion.clear();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer x = stack.callocFloat(1);
             FloatBuffer y = stack.callocFloat(1);
@@ -357,6 +361,9 @@ public class SdlMouseInput implements MouseInput, SdlEventListener {
     public void setCursorVisible(boolean visible) {
         boolean wasVisible = cursorVisible;
         cursorVisible = visible;
+        if (wasVisible != visible) {
+            relativeMotion.clear();
+        }
         if (!context.isRenderable()) {
             return;
         }

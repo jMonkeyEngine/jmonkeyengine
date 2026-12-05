@@ -133,11 +133,19 @@ public class AndroidMouseInput14 implements MouseInput {
     }
 
     protected int getJmeX(float origX) {
-        return (int) (origX * scaleX);
+        return (int) scaleMouseX(origX);
     }
 
     protected int getJmeY(float origY) {
-        return (int) (origY * scaleY);
+        return (int) scaleMouseY(origY);
+    }
+
+    protected float scaleMouseX(float origX) {
+        return origX * scaleX;
+    }
+
+    protected float scaleMouseY(float origY) {
+        return origY * scaleY;
     }
 
     public void loadSettings(AppSettings settings) {
