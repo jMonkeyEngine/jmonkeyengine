@@ -135,7 +135,7 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
             .addNativeVariant(Platform.Windows_ARM64, "native/d3dcompiler/windows/arm64/d3dcompiler_47.dll");
 
     static {
-        disableNvidiaThreadedOptimizations();
+        configureNvidiaThreadedOptimizations();
         NativeLibraryLoader.registerNativeLibrary(angleEGL);
         NativeLibraryLoader.registerNativeLibrary(angleGLESv2);
         NativeLibraryLoader.registerNativeLibrary(d3dcompiler_47);
@@ -269,9 +269,10 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
         sdlEventListeners.remove(listener);
     }
 
-    private static void disableNvidiaThreadedOptimizations() {
-        if (SDL_setenv_unsafe("__GL_THREADED_OPTIMIZATIONS", "0", 1) != 0) {
-            throw new IllegalStateException("Unable to disable NVIDIA OpenGL threaded optimizations: "
+    private static void configureNvidiaThreadedOptimizations() {
+        if (org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.LINUX
+                && SDL_setenv_unsafe("__GL_THREADED_OPTIMIZATIONS", "0", 0) != 0) {
+            throw new IllegalStateException("Unable to set the default for NVIDIA OpenGL threaded optimizations: "
                     + SDL_GetError());
         }
     }
@@ -303,7 +304,7 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
     }
 
     protected void createContext(final AppSettings settings) {
-        disableNvidiaThreadedOptimizations();
+        configureNvidiaThreadedOptimizations();
         useAngle = AppSettings.ANGLE_GLES3.equals(settings.getRenderer());
         configureVideoDriverHints(settings);
         configureOpenGLDriverHints(settings);
