@@ -295,9 +295,9 @@ public class HDRLoader implements AssetLoader {
             pixelFormat = Format.RGB16F;
         }
 
-        dataStore = BufferUtils.createByteBuffer(width * height * pixelFormat.getBitsPerPixel());
-
         int bytesPerPixel = pixelFormat.getBitsPerPixel() / 8;
+        dataStore = BufferUtils.createByteBuffer(width * height * bytesPerPixel);
+
         int scanLineBytes = bytesPerPixel * width;
         for (int y = height - 1; y >= 0; y--) {
             if (flipY)
