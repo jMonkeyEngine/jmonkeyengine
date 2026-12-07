@@ -55,7 +55,7 @@ jobs:
           reference_ref: ${{ inputs.reference_ref }}
 
       - name: Setup the java environment
-        uses: actions/setup-java@v6.1.0
+        uses: actions/setup-java@v6.2.0
         with:
           distribution: 'temurin'
           java-version: '25'
