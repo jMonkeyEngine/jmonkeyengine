@@ -2,4 +2,12 @@ dependencies {
     api project(':jme3-core')
 
     implementation libs.saferalloc
+
+    // Native allocator tests run on the desktop CI platforms.
+    testRuntimeOnly libs.saferalloc.natives.linux.x8664
+    testRuntimeOnly libs.saferalloc.natives.linux.aarch64
+    testRuntimeOnly libs.saferalloc.natives.windows.x8664
+    testRuntimeOnly libs.saferalloc.natives.windows.aarch64
+    testRuntimeOnly libs.saferalloc.natives.macos.x8664
+    testRuntimeOnly libs.saferalloc.natives.macos.aarch64
 }
