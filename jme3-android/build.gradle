@@ -14,6 +14,7 @@ dependencies {
     androidxStubsCompileOnly files(rootProject.file('lib/android.jar'))
     api project(':jme3-core')
     implementation libs.jme3.android.natives
+    runtimeOnly libs.saferalloc.natives.android
     compileOnly files(rootProject.file('lib/android.jar'))
     testImplementation files(rootProject.file('lib/android.jar'))
 }
