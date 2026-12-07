@@ -18,6 +18,12 @@ dependencies {
 
 
     runtimeOnly libs.angle
+    runtimeOnly libs.saferalloc.natives.linux.x8664
+    runtimeOnly libs.saferalloc.natives.linux.aarch64
+    runtimeOnly libs.saferalloc.natives.windows.x8664
+    runtimeOnly libs.saferalloc.natives.windows.aarch64
+    runtimeOnly libs.saferalloc.natives.macos.x8664
+    runtimeOnly libs.saferalloc.natives.macos.aarch64
     runtimeOnly(variantOf(libs.lwjgl3.base){ classifier('natives-windows') })
     runtimeOnly(variantOf(libs.lwjgl3.base){ classifier('natives-windows-arm64') })
     runtimeOnly(variantOf(libs.lwjgl3.base){ classifier('natives-linux') })
