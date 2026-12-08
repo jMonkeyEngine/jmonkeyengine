@@ -1,0 +1,82 @@
+[
+  {
+    "name": "com.bulletphysics.collision.broadphase.BroadphasePair",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.dispatch.CompoundCollisionAlgorithm",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.dispatch.ConvexConcaveCollisionAlgorithm",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.dispatch.ConvexConvexAlgorithm",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.dispatch.ConvexPlaneCollisionAlgorithm",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.dispatch.SphereSphereCollisionAlgorithm",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.dispatch.UnionFind$Element",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.narrowphase.DiscreteCollisionDetectorInterface$ClosestPointInput",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.narrowphase.GjkEpaSolver$Face",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.narrowphase.GjkEpaSolver$He",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.narrowphase.GjkEpaSolver$Mkv",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.narrowphase.ManifoldPoint",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.narrowphase.PersistentManifold",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.narrowphase.VoronoiSimplexSolver$SubSimplexClosestResult",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.shapes.BvhTriangleMeshShape$MyNodeOverlapCallback",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.collision.shapes.OptimizedBvhNode",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.dynamics.constraintsolver.JacobianEntry",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.dynamics.constraintsolver.SolverBody",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.dynamics.constraintsolver.SolverConstraint",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "com.bulletphysics.extras.gimpact.GImpactCollisionAlgorithm",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  }
+]
