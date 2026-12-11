@@ -90,8 +90,6 @@ import org.lwjgl.sdl.SDLStdinc;
 import org.lwjgl.system.Configuration;
 import org.lwjgl.system.MemoryStack;
 
-import static org.lwjgl.egl.EXTPlatformWayland.EGL_PLATFORM_WAYLAND_EXT;
-import static org.lwjgl.egl.EXTPlatformX11.EGL_PLATFORM_X11_EXT;
 import static org.lwjgl.sdl.SDLError.*;
 import static org.lwjgl.sdl.SDLEvents.*;
 import static org.lwjgl.sdl.SDLHints.*;
@@ -112,6 +110,7 @@ import static org.lwjgl.system.MemoryUtil.NULL;
  */
 public abstract class LwjglWindow extends LwjglContext implements Runnable {
     private static final String BLIT_MATERIAL = "Common/MatDefs/Blit/Blit.j3md";
+    private static final Logger LOGGER = Logger.getLogger(LwjglWindow.class.getName());
     private static final long SDL_SET_WINDOW_FULLSCREEN_MODE = apiGetFunctionAddress(
             SDL.getLibrary(), "SDL_SetWindowFullscreenMode");
     private static final LibraryInfo angleEGL = new LibraryInfo("angleEGL")
@@ -137,13 +136,12 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
             .addNativeVariant(Platform.Windows_ARM64, "native/d3dcompiler/windows/arm64/d3dcompiler_47.dll");
 
     static {
-        disableNvidiaThreadedOptimizations();
+        configureNvidiaThreadedOptimizations();
         NativeLibraryLoader.registerNativeLibrary(angleEGL);
         NativeLibraryLoader.registerNativeLibrary(angleGLESv2);
         NativeLibraryLoader.registerNativeLibrary(d3dcompiler_47);
     }
 
-    private static final Logger LOGGER = Logger.getLogger(LwjglWindow.class.getName());
     private static final int SDL_WINDOW_SUBSYSTEM_FLAGS = SDL_INIT_VIDEO | SDL_INIT_EVENTS;
 
     private static final EnumSet<JmeContext.Type> SUPPORTED_TYPES = EnumSet.of(
@@ -271,10 +269,11 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
         sdlEventListeners.remove(listener);
     }
 
-    private static void disableNvidiaThreadedOptimizations() {
-        if (SDL_setenv_unsafe("__GL_THREADED_OPTIMIZATIONS", "0", 1) != 0) {
-            throw new IllegalStateException("Unable to disable NVIDIA OpenGL threaded optimizations: "
-                    + SDL_GetError());
+    private static void configureNvidiaThreadedOptimizations() {
+        if (org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.LINUX
+                && SDL_setenv_unsafe("__GL_THREADED_OPTIMIZATIONS", "0", 0) != 0) {
+            LOGGER.log(Level.WARNING, "Unable to set the default for NVIDIA OpenGL threaded optimizations: {0}",
+                    SDL_GetError());
         }
     }
 
@@ -305,7 +304,7 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
     }
 
     protected void createContext(final AppSettings settings) {
-        disableNvidiaThreadedOptimizations();
+        configureNvidiaThreadedOptimizations();
         useAngle = AppSettings.ANGLE_GLES3.equals(settings.getRenderer());
         configureVideoDriverHints(settings);
         configureOpenGLDriverHints(settings);
@@ -510,13 +509,7 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
         final boolean glesContext = AppSettings.ANGLE_GLES3.equals(renderer);
         RENDER_CONFIGS.getOrDefault(renderer, RENDER_CONFIGS.get(AppSettings.LWJGL_OPENGL32)).run();
 
-        if (org.lwjgl.system.Platform.get() == org.lwjgl.system.Platform.LINUX) {
-            if (settings.isX11PlatformPreferred()) {
-                SDL_GL_SetAttribute(SDL_GL_EGL_PLATFORM, EGL_PLATFORM_X11_EXT);
-            } else if (JmeSystem.isWaylandSession()) {
-                SDL_GL_SetAttribute(SDL_GL_EGL_PLATFORM, EGL_PLATFORM_WAYLAND_EXT);
-            }
-        }
+        // SDL's video backend selects the EGL platform for its native display.
 
         int contextFlags = 0;
         if (settings.isGraphicsDebug()) {
