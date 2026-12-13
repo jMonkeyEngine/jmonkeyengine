@@ -32,13 +32,8 @@
 package jme3test.animation;
 
 import com.jme3.anim.SkinningControl;
-import com.jme3.app.SimpleApplication;
-import com.jme3.light.AmbientLight;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.scene.GlVertexBuffer;
 
 /**
  * Test for JMonkeyEngine issue #2076: software skinning requires vertex

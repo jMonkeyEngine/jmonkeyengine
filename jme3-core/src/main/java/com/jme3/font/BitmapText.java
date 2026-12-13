@@ -33,85 +33,71 @@ package com.jme3.font;
 
 import com.jme3.font.BitmapFont.Align;
 import com.jme3.font.BitmapFont.VAlign;
-import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Node;
-import com.jme3.util.clone.Cloner;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.scene.AbstractNodeType;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * Node type that makes a node display text. Each page of the font is drawn by a child node
+ * created when this type is assigned, so the text node should be destroyed with
+ * {@link com.jme3.vulkan.scene.Scene#destroyTree(int)} to also destroy the pages.
+ *
+ * <p>The page meshes are rebuilt during {@link com.jme3.vulkan.scene.Scene#update(float)}
+ * after the text changes.</p>
+ *
  * @author YongHoon
  */
-public class BitmapText extends Node {
+public class BitmapText extends AbstractNodeType {
 
-    private BitmapFont font;
-    private StringBlock block;
+    private final BitmapFont font;
+    private final StringBlock block;
+    private final BitmapTextPage[] textPages;
+    private final Letters letters;
     private boolean needRefresh = true;
-    private BitmapTextPage[] textPages;
-    private Letters letters;
 
-    public BitmapText(BitmapFont font) {
-        this(font, font.isRightToLeft(), false);
+    /**
+     * @param font font to display text with
+     * @param allocator allocates the page meshes' buffers
+     */
+    public BitmapText(BitmapFont font, MemoryAllocator allocator) {
+        this(font, allocator, font.isRightToLeft());
     }
 
     /**
-     * @deprecated The "rightToLeft" flag should be specified in the font.
-     * Use {@link BitmapText#BitmapText(com.jme3.font.BitmapFont)}
-     *
-     * @param font the font to use (not null, alias created)
-     * @param rightToLeft true &rarr; right-to-left, false &rarr; left-to-right
-     *     (default=false)
+     * @param font font to display text with
+     * @param allocator allocates the page meshes' buffers
+     * @param rightToLeft true to lay out text right to left
      */
-    @Deprecated
-    public BitmapText(BitmapFont font, boolean rightToLeft) {
-        this(font, rightToLeft, false);
-    }
-
-    public BitmapText(BitmapFont font, boolean rightToLeft, boolean arrayBased) {
+    public BitmapText(BitmapFont font, MemoryAllocator allocator, boolean rightToLeft) {
+        this.font = font;
         textPages = new BitmapTextPage[font.getPageSize()];
         for (int page = 0; page < textPages.length; page++) {
-            textPages[page] = new BitmapTextPage(font, arrayBased, page);
-            attachChild(textPages[page]);
+            textPages[page] = new BitmapTextPage(font, page, allocator);
         }
-
-        this.font = font;
-        this.block = new StringBlock();
+        block = new StringBlock();
         block.setSize(font.getPreferredSize());
         letters = new Letters(font, block, rightToLeft);
     }
 
     @Override
-    public BitmapText clone() {
-        return (BitmapText)super.clone(false);
+    protected void assigned() {
+        for (BitmapTextPage p : textPages) {
+            node.attachChild(node.getScene().createNode(p).getNode());
+        }
     }
 
-    /**
-     *  Called internally by com.jme3.util.clone.Cloner.  Do not call directly.
-     */
     @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        super.cloneFields(cloner, original);
+    protected void destroyed() {
+    }
 
-        textPages = textPages.clone();
-        for (int i = 0; i < textPages.length; i++) {
-            textPages[i] = cloner.clone(textPages[i]);
+    @Override
+    public void update(float tpf) {
+        if (needRefresh) {
+            assemble();
         }
-
-        // Cannot use the cloner to clone the StringBlock because it
-        // is package private... so we'll forgo the (probably unnecessary)
-        // reference fixup in this case and just clone it directly.
-        //this.block = cloner.clone(block);
-        this.block = block != null ? block.clone() : null;
-
-        // Change in behavior: The 'letters' field was not cloned or recreated
-        // before.  I'm not sure how this worked and suspect BitmapText was just
-        // not cloneable if you planned to change the text later. -pspeed
-        this.letters = new Letters(font, block, letters.getQuad().isRightToLeft());
-
-        // Just noticed BitmapText is not even writable/readable really...
-        // so I guess cloning doesn't come up that often.
     }
 
     public BitmapFont getFont() {
@@ -339,6 +325,8 @@ public class BitmapText extends Node {
      */
     public void setStyle(int start, int end, int style) {
         letters.setStyle(start, end, style);
+        letters.invalidate();
+        needRefresh = true;
     }
 
     /**
@@ -428,36 +416,19 @@ public class BitmapText extends Node {
         }
     }
 
-    @Override
-    public void updateLogicalState(float tpf) {
-        super.updateLogicalState(tpf);
-        if (needRefresh) {
-            assemble();
-        }
-    }
-
     private void assemble() {
         // first generate quad list
         letters.update();
-        for (int i = 0; i < textPages.length; i++) {
-            textPages[i].assemble(letters);
-        }
-        needRefresh = false;
-    }
-
-    public void render(RenderManager rm, ColorRGBA color) {
+        boolean assigned = true;
         for (BitmapTextPage page : textPages) {
-            Material mat = page.getMaterial();
-            mat.setTexture("ColorMap", page.getTexture());
-            //ColorRGBA original = getColor(mat, "Color");
-            //mat.setColor("Color", color);
-            mat.render(page, rm);
-
-            //if( original == null ) {
-            //    mat.clearParam("Color");
-            //} else {
-            //    mat.setColor("Color", original);
-            //}
+            if (page.isAssigned()) {
+                page.assemble(letters);
+            } else {
+                assigned = false;
+            }
         }
+        // the pages must still be built once they are assigned
+        needRefresh = !assigned;
     }
+
 }

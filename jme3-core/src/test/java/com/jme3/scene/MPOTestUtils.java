@@ -33,7 +33,7 @@ package com.jme3.scene;
 
 import com.jme3.material.MatParamOverride;
 import com.jme3.math.Matrix4f;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.shader.VarType;
 import com.jme3.texture.Texture2D;
 import java.lang.reflect.Field;

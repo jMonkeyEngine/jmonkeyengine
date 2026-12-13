@@ -33,12 +33,9 @@
 package jme3test.app;
 
 import com.jme3.app.Application;
-import com.jme3.app.SimpleApplication;
 import com.jme3.app.state.AbstractAppState;
 import com.jme3.app.state.AppStateManager;
 import com.jme3.material.Material;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Box;
 
 
@@ -102,8 +99,8 @@ public class TestAppStateLifeCycle extends SimpleApplication {
         }
  
         @Override
-        public void stateAttached(AppStateManager stateManager) {
-            super.stateAttached(stateManager);
+        public void attached(AppStateManager stateManager) {
+            super.attached(stateManager);
             System.out.println("Attached, id:" + getId());
         }
  
@@ -126,8 +123,8 @@ public class TestAppStateLifeCycle extends SimpleApplication {
         }
 
         @Override
-        public void stateDetached(AppStateManager stateManager) {
-            super.stateDetached(stateManager);
+        public void detached(AppStateManager stateManager) {
+            super.detached(stateManager);
             System.out.println("Detached, id:" + getId());
         }
  

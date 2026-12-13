@@ -1,17 +1,30 @@
 package com.jme3.vulkan.pipeline.graphics;
 
-import com.jme3.material.RenderState;
 import com.jme3.vulkan.pipeline.BlendFactor;
 import com.jme3.vulkan.pipeline.BlendOp;
 import com.jme3.vulkan.pipeline.ColorComponent;
 import com.jme3.vulkan.util.Flag;
 import com.jme3.vulkan.util.IntEnum;
-import com.jme3.vulkan.util.LegacyEnumConverter;
 import org.lwjgl.vulkan.VkPipelineColorBlendAttachmentState;
 
 import java.util.Objects;
 
 public class ColorBlendAttachment implements Cloneable {
+
+    public enum Mode {
+        Off,
+        Additive,
+        PremultAlpha,
+        AlphaAdditive,
+        Screen,
+        Color,
+        Alpha,
+        AlphaSumA,
+        Modulate,
+        ModulateX2,
+        Exclusion,
+        Custom
+    }
 
     private Flag<ColorComponent> writeMask = ColorComponent.All;
     private IntEnum<BlendFactor> srcColorFactor = BlendFactor.One;
@@ -22,10 +35,17 @@ public class ColorBlendAttachment implements Cloneable {
     private IntEnum<BlendOp> alphaBlend = BlendOp.Add;
     private boolean enabled = true;
 
-    public ColorBlendAttachment() {}
+    public ColorBlendAttachment() {
+        applyBlendMode(Mode.Off);
+    }
 
     public ColorBlendAttachment(boolean enabled) {
+        applyBlendMode(Mode.Off);
         this.enabled = enabled;
+    }
+
+    public ColorBlendAttachment(Mode mode) {
+        applyBlendMode(mode);
     }
 
     @Override
@@ -69,20 +89,7 @@ public class ColorBlendAttachment implements Cloneable {
                 .blendEnable(enabled);
     }
 
-    public void apply(RenderState state) {
-        if (state.getBlendMode() == RenderState.BlendMode.Custom) {
-            setColorBlend(LegacyEnumConverter.blendEquation(state.getBlendEquation()));
-            setAlphaBlend(LegacyEnumConverter.blendEquationAlpha(state.getBlendEquationAlpha(), state.getBlendEquation()));
-            setSrcColorFactor(LegacyEnumConverter.blendFunc(state.getCustomSfactorRGB()));
-            setSrcAlphaFactor(LegacyEnumConverter.blendFunc(state.getCustomSfactorAlpha()));
-            setDstColorFactor(LegacyEnumConverter.blendFunc(state.getCustomDfactorRGB()));
-            setDstAlphaFactor(LegacyEnumConverter.blendFunc(state.getCustomDfactorAlpha()));
-        } else {
-            applyBlendMode(state.getBlendMode());
-        }
-    }
-
-    public void applyBlendMode(RenderState.BlendMode mode) {
+    public void applyBlendMode(Mode mode) {
         switch (mode) {
             case Off: setEnabled(false); break;
             case Additive: {

@@ -2,8 +2,6 @@ package com.jme3.post;
 
 import com.jme3.post.Filter.Pass;
 import com.jme3.renderer.Caps;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.Renderer;
 import com.jme3.renderer.ViewPort;
 import com.jme3.texture.FrameBuffer;
 

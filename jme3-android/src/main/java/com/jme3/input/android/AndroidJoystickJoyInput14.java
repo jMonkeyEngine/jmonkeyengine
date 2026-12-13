@@ -40,7 +40,7 @@ import com.jme3.input.AbstractJoystick;
 import com.jme3.input.DefaultJoystickAxis;
 import com.jme3.input.DefaultJoystickButton;
 import com.jme3.input.InputManager;
-import com.jme3.input.JoyInput;
+import com.jme3.window.input.JoystickInput;
 import com.jme3.input.Joystick;
 import com.jme3.input.JoystickAxis;
 import com.jme3.input.JoystickButton;
@@ -64,7 +64,7 @@ import java.util.logging.Logger;
 public class AndroidJoystickJoyInput14 {
     private static final Logger logger = Logger.getLogger(AndroidJoystickJoyInput14.class.getName());
 
-    private AndroidJoyInput joyInput;
+    private AndroidJoystickInput joyInput;
     private Map<Integer, AndroidJoystick> joystickIndex = new HashMap<>();
 
     private static int[] AndroidGamepadButtons = {
@@ -90,7 +90,7 @@ public class AndroidJoystickJoyInput14 {
 
     };
 
-    public AndroidJoystickJoyInput14(AndroidJoyInput joyInput) {
+    public AndroidJoystickJoyInput14(AndroidJoystickInput joyInput) {
         this.joyInput = joyInput;
     }
 
@@ -256,7 +256,7 @@ public class AndroidJoystickJoyInput14 {
         private Map<Integer, JoystickAxis> axisIndex = new HashMap<>();
         private Map<Integer, JoystickButton> buttonIndex = new HashMap<>();
 
-        public AndroidJoystick( InputManager inputManager, JoyInput joyInput, InputDevice device,
+        public AndroidJoystick(InputManager inputManager, JoystickInput joyInput, InputDevice device,
                                int joyId, String name ) {
             super( inputManager, joyInput, joyId, name );
 

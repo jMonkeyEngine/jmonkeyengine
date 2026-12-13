@@ -2,34 +2,60 @@ package com.jme3.vulkan.pipeline.framebuffer;
 
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageView;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FrameBuffer <T extends ImageView<?>> {
+public class FrameBuffer {
 
-    private final List<RenderTarget<T>> colorTargets = new ArrayList<>();
-    private RenderTarget<T> depthStencilTarget;
+    private final List<RenderTarget> colorTargets = new ArrayList<>();
+    private RenderTarget depthStencilTarget;
 
+    /**
+     * Begins rendering to this frame buffer, transitioning every target to its layout first.
+     *
+     * @param cmd command buffer to record to
+     * @param loadStore how the targets are loaded and stored
+     */
     public void begin(CommandBuffer cmd, LoadStorePolicy loadStore) {
+        // the command buffer transitions the targets
         cmd.cmdBeginFrameBufferDynamic(this, loadStore);
     }
 
-    public void addColorTarget(RenderTarget<T> colorTarget) {
-        colorTargets.add(colorTarget);
+    public void end(CommandBuffer cmd) {
+        cmd.cmdEndFrameBuffer();
     }
 
-    public void setDepthStencilTarget(RenderTarget<T> depthStencilTarget) {
+    /**
+     * Adds a color target. Its view may be null, to be {@link RenderTarget#setView set} before
+     * rendering, for example to the image acquired from a presenter each frame.
+     *
+     * @param colorTarget color target to add
+     * @return index of the target
+     */
+    public int addColorTarget(RenderTarget colorTarget) {
+        assert colorTarget.getView() == null || colorTarget.getRoles().contains(EngineImage.Role.ColorAttachment)
+                : "Color target must be a color attachment.";
+        assert colorTarget.getAspects().contains(EngineImage.Aspect.Color)
+                : "Color target must have a color aspect.";
+        colorTargets.add(colorTarget);
+        return colorTargets.size() - 1;
+    }
+
+    public void setDepthStencilTarget(RenderTarget depthStencilTarget) {
+        assert depthStencilTarget == null || depthStencilTarget.getRoles().contains(EngineImage.Role.DepthStencilAttachment)
+                : "Depth target must be a depth-stencil attachment.";
+        assert depthStencilTarget == null || depthStencilTarget.getAspects().contains(EngineImage.Aspect.Depth)
+                : "Depth target must have a depth aspect.";
         this.depthStencilTarget = depthStencilTarget;
     }
 
-    public List<RenderTarget<T>> getColorTargets() {
+    public List<RenderTarget> getColorTargets() {
         return colorTargets;
     }
 
-    public RenderTarget<T> getDepthStencilTarget() {
+    public RenderTarget getDepthStencilTarget() {
         return depthStencilTarget;
     }
 
@@ -43,7 +69,7 @@ public class FrameBuffer <T extends ImageView<?>> {
 
     public Point getArea() {
         Point p = new Point(0, 0);
-        for (RenderTarget<T> t : colorTargets) {
+        for (RenderTarget t : colorTargets) {
             p.x = Math.max(p.x, t.getWidth());
             p.y = Math.max(p.y, t.getHeight());
         }

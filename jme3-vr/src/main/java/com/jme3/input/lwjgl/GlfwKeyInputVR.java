@@ -32,11 +32,13 @@ package com.jme3.input.lwjgl;
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.KeyInputEvent;
 import com.jme3.system.lwjgl.LwjglWindowVR;
 
+import com.jme3.window.input.glfw.GlfwKeyInput;
+import com.jme3.window.input.glfw.GlfwKeyMap;
 import org.lwjgl.glfw.GLFWKeyCallback;
 
 import java.util.LinkedList;

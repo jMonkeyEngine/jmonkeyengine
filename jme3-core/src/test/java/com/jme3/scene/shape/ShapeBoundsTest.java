@@ -35,8 +35,6 @@ import com.jme3.bounding.BoundingBox;
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.bounding.BoundingVolume;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.GlVertexBuffer;
 import org.junit.Assert;
 import org.junit.Test;
 

@@ -33,4 +33,8 @@ public class Bool extends AbstractVar<Bool> {
         return new Bool(fmt("(%s!=%s)", exp, b));
     }
 
+    public Bool xor(Bool b) {
+        return new Bool(fmt("(%s^^%s)", exp, b));
+    }
+
 }

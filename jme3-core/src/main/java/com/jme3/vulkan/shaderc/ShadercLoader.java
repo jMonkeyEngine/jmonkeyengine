@@ -3,10 +3,8 @@ package com.jme3.vulkan.shaderc;
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetLoader;
-import com.jme3.util.natives.AbstractNative;
-import com.jme3.util.natives.DisposableManager;
-import com.jme3.vulkan.spvc.SpvcCompiler;
-import com.jme3.vulkan.spvc.SpvcContext;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 import jme3tools.shader.ShaderDebug;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.shaderc.Shaderc;
@@ -44,7 +42,6 @@ public class ShadercLoader implements AssetLoader {
 
     private static final Logger LOG = Logger.getLogger(ShadercLoader.class.getName());
     private static final Compiler shaderc = new Compiler();
-    private static final SpvcContext spvc = new SpvcContext();
 
     @Override
     public Object load(AssetInfo assetInfo) throws IOException {
@@ -58,20 +55,19 @@ public class ShadercLoader implements AssetLoader {
             for (String line; (line = reader.readLine()) != null; ) {
                 code.append(line).append('\n');
             }
-            return new SpvcCompiler(spvc, key.getBackend(), compile(key, code.toString()));
+            return compile(key, code.toString());
         }
     }
 
     public static ByteBuffer compile(Key key, String code) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            long preprocessed = Shaderc.shaderc_compile_into_preprocessed_text(shaderc.getNativeObject(), code,
+            long preprocessed = Shaderc.shaderc_compile_into_preprocessed_text(shaderc.getHandle(), code,
                     key.getType().getEnum(ShadercEnums.instance), key.getName(), key.getEntryPoint(), NULL);
             handleCompileCodes(preprocessed, key.getName(), code);
             ByteBuffer bytecode = Objects.requireNonNull(Shaderc.shaderc_result_get_bytes(preprocessed));
             long options = Shaderc.shaderc_compile_options_initialize();
-            //Shaderc.shaderc_compile_options_add_macro_definition(options, "MACRO_NAME", "156");
             Shaderc.shaderc_compile_options_set_optimization_level(options, key.getOptimization().getEnum());
-            long compiled = Shaderc.shaderc_compile_into_spv(shaderc.getNativeObject(), bytecode,
+            long compiled = Shaderc.shaderc_compile_into_spv(shaderc.getHandle(), bytecode,
                     key.getType().getEnum(ShadercEnums.instance), stack.UTF8(key.getName()), stack.UTF8(key.getName()), options);
             Shaderc.shaderc_compile_options_release(options);
             handleCompileCodes(compiled, key.getName(), code);
@@ -101,29 +97,35 @@ public class ShadercLoader implements AssetLoader {
         return new Key(name, stage, entry);
     }
 
-    private static class Compiler extends AbstractNative<Long> {
+    private static class Compiler implements Destructable {
+
+        private final ResourceLifecycle lifecycle;
+        private final long handle;
 
         private Compiler() {
-            object = Shaderc.shaderc_compiler_initialize();
-            if (object == NULL) {
-                throw new NullPointerException("Unable to initialize Shaderc compiler.");
+            handle = Shaderc.shaderc_compiler_initialize();
+            if (handle == NULL) {
+                throw new NullPointerException("Failed to initialize Shaderc compiler.");
             }
-            ref = DisposableManager.reference(this);
+            lifecycle = new ResourceLifecycle(this, () -> Shaderc.shaderc_compiler_release(handle));
         }
 
         @Override
-        public Runnable createDestroyer() {
-            return () -> Shaderc.shaderc_compiler_release(object);
+        public ResourceLifecycle getLifecycle() {
+            return lifecycle;
+        }
+
+        public long getHandle() {
+            return handle;
         }
 
     }
 
-    public static class Key extends AssetKey<SpvcCompiler> {
+    public static class Key extends AssetKey<ByteBuffer> {
 
         private final ShaderType type;
         private final String entryPoint;
         private Optimization optimization = Optimization.Performance;
-        private SpvcCompiler.Backend backend = SpvcCompiler.Backend.None;
 
         public Key(String name, ShaderType type, String entryPoint) {
             super(name);
@@ -133,10 +135,6 @@ public class ShadercLoader implements AssetLoader {
 
         public void setOptimization(Optimization optimization) {
             this.optimization = optimization;
-        }
-
-        public void setBackend(SpvcCompiler.Backend backend) {
-            this.backend = backend;
         }
 
         public ShaderType getType() {
@@ -149,10 +147,6 @@ public class ShadercLoader implements AssetLoader {
 
         public Optimization getOptimization() {
             return optimization;
-        }
-
-        public SpvcCompiler.Backend getBackend() {
-            return backend;
         }
 
         @Override

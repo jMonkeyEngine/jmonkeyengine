@@ -3,6 +3,7 @@ package com.jme3.vulkan.mesh;
 import com.jme3.scene.Mesh;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
+import com.jme3.util.struct.StructField;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.VulkanEnums;
 import org.lwjgl.system.MemoryStack;
@@ -40,7 +41,7 @@ public class VertexInput {
      * vertex buffers, at consecutive binding indices.
      *
      * @param attributeLocation maps an attribute name (e.g. one of
-     *                          {@link com.jme3.vulkan.mesh.attributes.CommonAttributes}) to
+     *                          {@link CommonAttributes}) to
      *                          the shader location it occupies, or null if the shading
      *                          technique's shader doesn't consume that attribute at all
      * @param mesh mesh to read vertex/instance buffers from
@@ -90,7 +91,7 @@ public class VertexInput {
      * @param mesh mesh to read vertex/instance buffers from
      * @return buffers to bind, where element {@code i} belongs at binding index {@code i}
      */
-    public static List<StructArray<? extends Struct<VertexAttr>>> getReferencedBuffers(Function<String, Integer> attributeLocation, Mesh mesh) {
+    public static List<StructArray<? extends Struct>> getReferencedBuffers(Function<String, Integer> attributeLocation, Mesh mesh) {
         return getReferencedBuffers(attributeLocation, Collections.emptyMap(), mesh);
     }
 
@@ -106,11 +107,11 @@ public class VertexInput {
      *         null element stands for the null binding
      */
     @SuppressWarnings("unchecked")
-    public static List<StructArray<? extends Struct<VertexAttr>>> getReferencedBuffers(Function<String, Integer> attributeLocation,
+    public static List<StructArray<? extends Struct>> getReferencedBuffers(Function<String, Integer> attributeLocation,
                                                                                    Map<Integer, Format> nullFormats, Mesh mesh) {
-        List<StructArray<? extends Struct<VertexAttr>>> bound = new ArrayList<>();
+        List<StructArray<? extends Struct>> bound = new ArrayList<>();
         BitSet filledAttrLoc = new BitSet();
-        for (Collection<StructArray<? extends Struct<VertexAttr>>> buffers : Arrays.asList(mesh.getVertexBuffers(), mesh.getInstanceBuffers())) {
+        for (Collection<StructArray<? extends Struct>> buffers : Arrays.asList(mesh.getVertexBuffers(), mesh.getInstanceBuffers())) {
             for (StructArray vb : buffers) {
                 if (claimLocations(attributeLocation, vb.getStruct(), filledAttrLoc, null)) {
                     bound.add(vb);
@@ -134,10 +135,11 @@ public class VertexInput {
      * @param claimed receives each claimed attribute and its first location, or null
      * @return true if any attribute was claimed, i.e. the buffer gets a binding
      */
-    private static boolean claimLocations(Function<String, Integer> attributeLocation, Struct<VertexAttr> struct,
+    private static boolean claimLocations(Function<String, Integer> attributeLocation, Struct struct,
                                           BitSet filledAttrLoc, BiConsumer<VertexAttr, Integer> claimed) {
         boolean anyValid = false;
-        for (VertexAttr attr : struct.getFields()) {
+        for (StructField f : struct.getFields()) {
+            VertexAttr attr = (VertexAttr)f;
             Integer loc = attributeLocation.apply(attr.getName());
             if (loc == null || filledAttrLoc.get(loc)) {
                 continue;
@@ -158,12 +160,11 @@ public class VertexInput {
         return anyValid;
     }
 
-    @SuppressWarnings("unchecked")
     private int addBuffers(Function<String, Integer> attributeLocation,
-                           Collection<StructArray<? extends Struct<VertexAttr>>> buffers,
+                           Collection<StructArray<? extends Struct>> buffers,
                            InputRate rate, BitSet filledAttrLoc, int bindingIndex) {
         for (StructArray vb : buffers) {
-            Struct<VertexAttr> struct = vb.getStruct();
+            Struct struct = vb.getStruct();
             int binding = bindingIndex;
             boolean anyValid = claimLocations(attributeLocation, struct, filledAttrLoc, (attr, loc) -> {
                 int offset = struct.getFieldOffset(attr);

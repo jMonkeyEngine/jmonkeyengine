@@ -68,7 +68,7 @@ import java.util.logging.Logger;
  * @version $Id: Texture.java 4131 2009-03-19 20:15:28Z blaine.dev $
  */
 @Deprecated
-public abstract class GlTexture extends ImageView<GlImage> implements Texture<GlImage>, CloneableSmartAsset, Savable, Cloneable {
+public abstract class GlTexture extends ImageView implements Texture, CloneableSmartAsset, Savable, Cloneable {
 
     public enum Type {
 
@@ -475,7 +475,7 @@ public abstract class GlTexture extends ImageView<GlImage> implements Texture<Gl
      * @return null
      */
     @Override
-    public com.jme3.vulkan.images.newimage.ImageView<GlImage> getView() {
+    public ImageView getView() {
         return null;
     }
 

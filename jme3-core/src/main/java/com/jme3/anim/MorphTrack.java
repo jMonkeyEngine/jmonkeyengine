@@ -32,21 +32,17 @@
 package com.jme3.anim;
 
 import com.jme3.anim.interpolator.FrameInterpolator;
-import com.jme3.export.*;
-import com.jme3.scene.Geometry;
-import com.jme3.util.clone.Cloner;
-
-import java.io.IOException;
 
 /**
- * Contains a list of weights and times for each keyframe.
+ * Contains a list of weights and times for each keyframe. The track animates a
+ * {@link MorphWeights} object, which a {@link MorphControl} applies to meshes.
  *
  * @author Rémy Bouquet
  */
 public class MorphTrack implements AnimTrack<float[]> {
 
     private double length;
-    private Geometry target;
+    private MorphWeights target;
 
     /**
      * Weights and times for track.
@@ -61,13 +57,7 @@ public class MorphTrack implements AnimTrack<float[]> {
     private int nbMorphTargets;
 
     /**
-     * Serialization-only. Do not use.
-     */
-    protected MorphTrack() {
-    }
-
-    /**
-     * Creates a morph track with the given Geometry as a target
+     * Creates a morph track with the given weights as a target
      *
      * @param target   the desired target (alias created)
      * @param times    a float array with the time of each frame (alias created
@@ -77,7 +67,7 @@ public class MorphTrack implements AnimTrack<float[]> {
      * @param nbMorphTargets
      *                 the desired number of morph targets
      */
-    public MorphTrack(Geometry target, float[] times, float[] weights, int nbMorphTargets) {
+    public MorphTrack(MorphWeights target, float[] times, float[] weights, int nbMorphTargets) {
         this.target = target;
         this.nbMorphTargets = nbMorphTargets;
         this.setKeyframes(times, weights);
@@ -140,7 +130,6 @@ public class MorphTrack implements AnimTrack<float[]> {
         this.times = times;
         length = times[times.length - 1] - times[0];
     }
-
 
     /**
      * Sets the times and weights for this morph track. Note that the number of weights
@@ -247,70 +236,21 @@ public class MorphTrack implements AnimTrack<float[]> {
     }
 
     /**
-     * Access the target geometry.
+     * Access the target weights.
      *
      * @return the pre-existing instance
      */
-    public Geometry getTarget() {
+    public MorphWeights getTarget() {
         return target;
     }
 
     /**
-     * Replace the target geometry.
+     * Replace the target weights.
      *
-     * @param target the Geometry to use as the target (alias created)
+     * @param target the weights to animate (alias created)
      */
-    public void setTarget(Geometry target) {
+    public void setTarget(MorphWeights target) {
         this.target = target;
-    }
-
-    /**
-     * Serialize this track to the specified exporter, for example when saving
-     * to a J3O file.
-     *
-     * @param ex the exporter to write to (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(weights, "weights", null);
-        oc.write(times, "times", null);
-        oc.write(target, "target", null);
-        oc.write(nbMorphTargets, "nbMorphTargets", 0);
-    }
-
-    /**
-     * De-serialize this track from the specified importer, for example when
-     * loading from a J3O file.
-     *
-     * @param im the importer to use (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        weights = ic.readFloatArray("weights", null);
-        times = ic.readFloatArray("times", null);
-        target = (Geometry) ic.readSavable("target", null);
-        nbMorphTargets = ic.readInt("nbMorphTargets", 0);
-        setTimes(times);
-    }
-
-    @Override
-    public Object jmeClone() {
-        try {
-            MorphTrack clone = (MorphTrack) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException ex) {
-            throw new AssertionError();
-        }
-    }
-
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        this.target = cloner.clone(target);
-        // Note: interpolator, times, and weights are not cloned
     }
 
 }

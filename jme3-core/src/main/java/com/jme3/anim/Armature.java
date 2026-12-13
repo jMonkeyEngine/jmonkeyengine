@@ -33,18 +33,14 @@ package com.jme3.anim;
 
 import com.jme3.anim.util.JointModelTransform;
 import com.jme3.asset.AssetLoadException;
-import com.jme3.export.*;
 import com.jme3.math.Matrix4f;
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
-import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
 
 /**
  * Created by Nehon on 15/12/2017.
  */
-public class Armature implements JmeCloneable, Savable {
+public class Armature {
 
     private Joint[] rootJoints;
     private Joint[] jointList;
@@ -55,12 +51,6 @@ public class Armature implements JmeCloneable, Savable {
      */
     private transient Matrix4f[] skinningMatrixes;
     private Class<? extends JointModelTransform> modelTransformClass = SeparateJointModelTransform.class;
-
-    /**
-     * Serialization only
-     */
-    protected Armature() {
-    }
 
     /**
      * Creates an armature from a joint list.
@@ -118,6 +108,7 @@ public class Armature implements JmeCloneable, Savable {
      * @see MatrixJointModelTransform
      * @see SeparateJointModelTransform
      */
+    @Deprecated
     public void setModelTransformClass(Class<? extends JointModelTransform> modelTransformClass) {
         this.modelTransformClass = modelTransformClass;
         if (jointList == null) {
@@ -128,6 +119,12 @@ public class Armature implements JmeCloneable, Savable {
         }
     }
 
+    /**
+     * WHYYYYYYY
+     *
+     * @param joint
+     */
+    @Deprecated
     private void instantiateJointModelTransform(Joint joint) {
         try {
             joint.setJointModelTransform(modelTransformClass.getDeclaredConstructor().newInstance());
@@ -231,6 +228,7 @@ public class Armature implements JmeCloneable, Savable {
      * This method sets this armature to its bind pose (aligned with the mesh to deform).
      * Note that this is only useful for debugging purpose.
      */
+    @Deprecated
     public void applyBindPose() {
         for (Joint joint : rootJoints) {
             joint.applyBindPose();
@@ -241,6 +239,7 @@ public class Armature implements JmeCloneable, Savable {
      * Saves the current local transform as the initial transform.
      * Initial transform is the one applied to the armature when loaded.
      */
+    @Deprecated
     public void saveInitialPose() {
         for (Joint joint : jointList) {
             joint.saveInitialPose();
@@ -250,6 +249,7 @@ public class Armature implements JmeCloneable, Savable {
     /**
      * Applies the initial pose to this armature
      */
+    @Deprecated
     public void applyInitialPose() {
         for (Joint rootJoint : rootJoints) {
             rootJoint.applyInitialPose();
@@ -277,78 +277,4 @@ public class Armature implements JmeCloneable, Savable {
         return jointList.length;
     }
 
-    @Override
-    public Object jmeClone() {
-        try {
-            Armature clone = (Armature) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException ex) {
-            throw new AssertionError();
-        }
-    }
-
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        this.rootJoints = cloner.clone(rootJoints);
-        this.jointList = cloner.clone(jointList);
-        this.skinningMatrixes = cloner.clone(skinningMatrixes);
-        for (Joint joint : jointList) {
-            instantiateJointModelTransform(joint);
-        }
-    }
-
-    /**
-     * De-serialize this Armature from the specified importer, for example when
-     * loading from a J3O file.
-     *
-     * @param im the importer to read from (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    @SuppressWarnings("unchecked")
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule input = im.getCapsule(this);
-
-        Savable[] jointRootsAsSavable = input.readSavableArray("rootJoints", null);
-        rootJoints = new Joint[jointRootsAsSavable.length];
-        System.arraycopy(jointRootsAsSavable, 0, rootJoints, 0, jointRootsAsSavable.length);
-
-        Savable[] jointListAsSavable = input.readSavableArray("jointList", null);
-        jointList = new Joint[jointListAsSavable.length];
-        System.arraycopy(jointListAsSavable, 0, jointList, 0, jointListAsSavable.length);
-
-        String className = input.readString("modelTransformClass", MatrixJointModelTransform.class.getCanonicalName());
-        try {
-            modelTransformClass = (Class<? extends JointModelTransform>) Class.forName(className);
-        } catch (ClassNotFoundException e) {
-            throw new AssetLoadException("Cannot find class for name " + className);
-        }
-
-        int i = 0;
-        for (Joint joint : jointList) {
-            joint.setId(i++);
-            instantiateJointModelTransform(joint);
-        }
-        createSkinningMatrices();
-
-        for (Joint rootJoint : rootJoints) {
-            rootJoint.update();
-        }
-        applyInitialPose();
-    }
-
-    /**
-     * Serialize this Armature to the specified exporter, for example when
-     * saving to a J3O file.
-     *
-     * @param ex the exporter to write to (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule output = ex.getCapsule(this);
-        output.write(rootJoints, "rootJoints", null);
-        output.write(jointList, "jointList", null);
-        output.write(modelTransformClass.getCanonicalName(), "modelTransformClass", MatrixJointModelTransform.class.getCanonicalName());
-    }
 }

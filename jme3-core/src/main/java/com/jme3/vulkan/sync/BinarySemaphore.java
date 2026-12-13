@@ -7,7 +7,7 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkSemaphoreCreateInfo;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
+import static com.jme3.vulkan.VulkanUtils.*;
 import static org.lwjgl.vulkan.VK10.*;
 
 /**

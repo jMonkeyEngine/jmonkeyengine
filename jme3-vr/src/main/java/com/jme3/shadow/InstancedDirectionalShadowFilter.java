@@ -3,7 +3,7 @@ package com.jme3.shadow;
 import com.jme3.app.Application;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector4f;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 
 /**
  * An instanced version of the {@link DirectionalLightShadowFilterVR directional light shadow filter}.

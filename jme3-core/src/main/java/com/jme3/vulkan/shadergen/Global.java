@@ -14,7 +14,7 @@ import com.jme3.vulkan.util.Flag;
  * assigned to them. Other kinds of globals, such as {@link PushConstants} and
  * {@link Specialization specialization constants}, are supplied to the shader in other ways.
  * <p>
- * Implementations normally extend {@link BlockedGlobal}.
+ * Implementations normally extend {@link BlockGlobal}.
  *
  * @param <T> type of the value
  */

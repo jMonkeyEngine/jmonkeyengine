@@ -1,6 +1,7 @@
 package com.jme3.vulkan.pass;
 
 import com.jme3.math.ColorRGBA;
+import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import org.lwjgl.vulkan.VkAttachmentDescription;
@@ -43,12 +44,12 @@ public class Attachment {
     }
 
     public void fillStruct(VkAttachmentDescription struct) {
-        struct.format(format.getEnum())
+        struct.format(format.getEnum(VulkanEnums.instance))
                 .samples(samples)
-                .loadOp(load.getEnum())
-                .storeOp(store.getEnum())
-                .stencilLoadOp(stencilLoad.getEnum())
-                .stencilStoreOp(stencilStore.getEnum())
+                .loadOp(load.getEnum(VulkanEnums.instance))
+                .storeOp(store.getEnum(VulkanEnums.instance))
+                .stencilLoadOp(stencilLoad.getEnum(VulkanEnums.instance))
+                .stencilStoreOp(stencilStore.getEnum(VulkanEnums.instance))
                 .initialLayout(initialLayout.getEnum())
                 .finalLayout(finalLayout.getEnum());
     }

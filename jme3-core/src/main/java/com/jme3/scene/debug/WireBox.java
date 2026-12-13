@@ -31,93 +31,71 @@
  */
 package com.jme3.scene.debug;
 
-import com.jme3.bounding.BoundingBox;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.GlMesh;
-import com.jme3.scene.GlVertexBuffer;
-import com.jme3.scene.GlVertexBuffer.Format;
-import com.jme3.scene.GlVertexBuffer.Type;
-import com.jme3.scene.GlVertexBuffer.Usage;
-import com.jme3.util.BufferUtils;
-import java.nio.FloatBuffer;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
-public class WireBox extends GlMesh {
+/**
+ * The edges of a box, centered at the origin, as lines.
+ */
+public class WireBox extends BasicMesh {
 
-    public WireBox() {
-        this(1,1,1);
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
     }
 
-    public WireBox(float xExt, float yExt, float zExt) {
-        updatePositions(xExt,yExt,zExt);
-        setBuffer(Type.Index, 2,
-                new short[]{
-                     0, 1,
-                     1, 2,
-                     2, 3,
-                     3, 0,
+    private final StructList<Vertex> vertices;
 
-                     4, 5,
-                     5, 6,
-                     6, 7,
-                     7, 4,
+    public WireBox(MemoryAllocator allocator) {
+        this(allocator, 1, 1, 1);
+    }
 
-                     0, 4,
-                     1, 5,
-                     2, 6,
-                     3, 7,
-                }
-        );
-        setMode(Mode.Lines);
+    public WireBox(MemoryAllocator allocator, float xExt, float yExt, float zExt) {
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), 8);
+        addVertexBuffer(vertices);
+        setTopology(Topology.LineList);
+        setIndexBuffer(MeshBuffers.createIndices(allocator,
+                0, 1,
+                1, 2,
+                2, 3,
+                3, 0,
 
-        updateCounts();
+                4, 5,
+                5, 6,
+                6, 7,
+                7, 4,
+
+                0, 4,
+                1, 5,
+                2, 6,
+                3, 7));
+        updatePositions(xExt, yExt, zExt);
     }
 
     public void updatePositions(float xExt, float yExt, float zExt) {
-        GlVertexBuffer pvb = getBuffer(Type.Position);
-        FloatBuffer pb;
-        if (pvb == null) {
-            pvb = new GlVertexBuffer(Type.Position);
-            pb = BufferUtils.createVector3Buffer(8);
-            pvb.setupData(Usage.Dynamic, 3, Format.Float, pb);
-            setBuffer(pvb);
-        } else {
-            pb = (FloatBuffer) pvb.getData();
-            pvb.updateData(pb);
-        }
-        pb.rewind();
-        pb.put(
-            new float[]{
-                -xExt, -yExt,  zExt,
-                 xExt, -yExt,  zExt,
-                 xExt,  yExt,  zExt,
-                -xExt,  yExt,  zExt,
+        float[] p = {
+            -xExt, -yExt,  zExt,
+             xExt, -yExt,  zExt,
+             xExt,  yExt,  zExt,
+            -xExt,  yExt,  zExt,
 
-                -xExt, -yExt, -zExt,
-                 xExt, -yExt, -zExt,
-                 xExt,  yExt, -zExt,
-                -xExt,  yExt, -zExt,
-            }
-        );
+            -xExt, -yExt, -zExt,
+             xExt, -yExt, -zExt,
+             xExt,  yExt, -zExt,
+            -xExt,  yExt, -zExt,
+        };
+        Vector3f tmp = new Vector3f();
+        for (int i = 0; i < 8; i++) {
+            vertices.index(i).position.set(tmp.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
+        }
+        vertices.getBuffer().flushCache();
         updateBound();
     }
 
-    /**
-     * Create a geometry suitable for visualizing the specified bounding box.
-     *
-     * @param bbox the bounding box (not null)
-     * @return a new Geometry instance in world space
-     */
-    public static Geometry makeGeometry(BoundingBox bbox) {
-        float xExtent = bbox.getXExtent();
-        float yExtent = bbox.getYExtent();
-        float zExtent = bbox.getZExtent();
-        WireBox mesh = new WireBox(xExtent, yExtent, zExtent);
-        Geometry result = new Geometry("bounding box", mesh);
-
-        Vector3f center = bbox.getCenter();
-        result.setLocalTranslation(center);
-
-        return result;
-    }
 }

@@ -32,11 +32,11 @@ package com.jme3.system.lwjgl;
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
-import com.jme3.input.TouchInput;
-import com.jme3.input.lwjgl.GlfwJoystickInput;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
+import com.jme3.window.input.glfw.GlfwJoystickInput;
 import com.jme3.input.lwjgl.GlfwKeyInputVR;
 import com.jme3.input.lwjgl.GlfwMouseInputVR;
 import com.jme3.system.AppSettings;
@@ -476,7 +476,7 @@ public abstract class LwjglWindowVR extends LwjglContextVR implements Runnable {
     }
 
     @Override
-    public JoyInput getJoyInput() {
+    public JoystickInput getJoyInput() {
         if (joyInput == null) {
             joyInput = new GlfwJoystickInput();
         }

@@ -35,17 +35,12 @@ import com.jme3.asset.cache.AssetCache;
 import com.jme3.audio.AudioData;
 import com.jme3.audio.AudioKey;
 import com.jme3.font.BitmapFont;
-import com.jme3.material.Material;
 import com.jme3.post.FilterPostProcessor;
-import com.jme3.renderer.Caps;
-import com.jme3.scene.Spatial;
-import com.jme3.shader.Glsl100ShaderGenerator;
-import com.jme3.shader.Glsl150ShaderGenerator;
-import com.jme3.shader.Glsl300ShaderGenerator;
-import com.jme3.shader.ShaderGenerator;
 import com.jme3.system.JmeSystem;
 import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -53,7 +48,6 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
@@ -68,7 +62,6 @@ import java.util.logging.Logger;
 public class DesktopAssetManager implements AssetManager {
 
     private static final Logger logger = Logger.getLogger(AssetManager.class.getName());
-    private ShaderGenerator shaderGenerator;
 
     private final ImplHandler handler = new ImplHandler(this);
 
@@ -101,23 +94,11 @@ public class DesktopAssetManager implements AssetManager {
         }
     }
 
-    @Deprecated
     @Override
-    public void addClassLoader(ClassLoader loader) {
-        classLoaders.add(loader);
+    public Node loadModel(Scene scene, ModelKey key) {
+        throw new UnsupportedOperationException();
     }
 
-    @Deprecated
-    @Override
-    public void removeClassLoader(ClassLoader loader) {
-        classLoaders.remove(loader);
-    }
-
-    @Deprecated
-    @Override
-    public List<ClassLoader> getClassLoaders() {
-        return Collections.unmodifiableList(classLoaders);
-    }
     @Override
     public void addAssetEventListener(AssetEventListener listener) {
         eventListeners.add(listener);
@@ -402,18 +383,8 @@ public class DesktopAssetManager implements AssetManager {
     }
 
     @Override
-    public Object loadAsset(String name) {
-        return loadAsset(new AssetKey<>(name));
-    }
-
-    @Override
     public GlTexture loadTexture(TextureKey key) {
         return loadAsset(key);
-    }
-
-    @Override
-    public Material loadMaterial(String name) {
-        return loadAsset(new MaterialKey(name));
     }
 
     @Override
@@ -439,16 +410,6 @@ public class DesktopAssetManager implements AssetManager {
     }
 
     @Override
-    public Spatial loadModel(ModelKey key) {
-        return loadAsset(key);
-    }
-
-    @Override
-    public Spatial loadModel(String name) {
-        return loadModel(new ModelKey(name));
-    }
-
-    @Override
     public FilterPostProcessor loadFilter(FilterKey key) {
         return loadAsset(key);
     }
@@ -458,28 +419,4 @@ public class DesktopAssetManager implements AssetManager {
         return loadFilter(new FilterKey(name));
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public ShaderGenerator getShaderGenerator(EnumSet<Caps> caps) {
-        if (shaderGenerator == null) {
-            if (caps.contains(Caps.OpenGLES30) && caps.contains(Caps.GLSL300)) {
-                shaderGenerator = new Glsl300ShaderGenerator(this);
-            } else if (caps.contains(Caps.GLSL150)) {
-                shaderGenerator = new Glsl150ShaderGenerator(this);
-            } else {
-                shaderGenerator = new Glsl100ShaderGenerator(this);
-            }
-        }
-        return shaderGenerator;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public void setShaderGenerator(ShaderGenerator shaderGenerator) {
-        this.shaderGenerator = shaderGenerator;
-    }
 }

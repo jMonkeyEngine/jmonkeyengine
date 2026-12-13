@@ -34,7 +34,7 @@ package com.jme3.anim.tween.action;
 import com.jme3.anim.AnimationMask;
 import com.jme3.anim.tween.ContainsTweens;
 import com.jme3.anim.tween.Tween;
-import com.jme3.util.SafeArrayList;
+import com.jme3.util.collections.SafeArrayList;
 import java.util.List;
 
 /**

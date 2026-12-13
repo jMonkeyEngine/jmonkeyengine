@@ -1961,7 +1961,7 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
-     * Sets the scale of matrix4 {@code i}.
+     * Sets the scale of matrix4 {@code i}, stored row-major.
      *
      * @param d matrix4 data array
      * @param i matrix4 index
@@ -1970,26 +1970,19 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
      * @param z z scale
      */
     public static void scale(float[] d, int i, float x, float y, float z) {
-        float length = d[i] * d[i] + d[4] * d[4] + d[8] * d[8];
+        // each column of the upper 3x3 is scaled to the given length
+        scaleColumn(d, i, x);
+        scaleColumn(d, i + 1, y);
+        scaleColumn(d, i + 2, z);
+    }
+
+    private static void scaleColumn(float[] d, int c, float scale) {
+        float length = d[c] * d[c] + d[c + 4] * d[c + 4] + d[c + 8] * d[c + 8];
         if (length != 0f) {
-            length = length == 1 ? x : (x / FastMath.sqrt(length));
-            d[0] *= length;
-            d[4] *= length;
-            d[8] *= length;
-        }
-        length = d[1] * d[1] + d[5] * d[5] + d[9] * d[9];
-        if (length != 0f) {
-            length = length == 1 ? y : (y / FastMath.sqrt(length));
-            d[1] *= length;
-            d[5] *= length;
-            d[9] *= length;
-        }
-        length = d[2] * d[2] + d[6] * d[6] + d[10] * d[10];
-        if (length != 0f) {
-            length = length == 1 ? z : (z / FastMath.sqrt(length));
-            d[2] *= length;
-            d[6] *= length;
-            d[10] *= length;
+            length = length == 1 ? scale : (scale / FastMath.sqrt(length));
+            d[c] *= length;
+            d[c + 4] *= length;
+            d[c + 8] *= length;
         }
     }
 
@@ -2714,6 +2707,36 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Remaps the depth of a projection matrix from OpenGL's clip space, where depth
+     * runs from -w to w, to Vulkan's, where it runs from 0 to w, as if multiplied
+     * by a matrix scaling z by 0.5 and offsetting it by 0.5w.
+     *
+     * @return this instance
+     * @see #toNegativeOneToOneDepth()
+     */
+    public Matrix4f toZeroToOneDepth() {
+        m20 = 0.5f * (m20 + m30);
+        m21 = 0.5f * (m21 + m31);
+        m22 = 0.5f * (m22 + m32);
+        m23 = 0.5f * (m23 + m33);
+        return this;
+    }
+
+    /**
+     * Reverses {@link #toZeroToOneDepth()}, remapping the depth of a projection matrix
+     * from Vulkan's clip space back to OpenGL's.
+     *
+     * @return this instance
+     */
+    public Matrix4f toNegativeOneToOneDepth() {
+        m20 = 2f * m20 - m30;
+        m21 = 2f * m21 - m31;
+        m22 = 2f * m22 - m32;
+        m23 = 2f * m23 - m33;
+        return this;
+    }
+
+    /**
      * Flips the sign of the Y scalar component (m11) to make Vulkan renderings
      * appear upright in clip space.
      *
@@ -2728,23 +2751,32 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
         return store != null ? store : new Matrix4f();
     }
 
+    /**
+     * Reads matrix4 {@code i}, stored row-major, as written by
+     * {@link Transform#matrix(float[], int, float[], int)}.
+     *
+     * @param d matrix4 data array
+     * @param i matrix4 index
+     * @param store storage for the result, or null for a new matrix
+     * @return the matrix
+     */
     public static Matrix4f extract(float[] d, int i, @Nullable Matrix4f store) {
         store = storage(store);
         store.m00 = d[i];
-        store.m10 = d[i + 1];
-        store.m20 = d[i + 2];
-        store.m30 = d[i + 3];
-        store.m01 = d[i + 4];
+        store.m01 = d[i + 1];
+        store.m02 = d[i + 2];
+        store.m03 = d[i + 3];
+        store.m10 = d[i + 4];
         store.m11 = d[i + 5];
-        store.m21 = d[i + 6];
-        store.m31 = d[i + 7];
-        store.m02 = d[i + 8];
-        store.m12 = d[i + 9];
+        store.m12 = d[i + 6];
+        store.m13 = d[i + 7];
+        store.m20 = d[i + 8];
+        store.m21 = d[i + 9];
         store.m22 = d[i + 10];
-        store.m32 = d[i + 11];
-        store.m03 = d[i + 12];
-        store.m13 = d[i + 13];
-        store.m23 = d[i + 14];
+        store.m23 = d[i + 11];
+        store.m30 = d[i + 12];
+        store.m31 = d[i + 13];
+        store.m32 = d[i + 14];
         store.m33 = d[i + 15];
         return store;
     }

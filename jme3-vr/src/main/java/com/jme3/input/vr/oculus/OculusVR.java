@@ -4,7 +4,7 @@ import com.jme3.app.VREnvironment;
 import com.jme3.input.vr.HmdType;
 import com.jme3.input.vr.VRAPI;
 import com.jme3.math.*;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.texture.*;
 import org.lwjgl.*;
 import org.lwjgl.ovr.*;

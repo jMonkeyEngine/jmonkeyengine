@@ -31,14 +31,10 @@
  */
 package jme3test.app;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.font.BitmapText;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
-import com.jme3.material.Material;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
 import com.jme3.system.AppSettings;
 import com.jme3.system.DisplayInfo;
 import com.jme3.system.Displays;
@@ -48,8 +44,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
  * Tests the capability to change which monitor the window will be created on.

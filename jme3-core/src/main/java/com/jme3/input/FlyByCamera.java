@@ -40,7 +40,11 @@ import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.Matrix3f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
+import com.jme3.renderer.camera.ParallelCamera;
+import com.jme3.renderer.camera.PerspectiveCamera;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
 
 /**
  * A first-person camera controller.
@@ -50,7 +54,8 @@ import com.jme3.renderer.Camera;
  *
  * Controls:
  *  - Move (or, in drag-to-rotate mode, drag) the mouse to rotate the camera
- *  - Mouse wheel for zooming in or out
+ *  - Mouse wheel for zooming in or out, if the camera is a {@link PerspectiveCamera} or a
+ *    {@link ParallelCamera}
  *  - WASD keys for moving forward/backward and strafing
  *  - QZ keys raise or lower the camera
  */
@@ -116,7 +121,7 @@ public class FlyByCamera implements AnalogListener, ActionListener {
      */
     public FlyByCamera(Camera cam) {
         this.cam = cam;
-        initialUpVec = cam.getUp().clone();
+        initialUpVec = cam.getUp();
     }
 
     /**
@@ -374,32 +379,38 @@ public class FlyByCamera implements AnalogListener, ActionListener {
         q.fromAxes(left, up, dir);
         q.normalizeLocal();
 
-        cam.setAxes(q);
+        cam.setRotation(q);
     }
 
     /**
-     * Zoom the camera by the specified amount.
+     * Zoom the camera by the specified amount: a {@link PerspectiveCamera} by changing its
+     * field of view, a {@link ParallelCamera} by scaling its frustum. Other cameras are not
+     * zoomed.
      *
      * @param value zoom amount
      */
     protected void zoomCamera(float value) {
-        if (cam.isParallelProjection()) {
-            float zoomFactor = 1.0F + value * 0.01F * zoomSpeed;
-            if (zoomFactor > 0F) {
-                float left = zoomFactor * cam.getFrustumLeft();
-                float right = zoomFactor * cam.getFrustumRight();
-                float top = zoomFactor * cam.getFrustumTop();
-                float bottom = zoomFactor * cam.getFrustumBottom();
-
-                float near = cam.getFrustumNear();
-                float far = cam.getFrustumFar();
-                cam.setFrustum(near, far, left, right, top, bottom);
+        // checked first, since perspective cameras are parallel cameras
+        if (cam instanceof PerspectiveCamera) {
+            PerspectiveCamera perspective = (PerspectiveCamera) cam;
+            ParallelCamera.Frustum frustum = perspective.getFrustum();
+            float newFov = perspective.getFov() + value * 0.1F * zoomSpeed;
+            if (newFov > 0 && frustum.getTop() != 0) {
+                perspective.setFov(newFov, frustum.getRight() / frustum.getTop());
             }
 
-        } else { // perspective projection
-            float newFov = cam.getFov() + value * 0.1F * zoomSpeed;
-            if (newFov > 0) {
-                cam.setFov(newFov);
+        } else if (cam instanceof ParallelCamera) {
+            float zoomFactor = 1.0F + value * 0.01F * zoomSpeed;
+            if (zoomFactor > 0F) {
+                ParallelCamera.Frustum frustum = ((ParallelCamera) cam).getFrustum();
+                float left = zoomFactor * frustum.getLeft();
+                float right = zoomFactor * frustum.getRight();
+                float top = zoomFactor * frustum.getTop();
+                float bottom = zoomFactor * frustum.getBottom();
+
+                float near = frustum.getNear();
+                float far = frustum.getFar();
+                frustum.set(near, far, left, right, top, bottom);
             }
         }
     }

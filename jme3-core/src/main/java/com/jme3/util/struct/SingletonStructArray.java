@@ -1,5 +1,6 @@
 package com.jme3.util.struct;
 
+import com.jme3.math.FastMath;
 import com.jme3.vulkan.buffer.BufferBindingInfo;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
@@ -19,9 +20,9 @@ public class SingletonStructArray <T extends Struct> implements StructArray<T> {
     }
 
     @Override
-    public void setupLayout(StructLayout layout) {
+    public void setupLayout(StructLayout layout, int offsetAlignment) {
         struct.setupLayout(layout);
-        alignment = layout.getArrayElementAlignment(struct.alignment());
+        alignment = FastMath.toMultipleOfPow2(layout.getArrayElementAlignment(struct.alignment()), offsetAlignment);
         stride = layout.getArrayElementSize(alignment, struct.size());
     }
 

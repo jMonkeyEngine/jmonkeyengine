@@ -1,7 +1,5 @@
 package com.jme3.vulkan.util;
 
-import com.jme3.backend.GraphicsAPI;
-
 import java.util.Objects;
 
 /**
@@ -37,16 +35,6 @@ public interface IntEnum <T extends IntEnum> {
         return e1 == e2 || (e1 != null && e1.is(e2));
     }
 
-    @Deprecated
-    static <T extends IntEnum> AgnosticEnum<T> agnostic() {
-        return new AgnosticEnum<>();
-    }
-
-    @Deprecated
-    static <T extends IntEnum> AgnosticEnum<T> agnostic(int... enums) {
-        return new AgnosticEnum<>(enums);
-    }
-
     class EnumImpl <T extends IntEnum> implements IntEnum<T> {
 
         private final int intEnum;
@@ -70,48 +58,6 @@ public interface IntEnum <T extends IntEnum> {
         @Override
         public int hashCode() {
             return Objects.hashCode(intEnum);
-        }
-
-    }
-
-    @Deprecated
-    class AgnosticEnum <T extends IntEnum> implements IntEnum<T> {
-
-        private final int[] enums;
-
-        public AgnosticEnum() {
-            this.enums = new int[GraphicsAPI.values().length];
-        }
-
-        public AgnosticEnum(int... enums) {
-            if (enums.length == GraphicsAPI.values().length) {
-                this.enums = enums;
-            } else {
-                this.enums = new int[GraphicsAPI.values().length];
-                System.arraycopy(enums, 0, this.enums, 0, enums.length);
-            }
-        }
-
-        public AgnosticEnum<T> set(GraphicsAPI api, int e) {
-            enums[api.ordinal()] = e;
-            return this;
-        }
-
-        @Override
-        public int getEnum() {
-            return enums[GraphicsAPI.getActiveAPI().ordinal()];
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof IntEnum)) return false;
-            IntEnum<?> that = (IntEnum<?>)o;
-            return enums[GraphicsAPI.getActiveAPI().ordinal()] == that.getEnum();
-        }
-
-        @Override
-        public int hashCode() {
-            return Integer.hashCode(enums[GraphicsAPI.getActiveAPI().ordinal()]);
         }
 
     }

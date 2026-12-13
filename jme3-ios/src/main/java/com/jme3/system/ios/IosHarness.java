@@ -31,7 +31,6 @@
  */
 package com.jme3.system.ios;
 
-import com.jme3.app.LegacyApplication;
 import com.jme3.system.JmeSystem;
 
 /**

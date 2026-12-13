@@ -32,7 +32,6 @@
 package com.jme3.view.surfaceview;
 
 import android.view.View;
-import com.jme3.app.LegacyApplication;
 
 /**
  * An interface used for invoking an event when the application is started explicitly from {@link JmeSurfaceView#startRenderer(int)}.

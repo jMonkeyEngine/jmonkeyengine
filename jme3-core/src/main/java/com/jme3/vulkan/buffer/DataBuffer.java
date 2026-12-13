@@ -5,7 +5,7 @@ import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.NullBufferTracker;
 import com.jme3.vulkan.buffer.tracking.SliceBufferTracker;
-import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
@@ -166,19 +166,27 @@ public class DataBuffer implements GpuBuffer {
     }
 
     public DataBuffer slice(int p, int l) {
-        int pos = buffer.position();
-        int lim = buffer.limit();
-        ByteBuffer buf = buffer.position(p).limit(l).slice();
-        buffer.position(pos).limit(lim);
-        return new DataBuffer(buf, new SliceBufferTracker(tracker, p, l - p));
+        // sliced from a duplicate, so this buffer's position and limit are never touched
+        ByteBuffer dup = buffer.duplicate();
+        dup.clear();
+        dup.limit(l).position(p);
+        return new DataBuffer(keepOrder(dup.slice()), new SliceBufferTracker(tracker, p, l - p));
     }
 
     public DataBuffer slice() {
-        return new DataBuffer(buffer.slice(), new SliceBufferTracker(tracker, buffer.position(), buffer.remaining()));
+        return new DataBuffer(keepOrder(buffer.slice()), new SliceBufferTracker(tracker, buffer.position(), buffer.remaining()));
     }
 
     public DataBuffer duplicate() {
-        return new DataBuffer(buffer.duplicate(), tracker);
+        return new DataBuffer(keepOrder(buffer.duplicate()), tracker);
+    }
+
+    /**
+     * ByteBuffer slices and duplicates are always big-endian, whatever the order of the buffer
+     * they come from, so the order is restored for them to read and write data the same way.
+     */
+    private ByteBuffer keepOrder(ByteBuffer derived) {
+        return derived.order(buffer.order());
     }
 
     public int position() {

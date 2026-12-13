@@ -32,19 +32,15 @@
 
 package com.jme3.scene.shape;
 
-import com.jme3.export.*;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructMapping;
-import com.jme3.vulkan.JmePlatform;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffers.mapping.BufferMapping;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.buffers.saving.UpdateHint;
-import com.jme3.vulkan.mesh.*;
-
-import java.io.IOException;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 
 /**
  * <code>Quad</code> represents a rectangular plane in space
@@ -54,39 +50,48 @@ import java.io.IOException;
  *
  * @author Kirill Vainer
  */
-public class Quad extends AdaptiveMesh {
+public class Quad extends BasicMesh {
 
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vector3f()));
+    }
+
+    private final MemoryAllocator allocator;
+    private final StructList<Vertex> vertices;
     private float width;
     private float height;
-
-    private final VertexBuffer<Vertex> buffer = new VertexBuffer<>(InputRate.Vertex, new Vertex(),
-            JmePlatform.allocateStandardBuffer(1, GpuBuffer.Role.Vertex, UpdateHint.Static));
 
     /**
      * Create a quad with the given width and height. The quad
      * is always created in the XY plane.
      *
+     * @param allocator allocates the quad's vertex and index buffers
      * @param width The X extent or width
      * @param height The Y extent or width
      */
-    public Quad(float width, float height) {
-        super(4, 1);
-        addVertexBuffer(buffer);
-        updateGeometry(width, height);
+    public Quad(MemoryAllocator allocator, float width, float height) {
+        this(allocator, width, height, false);
     }
 
     /**
      * Create a quad with the given width and height. The quad
      * is always created in the XY plane.
      *
+     * @param allocator allocates the quad's vertex and index buffers
      * @param width The X extent or width
      * @param height The Y extent or width
      * @param flipCoords If true, the texture coordinates will be flipped
      * along the Y axis.
      */
-    public Quad(float width, float height, boolean flipCoords) {
-        super(4, 1);
-        addVertexBuffer(buffer);
+    public Quad(MemoryAllocator allocator, float width, float height, boolean flipCoords) {
+        this.allocator = allocator;
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), 4);
+        addVertexBuffer(vertices);
+        for (int i = 0; i < 4; i++) {
+            vertices.index(i).normal.set(Vector3f.UNIT_Z);
+        }
         updateGeometry(width, height, flipCoords);
     }
 
@@ -103,70 +108,31 @@ public class Quad extends AdaptiveMesh {
     }
 
     public void updateGeometry(float width, float height, boolean flipCoords) {
+        // a negative height mirrors the quad, so the winding is reversed to keep it front facing
+        boolean wasMirrored = getIndexBuffer() != null && this.height < 0;
         this.width = width;
         this.height = height;
-        try (StructMapping<Vertex> m = buffer.map()) {
-            Vertex v = m.get();
-            Vector3f vec3 = v.position.alias();
-            Vector2f vec2 = v.texCoord.alias();
-            m.sample(0);
-            v.position.set(vec3.set(0, 0, 0));
-            v.texCoord.set(vec2.set(0, flipCoords ? 1 : 0));
-            v.normal.set(vec3.set(0, 0, 1));
-            m.increment();
-            v.position.set(vec3.set(width, 0, 0));
-            v.texCoord.set(vec2.set(1, flipCoords ? 1 : 0));
-            v.normal.set(vec3.set(0, 0, 1));
-            m.increment();
-            v.position.set(vec3.set(width, height, 0));
-            v.texCoord.set(vec2.set(1, flipCoords ? 0 : 1));
-            v.normal.set(vec3.set(0, 0, 1));
-            m.increment();
-            v.position.set(vec3.set(0, height, 0));
-            v.texCoord.set(vec2.set(0, flipCoords ? 0 : 1));
-            v.normal.set(vec3.set(0, 0, 1));
-        }
+        Vector3f pos = new Vector3f();
+        Vector2f tex = new Vector2f();
+        vertices.index(0).position.set(pos.set(0, 0, 0));
+        vertices.index(0).texCoord.set(tex.set(0, flipCoords ? 1 : 0));
+        vertices.index(1).position.set(pos.set(width, 0, 0));
+        vertices.index(1).texCoord.set(tex.set(1, flipCoords ? 1 : 0));
+        vertices.index(2).position.set(pos.set(width, height, 0));
+        vertices.index(2).texCoord.set(tex.set(1, flipCoords ? 0 : 1));
+        vertices.index(3).position.set(pos.set(0, height, 0));
+        vertices.index(3).texCoord.set(tex.set(0, flipCoords ? 0 : 1));
+        vertices.getBuffer().flushCache();
 
-        IdxBuffer index = new IdxBuffer(IndexType.UInt16, JmePlatform.allocateStandardBuffer(
-                6 * Short.BYTES, GpuBuffer.Role.Index, UpdateHint.Static));
-        try (BufferMapping m = index.map()) {
+        if (getIndexBuffer() == null || wasMirrored != height < 0) {
             if (height < 0) {
-                m.getShorts().put(new short[]{0, 2, 1, 0, 3, 2});
+                MeshBuffers.replaceIndices(this, allocator, 0, 2, 1, 0, 3, 2);
             } else {
-                m.getShorts().put(new short[]{0, 1, 2, 0, 2, 3});
+                MeshBuffers.replaceIndices(this, allocator, 0, 1, 2, 0, 2, 3);
             }
         }
-        setBaseIndexBuffer(index);
 
         updateBound();
-    }
-
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        width = capsule.readFloat("width", 0);
-        height = capsule.readFloat("height", 0);
-    }
-
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(width, "width", 0);
-        capsule.write(height, "height", 0);
-    }
-
-    protected static class Vertex extends Struct<VertexAttr> {
-
-        public final VertexAttr<Vector3f> position = new VertexAttr<>("Position", new Vector3f());
-        public final VertexAttr<Vector2f> texCoord = new VertexAttr<>("TexCoord", new Vector2f());
-        public final VertexAttr<Vector3f> normal = new VertexAttr<>("Normal", new Vector3f());
-
-        public Vertex() {
-            addFields(position, texCoord, normal);
-        }
-
     }
 
 }

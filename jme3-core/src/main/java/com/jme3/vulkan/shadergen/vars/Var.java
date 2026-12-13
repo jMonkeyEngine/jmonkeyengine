@@ -57,7 +57,7 @@ public interface Var {
         }
         try {
             Field f = type.getDeclaredField("TYPE");
-            if (!Modifier.isStatic(type.getModifiers())) {
+            if (!Modifier.isStatic(f.getModifiers())) {
                 throw new IllegalStateException("\"TYPE\" field must be static in " + type);
             }
             return (String)f.get(null);
@@ -68,10 +68,28 @@ public interface Var {
 
     String getType();
 
+    /**
+     * Declares a new variable that stores the result of this variable.
+     *
+     * @return new variable
+     */
     Var declare();
 
+    /**
+     * Declares a new variable with the given name that stores the result of
+     * this variable.
+     *
+     * @param variableName new variable name
+     * @return new  variable
+     */
     Var declare(String variableName);
 
+    /**
+     * Creates a new variable of the same type that holds the given expression.
+     *
+     * @param exp expression
+     * @return new variable
+     */
     Var create(String exp);
 
 }

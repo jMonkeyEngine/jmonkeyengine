@@ -1,12 +1,14 @@
 package com.jme3.vulkan.buffer;
 
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.ExactBufferTracker;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandCycleListener;
 import com.jme3.vulkan.commands.OpLocation;
-import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -106,7 +108,7 @@ public class BufferStream {
             Partition p = s.allocatePartition(bytes);
             if (p != null) return p;
         }
-        StreamingPage s = new StreamingPage(allocator.createStreamingBuffer(
+        StreamingPage s = new StreamingPage(allocator.createBuffer(BufferType.Streaming,
                 Math.max(bytes, pageByteSize),
                 Flag.of(GpuBuffer.Role.TransferSrc, GpuBuffer.Role.TransferDst)));
         pages.add(s);
@@ -120,6 +122,11 @@ public class BufferStream {
 
         public StreamingPage(GpuBuffer buffer) {
             this.buffer = buffer;
+        }
+
+        @Override
+        public ResourceLifecycle getLifecycle() {
+            return buffer.getLifecycle();
         }
 
         @Override
@@ -166,13 +173,16 @@ public class BufferStream {
             if (bytes > buffer.capacity()) {
                 return null;
             }
-            if (allocated.isEmpty()) {
-                return createPartition(0, bytes);
-            }
+            // islands are sorted, so the free space before each one starts where the previous one ends
+            int free = 0;
             for (BufferTracker.Island i : allocated) {
-                if (i.getAvailableAfter(buffer.capacity()) > bytes) {
-                    return createPartition(i.getStart(), bytes);
+                if (i.getStart() - free >= bytes) {
+                    return createPartition(free, bytes);
                 }
+                free = i.getEnd();
+            }
+            if (buffer.capacity() - free >= bytes) {
+                return createPartition(free, bytes);
             }
             return null;
         }
@@ -199,6 +209,11 @@ public class BufferStream {
             this.page = page;
             this.start = start;
             this.cache = page.cache().slice(start, start + size);
+        }
+
+        @Override
+        public ResourceLifecycle getLifecycle() {
+            return page.getLifecycle();
         }
 
         @Override

@@ -32,18 +32,16 @@
 // $Id: PQTorus.java 4131 2009-03-19 20:15:28Z blaine.dev $
 package com.jme3.scene.shape;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.FastMath;
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.GlMesh;
-import com.jme3.scene.GlVertexBuffer.Type;
-import static com.jme3.util.BufferUtils.*;
-import java.io.IOException;
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 
 /**
  * A parameterized torus, also known as a <em>pq</em> torus.
@@ -51,7 +49,16 @@ import java.nio.ShortBuffer;
  * @author Joshua Slack, Eric Woroshow
  * @version $Revision: 4131 $, $Date: 2009-03-19 16:15:28 -0400 (Thu, 19 Mar 2009) $
  */
-public class PQTorus extends GlMesh {
+public class PQTorus extends BasicMesh {
+
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vector3f()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+    }
+
+    private final MemoryAllocator allocator;
+    private final StructList<Vertex> vertices;
 
     private float p, q;
 
@@ -59,14 +66,12 @@ public class PQTorus extends GlMesh {
 
     private int steps, radialSamples;
 
-    public PQTorus() {
-    }
-
     /**
      * Creates a parameterized torus.
      * <p>
      * Steps and radialSamples are both degree of accuracy values.
      * 
+     * @param allocator allocates the torus's vertex and index buffers
      * @param p the x/z oscillation.
      * @param q the y oscillation.
      * @param radius the radius of the PQTorus.
@@ -74,9 +79,11 @@ public class PQTorus extends GlMesh {
      * @param steps the steps along the torus.
      * @param radialSamples radial samples for the torus.
      */
-    public PQTorus(float p, float q, float radius, float width,
+    public PQTorus(MemoryAllocator allocator, float p, float q, float radius, float width,
             int steps, int radialSamples) {
-        super();
+        this.allocator = allocator;
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), radialSamples * steps);
+        addVertexBuffer(vertices);
         updateGeometry(p, q, radius, width, steps, radialSamples);
     }
 
@@ -128,13 +135,13 @@ public class PQTorus extends GlMesh {
 
         // Allocate all of the required buffers
         int vertCount = radialSamples * steps;
-        
-        FloatBuffer fpb = createVector3Buffer(vertCount);
-        FloatBuffer fnb = createVector3Buffer(vertCount);
-        FloatBuffer ftb = createVector2Buffer(vertCount);
+        // the old contents are discarded, so growing doesn't need to copy them
+        vertices.clear();
+        vertices.ensureLength(vertCount);
 
         Vector3f pointB, T, N, B;
         Vector3f tempNorm = new Vector3f();
+        Vector2f tempTex = new Vector2f();
         float r, x, y, z, theta = 0.0f, beta;
         int nVertex = 0;
 
@@ -175,67 +182,35 @@ public class PQTorus extends GlMesh {
                 tempNorm.x = (cx * N.x + cy * B.x);
                 tempNorm.y = (cx * N.y + cy * B.y);
                 tempNorm.z = (cx * N.z + cy * B.z);
-                fnb.put(tempNorm.x).put(tempNorm.y).put(tempNorm.z);
+                Vertex v = vertices.index(nVertex);
+                v.normal.set(tempNorm);
                 tempNorm.addLocal(torusPoints[i]);
-                fpb.put(tempNorm.x).put(tempNorm.y).put(tempNorm.z);
-                ftb.put(radialFraction).put(circleFraction);
+                v.position.set(tempNorm);
+                v.texCoord.set(tempTex.set(radialFraction, circleFraction));
             }
         }
+        vertices.getBuffer().flushCache();
 
         // Update the indices data
-        ShortBuffer sib = createShortBuffer(6 * vertCount);
-        for (int i = 0; i < vertCount; i++) {
-            sib.put(new short[] {
-                    (short)(i),
-                    (short)(i - radialSamples),
-                    (short)(i + 1),
-                    (short)(i + 1),
-                    (short)(i - radialSamples),
-                    (short)(i - radialSamples + 1)
-            });
+        int[] indices = new int[6 * vertCount];
+        for (int i = 0, n = 0; i < vertCount; i++) {
+            indices[n++] = i;
+            indices[n++] = i - radialSamples;
+            indices[n++] = i + 1;
+            indices[n++] = i + 1;
+            indices[n++] = i - radialSamples;
+            indices[n++] = i - radialSamples + 1;
         }
-        for (int i = 0, len = sib.capacity(); i < len; i++) {
-            int ind = sib.get(i);
-            if (ind < 0) {
-                ind += vertCount;
-                sib.put(i, (short) ind);
-            } else if (ind >= vertCount) {
-                ind -= vertCount;
-                sib.put(i, (short) ind);
+        for (int i = 0; i < indices.length; i++) {
+            if (indices[i] < 0) {
+                indices[i] += vertCount;
+            } else if (indices[i] >= vertCount) {
+                indices[i] -= vertCount;
             }
         }
-        sib.rewind();
+        MeshBuffers.replaceIndices(this, allocator, indices);
 
-        setBuffer(Type.Position, 3, fpb);
-        setBuffer(Type.Normal,   3, fnb);
-        setBuffer(Type.TexCoord, 2, ftb);
-        setBuffer(Type.Index,    3, sib);
-        
         updateBound();
-    }
-
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        p = capsule.readFloat("p", 0);
-        q = capsule.readFloat("q", 0);
-        radius = capsule.readFloat("radius", 0);
-        width = capsule.readFloat("width", 0);
-        steps = capsule.readInt("steps", 0);
-        radialSamples = capsule.readInt("radialSamples", 0);
-    }
-    
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(p, "p", 0);
-        capsule.write(q, "q", 0);
-        capsule.write(radius, "radius", 0);
-        capsule.write(width, "width", 0);
-        capsule.write(steps, "steps", 0);
-        capsule.write(radialSamples, "radialSamples", 0);
     }
 
 }

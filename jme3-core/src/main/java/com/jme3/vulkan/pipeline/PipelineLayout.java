@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK10.vkCreatePipelineLayout;
 import static org.lwjgl.vulkan.VK10.vkDestroyPipelineLayout;
 

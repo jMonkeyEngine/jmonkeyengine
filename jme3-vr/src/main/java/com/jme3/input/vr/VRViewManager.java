@@ -4,7 +4,7 @@ import com.jme3.app.VRAppState;
 import com.jme3.app.VREnvironment;
 import com.jme3.app.state.AppState;
 import com.jme3.post.FilterPostProcessor;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.renderer.ViewPort;
 import com.jme3.texture.Texture2D;
 

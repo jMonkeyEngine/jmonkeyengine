@@ -34,14 +34,17 @@ package com.jme3.util;
 import com.jme3.asset.AssetManager;
 import com.jme3.audio.AudioBuffer;
 import com.jme3.audio.AudioData;
-import com.jme3.material.Material;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Spatial;
+import com.jme3.math.ColorRGBA;
 import com.jme3.scene.shape.Box;
 import com.jme3.texture.GlImage;
-import com.jme3.texture.GlImage.Format;
-import com.jme3.texture.GlTexture;
 import com.jme3.texture.image.ColorSpace;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.material.experimental.UnshadedTechnique;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.BaseColor;
+
 import java.nio.ByteBuffer;
 
 public class PlaceholderAssets {
@@ -81,32 +84,19 @@ public class PlaceholderAssets {
     public static GlImage getPlaceholderImage(){
         ByteBuffer tempData = BufferUtils.createByteBuffer(3 * 4 * 4);
         tempData.put(imageData).flip();
-        return new GlImage(Format.RGB8, 4, 4, tempData, null, ColorSpace.Linear);
+        return new GlImage(Format.RGBA8_SRGB, 4, 4, tempData, null, ColorSpace.Linear);
     }
     
     public static GlImage getPlaceholderImage(AssetManager assetManager){
         return (GlImage)assetManager.loadTexture("Common/Textures/MissingTexture.png").getImage();
     }
     
-    public static Material getPlaceholderMaterial(AssetManager assetManager){
-        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        GlTexture tex = assetManager.loadTexture("Common/Textures/MissingMaterial.png");
-        tex.setWrap(GlTexture.WrapMode.Repeat);
-        mat.setTexture("ColorMap", tex);
-        return mat;
-    }
-    
-    public static Spatial getPlaceholderModel(AssetManager assetManager){
-        // What should be the size? Nobody knows
-        // the user's expected scale...
-        Box box = new Box(1, 1, 1);
-        Geometry geom = new Geometry("placeholder", box);
-        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        GlTexture tex = assetManager.loadTexture("Common/Textures/MissingModel.png");
-        tex.setWrap(GlTexture.WrapMode.Repeat);
-        mat.setTexture("ColorMap", tex);
-        geom.setMaterial(mat);
-        return geom;
+    public static Node getPlaceholderModel(MemoryAllocator allocator, Scene scene) {
+        Node node = scene.createNode();
+        node.setTag(UnshadedTechnique.TAG);
+        node.setMesh(new Box(allocator, 1, 1, 1));
+        node.set(BaseColor.class, ColorRGBA.Magenta);
+        return node;
     }
     
     public static AudioData getPlaceholderAudio(){

@@ -37,7 +37,7 @@ import java.util.logging.Logger;
 
 import com.jme3.app.Application;
 import com.jme3.math.*;
-import com.jme3.util.SafeArrayList;
+import com.jme3.util.collections.SafeArrayList;
 
 import static java.lang.Float.NaN;
 import static java.lang.Float.POSITIVE_INFINITY;

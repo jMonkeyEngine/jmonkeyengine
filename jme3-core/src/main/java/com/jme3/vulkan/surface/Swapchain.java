@@ -1,11 +1,12 @@
 package com.jme3.vulkan.surface;
 
 import com.jme3.math.IntVector;
-import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.util.AbstractNativeBuilder;
-import com.jme3.util.natives.AbstractNative;
-import com.jme3.util.natives.DisposableManager;
-import com.jme3.vulkan.*;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.ColorSpace;
+import com.jme3.vulkan.MemoryProp;
+import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.buffer.SharingMode;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandQueue;
@@ -13,10 +14,7 @@ import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageView;
-import com.jme3.vulkan.memory.MemoryProp;
-import com.jme3.vulkan.pipeline.framebuffer.GeneralFrameBuffer;
-import com.jme3.vulkan.pass.RenderPass;
-import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.util.Extent2;
@@ -32,10 +30,16 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
-import static org.lwjgl.vulkan.VK10.*;
+import static com.jme3.vulkan.VulkanUtils.*;
+import static org.lwjgl.vulkan.VK10.VK_NULL_HANDLE;
+import static org.lwjgl.vulkan.VK10.VK_SUCCESS;
 
-public class Swapchain extends AbstractNative<Long> {
+/**
+ * Vulkan swapchain presenting to a {@link Surface}. The swapchain is created by its
+ * {@link Builder} and recreated by {@link #update()}, which replaces its handle and images.
+ * It lives until it, its device, or its surface is destroyed.
+ */
+public class Swapchain implements Destructable {
 
     public static final String EXTENSION_NAME = KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME;
 
@@ -61,9 +65,10 @@ public class Swapchain extends AbstractNative<Long> {
 
     private final LogicalDevice<?> device;
     private final Surface surface;
+    private final Handle handle = new Handle();
+    private final ResourceLifecycle lifecycle;
     private final List<PresentImage> images = new ArrayList<>();
     private final Consumer<Builder> config;
-    private final RenderTarget<ImageView<PresentImage>> outputTarget = RenderTarget.createColorTarget(null);
     private Extent2 extent;
     private Format format;
     private int imageLayers = 1;
@@ -75,22 +80,32 @@ public class Swapchain extends AbstractNative<Long> {
         this.device = device;
         this.surface = surface;
         this.config = config;
-        this.object = VK_NULL_HANDLE;
-        ref = DisposableManager.reference(this);
-        device.getReference().addDependent(ref);
-        surface.getReference().addDependent(ref);
+        // the destroyer must not reference this, or the leak backstop could never see it
+        VkDevice deviceHandle = device.getHandle();
+        Handle h = handle;
+        lifecycle = new ResourceLifecycle(this, () -> h.destroy(deviceHandle));
+        device.getLifecycle().addDependent(lifecycle);
+        surface.getLifecycle().addDependent(lifecycle);
     }
 
     @Override
-    public Runnable createDestroyer() {
-        return () -> KHRSwapchain.vkDestroySwapchainKHR(device.getNativeObject(), object, null);
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
     }
 
-    public RenderTarget<ImageView<PresentImage>> acquireNextImage(MemoryStack stack, Semaphore signal, Fence fence, long timeoutMillis) {
+    /**
+     * @return current {@code VkSwapchainKHR} handle, or {@code VK_NULL_HANDLE} if the
+     * swapchain has not been built
+     */
+    public long getHandle() {
+        return handle.id;
+    }
+
+    public ImageView acquireNextImage(MemoryStack stack, Semaphore signal, Fence fence, long timeoutMillis) {
         IntBuffer imageIndex = stack.mallocInt(1);
-        int code = KHRSwapchain.vkAcquireNextImageKHR(device.getNativeObject(), object,
+        int code = KHRSwapchain.vkAcquireNextImageKHR(device.getHandle(), handle.id,
                 TimeUnit.MILLISECONDS.toNanos(timeoutMillis), signal != null ? signal.getSemaphoreObject() : VK_NULL_HANDLE,
-                fence != null ? fence.getNativeObject() : VK_NULL_HANDLE, imageIndex);
+                fence != null ? fence.getId() : VK_NULL_HANDLE, imageIndex);
         if (updateNeeded || code == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR || code == KHRSwapchain.VK_SUBOPTIMAL_KHR) {
             updateNeeded = false;
             if (updater == null) {
@@ -102,17 +117,16 @@ public class Swapchain extends AbstractNative<Long> {
         if (code != VK_SUCCESS) {
             throw new RuntimeException("Failed to acquire next swapchain image (exit code " + code + ")");
         }
-        outputTarget.setImage(images.get(imageIndex.get(0)).getColorView());
-        return outputTarget;
+        return images.get(imageIndex.get(0)).getColorView();
     }
 
-    public RenderTarget<ImageView<PresentImage>> acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
+    public ImageView acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             return acquireNextImage(stack, signal, fence, timeoutMillis);
         }
     }
 
-    public void present(CommandQueue presentQueue, PresentImage image, Semaphore... waits) {
+    public void present(CommandQueue presentQueue, EngineImage image, Semaphore... waits) {
         int imageIndex = images.indexOf(image);
         if (imageIndex < 0) {
             throw new IllegalArgumentException("Image does not belong to this swapchain.");
@@ -121,7 +135,7 @@ public class Swapchain extends AbstractNative<Long> {
             VkPresentInfoKHR info = VkPresentInfoKHR.calloc(stack)
                     .sType(KHRSwapchain.VK_STRUCTURE_TYPE_PRESENT_INFO_KHR)
                     .swapchainCount(1)
-                    .pSwapchains(stack.longs(object))
+                    .pSwapchains(stack.longs(handle.id))
                     .pImageIndices(stack.ints(imageIndex));
             if (waits.length > 0) {
                 LongBuffer waitBuf = stack.mallocLong(waits.length);
@@ -175,10 +189,6 @@ public class Swapchain extends AbstractNative<Long> {
         return format;
     }
 
-    public RenderTarget<ImageView<PresentImage>> getOutputTarget() {
-        return outputTarget;
-    }
-
     public int getImageLayers() {
         return imageLayers;
     }
@@ -204,17 +214,17 @@ public class Swapchain extends AbstractNative<Long> {
         private final long id;
         private final IntVector size;
         private final ResourceLifecycle lifecycle;
-        private final ImageView<PresentImage> colorView;
+        private final ImageView colorView;
         private EngineImage.Layout layout = EngineImage.Layout.Undefined;
-        private GeneralFrameBuffer frameBuffer;
 
         private PresentImage(LogicalDevice<?> device, long id) {
             this.device = device;
             this.id = id;
             this.size = new IntVector(extent.x, extent.y, 1);
             lifecycle = new ResourceLifecycle(this, () -> {});
-            device.getLifecycle().addDependent(lifecycle);
-            colorView = new ImageView<>(this, imageLayers > 1
+            // destroyed before the swapchain, which frees the image
+            Swapchain.this.lifecycle.addDependent(lifecycle);
+            colorView = new ImageView(this, imageLayers > 1
                     ? ImageView.Type.TwoDimensionalArray : ImageView.Type.TwoDimensional);
         }
 
@@ -293,21 +303,19 @@ public class Swapchain extends AbstractNative<Long> {
 
         @Override
         public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
-            cmd.cmdTransitionLayout(this, this.layout, layout);
+            if (this.layout == EngineImage.Layout.Undefined) {
+                // the image may still be read by the presentation engine until the acquire semaphore,
+                // which frames wait on at ColorAttachmentOutput, so the transition must chain with that wait
+                cmd.cmdTransitionLayout(this, this.layout, layout,
+                        PipelineStage.ColorAttachmentOutput, layout.getStageHint());
+            } else {
+                cmd.cmdTransitionLayout(this, this.layout, layout);
+            }
             this.layout = layout;
         }
 
-        public ImageView<PresentImage> getColorView() {
+        public ImageView getColorView() {
             return colorView;
-        }
-
-        public void createFrameBuffer(RenderPass compat) {
-            frameBuffer = new GeneralFrameBuffer(compat, extent.x, extent.y);
-            frameBuffer.addColorTarget(frameBuffer.createColorTarget(colorView));
-        }
-
-        public GeneralFrameBuffer getFrameBuffer() {
-            return frameBuffer;
         }
 
     }
@@ -328,13 +336,13 @@ public class Swapchain extends AbstractNative<Long> {
 
         public Builder() {
             caps = VkSurfaceCapabilitiesKHR.malloc(stack);
-            KHRSurface.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.getPhysicalDevice().getHandle(), surface.getNativeObject(), caps);
+            KHRSurface.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.getPhysicalDevice().getHandle(), surface.getHandle(), caps);
             formats = enumerateBuffer(stack, n -> VkSurfaceFormatKHR.malloc(n, stack), (count, buffer)
                     -> KHRSurface.vkGetPhysicalDeviceSurfaceFormatsKHR(device.getPhysicalDevice().getHandle(),
-                            surface.getNativeObject(), count, buffer));
+                            surface.getHandle(), count, buffer));
             modes = enumerateBuffer(stack, stack::mallocInt, (count, buffer) ->
                     KHRSurface.vkGetPhysicalDeviceSurfacePresentModesKHR(device.getPhysicalDevice().getHandle(),
-                            surface.getNativeObject(), count, buffer));
+                            surface.getHandle(), count, buffer));
             if (formats == null || modes == null) {
                 throw new UnsupportedOperationException("Swapchains are not supported by the device.");
             }
@@ -354,18 +362,14 @@ public class Swapchain extends AbstractNative<Long> {
             if (selectedImageCount == null) {
                 throw new IllegalStateException("Image count not selected.");
             }
-            if (object != VK_NULL_HANDLE) {
-                createDestroyer().run();
-                object = VK_NULL_HANDLE;
-            }
             VkSurfaceCapabilitiesKHR caps = VkSurfaceCapabilitiesKHR.calloc(stack);
             KHRSurface.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
-                    device.getPhysicalDevice().getHandle(), surface.getNativeObject(), caps);
+                    device.getPhysicalDevice().getHandle(), surface.getHandle(), caps);
             format = Format.byEnum(VulkanEnums.instance, selectedFormat.format());
             extent = new Extent2(selectedExtent);
             VkSwapchainCreateInfoKHR create = VkSwapchainCreateInfoKHR.calloc(stack)
                     .sType(KHRSwapchain.VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR)
-                    .surface(surface.getNativeObject())
+                    .surface(surface.getHandle())
                     .minImageCount(selectedImageCount)
                     .imageFormat(selectedFormat.format())
                     .imageColorSpace(selectedFormat.colorSpace())
@@ -376,11 +380,9 @@ public class Swapchain extends AbstractNative<Long> {
                     .compositeAlpha(CompositeAlpha.Opaque.bits())
                     .presentMode(selectedMode.getEnum())
                     .clipped(true);
-            if (base != null) {
-                create.oldSwapchain(base.getNativeObject());
-            } else {
-                create.oldSwapchain(VK_NULL_HANDLE);
-            }
+            // the swapchain being replaced, so presentation can move over to the new one
+            long old = handle.id;
+            create.oldSwapchain(base != null ? base.getHandle() : old);
             if (queues.size() > 1) {
                 IntBuffer concurrent = stack.mallocInt(queues.size());
                 for (CommandQueue q : queues) {
@@ -394,22 +396,25 @@ public class Swapchain extends AbstractNative<Long> {
                 create.imageSharingMode(SharingMode.Exclusive.getEnum());
             }
             LongBuffer ptr = stack.mallocLong(1);
-            check(KHRSwapchain.vkCreateSwapchainKHR(device.getNativeObject(), create, null, ptr),
+            check(KHRSwapchain.vkCreateSwapchainKHR(device.getHandle(), create, null, ptr),
                     "Failed to create swapchain.");
-            object = ptr.get(0);
-            System.out.println("swapchain handle: " + object);
+            long created = ptr.get(0);
             LongBuffer imgs = enumerateBuffer(stack, stack::mallocLong, (c, b) ->
-                    check(KHRSwapchain.vkGetSwapchainImagesKHR(device.getNativeObject(), object, c, b),
+                    check(KHRSwapchain.vkGetSwapchainImagesKHR(device.getHandle(), created, c, b),
                             "Failed to get swapchain images."));
             Objects.requireNonNull(imgs, "Swapchain contains no images.");
+            // views of the old images must be destroyed before the old swapchain frees them
             for (PresentImage i : images) {
                 i.destroy();
             }
             images.clear();
+            if (old != VK_NULL_HANDLE) {
+                KHRSwapchain.vkDestroySwapchainKHR(device.getHandle(), old, null);
+            }
+            handle.id = created;
             for (int i = 0; i < imgs.limit(); i++) {
                 images.add(new PresentImage(device, imgs.get(i)));
             }
-            ref.refresh();
             return Swapchain.this;
         }
 
@@ -454,7 +459,7 @@ public class Swapchain extends AbstractNative<Long> {
             GLFW.glfwGetFramebufferSize(surface.getWindowHandle(), width, height);
             selectedExtent = VkExtent2D.malloc(stack);
             selectedExtent.width(Math.min(Math.max(width.get(0), caps.minImageExtent().width()), caps.maxImageExtent().width()));
-            selectedExtent.height(Math.min(Math.max(width.get(0), caps.minImageExtent().height()), caps.maxImageExtent().height()));
+            selectedExtent.height(Math.min(Math.max(height.get(0), caps.minImageExtent().height()), caps.maxImageExtent().height()));
             return selectedExtent;
         }
 
@@ -481,6 +486,23 @@ public class Swapchain extends AbstractNative<Long> {
 
         public int getMaxImageCount() {
             return caps.maxImageCount();
+        }
+
+    }
+
+    /**
+     * Holds the current swapchain handle, which changes whenever the swapchain is rebuilt, so
+     * the lifecycle's destroyer can reach it without referencing the swapchain.
+     */
+    private static class Handle {
+
+        private long id = VK_NULL_HANDLE;
+
+        private void destroy(VkDevice device) {
+            if (id != VK_NULL_HANDLE) {
+                KHRSwapchain.vkDestroySwapchainKHR(device, id, null);
+                id = VK_NULL_HANDLE;
+            }
         }
 
     }

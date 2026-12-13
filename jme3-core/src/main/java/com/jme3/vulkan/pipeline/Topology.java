@@ -7,15 +7,29 @@ public enum Topology {
     LineList,
     LineStrip,
     LineLoop,
-    TriangleList,
-    PatchList,
+    TriangleList(true),
+    PatchList(true),
     PointList,
     LineListAdjacency,
     LineStripAdjacency,
-    TriangleFan,
-    TriangleListAdjacency,
-    TriangleStrip,
-    TriangleStripAdjacency;
+    TriangleFan(true),
+    TriangleListAdjacency(true),
+    TriangleStrip(true),
+    TriangleStripAdjacency(true);
+
+    private final boolean triangular;
+
+    Topology() {
+        this(false);
+    }
+
+    Topology(boolean triangular) {
+        this.triangular = triangular;
+    }
+
+    public boolean isTriangular() {
+        return triangular;
+    }
 
     public int getEnum(EnumInterpreter interpreter) {
         return interpreter.getTopologyEnum(this);

@@ -37,7 +37,6 @@ import com.jme3.asset.plugins.ClasspathLocator;
 import com.jme3.collision.CollisionResult;
 import com.jme3.collision.CollisionResults;
 import com.jme3.material.Material;
-import com.jme3.material.plugins.J3MLoader;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.shape.Quad;

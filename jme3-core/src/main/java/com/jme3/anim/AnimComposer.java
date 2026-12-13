@@ -34,15 +34,9 @@ package com.jme3.anim;
 import com.jme3.anim.tween.Tween;
 import com.jme3.anim.tween.Tweens;
 import com.jme3.anim.tween.action.*;
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
-import com.jme3.scene.control.AbstractControl;
-import com.jme3.util.clone.Cloner;
-import java.io.IOException;
+import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Node;
+
 import java.util.*;
 
 /**
@@ -51,7 +45,7 @@ import java.util.*;
  *
  * @author Nehon
  */
-public class AnimComposer extends AbstractControl {
+public class AnimComposer implements Controller {
 
     /**
      * The name of the default layer.
@@ -401,21 +395,10 @@ public class AnimComposer extends AbstractControl {
      * @param tpf time per frame (in seconds)
      */
     @Override
-    protected void controlUpdate(float tpf) {
+    public void update(Node node, float tpf) {
         for (AnimLayer layer : layers.values()) {
             layer.update(tpf, globalSpeed);
         }
-    }
-
-    /**
-     * used internally
-     *
-     * @param rm the RenderManager rendering the controlled Spatial (not null)
-     * @param vp the ViewPort being rendered (not null)
-     */
-    @Override
-    protected void controlRender(RenderManager rm, ViewPort vp) {
-
     }
 
     /**
@@ -485,83 +468,4 @@ public class AnimComposer extends AbstractControl {
         layer.setManager(manager);
     }
 
-    /**
-     * Create a shallow clone for the JME cloner.
-     *
-     * @return a new instance
-     */
-    @Override
-    public Object jmeClone() {
-        try {
-            AnimComposer clone = (AnimComposer) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException ex) {
-            throw new AssertionError();
-        }
-    }
-
-    /**
-     * Callback from {@link com.jme3.util.clone.Cloner} to convert this
-     * shallow-cloned composer into a deep-cloned one, using the specified
-     * Cloner and original to resolve copied fields.
-     *
-     * @param cloner the Cloner that's cloning this composer (not null)
-     * @param original the instance from which this composer was shallow-cloned
-     * (not null, unaffected)
-     */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        super.cloneFields(cloner, original);
-        Map<String, AnimClip> clips = new HashMap<>();
-        for (String key : animClipMap.keySet()) {
-            clips.put(key, cloner.clone(animClipMap.get(key)));
-        }
-        Map<String, Action> act = new HashMap<>();
-        for (String key : actions.keySet()) {
-            act.put(key, cloner.clone(actions.get(key)));
-        }
-        actions = act;
-        animClipMap = clips;
-
-        Map<String, AnimLayer> newLayers = new LinkedHashMap<>();
-        for (String key : layers.keySet()) {
-            newLayers.put(key, cloner.clone(layers.get(key)));
-        }
-        newLayers.putIfAbsent(DEFAULT_LAYER, new AnimLayer(DEFAULT_LAYER, null));
-        layers = newLayers;
-    }
-
-    /**
-     * De-serialize this composer from the specified importer, for example when
-     * loading from a J3O file.
-     *
-     * @param im the importer to use (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    @SuppressWarnings("unchecked")
-    public void read(JmeImporter im) throws IOException {
-        super.read(im);
-        InputCapsule ic = im.getCapsule(this);
-        animClipMap = (Map<String, AnimClip>) ic.readStringSavableMap("animClipMap", new HashMap<String, AnimClip>());
-        globalSpeed = ic.readFloat("globalSpeed", 1f);
-        layers = (Map<String, AnimLayer>) ic.readStringSavableMap("layers", new HashMap<String, AnimLayer>());
-        layers.putIfAbsent(DEFAULT_LAYER, new AnimLayer(DEFAULT_LAYER, null));
-    }
-
-    /**
-     * Serialize this composer to the specified exporter, for example when
-     * saving to a J3O file.
-     *
-     * @param ex the exporter to use (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.writeStringSavableMap(animClipMap, "animClipMap", new HashMap<String, AnimClip>());
-        oc.write(globalSpeed, "globalSpeed", 1f);
-        oc.writeStringSavableMap(layers, "layers", new HashMap<String, AnimLayer>());
-    }
 }

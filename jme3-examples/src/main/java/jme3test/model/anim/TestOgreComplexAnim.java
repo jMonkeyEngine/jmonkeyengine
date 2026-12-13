@@ -37,14 +37,11 @@ import com.jme3.anim.ArmatureMask;
 import com.jme3.anim.Joint;
 import com.jme3.anim.SkinningControl;
 import com.jme3.anim.tween.action.Action;
-import com.jme3.app.SimpleApplication;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Node;
 import com.jme3.scene.debug.custom.ArmatureDebugger;
 
 public class TestOgreComplexAnim extends SimpleApplication {

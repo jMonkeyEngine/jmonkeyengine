@@ -31,7 +31,6 @@
  */
 package com.jme3.scene;
 
-import com.jme3.scene.control.UpdateControl;
 import org.junit.Assert;
 import org.junit.Test;
 

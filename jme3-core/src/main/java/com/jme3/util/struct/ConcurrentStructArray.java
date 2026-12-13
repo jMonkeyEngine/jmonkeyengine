@@ -22,10 +22,10 @@ public class ConcurrentStructArray <T extends Struct> extends SingletonStructArr
     }
 
     @Override
-    public void setupLayout(StructLayout layout) {
+    public void setupLayout(StructLayout layout, int offsetAlignment) {
         this.layout = layout;
         currentLayoutVersion++;
-        super.setupLayout(layout);
+        super.setupLayout(layout, offsetAlignment);
     }
 
     @Override

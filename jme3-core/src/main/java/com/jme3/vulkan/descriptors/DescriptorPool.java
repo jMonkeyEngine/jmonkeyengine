@@ -1,6 +1,7 @@
 package com.jme3.vulkan.descriptors;
 
-import com.jme3.util.natives.*;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.util.ErrorCodes;
 import com.jme3.vulkan.util.Flag;
@@ -10,10 +11,14 @@ import org.lwjgl.vulkan.*;
 import java.nio.LongBuffer;
 import java.util.*;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK14.*;
 
-public class DescriptorPool implements NativeHandle<Long> {
+/**
+ * Pool that {@link DescriptorSet descriptor sets} are allocated from. The pool lives until it or
+ * its device is destroyed; destroying the pool frees every set allocated from it.
+ */
+public class DescriptorPool implements Destructable {
 
     public enum Create implements Flag<Create> {
 
@@ -34,8 +39,11 @@ public class DescriptorPool implements NativeHandle<Long> {
 
     private final LogicalDevice<?> device;
     private final Flag<Create> flags;
+    /**
+     * {@code VkDescriptorPool} handle.
+     */
     private final long object;
-    private final Destructor destructor;
+    private final ResourceLifecycle lifecycle;
 
     public DescriptorPool(LogicalDevice<?> device, int sets, PoolSize... sizes) {
         this(device, sets, Flag.empty(), sizes);
@@ -55,22 +63,22 @@ public class DescriptorPool implements NativeHandle<Long> {
                     "Failed to create descriptor pool.");
             object = idBuf.get(0);
         }
+        // the destroyer must not reference this, or the leak backstop could never see it
         VkDevice deviceHandle = device.getHandle();
-        destructor = device.getDestructor().addDependent(new Destructor(this) {
-            @Override
-            protected void runDestroy() {
-                vkDestroyDescriptorPool(deviceHandle, object, null);
-            }
-        });
+        long handle = object;
+        lifecycle = new ResourceLifecycle(this, () -> vkDestroyDescriptorPool(deviceHandle, handle, null));
+        device.getLifecycle().addDependent(lifecycle);
     }
 
     @Override
-    public Destructor getDestructor() {
-        return destructor;
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
     }
 
-    @Override
-    public Long getHandle() {
+    /**
+     * @return {@code VkDescriptorPool} handle
+     */
+    public long getHandle() {
         return object;
     }
 
@@ -139,8 +147,16 @@ public class DescriptorPool implements NativeHandle<Long> {
      * {@link Create#FreeDescriptorSets}.
      *
      * @param sets sets to free
+     * @throws IllegalStateException if this pool was not created with {@link Create#FreeDescriptorSets}
      */
     public void free(Collection<DescriptorSet> sets) {
+        if (!flags.contains(Create.FreeDescriptorSets)) {
+            throw new IllegalStateException("Descriptor pool was not created to free individual sets.");
+        }
+        // Vulkan requires at least one set to free
+        if (sets.isEmpty()) {
+            return;
+        }
         try (MemoryStack stack = MemoryStack.stackPush()) {
             LongBuffer setBuf = stack.mallocLong(sets.size());
             for (DescriptorSet s : sets) {

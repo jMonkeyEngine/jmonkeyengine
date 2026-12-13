@@ -2,13 +2,18 @@ package com.jme3.vulkan.shadergen;
 
 import com.jme3.backend.Engine;
 import com.jme3.backend.GraphicsAPI;
+import com.jme3.math.Matrix4f;
 import com.jme3.scene.Mesh;
+import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.descriptors.*;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.PushConstantRange;
+import com.jme3.vulkan.pipeline.SpecializationConstants;
 import com.jme3.vulkan.shadergen.vars.*;
 
 import java.lang.reflect.Field;
@@ -26,13 +31,15 @@ public abstract class Shader {
     protected ShaderLogic logic;
     private final String namespace = getClass().getName().replace('.', '_');
     private final Map<Integer, BitSet> bindings = new HashMap<>();
-    private final int version = getSourceVersion();
+    private final int version = fetchSourceVersion();
     private final Map<Object, Global<?, ?>> availableGlobals = new HashMap<>();
     private final Map<Object, Global<?, ?>> usedGlobals = new HashMap<>();
     private final Map<ShaderStage, String> sources = new EnumMap<>(ShaderStage.class);
-    private final Map<String, Integer> vertexAttributes = new HashMap<>();
+    private final Map<ShaderStage, ShaderModule> modules = new EnumMap<>(ShaderStage.class);
+    private final Map<String, Integer> vertexAttributeLocations = new HashMap<>();
     private final Map<Integer, Format> nullAttributeFormats = new HashMap<>();
     private final List<DescriptorSetCache<Object>> descriptors = new ArrayList<>();
+    private final Map<Integer, Integer> specialization = new HashMap<>();
     private List<DescriptorSetLayout> orderedSetLayouts;
     private DescriptorPool pool;
     protected BuiltIn gl;
@@ -46,16 +53,25 @@ public abstract class Shader {
         this.name = name;
     }
 
-    private int getSourceVersion() {
+    private int fetchSourceVersion() {
         ShadingLangs v = getClass().getAnnotation(ShadingLangs.class);
         return v != null ? v.glsl() : 460;
     }
 
-    public void compile(Engine engine, int descriptorKeyCount) {
-        compile(engine, descriptorKeyCount, false);
+    public int getVersion() {
+        return version;
     }
 
-    public void compile(Engine engine, int descriptorKeyCount, boolean debug) {
+    /**
+     * @param engine engine to create the shader's resources with
+     * @param frames cycle of frames in flight; descriptor sets are kept per slot of it
+     * @param descriptorKeyCount number of descriptor keys to allocate sets for
+     */
+    public void compile(Engine engine, FrameCycle frames, int descriptorKeyCount) {
+        compile(engine, frames, descriptorKeyCount, false);
+    }
+
+    public void compile(Engine engine, FrameCycle frames, int descriptorKeyCount, boolean debug) {
         if (orderedSetLayouts != null) {
             throw new IllegalStateException("Shader \"" + name + "\" is already compiled.");
         }
@@ -63,19 +79,28 @@ public abstract class Shader {
         availableGlobals.clear();
         usedGlobals.clear();
         sources.clear();
-        vertexAttributes.clear();
+        vertexAttributeLocations.clear();
         nullAttributeFormats.clear();
+        for (ShaderModule m : modules.values()) {
+            m.destroy();
+        }
+        modules.clear();
         Map<ShaderStage, Method> entries = findEntryPoints(name);
         for (Map.Entry<ShaderStage, Method> e : entries.entrySet()) {
             sources.put(e.getKey(), compileStage(e.getKey(), e.getValue(), debug));
         }
-        createSetLayouts(engine, descriptorKeyCount);
+        // modules are only created once every stage generated, so a bad stage creates none
+        for (Map.Entry<ShaderStage, String> e : sources.entrySet()) {
+            modules.put(e.getKey(), engine.createShaderModule(e.getKey(), e.getValue()));
+        }
+        createSetLayouts(engine, frames, descriptorKeyCount);
     }
 
     private String compileStage(ShaderStage stage, Method entry, boolean debug) {
         bindings.clear();
         logic = ShaderLogic.init(this, target, stage, debug);
         logic.addHeaderLine("#version %d", version);
+        logic.addHeaderLine("#define %s 1", stage.getDirectiveName());
         gl = new BuiltIn();
         if (stage == ShaderStage.Task || stage == ShaderStage.Mesh) {
             logic.requireExtension("GL_EXT_mesh_shader");
@@ -133,10 +158,24 @@ public abstract class Shader {
 
     private Map<ShaderStage, Method> findEntryPoints(String name) {
         Map<ShaderStage, Method> entries = new EnumMap<>(ShaderStage.class);
-        for (Method m : getClass().getDeclaredMethods()) {
-            EntryPoint entry = m.getAnnotation(EntryPoint.class);
-            if (entry != null && name.equals(entry.name()) && entries.put(entry.value(), m) != null) {
-                throw new IllegalStateException("Multiple " + entry.value() + " entry points named \"" + name + "\".");
+        EnumSet<ShaderStage> declared = EnumSet.noneOf(ShaderStage.class);
+        // a subclass's entry point replaces any inherited one for the same stage
+        for (Class<?> clazz = getClass(); clazz != Shader.class; clazz = clazz.getSuperclass()) {
+            declared.clear();
+            for (Method m : clazz.getDeclaredMethods()) {
+                EntryPoint entry = m.getAnnotation(EntryPoint.class);
+                if (entry == null) {
+                    continue;
+                }
+                for (String t : entry.tags()) {
+                    if (name.equals(t)) {
+                        if (!declared.add(entry.stage())) {
+                            throw new IllegalStateException("Multiple " + entry.stage() + " entry points named \"" + name + "\".");
+                        }
+                        entries.putIfAbsent(entry.stage(), m);
+                        break;
+                    }
+                }
             }
         }
         if (entries.isEmpty()) {
@@ -169,15 +208,27 @@ public abstract class Shader {
         Parameter[] params = entry.getParameters();
         for (int i = 0; i < params.length; i++) {
             Parameter p = params[i];
+            Attr attr = p.getAnnotation(Attr.class);
             In in = p.getAnnotation(In.class);
             Out out = p.getAnnotation(Out.class);
-            if (in != null) {
-                if (out != null) throw new IllegalStateException("Shader parameter cannot be both in and out.");
-                logic.addInputVarying(in.value(), args[i]);
-                if (stage == ShaderStage.Vertex) {
-                    vertexAttributes.put(p.getName(), in.value());
-                    putNullAttributeFormats(in.value(), args[i].getType());
+            if (attr != null) {
+                if (stage != ShaderStage.Vertex) {
+                    throw new IllegalStateException("Attribute annotation can only be used on vertex stages.");
                 }
+                if (out != null) {
+                    throw new IllegalStateException("Shader parameter cannot be both an attribute and an output.");
+                }
+                logic.addInputVarying(attr.loc(), args[i]);
+                vertexAttributeLocations.put(attr.name(), attr.loc());
+                putNullAttributeFormats(attr.loc(), args[i].getType());
+            } else if (in != null) {
+                if (stage == ShaderStage.Vertex) {
+                    throw new IllegalStateException("In annotation cannot be used on vertex stages.");
+                }
+                if (out != null) {
+                    throw new IllegalStateException("Shader parameter cannot be both in and out.");
+                }
+                logic.addInputVarying(in.value(), args[i]);
             } else if (out != null) {
                 logic.addOutputVarying(out.value(), args[i]);
             }
@@ -277,7 +328,7 @@ public abstract class Shader {
         return binding;
     }
 
-    public Global useGlobalByLocation(Location location) {
+    public Global useGlobalByLocation(Object location) {
         Global g = availableGlobals.get(location);
         if (g == null) {
             throw new NullPointerException("No global declared at " + location + ".");
@@ -302,7 +353,8 @@ public abstract class Shader {
      * pipeline layout's set layouts to be contiguous, so any set number below the highest one used
      * that no stage uses is given an empty layout.
      */
-    private void createSetLayouts(Engine engine, int keys) {
+    @SuppressWarnings("unchecked")
+    private void createSetLayouts(Engine engine, FrameCycle frames, int keys) {
         Map<Integer, DescriptorSetLayout.Builder> builders = new HashMap<>();
         Map<DescriptorType, Integer> perKey = new EnumMap<>(DescriptorType.class);
         BitSet usedSets = new BitSet();
@@ -310,7 +362,7 @@ public abstract class Shader {
             if (used instanceof DescriptorGlobal) {
                 DescriptorGlobal<?> g = (DescriptorGlobal<?>)used;
                 builders.computeIfAbsent(g.getSet(), k -> engine.createDescriptorSetLayout())
-                        .addBinding(g.getType(), g.getBinding(), g.getDescriptorCount(), g.getStages(), g.getBindingLogic());
+                        .addBinding(g.getType(), g.getBinding(), g.getDescriptorCount(), g.getStages(), g.getBindingLogic(engine.getDescriptorPlaceholders()));
                 perKey.merge(g.getType(), g.getDescriptorCount(), Integer::sum);
                 usedSets.set(g.getSet());
             }
@@ -321,7 +373,7 @@ public abstract class Shader {
             ordered.add(builders.getOrDefault(i, engine.createDescriptorSetLayout()).build());
         }
         orderedSetLayouts = Collections.unmodifiableList(ordered);
-        int setsPerKey = engine.getFrameCycle().count() + 1;
+        int setsPerKey = frames.count() + 1;
         PoolSize[] sizes = new PoolSize[perKey.size()];
         int i = 0;
         for (Map.Entry<DescriptorType, Integer> e : perKey.entrySet()) {
@@ -330,7 +382,7 @@ public abstract class Shader {
         pool = engine.createDescriptorPool(Math.max(usedSets.cardinality() * keys * setsPerKey, 1), sizes);
         // sets without any bindings get no cache
         for (int s = 0; s < orderedSetLayouts.size(); s++) {
-            descriptors.add(usedSets.get(s) ? new DescriptorSetCache<>(pool, orderedSetLayouts.get(s), engine.getFrameCycle()) : null);
+            descriptors.add(usedSets.get(s) ? new DescriptorSetCache<>(pool, orderedSetLayouts.get(s), frames) : null);
         }
     }
 
@@ -352,6 +404,15 @@ public abstract class Shader {
         return Collections.unmodifiableMap(sources);
     }
 
+    /**
+     * @return module of each compiled stage, created by the engine this shader was compiled with
+     * @throws IllegalStateException if this shader is not {@link #compile compiled}
+     */
+    public Map<ShaderStage, ShaderModule> getModules() {
+        checkCompiled();
+        return Collections.unmodifiableMap(modules);
+    }
+
     private void checkCompiled() {
         if (orderedSetLayouts == null) {
             throw new IllegalStateException("Shader \"" + name + "\" is not compiled.");
@@ -368,7 +429,8 @@ public abstract class Shader {
      */
     public PushConstants<?> getPushConstants() {
         checkCompiled();
-        return (PushConstants<?>)usedGlobals.get(Location.pushConstants());
+        // push constants are keyed by their class, as a shader has only one block of them
+        return (PushConstants<?>)usedGlobals.get(PushConstants.class);
     }
 
     /**
@@ -391,8 +453,8 @@ public abstract class Shader {
         return Collections.unmodifiableMap(usedGlobals);
     }
 
-    public Map<String, Integer> getVertexAttributes() {
-        return Collections.unmodifiableMap(vertexAttributes);
+    public Map<String, Integer> getVertexAttributeLocations() {
+        return Collections.unmodifiableMap(vertexAttributeLocations);
     }
 
     /**
@@ -443,6 +505,41 @@ public abstract class Shader {
         descriptors.get(g.getSet()).get(key).set(g.getBinding(), descriptor, resource);
     }
 
+    /**
+     * Assigns the value {@code g} is specialized to in pipelines created from this shader's
+     * {@link #getSpecializationConstants() constants} from now on.
+     *
+     * @param g specialization constant
+     * @param value value, as {@link SpecializationConstants#encode(String, Object) accepted} for the constant's type
+     * @throws IllegalArgumentException if {@code g} is not used by this shader, or {@code value}
+     *                                  doesn't suit its type
+     */
+    public void setSpecializationValue(Specialization<?> g, Object value) {
+        checkCompiled();
+        if (usedGlobals.get(g.getKey()) != g) {
+            throw new IllegalArgumentException("Global is not a specialization constant used by shader \"" + name + "\": " + g.getKey());
+        }
+        specialization.put(g.getKey().getId(), SpecializationConstants.encode(g.getValue().getType(), value));
+    }
+
+    /**
+     * Gets the values to give this shader's specialization constants when creating a pipeline: the
+     * value last assigned to each. Constants never assigned keep the default they were declared with.
+     *
+     * @return specialization constants
+     */
+    public SpecializationConstants getSpecializationConstants() {
+        return SpecializationConstants.of(specialization);
+    }
+
+    /**
+     * Discards every value assigned to this shader's specialization constants, so each keeps the
+     * default value its {@link Specialization} was declared with in pipelines created from now on.
+     */
+    public void resetSpecializationValues() {
+        specialization.clear();
+    }
+
     public void bindDescriptors(CommandBuffer cmd, Object key) {
         cmd.cmdBindDescriptors(updateDescriptors(key));
     }
@@ -463,7 +560,7 @@ public abstract class Shader {
     }
 
     public void bindVertices(CommandBuffer cmd, Mesh mesh) {
-        cmd.cmdBindVertices(mesh, vertexAttributes::get);
+        cmd.cmdBindVertices(mesh, vertexAttributeLocations::get);
     }
 
     public void draw(CommandBuffer cmd, Mesh mesh) {
@@ -481,7 +578,7 @@ public abstract class Shader {
      * @param nullBuffer zero-filled vertex buffer of at least 4 bytes
      */
     public void bindVertices(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer) {
-        cmd.cmdBindVertices(mesh, vertexAttributes::get, nullAttributeFormats, nullBuffer);
+        cmd.cmdBindVertices(mesh, vertexAttributeLocations::get, nullAttributeFormats, nullBuffer);
     }
 
     /**
@@ -491,6 +588,24 @@ public abstract class Shader {
     public void draw(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer) {
         bindVertices(cmd, mesh, nullBuffer);
         cmd.cmdDraw(mesh);
+    }
+
+    /**
+     * Like {@link #draw(CommandBuffer, Mesh, GpuBuffer)}, but draws {@code instanceCount} instances
+     * of {@code mesh} (see {@link CommandBuffer#cmdDraw(Mesh, int)}).
+     */
+    public void draw(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer, int instanceCount) {
+        bindVertices(cmd, mesh, nullBuffer);
+        cmd.cmdDraw(mesh, instanceCount);
+    }
+
+    /**
+     * Like {@link #draw(CommandBuffer, Mesh, GpuBuffer, int)}, but draws {@code lod} of
+     * {@code mesh} (see {@link CommandBuffer#cmdDraw(Mesh, int, int)}).
+     */
+    public void draw(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer, int lod, int instanceCount) {
+        bindVertices(cmd, mesh, nullBuffer);
+        cmd.cmdDraw(mesh, lod, instanceCount);
     }
 
     /**
@@ -1426,6 +1541,25 @@ public abstract class Shader {
             logic.add("%s;", var);
         }
 
+    }
+
+    public static class Transforms extends StructVar {
+        public final Field<Matrix4f, Mat4> worldViewProjection = add(new Field<>(new Matrix4f(), Mat4::new));
+        /**
+         * Index of the first bone matrix skinning the mesh. Only read if the mesh is skinned.
+         */
+        public final Field<Integer, Int> firstBone = add(new Field<>(0, Int::new));
+        /**
+         * Index of the {@link com.jme3.shadow.ShadowPass shadow pass} being rendered. Only read by
+         * shadow entry points.
+         */
+        public final Field<Integer, Int> shadowPass = add(new Field<>(0, Int::new));
+        { setupLayout(StructLayout.std140); }
+    }
+
+    public static class BoneMatrixBlock extends StructVar {
+        public final RuntimeArray<Mat4> matrices = add(new RuntimeArray<>(Mat4.class));
+        { setupLayout(StructLayout.std430); }
     }
 
 }

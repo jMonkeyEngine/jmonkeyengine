@@ -1,5 +1,7 @@
 package com.jme3.vulkan.commands;
 
+import com.jme3.math.Vector4i;
+import com.jme3.renderer.ViewPortArea;
 import com.jme3.scene.Mesh;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.buffer.BufferCopy;
@@ -137,13 +139,30 @@ public interface CommandBuffer {
 
     /**
      * Records a pipeline barrier that transitions {@code image} from {@code srcLayout} to
-     * {@code dstLayout}. Does nothing if the two layouts are the same.
+     * {@code dstLayout}, synchronized with the {@link EngineImage.Layout#getStageHint() stage hints}
+     * of the two layouts. Does nothing if the two layouts are the same.
      *
      * @param image image to transition
      * @param srcLayout layout {@code image} is currently in
      * @param dstLayout layout to transition {@code image} into
      */
-    void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout);
+    default void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout) {
+        cmdTransitionLayout(image, srcLayout, dstLayout, srcLayout.getStageHint(), dstLayout.getStageHint());
+    }
+
+    /**
+     * Records a pipeline barrier that transitions {@code image} from {@code srcLayout} to
+     * {@code dstLayout}, waiting on {@code srcStages} before the transition and blocking
+     * {@code dstStages} until it is done. Does nothing if the two layouts are the same.
+     *
+     * @param image image to transition
+     * @param srcLayout layout {@code image} is currently in
+     * @param dstLayout layout to transition {@code image} into
+     * @param srcStages stages that must complete before the transition; must not be empty
+     * @param dstStages stages that wait for the transition; must not be empty
+     */
+    void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+                             Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages);
 
     void cmdBindPipeline(Pipeline pipeline);
 
@@ -247,7 +266,102 @@ public interface CommandBuffer {
      */
     void cmdDraw(Mesh mesh);
 
-    void cmdBeginFrameBufferDynamic(FrameBuffer<?> fb, LoadStorePolicy loadStore);
+    /**
+     * Like {@link #cmdDraw(Mesh)}, but draws {@code mesh} {@code instanceCount} times, whatever
+     * instance buffers it has, e.g. for instances whose data the shader reads from a storage buffer
+     * by instance index.
+     *
+     * @param mesh mesh to draw
+     * @param instanceCount number of instances to draw
+     */
+    void cmdDraw(Mesh mesh, int instanceCount);
+
+    /**
+     * Like {@link #cmdDraw(Mesh, int)}, but draws only the indices of {@code lod} if {@code mesh}
+     * has an index buffer. Meshes without one have no LODs, and are drawn whole.
+     *
+     * @param mesh mesh to draw
+     * @param lod LOD of the mesh's index buffer to draw
+     * @param instanceCount number of instances to draw
+     * @throws IndexOutOfBoundsException if {@code lod} is not a LOD of the mesh's index buffer
+     */
+    void cmdDraw(Mesh mesh, int lod, int instanceCount);
+
+    /**
+     * Draws {@code vertexCount} vertices {@code instanceCount} times without binding any vertex
+     * or index buffers, for shaders that generate their vertices, e.g. from the vertex index.
+     *
+     * @param vertexCount number of vertices to draw
+     * @param instanceCount number of instances to draw
+     */
+    void cmdDraw(int vertexCount, int instanceCount);
+
+    /**
+     * Sets the dynamic viewport of the bound pipeline.
+     *
+     * @param x left edge in pixels
+     * @param y edge in pixels that clip-space y = -1 maps to: the top edge, or the bottom
+     *          edge if {@code height} is negative
+     * @param width width in pixels
+     * @param height height in pixels, negative to flip the viewport vertically
+     * @param minDepth depth that clip-space depth 0 maps to
+     * @param maxDepth depth that clip-space depth 1 maps to
+     */
+    void cmdSetViewport(float x, float y, float width, float height, float minDepth, float maxDepth);
+
+    /**
+     * Sets the dynamic scissor rectangle of the bound pipeline. Fragments outside it are discarded.
+     *
+     * @param x left edge in pixels
+     * @param y top edge in pixels
+     * @param width width in pixels
+     * @param height height in pixels
+     */
+    void cmdSetScissor(int x, int y, int width, int height);
+
+    /**
+     * Sets the dynamic depth bias of the bound pipeline, which must have its
+     * {@link com.jme3.vulkan.pipeline.graphics.DepthTest#setBiasEnabled(boolean) bias enabled}.
+     * Each fragment's depth is offset by {@code slopeFactor} times the polygon's depth slope plus
+     * {@code constantFactor} times the smallest resolvable depth difference.
+     *
+     * @param constantFactor constant depth offset, in units of the smallest resolvable depth difference
+     * @param clamp largest (or, if negative, smallest) offset allowed, or 0 to not clamp
+     * @param slopeFactor factor of the polygon's depth slope
+     */
+    void cmdSetDepthBias(float constantFactor, float clamp, float slopeFactor);
+
+    default void cmdSetScissor(Vector4i scissor) {
+        cmdSetScissor(scissor.x, scissor.y, scissor.z, scissor.w);
+    }
+
+    default void cmdDisableScissor() {
+        cmdSetScissor(0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Sets the dynamic viewport and scissor of the bound pipeline to the pixels {@code area}
+     * covers.
+     * <p>
+     * The viewport is flipped vertically (a negative height starting from the bottom edge), so
+     * that clip space y points up as in OpenGL and camera projections need no y flip. Flipping
+     * y in the projection instead would mirror every triangle, reversing its winding.
+     *
+     * @param area area to render to
+     */
+    default void cmdSetViewPort(ViewPortArea area) {
+        cmdSetViewport(area.getViewX(), area.getViewY() + area.getViewHeight(), area.getViewWidth(), -area.getViewHeight(),
+                area.getMinDepth(), area.getMaxDepth());
+        cmdSetScissor((int)area.getViewX(), (int)area.getViewY(), (int)area.getViewWidth(), (int)area.getViewHeight());
+    }
+
+    void cmdBeginFrameBufferDynamic(FrameBuffer fb, LoadStorePolicy loadStore);
+
+    /**
+     * Ends rendering to the frame buffer most recently begun with
+     * {@link #cmdBeginFrameBufferDynamic(FrameBuffer, LoadStorePolicy)}.
+     */
+    void cmdEndFrameBuffer();
 
     /**
      * Opens this command buffer for recording. Subsequent {@code cmd*} calls are recorded
@@ -304,6 +418,8 @@ public interface CommandBuffer {
     default void submit() {
         submit(null);
     }
+
+    void awaitCompletion(long millis);
 
     /**
      * Resets this command buffer so it can be recorded again, discarding anything

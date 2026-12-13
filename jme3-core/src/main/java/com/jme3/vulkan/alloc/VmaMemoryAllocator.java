@@ -12,24 +12,35 @@ import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
-import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.util.vma.VmaAllocationCreateInfo;
 import org.lwjgl.util.vma.VmaAllocatorCreateInfo;
-import org.lwjgl.vulkan.VkBufferCreateInfo;
-import org.lwjgl.vulkan.VkImageCreateInfo;
+import org.lwjgl.util.vma.VmaVulkanFunctions;
+import org.lwjgl.vulkan.*;
 
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.util.Set;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.util.vma.Vma.*;
 
 public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
+
+    public static void addExtensions(LogicalDevice.Builder d, float weightPerExtension) {
+        d.addOptionalExtension(EXTMemoryBudget.VK_EXT_MEMORY_BUDGET_EXTENSION_NAME, weightPerExtension);
+        d.addOptionalExtension(KHRBindMemory2.VK_KHR_BIND_MEMORY_2_EXTENSION_NAME, weightPerExtension);
+        d.addOptionalExtension(KHRMaintenance4.VK_KHR_MAINTENANCE_4_EXTENSION_NAME, weightPerExtension);
+        d.addOptionalExtension(KHRMaintenance5.VK_KHR_MAINTENANCE_5_EXTENSION_NAME, weightPerExtension);
+        d.addOptionalExtension(KHRBufferDeviceAddress.VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME, weightPerExtension);
+        d.addOptionalExtension(EXTMemoryPriority.VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME, weightPerExtension);
+        d.addOptionalExtension(AMDDeviceCoherentMemory.VK_AMD_DEVICE_COHERENT_MEMORY_EXTENSION_NAME, weightPerExtension);
+        d.addOptionalExtension(KHRExternalMemoryWin32.VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME, weightPerExtension);
+    }
 
     private final LogicalDevice<?> device;
     private final long allocator;
@@ -43,7 +54,10 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
                     .device(device.getHandle())
                     .physicalDevice(device.getPhysicalDevice().getHandle())
                     .vulkanApiVersion(device.getInstance().getApiVersion().getEnum())
-                    .flags(allocatorCreateFlags(device.getEnabledExtensions()));
+                    .flags(allocatorCreateFlags(device.getEnabledExtensions()))
+                    // required by LWJGL's VMA, which loads no Vulkan functions itself
+                    .pVulkanFunctions(VmaVulkanFunctions.calloc(stack)
+                            .set(device.getInstance().getHandle(), device.getHandle()));
             PointerBuffer ptr = stack.mallocPointer(1);
             check(vmaCreateAllocator(create, ptr), "Failed to create memory allocator.");
             allocator = ptr.get(0);
@@ -104,6 +118,16 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
             case Streaming: return createStreamingBuffer(capacity, roles);
             default: throw new IllegalArgumentException("Unsupported buffer type: " + type);
         }
+    }
+
+    @Override
+    public int getMinUniformOffsetAlignment() {
+        return Math.toIntExact(device.getPhysicalLimits().minUniformBufferOffsetAlignment());
+    }
+
+    @Override
+    public int getMinStorageOffsetAlignment() {
+        return Math.toIntExact(device.getPhysicalLimits().minStorageBufferOffsetAlignment());
     }
 
     private GpuBuffer createDynamicBuffer(int capacity, Flag<GpuBuffer.Role> roles) {

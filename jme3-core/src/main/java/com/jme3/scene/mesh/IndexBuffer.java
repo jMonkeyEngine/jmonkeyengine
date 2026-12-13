@@ -31,90 +31,59 @@
  */
 package com.jme3.scene.mesh;
 
-import java.nio.Buffer;
-import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
-import java.nio.ShortBuffer;
-
-import com.jme3.scene.Mesh;
-import com.jme3.scene.GlVertexBuffer.Format;
-import com.jme3.util.BufferUtils;
+import com.jme3.vulkan.buffer.DataBuffer;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.mesh.IndexType;
 
 /**
  * <code>IndexBuffer</code> is an abstraction for integer index buffers,
  * it is used to retrieve indices without knowing in which format they 
- * are stored (ushort or uint).
+ * are stored (ubyte, ushort or uint).
+ * <p>
+ * Indices are read from and written to the host cache of the backing {@link GpuBuffer}.
+ * Writes reach the device once the buffer's {@link GpuBuffer#flushCache() cache is flushed}.
+ * Relative {@link #get()} and {@link #put(int)} use a position owned by this index buffer,
+ * counted in indices, so they do not disturb the position of the buffer's cache.
  *
  * @author lex
  */
 public abstract class IndexBuffer {
-    
-    public static IndexBuffer wrapIndexBuffer(Buffer buf) {
-        if (buf instanceof ByteBuffer) {
-            return new IndexByteBuffer((ByteBuffer) buf);
-        } else if (buf instanceof ShortBuffer) {
-            return new IndexShortBuffer((ShortBuffer) buf);
-        } else if (buf instanceof IntBuffer) {
-            return new IndexIntBuffer((IntBuffer) buf);
-        } else {
-            throw new UnsupportedOperationException("Index buffer type unsupported: "+ buf.getClass());
-        }
-    }
+
+    private final IndexType type;
+    private final GpuBuffer buffer;
+    private int position = 0;
 
     /**
-     * Create an IndexBuffer with the specified capacity.
-     *
-     * @param vertexCount the number of vertices that will be indexed into
-     * (determines number of bits per element)
-     * @param indexCount the number of indices the IndexBuffer must hold
-     * (determines number of elements in the buffer)
-     * @return a new, appropriately sized IndexBuffer, which may be an
-     * {@link IndexByteBuffer}, an {@link IndexShortBuffer}, or an
-     * {@link IndexIntBuffer}
+     * @param type type each index is packed as
+     * @param buffer buffer holding the indices, or null if there is no underlying buffer
      */
-    public static IndexBuffer createIndexBuffer(int vertexCount,
-            int indexCount) {
-        IndexBuffer result;
-
-        if (vertexCount < 128) { // TODO: could be vertexCount <= 256
-            ByteBuffer buffer = BufferUtils.createByteBuffer(indexCount);
-            int maxIndexValue = Math.max(0, vertexCount - 1);
-            result = new IndexByteBuffer(buffer, maxIndexValue);
-
-        } else if (vertexCount < 65536) { // TODO: could be <= 65536
-            ShortBuffer buffer = BufferUtils.createShortBuffer(indexCount);
-            int maxIndexValue = vertexCount - 1;
-            result = new IndexShortBuffer(buffer, maxIndexValue);
-
-        } else {
-            IntBuffer buffer = BufferUtils.createIntBuffer(indexCount);
-            result = new IndexIntBuffer(buffer);
-        }
-
-        return result;
+    public IndexBuffer(IndexType type, GpuBuffer buffer) {
+        this.buffer = buffer;
+        this.type = type;
     }
 
     /**
-     * @see Buffer#rewind()
+     * Sets the position of relative {@link #get()} and {@link #put(int)} to zero.
      */
     public void rewind() {
-        getBuffer().rewind();
+        position = 0;
     }
 
     /**
-     * @return the count (&ge;0)
-     * @see Buffer#remaining()
+     * @return the number of indices after the position (&ge;0)
      */
     public int remaining() {
-        return getBuffer().remaining();
+        return size() - position;
     }
 
     /**
-     * Returns the vertex index for the current position.
+     * Returns the vertex index for the current position, then increments the position.
      *
      * @return the index
      */
-    public abstract int get();
+    public int get() {
+        return get(position++);
+    }
 
     /**
      * Returns the vertex index for the given index in the index buffer.
@@ -149,34 +118,83 @@ public abstract class IndexBuffer {
      * @param value The vertex index
      * @return This buffer
      */
-    public abstract IndexBuffer put(int value);
+    public IndexBuffer put(int value) {
+        put(position, value);
+        position++;
+        return this;
+    }
     
     /**
-     * Returns the size of the index buffer.
+     * Returns the size of the index buffer: how many indices the backing buffer has room for.
      * 
      * @return the size of the index buffer.
      */
-    public abstract int size();
+    public int size() {
+        return buffer.capacity() / type.getBytes();
+    }
+
+    /**
+     * Equivalent to {@link #size()}.
+     *
+     * @return index count
+     */
+    public int getIndexCount() {
+        return size();
+    }
     
     /**
-     * Returns the underlying data-type specific {@link Buffer}.
-     * Implementations may return null if there's no underlying
-     * buffer.
+     * Returns the buffer backing this index buffer. Implementations may return null if
+     * there's no underlying buffer.
      * 
-     * @return the underlying {@link Buffer}.
+     * @return the backing buffer
      */
-    public abstract Buffer getBuffer();
-    
+    public GpuBuffer getBuffer() {
+        return buffer;
+    }
+
+    /**
+     * Gets the type each index in {@link #getBuffer()} is packed as.
+     *
+     * @return index type
+     */
+    public IndexType getIndexType() {
+        return type;
+    }
+
     /**
      * Returns the format of the data stored in this buffer.
-     * 
-     * <p>This method can be used to set an {@link IndexBuffer} to a 
-     * {@link Mesh Mesh}:</p>
-     * <pre>
-     * mesh.setBuffer(Type.Index, 3, 
-     *     indexBuffer.getFormat(), indexBuffer);
-     * </pre>
+     *
      * @return an enum value
+     * @deprecated use {@link #getIndexType()}
      */
-    public abstract Format getFormat();
+    @Deprecated
+    public IndexType getFormat() {
+        return getIndexType();
+    }
+
+    /**
+     * Gets the host cache of the backing buffer, through which indices are read and written.
+     *
+     * @return host cache of {@link #getBuffer()}
+     */
+    protected DataBuffer data() {
+        return buffer.cache();
+    }
+
+    /**
+     * Creates an index buffer of the subclass matching {@code type}.
+     *
+     * @param type type each index is packed as
+     * @param buffer buffer holding the indices
+     * @return new index buffer viewing {@code buffer}
+     */
+    public static IndexBuffer create(IndexType type, GpuBuffer buffer) {
+        switch (type) {
+            case UInt8: return new IndexByteBuffer(buffer);
+            case UInt16: return new IndexShortBuffer(buffer);
+            case UInt32: return new IndexIntBuffer(buffer);
+            default: throw new UnsupportedOperationException("Unsupported index type: " + type);
+        }
+    }
+
 }

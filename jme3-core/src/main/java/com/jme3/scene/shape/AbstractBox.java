@@ -31,12 +31,8 @@
  */
 package com.jme3.scene.shape;
 
-import com.jme3.export.*;
 import com.jme3.math.Vector3f;
-import com.jme3.vulkan.mesh.AdaptiveMesh;
-import com.jme3.vulkan.mesh.InputRate;
-
-import java.io.IOException;
+import com.jme3.vulkan.mesh.BasicMesh;
 
 /**
  * An eight sided box.
@@ -51,15 +47,13 @@ import java.io.IOException;
  * @author <a href="mailto:ianp@ianp.org">Ian Phillips</a>
  * @version $Revision: 4131 $, $Date: 2009-03-19 16:15:28 -0400 (Thu, 19 Mar 2009) $
  */
-public abstract class AbstractBox extends AdaptiveMesh {
+public abstract class AbstractBox extends BasicMesh {
 
     public final Vector3f center = new Vector3f(0f, 0f, 0f);
 
     public float xExtent, yExtent, zExtent;
 
-    public AbstractBox(int vertices, int instances) {
-        super(vertices, instances);
-    }
+    public AbstractBox() {}
 
     /**
      * Gets the array or vectors representing the 8 vertices of the box.
@@ -156,7 +150,7 @@ public abstract class AbstractBox extends AdaptiveMesh {
         doUpdateGeometryNormals();
         doUpdateGeometryTextures();
         doUpdateGeometryIndices();
-        stageAll();
+        updateBound();
     }
 
     /**
@@ -193,26 +187,6 @@ public abstract class AbstractBox extends AdaptiveMesh {
         float y = maxPoint.y - center.y;
         float z = maxPoint.z - center.z;
         updateGeometry(center, x, y, z);
-    }
-
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        xExtent = capsule.readFloat("xExtent", 0);
-        yExtent = capsule.readFloat("yExtent", 0);
-        zExtent = capsule.readFloat("zExtent", 0);
-        center.set((Vector3f) capsule.readSavable("center", Vector3f.ZERO.clone()));
-    }
-
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(xExtent, "xExtent", 0);
-        capsule.write(yExtent, "yExtent", 0);
-        capsule.write(zExtent, "zExtent", 0);
-        capsule.write(center, "center", Vector3f.ZERO);
     }
 
 }

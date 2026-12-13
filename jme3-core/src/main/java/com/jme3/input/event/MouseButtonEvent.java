@@ -31,7 +31,7 @@
  */
 package com.jme3.input.event;
 
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 
 /**
  * Mouse button press/release event.

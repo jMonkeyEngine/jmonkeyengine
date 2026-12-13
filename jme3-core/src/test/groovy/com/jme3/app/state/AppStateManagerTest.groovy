@@ -1,6 +1,5 @@
 package com.jme3.app.state;
 
-import com.jme3.app.LegacyApplication;
 
 class AppStateManagerTest {
 

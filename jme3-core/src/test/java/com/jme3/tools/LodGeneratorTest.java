@@ -37,11 +37,7 @@ import static org.junit.Assert.assertArrayEquals;
 import org.junit.Test;
 
 import com.jme3.asset.AssetManager;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.GlVertexBuffer;
 import com.jme3.scene.shape.Sphere;
 import com.jme3.system.TestUtil;
 

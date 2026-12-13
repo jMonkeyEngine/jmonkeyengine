@@ -6,7 +6,6 @@ import java.util.Map;
 
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetKey;
-import com.jme3.scene.Spatial;
 
 public class SceneMeshLoader extends MeshLoader{
     private Map<AssetKey,Spatial> cache=new HashMap<>();

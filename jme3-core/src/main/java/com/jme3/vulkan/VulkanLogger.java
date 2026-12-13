@@ -1,23 +1,25 @@
 package com.jme3.vulkan;
 
-import com.jme3.util.natives.AbstractNative;
-import com.jme3.util.natives.DisposableManager;
-import com.jme3.util.natives.DisposableReference;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.EXTDebugUtils;
 import org.lwjgl.vulkan.VkDebugUtilsMessengerCallbackDataEXT;
 import org.lwjgl.vulkan.VkDebugUtilsMessengerCallbackEXT;
 import org.lwjgl.vulkan.VkDebugUtilsMessengerCreateInfoEXT;
+import org.lwjgl.vulkan.VkInstance;
 
-import java.util.logging.Level;
-
-import static com.jme3.renderer.vulkan.VulkanUtils.getLong;
-import static com.jme3.renderer.vulkan.VulkanUtils.verifyExtensionMethod;
+import static com.jme3.vulkan.VulkanUtils.getLong;
+import static com.jme3.vulkan.VulkanUtils.verifyExtensionMethod;
 import static org.lwjgl.vulkan.EXTDebugUtils.*;
 import static org.lwjgl.vulkan.VK10.VK_FALSE;
 
-public class VulkanLogger extends AbstractNative<Long> {
+/**
+ * Debug messenger reporting validation and other messages from a {@link VulkanInstance}. Error
+ * messages are thrown as exceptions; others are printed. The messenger lives until it or its
+ * instance is destroyed.
+ */
+public class VulkanLogger implements Destructable {
 
     public enum Severity implements Flag<Severity> {
 
@@ -73,29 +75,38 @@ public class VulkanLogger extends AbstractNative<Long> {
     }
 
     private final VulkanInstance instance;
-    private final VkDebugUtilsMessengerCallbackEXT callback = new VkDebugUtilsMessengerCallbackEXT() {
-        @Override
-        public int invoke(int messageSeverity, int messageTypes, long pCallbackData, long pUserData) {
-            return message(messageSeverity, messageTypes, pCallbackData, pUserData);
-        }
-    };
+    // static, so the callback does not keep the logger reachable from the lifecycle's destroyer
+    private final VkDebugUtilsMessengerCallbackEXT callback = VkDebugUtilsMessengerCallbackEXT.create(VulkanLogger::message);
+    /**
+     * {@code VkDebugUtilsMessengerEXT} handle.
+     */
+    private final long object;
+    private final ResourceLifecycle lifecycle;
 
     public VulkanLogger(VulkanInstance instance, Flag<Severity> severity, Flag<Type> type) {
         this.instance = instance;
+        VkInstance instanceHandle = instance.getHandle();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkDebugUtilsMessengerCreateInfoEXT create = VkDebugUtilsMessengerCreateInfoEXT.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT)
                     .messageSeverity(severity.bits())
                     .messageType(type.bits())
                     .pfnUserCallback(callback);
-            verifyExtensionMethod(instance.getNativeObject(), "vkCreateDebugUtilsMessengerEXT");
-            object = getLong(stack, ptr -> vkCreateDebugUtilsMessengerEXT(instance.getNativeObject(), create, null, ptr));
+            verifyExtensionMethod(instanceHandle, "vkCreateDebugUtilsMessengerEXT");
+            object = getLong(stack, ptr -> vkCreateDebugUtilsMessengerEXT(instanceHandle, create, null, ptr));
         }
-        ref = DisposableManager.reference(this);
-        instance.getReference().addDependent(ref);
+        // the destroyer must not reference this, or the leak backstop could never see it
+        long handle = object;
+        VkDebugUtilsMessengerCallbackEXT cb = callback;
+        lifecycle = new ResourceLifecycle(this, () -> {
+            verifyExtensionMethod(instanceHandle, "vkDestroyDebugUtilsMessengerEXT");
+            vkDestroyDebugUtilsMessengerEXT(instanceHandle, handle, null);
+            cb.close();
+        });
+        instance.getLifecycle().addDependent(lifecycle);
     }
 
-    private int message(int messageSeverity, int messageTypes, long pCallbackData, long pUserData) {
+    private static int message(int messageSeverity, int messageTypes, long pCallbackData, long pUserData) {
         VkDebugUtilsMessengerCallbackDataEXT data = VkDebugUtilsMessengerCallbackDataEXT.create(pCallbackData);
         Severity severity = Severity.getEnum(messageSeverity);
         if (severity == Severity.Error) {
@@ -107,12 +118,19 @@ public class VulkanLogger extends AbstractNative<Long> {
     }
 
     @Override
-    public Runnable createDestroyer() {
-        return () -> {
-            verifyExtensionMethod(instance.getNativeObject(), "vkDestroyDebugUtilsMessengerEXT");
-            vkDestroyDebugUtilsMessengerEXT(instance.getNativeObject(), object, null);
-            callback.close();
-        };
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
+    }
+
+    /**
+     * @return {@code VkDebugUtilsMessengerEXT} handle
+     */
+    public long getHandle() {
+        return object;
+    }
+
+    public VulkanInstance getInstance() {
+        return instance;
     }
 
 }

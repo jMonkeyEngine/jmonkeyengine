@@ -1,118 +1,199 @@
 package com.jme3.vulkan.material.experimental;
 
+import com.jme3.anim.SkinningControl;
 import com.jme3.backend.Engine;
+import com.jme3.math.ColorRGBA;
 import com.jme3.math.Matrix4f;
+import com.jme3.math.Vector2i;
 import com.jme3.renderer.ViewPort;
-import com.jme3.util.natives.Destructor;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructLayout;
 import com.jme3.util.struct.StructList;
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.alloc.BufferType;
+import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.pipeline.PipelineLayout;
-import com.jme3.vulkan.pipeline.PipelineShader;
-import com.jme3.vulkan.pipeline.graphics.GraphicsPipeline;
+import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.components.*;
 import com.jme3.vulkan.scene.pipes.StructPipe;
+import com.jme3.vulkan.scene.properties.*;
+import com.jme3.vulkan.shadergen.DescriptorGlobal;
 import com.jme3.vulkan.shadergen.impl.PBR;
-import com.jme3.vulkan.shadergen.impl.PBR.Material;
-import org.lwjgl.system.MemoryUtil;
-
-import java.nio.ByteBuffer;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
- * Renders simple PBR materials using flat color, metallic, and roughness, and a normal texture.
+ * Renders nodes tagged {@code "pbr"} with simple PBR materials made from the node's
+ * {@link BaseColor}, {@link Metallic} and {@link Roughness}.
+ * <p>
+ * Nodes are instanced automatically: each run of consecutive nodes, in the order the bucket sorted
+ * them, that render the same mesh with the same pipeline is drawn with one instanced draw call.
+ * Each node's world matrix, material and first bone are written to storage buffers the shader
+ * reads by instance, so instances keep their own transform, material and skeleton, and are still
+ * culled and sorted individually. Nodes only need to share a mesh to be instanced, e.g. by
+ * {@link Scene#setMeshInheritMode pushing} it from a common parent.
+ * <p>
+ * Nodes draw the LOD of their mesh's index buffer selected, per viewport, by their
+ * {@link LodSelectorType LOD selector}, or else by their mesh's
+ * {@link com.jme3.scene.Mesh#getLodSelector() default selector}; nodes with neither draw LOD 0. Nodes sharing a mesh but at different LODs are drawn
+ * in separate runs, so LODs split instancing only where they differ.
  */
-public class PBRTechnique implements ShadingTechnique {
+public class PBRTechnique extends AbstractShadingTechnique<PBR> {
+
+    public static final String TAG = "pbr";
 
     /**
-     * Size of the zero buffer bound for missing vertex attributes: one 16-byte element, more than
-     * the 4 bytes each null attribute reads.
+     * Every draw binds the same descriptors, since everything that differs between nodes is read
+     * from the storage buffers by instance.
      */
-    private static final int NULL_VERTEX_BUFFER_SIZE = 16;
+    private static final Object DESCRIPTOR_KEY = new Object();
 
-    private final Scene scene;
-    private final PipelineLayout layout;
-    private final List<PipelineShader> shaderStages = Collections.emptyList();
-    private final PBR shader = new PBR();
-    private final PBR.Transforms transforms = new PBR.Transforms();
-    // read by every vertex attribute a mesh lacks; null attributes read 4 bytes at offset zero
-    private final GpuBuffer nullVertexBuffer;
+    protected final PBR.DrawConstants constants = bindToHostMemory(new PBR.DrawConstants());
+    private final MaterialPipe materials;
+    private final InstanceBuffer<WorldMatrix> worldMatrices;
+    private final InstanceBuffer<InstanceIndices> instanceIndices;
+    private final Matrix4f tempWorld = new Matrix4f();
 
-    private final Map<PipelineKey, GraphicsPipeline> pipelineCache = new HashMap<>();
-
-    public PBRTechnique(Scene scene, Engine engine, int memberCount) {
-        this.scene = scene;
-        shader.compile(engine, memberCount);
-        layout = engine.createPipelineLayout(shader.getSetLayouts(), shader.getPushConstantRanges());
-        ByteBuffer transformData = MemoryUtil.memAlloc(transforms.size());
-        transforms.bind(new DataBuffer(transformData));
-        Destructor.run(transformData, () -> MemoryUtil.memFree(transformData));
-        nullVertexBuffer = engine.createBuffer(BufferType.Streaming, NULL_VERTEX_BUFFER_SIZE, GpuBuffer.Role.Vertex);
-        MemoryUtil.memSet(nullVertexBuffer.cache().getAddress(), 0, NULL_VERTEX_BUFFER_SIZE);
-        nullVertexBuffer.flushCache();
+    /**
+     * @param scene scene to render
+     * @param engine engine to create resources with
+     * @param frames cycle of frames in flight
+     * @param memberCount number of nodes the material and instance buffers initially have room for
+     */
+    public PBRTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount) {
+        this(scene, engine, frames, memberCount, "default", 1);
     }
 
-    @Override
-    public boolean acceptNode(int node) {
-        return scene.hasTag("pbr", node);
+    /**
+     * Creates a technique rendering nodes tagged {@code "pbr"} with other entry points of the
+     * {@link PBR} shader, e.g. to render shadows.
+     *
+     * @param scene scene to render
+     * @param engine engine to create resources with
+     * @param frames cycle of frames in flight
+     * @param memberCount number of nodes the material and instance buffers initially have room for
+     * @param shaderTag tag of the shader's entry points to render with
+     * @param descriptorKeyCount number of {@link #getDescriptorKey descriptor keys} to allocate
+     *                           descriptor sets for
+     */
+    protected PBRTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, String shaderTag, int descriptorKeyCount) {
+        super(scene, engine, frames, new PBR(shaderTag), TAG, descriptorKeyCount);
+        materials = scene.getComponent(MaterialPipe.class, s -> {
+            StructList<Material> list = new StructList<>(new Material(), memberCount,
+                    bytes -> engine.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Storage));
+            list.setupLayout(StructLayout.std430);
+            return new MaterialPipe(s, list);
+        });
+        worldMatrices = new InstanceBuffer<>(engine, frames, new WorldMatrix(), memberCount);
+        instanceIndices = new InstanceBuffer<>(engine, frames, new InstanceIndices(), memberCount);
     }
 
     @Override
     public void render(CommandBuffer cmd, ViewPort vp, RenderList.Section nodes) {
 
-        RenderList.Section sect = nodes.partition(n -> scene.hasTag("pbr", n) && scene.hasMesh(n));
+        RenderList.Section sect = take(nodes);
+        if (sect.isEmpty()) {
+            return;
+        }
 
-        Matrix4f worldViewProj = new Matrix4f();
+        // every instance is written before any draw, since a material slot acquired here may grow
+        // the material buffer, which replaces it
+        int firstInstance = writeInstances(sect, (node, instance) -> {
+            worldMatrices.get(instance).matrix.set(scene.getWorldMatrix(node, tempWorld));
+            InstanceIndices indices = instanceIndices.get(instance);
+            indices.material.set(materials.getSlot(node));
+            indices.firstBone.set(scene.getProperty(BoneMatrices.class, node, Vector2i.ZERO).x);
+        }, worldMatrices, instanceIndices);
+        materials.getArray().getBuffer().flushCache();
 
-        for (int i = 0; i < sect.size(); i++) {
-            int node = sect.get(i);
+        Object key = getDescriptorKey(vp);
+        setDescriptors(vp, key);
 
-            // attributes the mesh lacks all read the null binding in formats fixed by the shader,
-            // so meshes with the same buffer layouts share a pipeline whatever attributes they lack
-            PipelineKey key = PipelineKey.create(scene.getNode(node), shader.getVertexAttributes()::get,
-                    shader.getNullAttributeFormats());
-            key.setPushConstants(layout.getPushConstantRanges());
-            key.setAttachments(vp.getOutputFrameBuffer());
+        constants.viewProjection.set(vp.getCamera().getViewProjectionMatrix());
 
-            GraphicsPipeline pipeline = pipelineCache.computeIfAbsent(key, k -> new GraphicsPipeline(layout, shaderStages, k));
-            cmd.cmdBindPipeline(pipeline);
+        drawInstanced(cmd, vp, sect, firstInstance, instance -> {
+            prepareDraw(cmd, vp);
+            constants.firstInstance.set(instance);
+            shader.getConstants().set(cmd, constants.cache().getBytes());
+            shader.bindDescriptors(cmd, key);
+        });
 
-            transforms.worldViewProjection.set(scene.getWorldMatrix(node, worldViewProj)
-                    .multLocal(vp.getCamera().getViewProjectionMatrix()));
-            shader.getTransforms().set(cmd, transforms.cache().getBytes());
+    }
 
-            shader.getMaterial().set(node, scene.getComponent(MaterialPipe.class).get(node));
-            shader.getColorMap().setFrom(node, scene.getComponent(ColorMap.class));
-            shader.getNormalMap().setFrom(node, scene.getComponent(NormalMap.class));
-            shader.bindDescriptors(cmd, node);
+    /**
+     * Gets the key of the descriptor sets {@code vp} is rendered with.
+     *
+     * @param vp viewport being rendered
+     * @return descriptor key; the same one for every viewport unless overridden
+     */
+    protected Object getDescriptorKey(ViewPort vp) {
+        return DESCRIPTOR_KEY;
+    }
 
-            shader.draw(cmd, scene.getMesh(node), nullVertexBuffer);
+    /**
+     * Assigns the resources of the descriptor sets {@code vp} is rendered with. Resources the
+     * shader's entry points do not use are skipped.
+     *
+     * @param vp viewport being rendered
+     * @param key {@link #getDescriptorKey descriptor key} of {@code vp}
+     */
+    protected void setDescriptors(ViewPort vp, Object key) {
+        setIfUsed(shader.getWorldMatrices(), key, worldMatrices);
+        setIfUsed(shader.getInstanceIndices(), key, instanceIndices);
+        setIfUsed(shader.getMaterials(), key, materials.getArray());
+        setIfUsed(shader.getBoneMatrices(), key, SkinningControl.getBoneMatrixBuffer(engine));
+    }
 
+    /**
+     * Called before each instanced draw, after its pipeline is bound and before the
+     * {@link #constants} are pushed, e.g. to set more of them or dynamic state.
+     *
+     * @param cmd command buffer being recorded
+     * @param vp viewport being rendered
+     */
+    protected void prepareDraw(CommandBuffer cmd, ViewPort vp) {}
+
+    /**
+     * Assigns {@code resource} to {@code g} for {@code key}, if the shader uses {@code g}.
+     */
+    protected void setIfUsed(DescriptorGlobal<?> g, Object key, Object resource) {
+        if (shader.getBinding(g) >= 0) {
+            g.set(key, resource);
         }
     }
 
     @Override
-    public void tagAdded(Scene scene, int node, String tag) {}
-
-    @Override
-    public void tagRemoved(Scene scene, int node, String tag) {
-        shader.releaseDescriptors(node);
+    protected PipelineKey createPipelineKey(ViewPort vp, int node) {
+        shader.getSkinning().set(scene.getProperty(BoneMatrices.class, node, Vector2i.ZERO).y > 0);
+        return super.createPipelineKey(vp, node);
     }
 
-    private static class MaterialPipe extends StructPipe<Material> {
+    /**
+     * A node's material. In std430 it is two vec4, which is how the shader reads it.
+     */
+    public static class Material extends Struct {
+        public final Field<ColorRGBA> baseColor = add(new Field<>(new ColorRGBA()));
+        public final Field<Float> metallic = add(new Field<>(0f));
+        public final Field<Float> roughness = add(new Field<>(0f));
+    }
+
+    private static class WorldMatrix extends Struct {
+        final Field<Matrix4f> matrix = add(new Field<>(new Matrix4f()));
+    }
+
+    /**
+     * The indices of an instance's material and first bone, read by the shader as an ivec2.
+     */
+    private static class InstanceIndices extends Struct {
+        final Field<Integer> material = add(new Field<>(0));
+        final Field<Integer> firstBone = add(new Field<>(0));
+    }
+
+    public static class MaterialPipe extends StructPipe<Material> {
 
         private MaterialPipe(Scene scene, StructList<Material> array) {
             super(scene, array);
-            map(BaseColor.class, p -> p.baseColor);
-            map(Metallic.class, p -> p.metallic);
-            map(Roughness.class, p -> p.roughness);
+            map(BaseColor.class, m -> m.baseColor);
+            map(Metallic.class, m -> m.metallic);
+            map(Roughness.class, m -> m.roughness);
         }
 
     }

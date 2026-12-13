@@ -10,10 +10,10 @@ import java.util.Objects;
  */
 public class BasicTexture implements Texture {
 
-    private final ImageView<?> view;
+    private final ImageView view;
     private final Sampler sampler;
 
-    public BasicTexture(ImageView<?> view, Sampler sampler) {
+    public BasicTexture(ImageView view, Sampler sampler) {
         this.view = Objects.requireNonNull(view);
         this.sampler = Objects.requireNonNull(sampler);
     }
@@ -24,7 +24,7 @@ public class BasicTexture implements Texture {
     }
 
     @Override
-    public ImageView<?> getView() {
+    public ImageView getView() {
         return view;
     }
 

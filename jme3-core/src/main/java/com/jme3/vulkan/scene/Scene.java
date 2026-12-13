@@ -1,36 +1,36 @@
 package com.jme3.vulkan.scene;
 
 import com.jme3.bounding.BoundingBox;
-import com.jme3.math.*;
+import com.jme3.collision.Collidable;
+import com.jme3.collision.CollisionResults;
+import com.jme3.math.Matrix4f;
+import com.jme3.math.Quaternion;
+import com.jme3.math.Transform;
+import com.jme3.math.Vector3f;
+import com.jme3.renderer.ViewPort;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Spatial;
-import com.jme3.util.TempVars;
 import com.jme3.util.collections.DynamicObjectArray;
 import com.jme3.util.collections.IntList;
-import com.jme3.util.struct.Struct;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.alloc.BufferType;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.commands.OpLocation;
-import com.jme3.vulkan.compile.Final;
 import com.jme3.vulkan.material.experimental.ShadingTechnique;
 import com.jme3.vulkan.material.experimental.TriggeredOn;
-import com.jme3.vulkan.scene.components.Property;
-import com.jme3.vulkan.scene.components.Component;
+import com.jme3.vulkan.scene.properties.Property;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
-import java.util.function.*;
+import java.util.function.Function;
+import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import java.util.stream.IntStream;
 
 /**
  * A scene of spatials trees optimized for traversal and data retrieval.
  */
-public class Scene {
+public class Scene implements Collidable {
 
     private static final Logger log = Logger.getLogger(Scene.class.getName());
 
@@ -94,7 +94,7 @@ public class Scene {
     private static final byte INHERIT_OFF_IGNORE_PARENT = 3;
     private static final byte INHERIT_PUSH_IGNORE_PARENT = 4;
 
-    private static final Map<Class<? extends Component>, Function<Scene, Component>> componentFactories = new HashMap<>();
+    private static final Map<Class<? extends Component>, Function<Scene, ? extends Component>> componentFactories = new HashMap<>();
 
     public static void addComponentFactory(Class<? extends Component> type, Function<Scene, Component> factory) {
         componentFactories.put(type, factory);
@@ -149,22 +149,18 @@ public class Scene {
     }
 
     private int[] nodeInfo, hierarchyOrder;
-    private final float[] transforms;     // local transform, world transform, world bounds
-    private long[] nodeLights;      // manual bitset for local and world lights per node
-    private long[] globalLights;    // manual bitset for global lights virtually attached to every root node
+    private float[] transforms;     // local transform, world transform, world bounds
     private final Map<Class<? extends Component>, Component> components = new HashMap<>();
-    private MeshType meshes; // cached, since meshes are looked up per node while rendering
+    private final List<Component> componentList = new ArrayList<>(); // iterated by index, so components may be created during notifications
     private final Map<Class<? extends ShadingTechnique>, ShadingTechnique> techniques = new HashMap<>();
     private final Map<String, Tag> tags = new HashMap<>();
-
-    private final Collection<IntConsumer> transformListeners = new ArrayList<>();
-    private final Collection<IntConsumer> boundsListeners = new ArrayList<>();
+    private MeshType meshes; // cached, since meshes are looked up per node while rendering
+    private Controllers controllers;
+    private final IntList subtreeUpdateOrder = new IntList(); // reused by updateStates(int)
+    private NodeTypes nodeTypes;
 
     private final BitSet usedOrderSlots = new BitSet();
     private final BitSet usedNodeSlots = new BitSet();
-    private final BitSet usedGeometrySlots = new BitSet();
-    private final BitSet usedLightSlots = new BitSet();
-    private boolean refreshGlobalLights = false;
 
     public Scene() {
         this(512, 256, 64);
@@ -181,10 +177,6 @@ public class Scene {
         int[] temp = new int[array.length << 1];
         System.arraycopy(array, 0, temp, 0, array.length);
         return temp;
-    }
-
-    private int getNumLightMaskWords() {
-        return 1 + (lights.getStructure().getLength() - 1) / Long.SIZE;
     }
 
     /**
@@ -417,6 +409,12 @@ public class Scene {
         if (index + INFO_SIZE > nodeInfo.length) {
             nodeInfo = grow(nodeInfo);
         }
+        while (transforms(id + 1) > transforms.length) {
+            transforms = Arrays.copyOf(transforms, transforms.length << 1);
+        }
+        // a slot may be reused from a destroyed node, and an unset transform would have zero
+        // scale and a zero rotation, so every new node starts at the identity transform
+        Transform.inject(transforms, localTransform(id), Transform.IDENTITY);
         setHierarchyOrderIndex(id, NULL); // not attached to a root node
         nodeInfo[index + PARENT] = NULL;
         nodeInfo[index + SIBLING] = NULL;
@@ -425,6 +423,23 @@ public class Scene {
         nodeInfo[index + HINTS] = 0;
         nodeInfo[index + GEOMETRY] = NULL;
         return new Node(this, id);
+    }
+
+    /**
+     * Creates a new node that is not attached to the scene, and assigns {@code type} to it.
+     *
+     * @param type type of the node
+     * @return created node
+     * @see #setNodeType(int, NodeType)
+     */
+    public <T extends NodeType> T createNode(T type) {
+        Node node = createNode();
+        setNodeType(node.getId(), type);
+        return type;
+    }
+
+    public boolean nodeExists(int node) {
+        return usedNodeSlots.get(node);
     }
 
     public Node getNode(int id) {
@@ -439,13 +454,15 @@ public class Scene {
      */
     public void destroyNode(int node) {
         detach(node);
-        for (int i = nodeInfo[node * INFO_SIZE + FIRST_CHILD] * INFO_SIZE; i >= 0;) {
-            int next = nodeInfo[i + SIBLING] * INFO_SIZE;
-            nodeInfo[i + PARENT] = NULL;
-            nodeInfo[i + SIBLING] = NULL;
-            nodeInfo[i + FLAGS] = TRANSFORM_REFRESH_BIT | BOUNDS_REFRESH_BIT | LIGHT_REFRESH_ALL_BIT;
+        for (int i = getFirstChildId(node); i >= 0;) {
+            int next = getSiblingId(i);
+            setParentId(i, NULL);
+            setSiblingId(i, NULL);
+            setFlags(i, TRANSFORM_REFRESH_BIT | BOUNDS_REFRESH_BIT | LIGHT_REFRESH_ALL_BIT);
+            notifyParentChanged(i, node);
             i = next;
         }
+        setFirstChildId(node, NULL);
         cleanDeadNode(node);
     }
 
@@ -457,14 +474,14 @@ public class Scene {
     public void destroyTree(int node) {
         detach(node);
         for (int i : depthFirst(node)) {
-            cleanDeadNode(node);
+            cleanDeadNode(i);
         }
     }
 
     private void cleanDeadNode(int node) {
         usedNodeSlots.clear(node);
-        for (Component c : components.values()) {
-            c.onNodeDestroyed(node);
+        for (Component component : componentList) {
+            component.onNodeDestroyed(node);
         }
         clearAllTags(node);
     }
@@ -477,81 +494,64 @@ public class Scene {
      * @param child id of node to be attached
      */
     public boolean attachChild(int parent, int child) {
-        if (getParentId(child) == parent) {
+        int oldParent = getParentId(child);
+        if (oldParent == parent) {
             return false;
         }
-        detach(child);
+        boolean wasAttached = isAttached(child);
+        unlinkFromParent(child);
         int firstChild = getFirstChildId(parent);
         if (firstChild >= 0) {
             setSiblingId(child, firstChild);
         }
         setFirstChildId(parent, child);
         setParentId(child, parent);
-        if (isAttached(parent)) for (int i : depthFirst(child)) {
-            int index = nodeInfo[i * INFO_SIZE] = usedOrderSlots.nextClearBit(nodeInfo[getParentId(i)] + 1);
-            usedOrderSlots.set(index);
-            while (index >= hierarchyOrder.length) {
-                hierarchyOrder = grow(hierarchyOrder);
-            }
-            hierarchyOrder[index] = i;
-        }
         nodeInfo[child * INFO_SIZE + FLAGS] |= TRANSFORM_REFRESH_BIT | LIGHT_REFRESH_ALL_BIT;
         nodeInfo[parent * INFO_SIZE + FLAGS] |= BOUNDS_REFRESH_BIT;
+        notifyParentChanged(child, oldParent);
+        boolean attached = isAttached(parent);
+        if (wasAttached && attached) {
+            // moved within the scene: reorder silently, since attachment did not change
+            releaseOrderSlots(child, false);
+            assignOrderSlots(child, false);
+        } else if (wasAttached) {
+            releaseOrderSlots(child, true);
+        } else if (attached) {
+            assignOrderSlots(child, true);
+        }
         return true;
     }
 
     /**
-     * Attaches {@code node} to the scene as a root.
+     * Attaches {@code node} to the scene as a root, detaching it from its parent if it has one.
      *
      * @param node id of node to attach
+     * @return true if {@code node} was not already a scene root
      */
     public boolean makeRoot(int node) {
-        if (hasParent(node)) {
-            return detachChildToRoot(node);
+        boolean changed = detachChildToRoot(node);
+        if (!isAttached(node)) {
+            addFlags(node, LIGHT_REFRESH_BIT);
+            assignOrderSlots(node, true);
+            changed = true;
         }
-        if (isAttached(node)) {
-            return false;
-        }
-        for (int i : depthFirst(node)) {
-            int order = nodeInfo[i] = usedOrderSlots.nextClearBit(nodeInfo[nodeInfo[i + PARENT]] + 1);
-            usedOrderSlots.set(order);
-            while (order >= hierarchyOrder.length) {
-                hierarchyOrder = grow(hierarchyOrder);
-            }
-            hierarchyOrder[order] = i;
-        }
-        nodeInfo[node + FLAGS] |= LIGHT_REFRESH_BIT;
-        return true;
+        return changed;
     }
 
     /**
      * Removes the parent-child connection of {@code child}. If {@code child} was a child
-     * of another node, {@code child} becomes a scene root. If {@code child} was not a child
+     * of an attached node, {@code child} becomes a scene root. If {@code child} was not a child
      * of another node, this method does not make {@code child} a scene root.
      *
      * @param child id of node to detach
-     * @return true if {@code child} was made a scene root
+     * @return true if {@code child} was detached from a parent
      */
     public boolean detachChildToRoot(int child) {
-        int childInfo = child * INFO_SIZE;
-        int parent = nodeInfo[childInfo + PARENT];
+        int parent = unlinkFromParent(child);
         if (parent < 0) {
             return false;
         }
-        parent *= INFO_SIZE;
-        int prev = nodeInfo[parent + FIRST_CHILD] * INFO_SIZE;
-        if (childInfo == prev) {
-            nodeInfo[parent + FIRST_CHILD] = nodeInfo[prev + SIBLING];
-        } else for (int i = nodeInfo[prev + SIBLING] * INFO_SIZE; i >= 0; prev = i, i = nodeInfo[i + SIBLING] * INFO_SIZE) {
-            if (childInfo == i) {
-                nodeInfo[prev + SIBLING] = nodeInfo[i + SIBLING];
-                break;
-            }
-        }
-        nodeInfo[childInfo + PARENT] = NULL;
-        nodeInfo[childInfo + SIBLING] = NULL;
-        nodeInfo[childInfo + FLAGS] |= TRANSFORM_REFRESH_BIT | LIGHT_REFRESH_BIT;
-        nodeInfo[parent + FLAGS] |= BOUNDS_REFRESH_BIT;
+        notifyParentChanged(child, parent);
         return true;
     }
 
@@ -561,11 +561,12 @@ public class Scene {
      * @param node id of node to detach
      */
     public void detach(int node) {
-        detachChildToRoot(node);
-        if (isAttached(node)) for (int i : depthFirst(node)) {
-            i *= INFO_SIZE;
-            usedOrderSlots.clear(nodeInfo[i]);
-            nodeInfo[i] = NULL; // not attached to a root node
+        int parent = unlinkFromParent(node);
+        if (parent >= 0) {
+            notifyParentChanged(node, parent);
+        }
+        if (isAttached(node)) {
+            releaseOrderSlots(node, true);
         }
     }
 
@@ -575,15 +576,107 @@ public class Scene {
      * @param parent id of parent node
      */
     public void detachAllChildren(int parent) {
-        parent *= INFO_SIZE;
-        for (int i = nodeInfo[parent + FIRST_CHILD]; i >= 0;) {
+        for (int i = getFirstChildId(parent); i >= 0;) {
             int next = getSiblingId(i);
             setParentId(i, NULL);
             setSiblingId(i, NULL);
-            detach(i);
+            addFlags(i, TRANSFORM_REFRESH_BIT | LIGHT_REFRESH_BIT);
+            notifyParentChanged(i, parent);
+            if (isAttached(i)) {
+                releaseOrderSlots(i, true);
+            }
             i = next;
         }
-        nodeInfo[parent + FIRST_CHILD] = NULL;
+        setFirstChildId(parent, NULL);
+        addFlags(parent, BOUNDS_REFRESH_BIT);
+    }
+
+    /**
+     * Removes {@code child} from its parent's child list without notifying components.
+     *
+     * @param child id of node to unlink
+     * @return id of the former parent, or a null id if {@code child} had no parent
+     */
+    private int unlinkFromParent(int child) {
+        int childInfo = child * INFO_SIZE;
+        int parent = nodeInfo[childInfo + PARENT];
+        if (parent < 0) {
+            return NULL;
+        }
+        int parentInfo = parent * INFO_SIZE;
+        int prev = nodeInfo[parentInfo + FIRST_CHILD] * INFO_SIZE;
+        if (childInfo == prev) {
+            nodeInfo[parentInfo + FIRST_CHILD] = nodeInfo[prev + SIBLING];
+        } else for (int i = nodeInfo[prev + SIBLING] * INFO_SIZE; i >= 0; prev = i, i = nodeInfo[i + SIBLING] * INFO_SIZE) {
+            if (childInfo == i) {
+                nodeInfo[prev + SIBLING] = nodeInfo[i + SIBLING];
+                break;
+            }
+        }
+        nodeInfo[childInfo + PARENT] = NULL;
+        nodeInfo[childInfo + SIBLING] = NULL;
+        nodeInfo[childInfo + FLAGS] |= TRANSFORM_REFRESH_BIT | LIGHT_REFRESH_BIT;
+        nodeInfo[parentInfo + FLAGS] |= BOUNDS_REFRESH_BIT;
+        return parent;
+    }
+
+    /**
+     * Gives {@code node} and its descendents hierarchy order slots, attaching them to the scene.
+     * Each node is placed after its parent if its parent is attached. Nodes that are already
+     * attached, along with their descendents, are skipped.
+     *
+     * @param node id of subtree root
+     * @param notify true to notify components of each newly attached node
+     */
+    private void assignOrderSlots(int node, boolean notify) {
+        DepthFirstIterator it = depthFirst(node);
+        for (int i : it) {
+            if (isAttached(i)) {
+                // attached by a component notified earlier in this traversal
+                it.skipChildren();
+                continue;
+            }
+            int parent = getParentId(i);
+            int index = usedOrderSlots.nextClearBit(parent >= 0 && isAttached(parent) ? getHierarchyOrderIndex(parent) + 1 : 0);
+            usedOrderSlots.set(index);
+            setHierarchyOrderIndex(i, index);
+            while (index >= hierarchyOrder.length) {
+                hierarchyOrder = grow(hierarchyOrder);
+            }
+            hierarchyOrder[index] = i;
+            if (notify) for (Component component : componentList) {
+                component.onNodeAttached(i);
+            }
+        }
+    }
+
+    /**
+     * Releases the hierarchy order slots of {@code node} and its descendents, detaching them
+     * from the scene. Nodes that are already detached, along with their descendents, are skipped.
+     *
+     * @param node id of subtree root
+     * @param notify true to notify components of each detached node
+     */
+    private void releaseOrderSlots(int node, boolean notify) {
+        DepthFirstIterator it = depthFirst(node);
+        for (int i : it) {
+            if (!isAttached(i)) {
+                // detached by a component notified earlier in this traversal
+                it.skipChildren();
+                continue;
+            }
+            usedOrderSlots.clear(getHierarchyOrderIndex(i));
+            setHierarchyOrderIndex(i, NULL); // not attached to a root node
+            if (notify) for (Component component : componentList) {
+                component.onNodeDetached(i);
+            }
+        }
+    }
+
+    private void notifyParentChanged(int node, int oldParent) {
+        for (Component component : componentList) {
+            component.onParentChanged(node, oldParent);
+        }
     }
 
     /**
@@ -613,7 +706,7 @@ public class Scene {
         nodeInfo[node * INFO_SIZE + FLAGS] |= LIGHT_REFRESH_BIT;
     }
 
-    public void setCullHint(int node, Spatial.CullHint hint) {
+    public void setCullHint(int node, CullHint hint) {
         setCullHint(node, hint.ordinal());
     }
 
@@ -693,6 +786,10 @@ public class Scene {
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    public void setTransform(int node, Transform transform) {
+        Transform.inject(transforms, localTransform(node), transform);
+    }
+
     /**
      * Sets {@code node} to ignore the transform of its parent when computing transforms.
      *
@@ -737,10 +834,32 @@ public class Scene {
         for (int i : hierarchyOrderedReverse()) {
             updateWorldBounds(i);
         }
-        for (int i : hierarchyOrdered()) {
-            updateLights(i);
+    }
+
+    /**
+     * Updates the states of {@code node} and its descendants, and the world bounds of its
+     * ancestors, so that changes made to {@code node} since the last {@link #updateStates()}
+     * are visible without updating the whole scene, e.g. to a controller changing its node
+     * while the scene is being rendered. The ancestors' own transforms and hints must already
+     * be up to date.
+     *
+     * @param node node id
+     */
+    public void updateStates(int node) {
+        subtreeUpdateOrder.clear();
+        for (int i : depthFirst(node)) {
+            updateTransform(i);
+            updateCullHint(i);
+            updateBucketHint(i);
+            subtreeUpdateOrder.add(i);
         }
-        refreshGlobalLights = false;
+        // a descendant always follows its ancestors depth first, so in reverse children come first
+        for (int i = subtreeUpdateOrder.size() - 1; i >= 0; i--) {
+            updateWorldBounds(subtreeUpdateOrder.get(i));
+        }
+        for (int p = getParentId(node); p >= 0; p = getParentId(p)) {
+            updateWorldBounds(p);
+        }
     }
 
     private void updateTransform(int id) {
@@ -761,8 +880,8 @@ public class Scene {
             }
             flags &= ~TRANSFORM_REFRESH_BIT;
             flags |= CHILD_TRANSFORM_REFRESH_BIT;
-            for (IntConsumer l : transformListeners) {
-                l.accept(id);
+            if (nodeTypes != null) {
+                nodeTypes.onTransformChanged(id);
             }
         } else {
             flags &= ~CHILD_TRANSFORM_REFRESH_BIT;
@@ -794,81 +913,25 @@ public class Scene {
         int flags = getFlags(id);
         if ((flags & BOUNDS_REFRESH_BIT) != 0) {
             BoundingBox.makeNull(transforms, worldBounds(id)); // merging with a null box will just copy the non-null box
-            if (isGeometric(id)) {
-                BoundingBox.inject(transforms, worldBounds(id), geom.getMesh().getBounds());
+            Mesh mesh = getMesh(id);
+            if (mesh != null) {
+                BoundingBox.inject(transforms, worldBounds(id), mesh.getBounds());
                 BoundingBox.transform(transforms, worldTransform(id), transforms, worldBounds(id), transforms, worldBounds(id));
             }
             for (int c : children(id)) {
                 BoundingBox.merge(transforms, worldBounds(c), transforms, worldBounds(id), transforms, worldBounds(id));
             }
-            int parent = nodeInfo[id + PARENT];
+            int parent = getParentId(id);
             if (parent >= 0) {
-                nodeInfo[parent + FLAGS] |= BOUNDS_REFRESH_BIT;
+                addFlags(parent, BOUNDS_REFRESH_BIT);
             }
             flags &= ~BOUNDS_REFRESH_BIT;
             flags |= LIGHT_REFRESH_ALL_BIT; // bound changed, recompute culling for all lights
-            for (IntConsumer l : boundsListeners) {
-                l.accept(id);
+            if (nodeTypes != null) {
+                nodeTypes.onBoundsChanged(id);
             }
         }
         setFlags(id, flags);
-    }
-
-    private void updateLights(int id) {
-        int flags = getFlags(id);
-        int parent = getParentId(id);
-        boolean boundsCheckAll = (flags & LIGHT_REFRESH_ALL_BIT) != 0;
-        boolean includeNonLocal = (flags & IGNORE_NONLOCAL_LIGHTS_BIT) == 0;
-
-        // evaluate lights for culling
-        if (boundsCheckAll || (flags & LIGHT_REFRESH_BIT) != 0 || (includeNonLocal
-                // parent is signaling that one of its world lights requires refresh
-                && ((parent >= 0 && (getFlags(parent) & CHILD_LIGHT_REFRESH_BIT) != 0)
-                // root only: explicitly check for global light update
-                || (parent < 0 && refreshGlobalLights)))) {
-            int words = getNumLightMaskWords();
-            int localLightIndex = id * words * 2;
-            int parentWorldLights = parent * words * 2 + words;
-            TempVars vars = TempVars.get();
-            for (int i = 0; i < words; i++) {
-                long mask = nodeLights[localLightIndex + i];
-                if (includeNonLocal) {
-                    mask |= (parent >= 0 ? nodeLights[parentWorldLights + i] : globalLights[i]);
-                }
-                for (int j = Long.numberOfTrailingZeros(mask); j < Long.SIZE; j = Long.numberOfTrailingZeros((mask >> (j + 1)) + j + 1)) {
-                    Light l = lights.getStructure().index(j + i * Long.SIZE);
-                    if (l.needsBoundsCheck || boundsCheckAll) switch (l.getType()) {
-                        case 1: { // point
-                            vars.bsphere.setRadius(l.getRadius());
-                            vars.bsphere.setCenter(l.getPosition());
-                            if (!BoundingBox.intersects(transforms, worldBounds(id), vars.bsphere)) {
-                                mask &= ~(1L << j);
-                            }
-                        } break;
-                        case 2: { // spot
-                            // fast to compute but often includes nodes that are clearly not influenced
-                            vars.plane.setOriginNormal(l.getPosition(), l.getDirection());
-                            if (BoundingBox.side(transforms, worldBounds(i), vars.plane) == Plane.Side.Negative) {
-                                mask &= ~(1L << j);
-                            }
-                        } break;
-                        // ambient and directional lights are never culled
-                    }
-                }
-                // write world lights to device
-                int geom = getGeometry(id);
-                if (geom >= 0) {
-                    geometricLightMasks.cache().offset(geom * words * Long.BYTES).put(mask);
-                }
-                nodeLights[localLightIndex + words + i] = mask;
-            }
-            vars.release();
-            flags |= CHILD_LIGHT_REFRESH_BIT;
-            flags &= ~(LIGHT_REFRESH_BIT | LIGHT_REFRESH_ALL_BIT);
-        } else {
-            flags &= ~CHILD_LIGHT_REFRESH_BIT;
-        }
-        nodeInfo[id + FLAGS] = flags;
     }
 
     public <T extends Component> T getComponent(Class<T> type) {
@@ -944,8 +1007,156 @@ public class Scene {
         return meshes;
     }
 
+    /**
+     * Adds {@code controller} to {@code node}. Does nothing if {@code node} already has
+     * {@code controller}.
+     *
+     * @param node node id
+     * @param controller controller to add
+     * @return true if {@code controller} was added
+     * @throws IllegalStateException if {@code controller} already controls another node
+     */
+    public boolean addController(int node, Controller controller) {
+        return controllers().add(node, controller);
+    }
+
+    /**
+     * Removes {@code controller} from {@code node}.
+     *
+     * @param node node id
+     * @param controller controller to remove
+     * @return true if {@code node} had {@code controller}
+     */
+    public boolean removeController(int node, Controller controller) {
+        return controllers().remove(node, controller);
+    }
+
+    /**
+     * Gets the controllers of {@code node} in the order they were added.
+     *
+     * @param node node id
+     * @return unmodifiable list of controllers
+     */
+    public List<Controller> getControllers(int node) {
+        return controllers().get(node);
+    }
+
+    /**
+     * Gets the first controller of {@code node} that is an instance of {@code type}.
+     *
+     * @param node node id
+     * @param type controller type
+     * @return first matching controller, or null if none match
+     * @param <T> controller type
+     */
+    public <T extends Controller> T getController(int node, Class<T> type) {
+        return controllers().get(node, type);
+    }
+
+    /**
+     * Updates the controllers of every node attached to the scene.
+     *
+     * @param tpf time per frame
+     * @see Controllers#update(float)
+     */
+    public void updateControllers(float tpf) {
+        controllers().update(tpf);
+    }
+
+    /**
+     * Updates the controllers and then the {@link NodeType types} of every node attached to the
+     * scene, so types see changes made by controllers in the same update.
+     *
+     * @param tpf time per frame
+     */
+    public void update(float tpf) {
+        updateControllers(tpf);
+        if (nodeTypes != null) {
+            nodeTypes.update(tpf);
+        }
+    }
+
+    /**
+     * Notifies the {@link Controller controllers} and then the {@link NodeType types} of every
+     * node attached to the scene that {@code vp} is rendering the scene. Called by {@link ViewPort#render(CommandBuffer,
+     * java.util.Collection) ViewPort.render} before it culls the scene.
+     *
+     * @param cmd command buffer the viewport is recording into
+     * @param vp viewport rendering the scene
+     * @see Controller#render(CommandBuffer, ViewPort)
+     * @see NodeType#render(CommandBuffer, ViewPort)
+     */
+    public void preRender(CommandBuffer cmd, ViewPort vp) {
+        if (controllers != null) {
+            controllers.render(cmd, vp);
+        }
+        if (nodeTypes != null) {
+            nodeTypes.render(cmd, vp);
+        }
+    }
+
+    private Controllers controllers() {
+        if (controllers == null) {
+            controllers = getComponent(Controllers.class);
+        }
+        return controllers;
+    }
+
+    /**
+     * Assigns {@code type} to {@code node}. A node's type cannot be changed or removed once
+     * assigned; it is discarded only when the node is destroyed.
+     *
+     * @param node node id
+     * @param type type of {@code node}
+     * @throws IllegalStateException if {@code node} already has a type, or {@code type} is
+     * already assigned to a node
+     */
+    public void setNodeType(int node, NodeType type) {
+        nodeTypes().set(node, type);
+    }
+
+    /**
+     * Gets the type of {@code node}.
+     *
+     * @param node node id
+     * @return type of {@code node}, or null if it has none
+     */
+    public NodeType getNodeType(int node) {
+        return nodeTypes().get(node);
+    }
+
+    /**
+     * Gets the type of {@code node} if it is an instance of {@code type}.
+     *
+     * @param node node id
+     * @param type node type class
+     * @return type of {@code node}, or null if it has none or it is not an instance of {@code type}
+     * @param <T> node type
+     */
+    public <T extends NodeType> T getNodeType(int node, Class<T> type) {
+        return nodeTypes().get(node, type);
+    }
+
+    /**
+     * Returns true if {@code node} has a type that is an instance of {@code type}.
+     *
+     * @param node node id
+     * @param type node type class
+     * @return true if {@code node} is of {@code type}
+     */
+    public boolean isNodeType(int node, Class<? extends NodeType> type) {
+        return nodeTypes().get(node, type) != null;
+    }
+
+    private NodeTypes nodeTypes() {
+        if (nodeTypes == null) {
+            nodeTypes = getComponent(NodeTypes.class);
+        }
+        return nodeTypes;
+    }
+
     @SuppressWarnings("unchecked")
-    public <T extends Component> T getComponent(Class<T> type, @Nullable Function<Scene, Component> factory) {
+    public <T extends Component> T getComponent(Class<T> type, @Nullable Function<Scene, ? extends Component> factory) {
         Component t = components.get(type);
         if (t == null) {
             if (factory == null) {
@@ -972,26 +1183,14 @@ public class Scene {
                 }
             }
             if (t == null) {
-                throw new NullPointerException("Produced component type for " + type + " is null.");
+                throw new NullPointerException("Produced component for " + type + " is null.");
             }
             components.put(type, t);
+            componentList.add(t);
         }
         return (T)t;
     }
 
-    /**
-     * Gets this scene's instance of {@code type}, creating it with {@code compute} if this
-     * is the first time it has been requested. Unlike {@link #getPipe} and
-     * {@link #getComponent}, there is no reflective fallback: a {@link ShadingTechnique}
-     * is always built by {@code compute}, since it is otherwise just as likely to need
-     * scene-specific construction arguments as not. Every {@link Scene} gets its own
-     * instance even for the same {@code type}, so a technique never ends up resolving node
-     * ids against more than one scene.
-     *
-     * @param type concrete technique type, used as the registry key
-     * @param compute builds the technique for this scene if it does not already exist
-     * @return this scene's instance of {@code type}
-     */
     @SuppressWarnings("unchecked")
     public <T extends ShadingTechnique> T getOrCreateTechnique(Class<T> type, Function<Scene, T> compute) {
         T technique = (T)techniques.get(type);
@@ -1109,12 +1308,13 @@ public class Scene {
         }
     }
 
-    public void addTransformListener(IntConsumer listener) {
-        transformListeners.add(listener);
+    @Override
+    public int collideWith(Collidable other, CollisionResults results) {
+        throw new UnsupportedOperationException();
     }
 
-    public void addBoundsListener(IntConsumer listener) {
-        boundsListeners.add(listener);
+    public int collideWith(int node, Collidable other, CollisionResults results) {
+        throw new UnsupportedOperationException();
     }
 
     /**
@@ -1169,50 +1369,6 @@ public class Scene {
      */
     public Group createEmptyGroup() {
         return new Group();
-    }
-
-    public Light createLight(CommandBuffer cmd) {
-        int i = usedLightSlots.nextClearBit(0);
-        usedLightSlots.set(i);
-        if (i >= lights.getStructure().getLength()) {
-            lights.update(cmd, BufferType.Dynamic, GpuBuffer.Role.Storage, OpLocation.PreferHost);
-        }
-        return lights.getStructure().index(i);
-    }
-
-    public void destroyLight(Light light) {
-        if (!usedLightSlots.get(light.index)) {
-            usedLightSlots.clear(light.getIndex());
-            globalLights[light.index / Long.SIZE] &= ~(1L << (light.index & (Long.SIZE - 1)));
-            refreshGlobalLights = true;
-        }
-    }
-
-    public void addGlobalLight(Light light) {
-        int word = light.index / Long.SIZE;
-        long mask = 1L << (light.index & (Long.SIZE - 1));
-        if ((globalLights[word] & mask) == 0) {
-            globalLights[word] |= mask;
-            refreshGlobalLights = true;
-        }
-    }
-
-    public void removeGlobalLight(Light light) {
-        int word = light.index / Long.SIZE;
-        long mask = 1L << (light.index & (Long.SIZE - 1));
-        if ((globalLights[word] & mask) != 0) {
-            globalLights[word] &= ~mask;
-            refreshGlobalLights = true;
-        }
-    }
-
-    public void clearGlobalLights() {
-        boolean notempty = false;
-        for (int i = 0; i < globalLights.length; i++) {
-            notempty = notempty | globalLights[i] != 0;
-            globalLights[i] = 0;
-        }
-        refreshGlobalLights = refreshGlobalLights | notempty;
     }
 
     public int getAvailableNodeSlots() {
@@ -1474,142 +1630,12 @@ public class Scene {
 
     }
 
-    public static class MeshType extends Property<Mesh> {
+    private static class MeshType extends Property<Mesh> {
 
         protected MeshType(Scene scene) {
             super(scene, () -> new DynamicObjectArray<>(128));
         }
 
-    }
-
-    public class Light extends Struct {
-
-        private final Field<Vector3f> color = new Field<>(new Vector3f());
-        private final Field<Integer> type = new Field<>(0);
-        private final Field<Vector4f> position = new Field<>(new Vector4f());
-        private final Field<Vector4f> direction = new Field<>(new Vector4f());
-
-        @Final private int index;
-        private float radius, innerCos, outerCos;
-        private final ColorRGBA colorRGB = new ColorRGBA(0f, 0f, 0f, 1f);
-        private final Vector3f positionVec = new Vector3f();
-        private final Vector3f directionVec = new Vector3f();
-
-        private boolean needsBoundsCheck = true;
-        private final IntList attachedNodes = new IntList(1);
-        private final boolean global = false;
-
-        protected Light() {}
-
-        public Light(int index) {
-            this.index = index;
-        }
-
-        public void setUpdateNeeded() {
-            needsBoundsCheck = true;
-            refreshGlobalLights = refreshGlobalLights || global;
-            for (int i = 0; i < attachedNodes.size(); i++) {
-                nodeInfo[i + FLAGS] |= LIGHT_REFRESH_BIT;
-            }
-        }
-
-        public void setType(com.jme3.light.Light.Type type) {
-            this.type.aliasAndSet(type.getId());
-            needsBoundsCheck = true;
-        }
-
-        public void setColor(ColorRGBA color) {
-            colorRGB.set(color.r, color.g, color.b, 1);
-            this.color.alias().set(color.r, color.g, color.b);
-            this.color.set();
-        }
-
-        public void setColor(float r, float g, float b) {
-            colorRGB.set(r, g, b, 1);
-            this.color.alias().set(r, g, b);
-            this.color.set();
-        }
-
-        public void setPosition(Vector3f position) {
-            positionVec.set(position);
-            Vector4f alias = this.position.alias();
-            alias.x = position.x;
-            alias.y = position.y;
-            alias.z = position.z;
-            this.position.set();
-            setUpdateNeeded();
-        }
-
-        public void setDirection(Vector3f direction) {
-            directionVec.set(direction).normalizeLocal();
-            Vector4f alias = this.direction.alias();
-            alias.x = directionVec.x;
-            alias.y = directionVec.y;
-            alias.z = directionVec.z;
-            this.direction.set();
-            setUpdateNeeded();
-        }
-
-        public void setRadius(float radius) {
-            assert radius >= 0 : "Radius must be positive.";
-            this.radius = radius;
-            position.alias().w = radius > 0 ? 1f/radius : 0f;
-            position.set();
-            setUpdateNeeded();
-        }
-
-        protected void updatePackedAngleCos() {
-            position.alias().w = FastMath.floor(innerCos * 1000) + (outerCos - 0.001f);
-            setUpdateNeeded();
-        }
-
-        public void setAngles(float innerAngle, float outerAngle) {
-            this.innerCos = FastMath.cos(innerAngle);
-            this.outerCos = FastMath.cos(outerAngle);
-            updatePackedAngleCos();
-        }
-
-        public void setInnerAngle(float innerAngle) {
-            this.innerCos = FastMath.cos(innerAngle);
-            updatePackedAngleCos();
-        }
-
-        public void setOuterAngle(float outerAngle) {
-            this.outerCos = FastMath.cos(outerAngle);
-            updatePackedAngleCos();
-        }
-
-        public int getIndex() {
-            return index;
-        }
-
-        public int getType() {
-            return type.alias();
-        }
-
-        public float getRadius() {
-            return radius;
-        }
-
-        public float getInnerCos() {
-            return innerCos;
-        }
-
-        public float getOuterCos() {
-            return outerCos;
-        }
-
-        public ColorRGBA getColor() {
-            return colorRGB;
-        }
-
-        public Vector3f getPosition() {
-            return positionVec;
-        }
-
-        public Vector3f getDirection() {
-            return directionVec;
-        }
 
     }
 
@@ -1836,7 +1862,7 @@ public class Scene {
         public Integer next() {
             current = next;
             currentDepth = nextDepth;
-            int child = nodeInfo[next + FIRST_CHILD];
+            int child = getFirstChildId(next);
             if (child >= 0) {
                 next = child;
                 nextDepth++;
@@ -1855,9 +1881,9 @@ public class Scene {
         private int nextSibling(int node) {
             nextDepth = currentDepth;
             while (node != origin && node >= 0) {
-                int sib = nodeInfo[node + SIBLING];
+                int sib = getSiblingId(node);
                 if (sib >= 0) return sib;
-                node = nodeInfo[node + PARENT];
+                node = getParentId(node);
                 nextDepth--;
             }
             return NULL;
@@ -1886,7 +1912,7 @@ public class Scene {
     public class OrderedSceneIterator implements Iterable<Integer>, Iterator<Integer> {
 
         private final boolean forward;
-        private int nextIndex = usedOrderSlots.nextSetBit(0);
+        private int nextIndex;
         private int currentIndex = NULL;
 
         private OrderedSceneIterator() {
@@ -1895,6 +1921,7 @@ public class Scene {
 
         private OrderedSceneIterator(boolean forward) {
             this.forward = forward;
+            nextIndex = forward ? usedOrderSlots.nextSetBit(0) : usedOrderSlots.length() - 1;
         }
 
         @Override
@@ -1922,7 +1949,7 @@ public class Scene {
 
         private void computeNextIndex() {
             nextIndex = forward ? usedOrderSlots.nextSetBit(currentIndex + 1)
-                                : usedOrderSlots.previousClearBit(currentIndex - 1);
+                                : usedOrderSlots.previousSetBit(currentIndex - 1);
         }
 
         public void destroy() {

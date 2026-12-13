@@ -33,15 +33,11 @@ package jme3test.model.anim;
 
 import com.jme3.anim.AnimComposer;
 import com.jme3.anim.SkinningControl;
-import com.jme3.app.SimpleApplication;
 import com.jme3.font.BitmapText;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
-import com.jme3.light.DirectionalLight;
 import com.jme3.math.*;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
 
 import java.util.ArrayList;
 import java.util.List;

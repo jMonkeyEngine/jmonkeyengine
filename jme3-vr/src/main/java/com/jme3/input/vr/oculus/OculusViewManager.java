@@ -35,9 +35,8 @@ import com.jme3.app.VREnvironment;
 import com.jme3.input.vr.AbstractVRViewManager;
 import com.jme3.input.vr.VRAPI;
 import com.jme3.math.*;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Spatial;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.VRGUIPositioningMode;
 

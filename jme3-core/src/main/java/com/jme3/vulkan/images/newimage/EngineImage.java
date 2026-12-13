@@ -7,7 +7,7 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.EnumInterpreter;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.pipeline.Access;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.util.Flag;
@@ -112,7 +112,10 @@ public interface EngineImage extends Destructable {
                 Access.TransferWrite, PipelineStage.Transfer),
         ShaderReadOnlyOptimal(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                 Access.ShaderRead, PipelineStage.FragmentShader),
-        PresentSrc(KHRSwapchain.VK_IMAGE_LAYOUT_PRESENT_SRC_KHR),
+        // presentation is ordered by semaphores, not access masks; the stage is where a frame
+        // waits for its acquired image, so transitions out of this layout chain with that wait
+        PresentSrc(KHRSwapchain.VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                Flag.empty(), PipelineStage.ColorAttachmentOutput),
         SharedPresent(KHRSharedPresentableImage.VK_IMAGE_LAYOUT_SHARED_PRESENT_KHR);
 
         private final int vkEnum;
@@ -302,8 +305,8 @@ public interface EngineImage extends Destructable {
      * @return image view, destroyed along with this image
      * @see ImageView.Type#of(EngineImage)
      */
-    default ImageView<EngineImage> createView() {
-        return new ImageView<>(this);
+    default ImageView createView() {
+        return new ImageView(this);
     }
 
 }

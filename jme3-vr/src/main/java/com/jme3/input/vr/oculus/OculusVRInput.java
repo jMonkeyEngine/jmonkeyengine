@@ -5,8 +5,7 @@ import com.jme3.input.vr.VRInputAPI;
 import com.jme3.input.vr.VRInputType;
 import com.jme3.input.vr.VRTrackedController;
 import com.jme3.math.*;
-import com.jme3.renderer.Camera;
-import com.jme3.scene.Spatial;
+import com.jme3.renderer.camera.Camera;
 
 import org.lwjgl.ovr.*;
 

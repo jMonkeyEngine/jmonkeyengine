@@ -32,7 +32,8 @@
 package com.jme3.font;
 
 import com.jme3.export.*;
-import com.jme3.material.Material;
+import com.jme3.texture.Texture;
+import com.jme3.vulkan.alloc.MemoryAllocator;
 
 import java.io.IOException;
 
@@ -88,7 +89,7 @@ public class BitmapFont implements Savable {
     }
 
     private BitmapCharacterSet charSet;
-    private Material[] pages;
+    private Texture[] pages;
     private boolean rightToLeft = false;
     // For cursive bitmap fonts in which letter shape is determined by the adjacent glyphs.
     private GlyphParser glyphParser;
@@ -114,8 +115,8 @@ public class BitmapFont implements Savable {
     public BitmapFont() {
     }
 
-    public BitmapText createLabel(String content) {
-        BitmapText label = new BitmapText(this);
+    public BitmapText createLabel(String content, MemoryAllocator allocator) {
+        BitmapText label = new BitmapText(this, allocator);
         label.setSize(getCharSet().getRenderedSize());
         label.setText(content);
         return label;
@@ -129,12 +130,12 @@ public class BitmapFont implements Savable {
         this.charSet = charSet;
     }
 
-    public void setPages(Material[] pages) {
+    public void setPages(Texture[] pages) {
         this.pages = pages;
         charSet.setPageSize(pages.length);
     }
 
-    public Material getPage(int index) {
+    public Texture getPage(int index) {
         return pages[index];
     }
 
@@ -196,7 +197,11 @@ public class BitmapFont implements Savable {
     public void write(JmeExporter ex) throws IOException {
         OutputCapsule oc = ex.getCapsule(this);
         oc.write(charSet, "charSet", null);
-        oc.write(pages, "pages", null);
+        Savable[] pagesSavable = new Savable[pages.length];
+        for (int i = 0; i < pages.length; i++) {
+            pagesSavable[i] = (Savable)pages[i];
+        }
+        oc.write(pagesSavable, "pages", null);
         oc.write(rightToLeft, "rightToLeft", false);
         oc.write(glyphParser, "glyphParser", null);
     }
@@ -206,7 +211,7 @@ public class BitmapFont implements Savable {
         InputCapsule ic = im.getCapsule(this);
         charSet = (BitmapCharacterSet) ic.readSavable("charSet", null);
         Savable[] pagesSavable = ic.readSavableArray("pages", null);
-        pages = new Material[pagesSavable.length];
+        pages = new Texture[pagesSavable.length];
         System.arraycopy(pagesSavable, 0, pages, 0, pages.length);
         rightToLeft = ic.readBoolean("rightToLeft", false);
         glyphParser = (GlyphParser) ic.readSavable("glyphParser", null);
@@ -327,7 +332,7 @@ public class BitmapFont implements Savable {
         final int size1 = this.pages.length;
         final int size2 = newFont.pages.length;
 
-        Material[] tmp = new Material[size1+size2];
+        Texture[] tmp = new Texture[size1+size2];
         System.arraycopy(this.pages, 0, tmp, 0, size1);
         System.arraycopy(newFont.pages, 0, tmp, size1, size2);
 

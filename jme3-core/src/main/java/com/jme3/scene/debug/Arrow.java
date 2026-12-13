@@ -34,14 +34,13 @@ package com.jme3.scene.debug;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructMapping;
-import com.jme3.vulkan.JmePlatform;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffers.mapping.BufferMapping;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.buffers.saving.UpdateHint;
-import com.jme3.vulkan.mesh.*;
-import com.jme3.vulkan.mesh.attributes.CommonAttributes;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
  * The <code>Arrow</code> debug shape represents an arrow.
@@ -50,10 +49,11 @@ import com.jme3.vulkan.mesh.attributes.CommonAttributes;
  * 
  * @author Kirill Vainer
  */
-public class Arrow extends AdaptiveMesh {
-    
-    private final Quaternion tempQuat = new Quaternion();
-    private final Vector3f tempVec = new Vector3f();
+public class Arrow extends BasicMesh {
+
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+    }
 
     private static final float[] positions = new float[]{
         0, 0, 0,
@@ -64,45 +64,27 @@ public class Arrow extends AdaptiveMesh {
         0, -0.05f, 0.9f, // tip bottom
     };
 
-    private final VertexBuffer<Vertex> buffer = new VertexBuffer<>(InputRate.Vertex, new Vertex(),
-            JmePlatform.allocateStandardBuffer(1, GpuBuffer.Role.Vertex, UpdateHint.Static));
+    private static final int VERTICES = positions.length / 3;
 
-    /**
-     * Serialization only. Do not use.
-     */
-    protected Arrow() {}
+    private final Quaternion tempQuat = new Quaternion();
+    private final Vector3f tempVec = new Vector3f();
+    private final StructList<Vertex> vertices;
 
     /**
      * Creates an arrow mesh with the given extent.
      * The arrow will start at the origin (0,0,0) and finish
      * at the given extent.
      * 
+     * @param allocator allocates the arrow's vertex and index buffers
      * @param extent Extent of the arrow from origin
      */
-    public Arrow(Vector3f extent) {
-        float len = extent.length();
-        Vector3f dir = extent.normalize();
-
-        tempQuat.lookAt(dir, Vector3f.UNIT_Y);
-        tempQuat.normalizeLocal();
-
-        try (StructMapping<Vertex> m = buffer.map()) {
-            Vertex v = m.get();
-            for (int i : m) {
-                i *= 3;
-                v.position.alias().set(positions[i], positions[i + 1], positions[i + 2]).multLocal(len);
-                tempQuat.mult(v.position.alias(), v.position.alias());
-                v.position.set();
-            }
-        }
-
-        IdxBuffer index = new IdxBuffer(IndexType.UInt16, JmePlatform.allocateStandardBuffer(10 * Short.BYTES, GpuBuffer.Role.Index, UpdateHint.Static));
-        try (BufferMapping m = index.map()) {
-            m.getShorts().put(new short[]{0, 1, 1, 2, 1, 3, 1, 4, 1, 5});
-        }
-        setBaseIndexBuffer(index);
-
-        updateBound();
+    public Arrow(MemoryAllocator allocator, Vector3f extent) {
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), VERTICES);
+        addVertexBuffer(vertices);
+        setTopology(Topology.LineList);
+        // the shaft, then a line from the tip to each of the four barbs
+        setIndexBuffer(MeshBuffers.createIndices(allocator, 0, 1, 1, 2, 1, 3, 1, 4, 1, 5));
+        setArrowExtent(extent);
     }
 
     /**
@@ -113,32 +95,17 @@ public class Arrow extends AdaptiveMesh {
      */
     public void setArrowExtent(Vector3f extent) {
         float len = extent.length();
-//        Vector3f dir = extent.normalize();
 
         tempQuat.lookAt(extent, Vector3f.UNIT_Y);
         tempQuat.normalizeLocal();
 
-        try (StructMapping<Vertex> m = buffer.map()) {
-            Vertex v = m.get();
-            for (int i : m) {
-                i *= 3;
-                v.position.alias().set(positions[i], positions[i + 1], positions[i + 2]).multLocal(len);
-                tempQuat.mult(v.position.alias(), v.position.alias());
-                v.position.set();
-            }
+        for (int i = 0; i < VERTICES; i++) {
+            tempVec.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]).multLocal(len);
+            vertices.index(i).position.set(tempQuat.mult(tempVec, tempVec));
         }
+        vertices.getBuffer().flushCache();
 
         updateBound();
-    }
-
-    protected static class Vertex extends Struct<VertexAttr> {
-
-        private final VertexAttr<Vector3f> position = new VertexAttr<>(CommonAttributes.Position, new Vector3f());
-
-        public Vertex() {
-            addFields(position);
-        }
-
     }
 
 }

@@ -32,8 +32,9 @@
 package com.jme3.app.state;
 
 import com.jme3.app.Application;
-import com.jme3.renderer.RenderManager;
-import com.jme3.util.SafeArrayList;
+import com.jme3.renderer.ViewPort;
+import com.jme3.util.collections.SafeArrayList;
+import com.jme3.vulkan.commands.CommandBuffer;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ConcurrentMap;
@@ -43,8 +44,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * The <code>AppStateManager</code> holds a list of {@link AppState}s which
  * it will update and render.<br>
  * When an {@link AppState} is attached or detached, the
- * {@link AppState#stateAttached(com.jme3.app.state.AppStateManager) } and
- * {@link AppState#stateDetached(com.jme3.app.state.AppStateManager) } methods
+ * {@link AppState#attached(com.jme3.app.state.AppStateManager) } and
+ * {@link AppState#detached(com.jme3.app.state.AppStateManager) } methods
  * will be called respectively.
  *
  * <p>The lifecycle for an attached AppState is as follows:</p>
@@ -64,6 +65,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * @author Kirill Vainer, Paul Speed
  */
+@Deprecated
 public class AppStateManager {
     /**
      *  List holding the attached app states that are pending
@@ -138,13 +140,8 @@ public class AppStateManager {
      */
     public boolean attach(AppState state) {
         synchronized (states) {
-            if (state.getId() != null && stateIndex.putIfAbsent(state.getId(), state) != null) {
-                throw new IllegalArgumentException("ID:" + state.getId()
-                        + " is already being used by another state:"
-                        + stateIndex.get(state.getId()));
-            }
             if (!states.contains(state) && !initializing.contains(state)) {
-                state.stateAttached(this);
+                state.attached(this);
                 initializing.add(state);
                 return true;
             } else {
@@ -195,12 +192,12 @@ public class AppStateManager {
             stateIndex.values().remove(state);
 
             if (states.contains(state)) {
-                state.stateDetached(this);
+                state.detached(this);
                 states.remove(state);
                 terminating.add(state);
                 return true;
             } else if (initializing.contains(state)) {
-                state.stateDetached(this);
+                state.detached(this);
                 initializing.remove(state);
                 return true;
             } else {
@@ -361,46 +358,22 @@ public class AppStateManager {
         // Initialize any states pending
         initializePending();
 
-        // Update enabled states
+        // Update states
         AppState[] array = getStates();
         for (AppState state : array) {
-            if (state.isEnabled()) {
-                if (app.getAppProfiler() != null) {
-                    app.getAppProfiler().appSubStep(state.getClass().getSimpleName());
-                }
-                state.update(tpf);
-            }
+            state.update(tpf);
         }
     }
 
     /**
      * Calls render for all attached and initialized states, do not call directly.
-     * @param rm The RenderManager
+     * @param cmd the command buffer to record rendering commands to
+     * @param vp the viewport being rendered
      */
-    public void render(RenderManager rm) {
+    public void render(CommandBuffer cmd, ViewPort vp) {
         AppState[] array = getStates();
         for (AppState state : array) {
-            if (state.isEnabled()) {
-                if (app.getAppProfiler() != null) {
-                    app.getAppProfiler().appSubStep(state.getClass().getSimpleName());
-                }
-                state.render(rm);
-            }
-        }
-    }
-
-    /**
-     * Calls render for all attached and initialized states, do not call directly.
-     */
-    public void postRender() {
-        AppState[] array = getStates();
-        for (AppState state : array) {
-            if (state.isEnabled()) {
-                if (app.getAppProfiler() != null) {
-                    app.getAppProfiler().appSubStep(state.getClass().getSimpleName());
-                }
-                state.postRender();
-            }
+            state.render(cmd, vp);
         }
     }
 

@@ -61,12 +61,13 @@ public interface DeviceFeature {
         return new BooleanDeviceFeature(pass) {
             @Override
             protected boolean isFeatureSupported(PNextChain features) {
-                return features.get(VkPhysicalDeviceBufferAddressFeaturesEXT.class, false,
-                        VkPhysicalDeviceBufferDeviceAddressFeaturesEXT::bufferDeviceAddress);
+                // the core (KHR) struct, matching VK_KHR_buffer_device_address, which VMA is set up for
+                return features.get(VkPhysicalDeviceBufferDeviceAddressFeatures.class, false,
+                        VkPhysicalDeviceBufferDeviceAddressFeatures::bufferDeviceAddress);
             }
             @Override
             public void enableFeature(PNextChain features) {
-                features.get(VkPhysicalDeviceBufferAddressFeaturesEXT.class,
+                features.get(VkPhysicalDeviceBufferDeviceAddressFeatures.class,
                         f -> f.bufferDeviceAddress(true));
             }
         };
@@ -102,6 +103,21 @@ public interface DeviceFeature {
         };
     }
 
+    static DeviceFeature timelineSemaphore(Float pass) {
+        return new BooleanDeviceFeature(pass) {
+            @Override
+            protected boolean isFeatureSupported(PNextChain features) {
+                return features.get(VkPhysicalDeviceTimelineSemaphoreFeatures.class, false,
+                        VkPhysicalDeviceTimelineSemaphoreFeatures::timelineSemaphore);
+            }
+            @Override
+            public void enableFeature(PNextChain features) {
+                features.get(VkPhysicalDeviceTimelineSemaphoreFeatures.class,
+                        f -> f.timelineSemaphore(true));
+            }
+        };
+    }
+
     abstract class BooleanDeviceFeature implements DeviceFeature {
 
         private final Float score;
@@ -112,8 +128,12 @@ public interface DeviceFeature {
 
         @Override
         public Float evaluateSupport(PNextChain features) {
-            boolean rejectOnFail = score == null;
-            return isFeatureSupported(features) ? (rejectOnFail ? 0f : score) : (rejectOnFail ? null : 0f);
+            // a null score marks the feature as required: devices without it are rejected (null)
+            // (explicit branches, since a conditional expression mixing float and Float unboxes the null)
+            if (isFeatureSupported(features)) {
+                return score != null ? score : 0f;
+            }
+            return score != null ? Float.valueOf(0f) : null;
         }
 
         @Override

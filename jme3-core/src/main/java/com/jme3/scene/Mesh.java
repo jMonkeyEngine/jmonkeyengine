@@ -32,18 +32,23 @@
 package com.jme3.scene;
 
 import com.jme3.bounding.BoundingVolume;
+import com.jme3.math.Triangle;
 import com.jme3.math.Vector3f;
-import com.jme3.util.struct.FieldArray;
-import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructArray;
-import com.jme3.util.struct.ValueField;
+import com.jme3.util.struct.*;
 import com.jme3.vulkan.buffer.IdxBuffer;
+import com.jme3.vulkan.mesh.lod.LodSelector;
+import com.jme3.vulkan.scene.properties.LodSelectorType;
 import com.jme3.vulkan.mesh.VertexAttr;
-import com.jme3.vulkan.mesh.attributes.CommonAttributes;
+import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.pipeline.FaceWinding;
 import com.jme3.vulkan.pipeline.Topology;
+import org.checkerframework.checker.nullness.qual.Nullable;
+
+import com.jme3.scene.mesh.MorphTarget;
 
 import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Stores the vertex, index, and instance data for drawing indexed meshes.
@@ -59,13 +64,80 @@ public interface Mesh {
      */
     IdxBuffer getIndexBuffer();
 
-    void addVertexBuffer(StructArray<? extends Struct<VertexAttr>> vertexBuffer);
+    /**
+     * Sets the selector that chooses which LOD of the {@link #getIndexBuffer() index buffer} to
+     * draw, for nodes that do not set their own {@link LodSelectorType selector}. Selectors keep
+     * no state, so this can be shared by every node rendering the mesh.
+     *
+     * @param selector default LOD selector, or null to draw LOD 0 by default
+     */
+    void setLodSelector(@Nullable LodSelector selector);
 
-    void addInstanceBuffer(StructArray<? extends Struct<VertexAttr>> instanceBuffer);
+    /**
+     * @return default LOD selector, or null if nodes without their own selector draw LOD 0
+     * @see #setLodSelector(LodSelector)
+     */
+    LodSelector getLodSelector();
 
-    Collection<StructArray<? extends Struct<VertexAttr>>> getVertexBuffers();
+    void addVertexBuffer(StructArray<? extends Struct> vertexBuffer);
 
-    Collection<StructArray<? extends Struct<VertexAttr>>> getInstanceBuffers();
+    void addInstanceBuffer(StructArray<? extends Struct> instanceBuffer);
+
+    Collection<StructArray<? extends Struct>> getVertexBuffers();
+
+    Collection<StructArray<? extends Struct>> getInstanceBuffers();
+
+    @SuppressWarnings("unchecked")
+    default <T> FieldArray<? extends VertexAttr<T>> getVertexAttribute(String name) {
+        for (StructArray<? extends Struct> vb : getVertexBuffers()) {
+            int i = 0;
+            for (StructField f : vb.getStruct().getFields()) {
+                VertexAttr attr = (VertexAttr)f;
+                if (attr.getName().equals(name)) {
+                    int fieldIndex = i; // avoid "lamda variable must be final" compile error
+                    return vb.field(s -> (VertexAttr<T>)s.getFields().get(fieldIndex));
+                }
+                i++;
+            }
+        }
+        throw new NullPointerException("Attribute not found: " + name);
+    }
+
+    @SuppressWarnings("unchecked")
+    default <T> FieldArray<? extends VertexAttr<T>> getInstanceAttribute(String name) {
+        for (StructArray<? extends Struct> vb : getInstanceBuffers()) {
+            int i = 0;
+            for (StructField f : vb.getStruct().getFields()) {
+                VertexAttr attr = (VertexAttr)f;
+                if (attr.getName().equals(name)) {
+                    int fieldIndex = i; // avoid "lamda variable must be final" compile error
+                    return vb.field(s -> (VertexAttr<T>)s.getFields().get(fieldIndex));
+                }
+                i++;
+            }
+        }
+        throw new NullPointerException("Attribute not found: " + name);
+    }
+
+    default boolean containsVertexAttribute(String name) {
+        for (StructArray<? extends Struct> vb : getVertexBuffers()) {
+            for (StructField f : vb.getStruct().getFields()) {
+                VertexAttr a = (VertexAttr)f;
+                if (a.getName().equals(name)) return true;
+            }
+        }
+        return false;
+    }
+
+    default boolean containsInstanceAttribute(String name) {
+        for (StructArray<? extends Struct> vb : getInstanceBuffers()) {
+            for (StructField f : vb.getStruct().getFields()) {
+                VertexAttr a = (VertexAttr)f;
+                if (a.getName().equals(name)) return true;
+            }
+        }
+        return false;
+    }
 
     default int getVertexCount() {
         return getVertexBuffers().stream().findAny().map(StructArray::length).orElse(0);
@@ -82,7 +154,7 @@ public interface Mesh {
 
     /**
      * Gets this mesh's required position data: the vertex buffer containing
-     * {@link CommonAttributes#Position}, paired with that attribute itself via
+     * {@link CommonAttributes#position}, paired with that attribute itself via
      * {@link FieldArray}. Every mesh is required to have position data, so
      * implementations must guarantee this never returns null.
      *
@@ -105,5 +177,42 @@ public interface Mesh {
     boolean isPrimitiveRestart();
 
     int getNumLodLevels();
+
+    /**
+     * Gets the morph targets of this mesh, in the order their weights are given.
+     *
+     * @return unmodifiable list of morph targets, empty if this mesh has none
+     */
+    default List<MorphTarget> getMorphTargets() {
+        return Collections.emptyList();
+    }
+
+    /**
+     * Adds a morph target to this mesh.
+     *
+     * @param target target to add
+     * @throws UnsupportedOperationException if this mesh does not support morph targets
+     */
+    default void addMorphTarget(MorphTarget target) {
+        throw new UnsupportedOperationException("Mesh does not support morph targets.");
+    }
+
+    /**
+     * Removes every morph target from this mesh.
+     */
+    default void clearMorphTargets() {}
+
+    /**
+     * @return true if this mesh has at least one morph target
+     */
+    default boolean hasMorphTargets() {
+        return !getMorphTargets().isEmpty();
+    }
+
+    Triangle getTriangle(int triangleIndex, Triangle store);
+
+    default boolean isBoneAnimated() {
+        return containsVertexAttribute(CommonAttributes.boneIndex) || containsVertexAttribute(CommonAttributes.HWBoneIndex);
+    }
 
 }

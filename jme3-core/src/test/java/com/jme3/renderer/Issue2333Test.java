@@ -31,6 +31,7 @@
  */
 package com.jme3.renderer;
 
+import com.jme3.renderer.camera.Camera;
 import org.junit.Assert;
 import org.junit.Test;
 

@@ -32,7 +32,6 @@
 
 package jme3test.gui;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.*;
 import com.jme3.math.FastMath;

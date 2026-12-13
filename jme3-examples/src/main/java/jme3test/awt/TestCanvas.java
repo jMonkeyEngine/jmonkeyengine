@@ -31,8 +31,6 @@
  */
 package jme3test.awt;
 
-import com.jme3.app.LegacyApplication;
-import com.jme3.app.SimpleApplication;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeCanvasContext;
 import com.jme3.util.JmeFormatter;

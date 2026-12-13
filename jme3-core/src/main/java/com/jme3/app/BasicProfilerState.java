@@ -32,53 +32,98 @@
 
 package com.jme3.app;
 
-import com.jme3.app.state.BaseAppState;
 import com.jme3.input.InputManager;
-import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
-import com.jme3.material.Material;
-import com.jme3.material.RenderState.BlendMode;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.vulkan.JmePlatform;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.material.UnshadedParams;
-import com.jme3.vulkan.mesh.AdaptiveMesh;
-import com.jme3.vulkan.mesh.IndexType;
-import com.jme3.vulkan.mesh.InputRate;
-import com.jme3.vulkan.mesh.attributes.CommonAttributes;
-import com.jme3.vulkan.mesh.attributes.SingleAttrStruct;
+import com.jme3.renderer.ViewPortArea;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.material.experimental.UnshadedTechnique;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.vulkan.scene.CullHint;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.Blend;
+import com.jme3.window.App;
+import com.jme3.window.AppRunner;
+import com.jme3.window.input.KeyInput;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 /**
  *  Provides a basic profiling visualization that shows
  *  per-frame application-wide timings for update and
  *  rendering.
  *
+ *  <p>The chart is a root node of a scene given to the state,
+ *  which should be rendered on top of everything else with a camera
+ *  whose units are pixels, the origin at the bottom left corner, and
+ *  y pointing up, e.g. a GUI scene. Its nodes are tagged
+ *  {@link UnshadedTechnique#TAG}, so the scene must render that
+ *  technique.</p>
+ *
+ *  <p>The state ends a frame of its {@link #getProfiler() profiler}
+ *  and starts the next each time it is updated, so it should be added
+ *  to the runner before the apps it profiles, and
+ *  {@link BasicProfiler#startRender()} should be called when rendering
+ *  starts.</p>
+ *
  * @author Paul Speed
  */
-public class BasicProfilerState extends BaseAppState {
+public class BasicProfilerState implements App {
 
     public static final String INPUT_MAPPING_PROFILER_TOGGLE = "BasicProfilerState_Toggle";
 
-    private BasicProfiler profiler;
-    private Geometry graph;
-    private Geometry background;
+    private final Scene scene;
+    private final MemoryAllocator allocator;
+    private final ViewPortArea screen;
+    private final InputManager inputManager;
+    private final BasicProfiler profiler;
+    private boolean enabled;
+    private Node root;
+    private Node graph;
+    private Node background;
+    private BackgroundMesh backgroundMesh;
     private float scale = 2;
 
     private final ProfilerKeyListener keyListener = new ProfilerKeyListener();
 
-    public BasicProfilerState() {
-        this(false);
+    /**
+     * Creates the state, initially disabled.
+     *
+     * @param scene scene to display the chart in
+     * @param allocator allocates the buffers of the chart's meshes
+     * @param screen area the scene is rendered to; the chart shows as many frames as it is
+     *               pixels wide when the state is enabled
+     * @param inputManager input to register the toggle key with, or null for no input
+     */
+    public BasicProfilerState(Scene scene, MemoryAllocator allocator, ViewPortArea screen,
+                              @Nullable InputManager inputManager) {
+        this(scene, allocator, screen, inputManager, false);
     }
 
-    public BasicProfilerState(boolean enabled) {
-        setEnabled(enabled);
-        this.profiler = new BasicProfiler();
+    /**
+     * @param scene scene to display the chart in
+     * @param allocator allocates the buffers of the chart's meshes
+     * @param screen area the scene is rendered to; the chart shows as many frames as it is
+     *               pixels wide when the state is enabled
+     * @param inputManager input to register the toggle key with, or null for no input
+     * @param enabled true to show the chart initially
+     */
+    public BasicProfilerState(Scene scene, MemoryAllocator allocator, ViewPortArea screen,
+                              @Nullable InputManager inputManager, boolean enabled) {
+        this.scene = scene;
+        this.allocator = allocator;
+        this.screen = screen;
+        this.inputManager = inputManager;
+        this.enabled = enabled;
+        this.profiler = new BasicProfiler(allocator);
     }
 
     public void toggleProfiler() {
@@ -87,6 +132,29 @@ public class BasicProfilerState extends BaseAppState {
 
     public BasicProfiler getProfiler() {
         return profiler;
+    }
+
+    /**
+     *  Shows or hides the chart. When shown, the chart is set to
+     *  show as many frames as the screen is pixels wide. The profiler
+     *  keeps recording while the chart is hidden.
+     *
+     * @param enabled true to show the chart
+     */
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+        if (root == null) {
+            return;
+        }
+        if (enabled) {
+            // Set the number of visible frames to the current width of the screen
+            setFrameCount((int)screen.getWidth());
+        }
+        root.setCullHint(enabled ? CullHint.Inherit : CullHint.Always);
+    }
+
+    public boolean isEnabled() {
+        return enabled;
     }
 
     /**
@@ -101,7 +169,8 @@ public class BasicProfilerState extends BaseAppState {
         }
         this.scale = scale;
         if (graph != null) {
-            graph.setLocalScale(1, scale, 1);
+            graph.setScale(1, scale, 1);
+            background.setScale(1, scale, 1);
         }
     }
 
@@ -126,36 +195,38 @@ public class BasicProfilerState extends BaseAppState {
     }
 
     protected void refreshBackground() {
+        if (backgroundMesh == null) {
+            return;
+        }
         int size = profiler.getFrameCount();
         float frameTime = 1000f / 60;
-        ((BackgroundMesh)background.getMesh()).update(size, frameTime);
+        backgroundMesh.update(size, frameTime);
     }
 
     @Override
-    protected void initialize(Application app) {
-        graph = new Geometry("profiler", profiler.getMesh());
+    public void initialize(AppRunner runner) {
+        root = scene.createNode();
+        root.makeRoot();
 
-        //Material mat = new Material(app.getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
-        Material mat = getEngine().createMaterial("Common/MatDefs/Misc/Unshaded.j4md");
-        UnshadedParams params = mat.get("Parameters");
-        params.vertexColor.set(true);
-        graph.setMaterial(mat);
-        graph.setLocalTranslation(0, 300, 0);
-        graph.setLocalScale(1, scale, 1);
+        graph = scene.createNode();
+        graph.setMesh(profiler.getMesh());
+        graph.setTag(UnshadedTechnique.TAG);
+        graph.setTranslation(0, 300, 0);
+        graph.setScale(1, scale, 1);
+        root.attachChild(graph);
 
-        Mesh mesh = new BackgroundMesh();
-        background = new Geometry("profiler.background", mesh);
-        mat = getEngine().createMaterial("Common/MatDefs/Misc/Unshaded.j3md");
-        params = mat.get("Parameters");
-        params.vertexColor.set(true);
-        mat.getAdditionalRenderState().setBlendMode(BlendMode.Alpha);
-        background.setMaterial(mat);
-        background.setLocalTranslation(0, 300, -1);
-        background.setLocalScale(1, scale, 1);
+        backgroundMesh = new BackgroundMesh(allocator);
+        background = scene.createNode();
+        background.setMesh(backgroundMesh);
+        background.setTag(UnshadedTechnique.TAG);
+        background.set(Blend.class, new ColorBlendAttachment(ColorBlendAttachment.Mode.Alpha));
+        background.setTranslation(0, 300, -1);
+        background.setScale(1, scale, 1);
+        root.attachChild(background);
 
         refreshBackground();
+        setEnabled(enabled);
 
-        InputManager inputManager = app.getInputManager();
         if (inputManager != null) {
             inputManager.addMapping(INPUT_MAPPING_PROFILER_TOGGLE, new KeyTrigger(KeyInput.KEY_F6));
             inputManager.addListener(keyListener, INPUT_MAPPING_PROFILER_TOGGLE);
@@ -163,31 +234,31 @@ public class BasicProfilerState extends BaseAppState {
     }
 
     @Override
-    protected void cleanup(Application app) {
-        InputManager inputManager = app.getInputManager();
-        if (inputManager.hasMapping(INPUT_MAPPING_PROFILER_TOGGLE)) {
-            inputManager.deleteMapping(INPUT_MAPPING_PROFILER_TOGGLE);
+    public void update(AppRunner runner) {
+        profiler.endFrame();
+        profiler.startFrame();
+    }
+
+    @Override
+    public void requestClose(AppRunner runner) {}
+
+    @Override
+    public void destroy(AppRunner runner) {
+        if (inputManager != null) {
+            if (inputManager.hasMapping(INPUT_MAPPING_PROFILER_TOGGLE)) {
+                inputManager.deleteMapping(INPUT_MAPPING_PROFILER_TOGGLE);
+            }
+            inputManager.removeListener(keyListener);
         }
-        inputManager.removeListener(keyListener);
+        scene.destroyTree(root.getId());
+        profiler.destroyMesh();
+        backgroundMesh.destroy();
+        root = graph = background = null;
+        backgroundMesh = null;
     }
 
     @Override
-    protected void onEnable() {
-        // Set the number of visible frames to the current width of the screen
-        setFrameCount((int)getApplication().getViewPort().getArea().getWidth());
-
-        getApplication().setAppProfiler(profiler);
-        Node gui = ((SimpleApplication) getApplication()).getGuiNode();
-        gui.attachChild(graph);
-        gui.attachChild(background);
-    }
-
-    @Override
-    protected void onDisable() {
-        getApplication().setAppProfiler(null);
-        graph.removeFromParent();
-        background.removeFromParent();
-    }
+    public void handleAppError(AppRunner runner, Thread thread, Throwable error) {}
 
     private class ProfilerKeyListener implements ActionListener {
         @Override
@@ -199,7 +270,7 @@ public class BasicProfilerState extends BaseAppState {
         }
     }
 
-    private static class BackgroundMesh extends AdaptiveMesh {
+    private static class BackgroundMesh extends BasicMesh {
 
         private static final float[] colorData = {
             // first quad, within normal frame limits
@@ -219,7 +290,7 @@ public class BasicProfilerState extends BaseAppState {
             0, 0, 0, 0.5f
         };
 
-        private static final short[] idxData = {
+        private static final int[] idxData = {
             0, 1, 2,
             0, 2, 3,
             4, 5, 6,
@@ -228,49 +299,57 @@ public class BasicProfilerState extends BaseAppState {
             8, 10, 11
         };
 
-        private final VertexBuffer position = new VertexBuffer<>(InputRate.Vertex,
-                new SingleAttrStruct<>(CommonAttributes.Position, new Vector3f()),
-                JmePlatform.allocateStandardBuffer(1, GpuBuffer.Role.Vertex, UpdateHint.Dynamic));
+        private static final int VERTICES = colorData.length / 4;
 
-        public BackgroundMesh() {
-            super(12, 1);
-            addVertexBuffer(position);
-            VertexBuffer color = new VertexBuffer<>(InputRate.Vertex,
-                    new SingleAttrStruct<>(CommonAttributes.Color, new ColorRGBA()),
-                    JmePlatform.allocateStandardBuffer(1, GpuBuffer.Role.Vertex, UpdateHint.Static));
-            addVertexBuffer(color);
-            try (BufferMapping m = color.getBuffer().map()) {
-                m.getFloats().put(colorData);
+        private final StructList<Vertex> vertices;
+        private final Vector3f tempPos = new Vector3f();
+
+        public BackgroundMesh(MemoryAllocator allocator) {
+            vertices = MeshBuffers.createVertices(allocator, new Vertex(), VERTICES);
+            addVertexBuffer(vertices);
+            ColorRGBA color = new ColorRGBA();
+            for (int i = 0; i < VERTICES; i++) {
+                vertices.index(i).color.set(color.set(colorData[i * 4], colorData[i * 4 + 1],
+                        colorData[i * 4 + 2], colorData[i * 4 + 3]));
             }
-            IdxBuffer index = new IdxBuffer(IndexType.UInt16, JmePlatform.allocateStandardBuffer(
-                    (long)idxData.length * Short.BYTES, GpuBuffer.Role.Index, UpdateHint.Static));
-            try (BufferMapping m = index.map()) {
-                m.getShorts().put(idxData);
-            }
-            setBaseIndexBuffer(index);
+            vertices.getBuffer().flushCache();
+            setIndexBuffer(MeshBuffers.createIndices(allocator, idxData));
         }
 
         public void update(int size, float frameTime) {
-            try (BufferMapping m = position.getBuffer().map()) {
-                m.getFloats().put(new float[] {
-                    // first quad
-                    0, 0, 0,
-                    size, 0, 0,
-                    size, frameTime, 0,
-                    0, frameTime, 0,
-                    // second quad
-                    0, frameTime, 0,
-                    size, frameTime, 0,
-                    size, frameTime * 2, 0,
-                    0, frameTime * 2, 0,
-                    // A lower dark border just to frame the 'update' stats against bright backgrounds
-                    0, -2, 0,
-                    size, -2, 0,
-                    size, 0, 0,
-                    0, 0, 0
-                });
+            float[] positions = {
+                // first quad
+                0, 0, 0,
+                size, 0, 0,
+                size, frameTime, 0,
+                0, frameTime, 0,
+                // second quad
+                0, frameTime, 0,
+                size, frameTime, 0,
+                size, frameTime * 2, 0,
+                0, frameTime * 2, 0,
+                // A lower dark border just to frame the 'update' stats against bright backgrounds
+                0, -2, 0,
+                size, -2, 0,
+                size, 0, 0,
+                0, 0, 0
+            };
+            for (int i = 0; i < VERTICES; i++) {
+                vertices.index(i).position.set(tempPos.set(positions[i * 3], positions[i * 3 + 1],
+                        positions[i * 3 + 2]));
             }
+            vertices.getBuffer().flushCache();
             updateBound();
+        }
+
+        void destroy() {
+            vertices.getBuffer().destroy();
+            getIndexBuffer().getBuffer().destroy();
+        }
+
+        private static class Vertex extends Struct {
+            final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+            final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorRGBA()));
         }
 
     }

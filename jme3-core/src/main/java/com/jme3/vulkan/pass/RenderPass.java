@@ -1,13 +1,12 @@
 package com.jme3.vulkan.pass;
 
 import com.jme3.util.AbstractNativeBuilder;
-import com.jme3.util.natives.AbstractNative;
-import com.jme3.util.natives.DisposableManager;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.commands.VulkanCommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
+import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.pipeline.PipelineBindPoint;
-import com.jme3.vulkan.pipeline.framebuffer.GeneralFrameBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
@@ -17,12 +16,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK10.*;
 
-public class RenderPass extends AbstractNative<Long> {
+public class RenderPass implements Destructable {
 
     private final LogicalDevice<?> device;
+    private long object = VK_NULL_HANDLE;
+    private ResourceLifecycle lifecycle;
     private final List<Attachment> attachments = new ArrayList<>();
     private final List<Subpass> subpasses = new ArrayList<>();
     private final List<SubpassDependency> dependencies = new ArrayList<>();
@@ -32,15 +33,38 @@ public class RenderPass extends AbstractNative<Long> {
     }
 
     @Override
-    public Runnable createDestroyer() {
-        return () -> vkDestroyRenderPass(device.getNativeObject(), object, null);
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
     }
 
-    public void begin(CommandBuffer cmd, GeneralFrameBuffer fbo) {
-        begin(cmd, fbo, true);
+    public long getHandle() {
+        return object;
     }
 
-    public void begin(CommandBuffer cmd, GeneralFrameBuffer fbo, boolean commandsInline) {
+    /**
+     * Begins this render pass, rendering to all of {@code framebuffer}, with commands recorded
+     * inline.
+     *
+     * @param cmd command buffer to record to
+     * @param framebuffer handle of the VkFramebuffer to render to, compatible with this pass
+     * @param width width of the framebuffer
+     * @param height height of the framebuffer
+     */
+    public void begin(VulkanCommandBuffer cmd, long framebuffer, int width, int height) {
+        begin(cmd, framebuffer, width, height, true);
+    }
+
+    /**
+     * Begins this render pass, rendering to all of {@code framebuffer}.
+     *
+     * @param cmd command buffer to record to
+     * @param framebuffer handle of the VkFramebuffer to render to, compatible with this pass
+     * @param width width of the framebuffer
+     * @param height height of the framebuffer
+     * @param commandsInline true if the subpass's commands are recorded in {@code cmd}, false
+     *                       if they are recorded in secondary command buffers
+     */
+    public void begin(VulkanCommandBuffer cmd, long framebuffer, int width, int height, boolean commandsInline) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkClearValue.Buffer clear = VkClearValue.calloc(attachments.size(), stack);
             for (Attachment a : attachments) {
@@ -52,24 +76,24 @@ public class RenderPass extends AbstractNative<Long> {
             VkRenderPassBeginInfo begin = VkRenderPassBeginInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO)
                     .renderPass(object)
-                    .framebuffer(fbo.getBufferId(cmd.getPool().getDevice()))
+                    .framebuffer(framebuffer)
                     .clearValueCount(clear.limit())
                     .pClearValues(clear);
-            begin.renderArea().offset().set(fbo.getAreaX(), fbo.getAreaY());
-            begin.renderArea().extent().set(fbo.getAreaWidth(), fbo.getAreaHeight());
+            begin.renderArea().offset().set(0, 0);
+            begin.renderArea().extent().set(width, height);
             vkCmdBeginRenderPass(cmd.getBuffer(), begin, commandsInline ? VK_SUBPASS_CONTENTS_INLINE : VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS);
         }
     }
 
-    public void nextSubpass(CommandBuffer cmd) {
+    public void nextSubpass(VulkanCommandBuffer cmd) {
         nextSubpass(cmd, true);
     }
 
-    public void nextSubpass(CommandBuffer cmd, boolean inline) {
+    public void nextSubpass(VulkanCommandBuffer cmd, boolean inline) {
         vkCmdNextSubpass(cmd.getBuffer(), inline ? VK_SUBPASS_CONTENTS_INLINE : VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS);
     }
 
-    public void end(CommandBuffer cmd) {
+    public void end(VulkanCommandBuffer cmd) {
         vkCmdEndRenderPass(cmd.getBuffer());
     }
 
@@ -178,10 +202,12 @@ public class RenderPass extends AbstractNative<Long> {
                 create.pDependencies(buf.flip());
             }
             LongBuffer idBuf = stack.mallocLong(1);
-            check(vkCreateRenderPass(device.getNativeObject(), create, null, idBuf), "Failed to create render pass.");
+            check(vkCreateRenderPass(device.getHandle(), create, null, idBuf), "Failed to create render pass.");
             object = idBuf.get(0);
-            ref = DisposableManager.reference(RenderPass.this);
-            device.getReference().addDependent(ref);
+            VkDevice deviceHandle = device.getHandle();
+            long handle = object;
+            lifecycle = new ResourceLifecycle(RenderPass.this, () -> vkDestroyRenderPass(deviceHandle, handle, null));
+            device.getLifecycle().addDependent(lifecycle);
             return RenderPass.this;
         }
 

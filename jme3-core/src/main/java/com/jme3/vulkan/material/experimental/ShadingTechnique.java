@@ -8,8 +8,6 @@ import com.jme3.vulkan.scene.TagListener;
 
 public interface ShadingTechnique extends TagListener {
 
-    boolean acceptNode(int node);
-
     /**
      * Renders {@code nodes}, in the order given. The order matters: a
      * {@link com.jme3.vulkan.render.RenderDispatcher} hands this a bucket's nodes already

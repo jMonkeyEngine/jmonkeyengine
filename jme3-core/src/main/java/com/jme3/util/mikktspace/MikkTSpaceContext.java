@@ -122,10 +122,4 @@ public interface MikkTSpaceContext {
     void setTSpace(float tangent[], float biTangent[], float magS, float magT,
             boolean isOrientationPreserving, int face, int vert);
 
-    /**
-     * Closes the context. Should be called after tangent generation is complete to
-     * properly unmap attributes, etc.
-     */
-    void close();
-
 }

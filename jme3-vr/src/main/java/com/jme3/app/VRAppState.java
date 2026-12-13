@@ -31,7 +31,6 @@ package com.jme3.app;
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-import com.jme3.app.Application;
 import com.jme3.app.state.AbstractAppState;
 import com.jme3.app.state.AppStateManager;
 import com.jme3.input.vr.VRAPI;
@@ -42,9 +41,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.post.PreNormalCaching;
-import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Spatial;
 import com.jme3.system.AppSettings;
 import com.jme3.util.VRGUIPositioningMode;
 import com.jme3.util.VRGuiManager;
@@ -474,8 +471,8 @@ public class VRAppState extends AbstractAppState {
     }
 
     @Override
-    public void stateAttached(AppStateManager stateManager) {
-        super.stateAttached(stateManager); //To change body of generated methods, choose Tools | Templates.
+    public void attached(AppStateManager stateManager) {
+        super.attached(stateManager); //To change body of generated methods, choose Tools | Templates.
 
         if (settings == null) {
             settings = new AppSettings(true);
@@ -618,8 +615,8 @@ public class VRAppState extends AbstractAppState {
     }
 
     @Override
-    public void stateDetached(AppStateManager stateManager) {
-      super.stateDetached(stateManager);
+    public void detached(AppStateManager stateManager) {
+      super.detached(stateManager);
     }
 
     /**

@@ -2,6 +2,7 @@ package com.jme3.vulkan.material.experimental;
 
 import com.jme3.scene.Mesh;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.VertexInput;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.pipeline.*;
@@ -11,12 +12,12 @@ import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.vulkan.pipeline.graphics.DepthTest;
 import com.jme3.vulkan.pipeline.graphics.StencilTest;
 import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.components.Blend;
-import com.jme3.vulkan.scene.components.ColorWriteMask;
-import com.jme3.vulkan.scene.components.CullModeType;
-import com.jme3.vulkan.scene.components.DepthTestType;
-import com.jme3.vulkan.scene.components.PolygonModeType;
-import com.jme3.vulkan.scene.components.Stencil;
+import com.jme3.vulkan.scene.properties.Blend;
+import com.jme3.vulkan.scene.properties.ColorWriteMask;
+import com.jme3.vulkan.scene.properties.CullModeType;
+import com.jme3.vulkan.scene.properties.DepthTestType;
+import com.jme3.vulkan.scene.properties.PolygonModeType;
+import com.jme3.vulkan.scene.properties.Stencil;
 import com.jme3.vulkan.util.Flag;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ import java.util.function.Function;
  * mesh's topology, face winding, and primitive-restart setting, and the
  * {@link VertexInput} layout a technique's shader needs to read that mesh. It also holds the
  * state a technique or render target decides rather than a node: the formats and sample count of
- * the attachments rendered to, push constant ranges, and other rarely changed rasterization state.
+ * the attachments rendered to, push constant ranges, specialization constant values, and other rarely changed rasterization state.
  * <p>
  * Deliberately excludes anything Vulkan treats as dynamic state regardless of pipeline
  * identity - line width, depth bias factor/units, and stencil reference/compare/write
@@ -79,7 +80,7 @@ public class PipelineKey {
      *
      * @param node node to read render state from
      * @param attributeLocation maps a vertex attribute name (e.g. one of
-     *                          {@link com.jme3.vulkan.mesh.attributes.CommonAttributes})
+     *                          {@link CommonAttributes})
      *                          to the shader location it occupies, or null if the
      *                          shader doesn't consume that attribute at all
      * @return a key describing the pipeline {@code node} currently needs
@@ -170,6 +171,7 @@ public class PipelineKey {
     private StencilTest stencil = new StencilTest();
     private VertexInput vertexInput = VertexInput.empty();
     private List<PushConstantRange> pushConstants = Collections.emptyList();
+    private SpecializationConstants specialization = SpecializationConstants.empty();
     private boolean depthClamp = false;
     private boolean depthBoundsTest = false;
     private boolean rasterizerDiscard = false;
@@ -200,6 +202,7 @@ public class PipelineKey {
                 && Objects.equals(stencil, k.stencil)
                 && Objects.equals(vertexInput, k.vertexInput)
                 && pushConstants.equals(k.pushConstants)
+                && specialization.equals(k.specialization)
                 && depthClamp == k.depthClamp
                 && depthBoundsTest == k.depthBoundsTest
                 && rasterizerDiscard == k.rasterizerDiscard
@@ -214,7 +217,7 @@ public class PipelineKey {
     @Override
     public int hashCode() {
         return Objects.hash(topology, winding, primitiveRestart, polygonMode, cullMode, depthTest,
-                colorWriteMask, blend, stencil, vertexInput, pushConstants, depthClamp, depthBoundsTest,
+                colorWriteMask, blend, stencil, vertexInput, pushConstants, specialization, depthClamp, depthBoundsTest,
                 rasterizerDiscard, logicOp, samples, colorFormats, depthFormat, stencilFormat, dynamicStates);
     }
 
@@ -325,6 +328,22 @@ public class PipelineKey {
                 : Collections.unmodifiableList(new ArrayList<>(pushConstants));
     }
 
+    /**
+     * Gets the values given to the shader's specialization constants, e.g. a shader's
+     * {@link com.jme3.vulkan.shadergen.Shader#getSpecializationConstants() constants}.
+     * Part of the key because the values are fixed when a pipeline is created.
+     *
+     * @return specialization constants, {@link SpecializationConstants#empty() empty} (not null) if
+     *         every constant keeps its default
+     */
+    public SpecializationConstants getSpecialization() {
+        return specialization;
+    }
+
+    public void setSpecialization(SpecializationConstants specialization) {
+        this.specialization = Objects.requireNonNull(specialization, "Use SpecializationConstants.empty() instead of null.");
+    }
+
     public boolean isDepthClamp() {
         return depthClamp;
     }
@@ -428,15 +447,15 @@ public class PipelineKey {
      * @throws IllegalArgumentException if the attachments of {@code frameBuffer} don't all have the
      *                                  same sample count
      */
-    public void setAttachments(FrameBuffer<?> frameBuffer) {
+    public void setAttachments(FrameBuffer frameBuffer) {
         int fboSamples = -1;
         List<Format> colors = new ArrayList<>(frameBuffer.getColorTargets().size());
-        for (RenderTarget<?> t : frameBuffer.getColorTargets()) {
+        for (RenderTarget t : frameBuffer.getColorTargets()) {
             colors.add(t.getFormat());
             fboSamples = checkSamples(fboSamples, t);
         }
         setColorFormats(colors);
-        RenderTarget<?> ds = frameBuffer.getDepthStencilTarget();
+        RenderTarget ds = frameBuffer.getDepthStencilTarget();
         if (ds != null) {
             depthFormat = ds.getAspects().contains(EngineImage.Aspect.Depth) ? ds.getFormat() : null;
             stencilFormat = ds.getAspects().contains(EngineImage.Aspect.Stencil) ? ds.getFormat() : null;
@@ -450,7 +469,7 @@ public class PipelineKey {
         }
     }
 
-    private static int checkSamples(int samples, RenderTarget<?> target) {
+    private static int checkSamples(int samples, RenderTarget target) {
         int s = target.getView().getImage().getSamples();
         if (samples > 0 && s != samples) {
             throw new IllegalArgumentException("Frame buffer attachments have different sample counts: " + samples + " and " + s + ".");

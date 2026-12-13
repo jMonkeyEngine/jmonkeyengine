@@ -31,81 +31,43 @@
  */
 package com.jme3.shadow;
 
-import com.jme3.asset.AssetManager;
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import com.jme3.light.PointLight;
-import com.jme3.material.Material;
+import com.jme3.light.Light;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.queue.GeometryList;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.util.TempVars;
-import com.jme3.util.clone.Cloner;
-
-import java.io.IOException;
+import com.jme3.renderer.camera.Camera;
+import com.jme3.renderer.camera.PerspectiveCamera;
+import com.jme3.vulkan.scene.Scene;
 
 /**
  * PointLightShadowRenderer renders shadows for a point light
+ * <p>
+ * The light's surroundings are rendered into six shadow maps, one per face of a cube centered on
+ * the light, out to the light's radius.
  *
  * @author Rémy Bouquet aka Nehon
  */
 public class PointLightShadowRenderer extends AbstractShadowRenderer {
 
     public static final int CAM_NUMBER = 6;
-    protected PointLight light;
-    protected Camera[] shadowCams;
-    private Geometry[] frustums = null;
-
-    /**
-     * Used for serialization.
-     * Use PointLightShadowRenderer#PointLightShadowRenderer(AssetManager
-     * assetManager, int shadowMapSize)
-     * instead.
-     */
-    protected PointLightShadowRenderer() {
-        super();
-    }
+    protected Light light;
+    protected final PerspectiveCamera[] shadowCams = new PerspectiveCamera[CAM_NUMBER];
 
     /**
      * Creates a PointLightShadowRenderer
      *
-     * @param assetManager the application asset manager
      * @param shadowMapSize the size of the rendered shadowmaps (512,1024,2048,
      * etc...)
      */
-    public PointLightShadowRenderer(AssetManager assetManager, int shadowMapSize) {
-        super(assetManager, shadowMapSize, CAM_NUMBER);
-        init(shadowMapSize);
-    }
-
-    private void init(int shadowMapSize) {
-        shadowCams = new Camera[CAM_NUMBER];
+    public PointLightShadowRenderer(int shadowMapSize) {
+        super(Light.Type.Point, shadowMapSize, CAM_NUMBER);
         for (int i = 0; i < CAM_NUMBER; i++) {
-            shadowCams[i] = new Camera(shadowMapSize, shadowMapSize);
+            shadowCams[i] = new PerspectiveCamera();
         }
     }
-    
-    @Override
-    protected void initFrustumCam() {
-        Camera viewCam = viewPort.getCamera();
-        frustumCam = viewCam.clone();
-        frustumCam.setFrustum(viewCam.getFrustumNear(), zFarOverride, viewCam.getFrustumLeft(), viewCam.getFrustumRight(), viewCam.getFrustumTop(), viewCam.getFrustumBottom());
-    }
-    
 
     @Override
-    protected void updateShadowCams(Camera viewCam) {
+    protected void updateShadowCams(Scene scene, Camera viewCam) {
 
-        if (light == null) {
-            logger.warning("The light can't be null for a " + getClass().getName());
-            return;
-        }
+        // the order of the faces is the one ShadowLibrary picks shadow maps in
 
         //bottom
         shadowCams[0].setAxes(Vector3f.UNIT_X.mult(-1f), Vector3f.UNIT_Z.mult(-1f), Vector3f.UNIT_Y.mult(-1f));
@@ -126,28 +88,10 @@ public class PointLightShadowRenderer extends AbstractShadowRenderer {
         shadowCams[5].setAxes(Vector3f.UNIT_Z.mult(-1f), Vector3f.UNIT_Y, Vector3f.UNIT_X);
 
         for (int i = 0; i < CAM_NUMBER; i++) {
-            shadowCams[i].setFrustumPerspective(90f, 1f, 0.1f, light.getRadius());
+            shadowCams[i].setPerspective(90f, 1f, 0.1f, light.getRadius());
             shadowCams[i].setLocation(light.getPosition());
-            shadowCams[i].update();
-            shadowCams[i].updateViewProjection();
         }
 
-    }
-
-    @Override
-    protected GeometryList getOccludersToRender(int shadowMapIndex, GeometryList shadowMapOccluders) {
-        for (Spatial scene : viewPort.getScenes()) {
-            ShadowUtil.getGeometriesInCamFrustum(scene, shadowCams[shadowMapIndex], RenderQueue.ShadowMode.Cast, shadowMapOccluders);
-        }
-        return shadowMapOccluders;
-    }
-
-    @Override
-    protected void getReceivers(GeometryList lightReceivers) {
-        lightReceivers.clear();
-        for (Spatial scene : viewPort.getScenes()) {
-            ShadowUtil.getLitGeometriesInViewPort(scene, viewPort.getCamera(), shadowCams, RenderQueue.ShadowMode.Receive, lightReceivers);
-        }
     }
 
     @Override
@@ -156,95 +100,36 @@ public class PointLightShadowRenderer extends AbstractShadowRenderer {
     }
 
     @Override
-    protected void doDisplayFrustumDebug(int shadowMapIndex) {
-        if (frustums == null) {
-            frustums = new Geometry[CAM_NUMBER];
-            Vector3f[] points = new Vector3f[8];
-            for (int i = 0; i < 8; i++) {
-                points[i] = new Vector3f();
-            }
-            for (int i = 0; i < CAM_NUMBER; i++) {
-                ShadowUtil.updateFrustumPoints2(shadowCams[i], points);
-                frustums[i] = createFrustum(points, i);
-            }
-        }
-        if (frustums[shadowMapIndex].getParent() == null) {
-            ((Node) viewPort.getScenes().get(0)).attachChild(frustums[shadowMapIndex]);
-        }
+    protected void setShadowParameters(ShadowParameters parameters) {
+        parameters.getLightPosition().set(light.getPosition());
     }
 
-    @Override
-    protected void setMaterialParameters(Material material) {
-        material.setVector3("LightPos", light == null ? new Vector3f() : light.getPosition());
-    }
-
-    @Override
-    protected void clearMaterialParameters(Material material) {
-        material.clearParam("LightPos");        
-    }
-    
     /**
      * gets the point light used to cast shadows with this processor
      *
-     * @return the point light
+     * @return the point light, or null if none is set
      */
-    public PointLight getLight() {
+    public Light getLight() {
         return light;
     }
 
     /**
      * sets the light to use for casting shadows with this processor
      *
-     * @param light the point light
+     * @param light the point light, or null to cast no shadows
+     * @throws IllegalArgumentException if {@code light} is not a point light
      */
-    public void setLight(PointLight light) {
-        this.light = light;
+    public void setLight(Light light) {
+        this.light = checkLightType(light);
     }
 
-    @Override
-    public void cloneFields(final Cloner cloner, final Object original) {
-        light = cloner.clone(light);
-        init((int) shadowMapSize);
-        frustums = null;
-        super.cloneFields(cloner, original);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        super.read(im);
-        InputCapsule ic = im.getCapsule(this);
-        light = (PointLight) ic.readSavable("light", null);
-        init((int) shadowMapSize);
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(light, "light", null);
-    }
-    
     /**
      *
      * @param viewCam a Camera to define the view frustum
-     * @return true if intersects
+     * @return true if a light is set, and the sphere it lights intersects the view frustum
      */
     @Override
     protected boolean checkCulling(Camera viewCam) {
-
-        if (light == null) {
-            return false;
-        }
-
-        Camera cam = viewCam;
-        if(frustumCam != null){
-            cam = frustumCam;            
-            cam.setLocation(viewCam.getLocation());
-            cam.setRotation(viewCam.getRotation());
-        }
-        TempVars vars = TempVars.get();
-        boolean intersects = light.intersectsFrustum(cam,vars);
-        vars.release();
-        return intersects;
+        return light != null && isInView(light.getPosition(), light.getRadius(), viewCam);
     }
 }

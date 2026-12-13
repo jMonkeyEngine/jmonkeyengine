@@ -39,8 +39,8 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
-import com.jme3.input.JoyInput;
-import com.jme3.input.TouchInput;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.TouchInput;
 import com.jme3.system.AppSettings;
 import java.util.logging.Logger;
 
@@ -59,12 +59,12 @@ public class AndroidInputHandler implements View.OnTouchListener,
 
     protected GLSurfaceView view;
     protected AndroidTouchInput touchInput;
-    protected AndroidJoyInput joyInput;
+    protected AndroidJoystickInput joyInput;
 
 
     public AndroidInputHandler() {
         touchInput = new AndroidTouchInput(this);
-        joyInput = new AndroidJoyInput(this);
+        joyInput = new AndroidJoystickInput(this);
     }
 
     public void setView(View view) {
@@ -114,7 +114,7 @@ public class AndroidInputHandler implements View.OnTouchListener,
         return touchInput;
     }
 
-    public JoyInput getJoyInput() {
+    public JoystickInput getJoyInput() {
         return joyInput;
     }
 

@@ -1,8 +1,9 @@
 package com.jme3.vulkan.shadergen;
 
 import com.jme3.vulkan.descriptors.BindingLogic;
+import com.jme3.vulkan.descriptors.DescriptorPlaceholders;
 import com.jme3.vulkan.descriptors.DescriptorType;
-import com.jme3.vulkan.scene.components.Property;
+import com.jme3.vulkan.scene.properties.Property;
 import com.jme3.vulkan.shadergen.vars.Var;
 
 /**
@@ -12,7 +13,7 @@ import com.jme3.vulkan.shadergen.vars.Var;
  *
  * @param <T> type of the value
  */
-public abstract class DescriptorGlobal <T extends Var> extends BlockedGlobal<Location, T> {
+public abstract class DescriptorGlobal <T extends Var> extends BlockGlobal<Location, T> {
 
     private DescriptorType type;
     private final int descriptorCount;
@@ -74,20 +75,22 @@ public abstract class DescriptorGlobal <T extends Var> extends BlockedGlobal<Loc
 
     /**
      * Gets the logic that turns the resource mapped to this global into the artifact
-     * written to its descriptors.
+     * written to its descriptors. Descriptors without a resource are written with
+     * {@code placeholders}.
      *
+     * @param placeholders placeholder resources for descriptors without a resource
      * @return binding logic for this global's descriptor type
      * @throws UnsupportedOperationException if this global's type has no logic yet
      */
-    public BindingLogic getBindingLogic() {
+    public BindingLogic getBindingLogic(DescriptorPlaceholders placeholders) {
         switch (type) {
             case UniformBuffer:
             case UniformBufferDynamic:
             case StorageBuffer:
             case StorageBufferDynamic:
-                return BindingLogic.BUFFER;
+                return placeholders.buffers();
             case CombinedImageSampler:
-                return BindingLogic.TEXTURE;
+                return placeholders.textures();
         }
         throw new UnsupportedOperationException("No binding logic for descriptor type " + type + ".");
     }

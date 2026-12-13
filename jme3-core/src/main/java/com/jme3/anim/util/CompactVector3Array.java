@@ -31,15 +31,13 @@
  */
 package com.jme3.anim.util;
 
-import com.jme3.export.*;
 import com.jme3.math.Vector3f;
-import java.io.IOException;
 
 /**
  * Serialize and compress Vector3f[] by indexing same values
  * @author Lim, YongHoon
  */
-public class CompactVector3Array extends CompactArray<Vector3f> implements Savable {
+public class CompactVector3Array extends CompactArray<Vector3f> {
 
     /**
      * Creates a compact vector array
@@ -66,21 +64,6 @@ public class CompactVector3Array extends CompactArray<Vector3f> implements Savab
         return Vector3f.class;
     }
 
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        serialize();
-        OutputCapsule out = ex.getCapsule(this);
-        out.write(array, "array", null);
-        out.write(index, "index", null);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule in = im.getCapsule(this);
-        array = in.readFloatArray("array", null);
-        index = in.readIntArray("index", null);
-    }
-    
     @Override
     protected void serialize(int i, Vector3f store) {
         int j = i*getTupleSize();

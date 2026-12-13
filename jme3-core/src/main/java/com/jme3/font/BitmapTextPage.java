@@ -31,201 +31,175 @@
  */
 package com.jme3.font;
 
-import com.jme3.material.Material;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.GlMesh;
-import com.jme3.scene.GlVertexBuffer;
-import com.jme3.scene.GlVertexBuffer.Type;
+import com.jme3.math.ColorRGBA8;
+import com.jme3.math.Vector2f;
+import com.jme3.math.Vector3f;
 import com.jme3.texture.Texture;
-import com.jme3.texture.Texture2D;
-import com.jme3.util.BufferUtils;
-import com.jme3.util.clone.Cloner;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.BufferType;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.buffer.BasicIndexBuffer;
+import com.jme3.vulkan.buffer.IdxBuffer;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.IndexType;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.scene.AbstractNodeType;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.properties.ColorMap;
+
 import java.nio.ByteBuffer;
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
-import java.util.LinkedList;
 
 /**
- * One page per BitmapText Font Texture.
+ * One page per BitmapText Font Texture. Renders the letters of its owning {@link BitmapText}
+ * that use its font page as one quad each.
+ *
  * @author Lim, YongHoon
  */
-class BitmapTextPage extends Geometry {
+class BitmapTextPage extends AbstractNodeType {
 
-    private final float[] pos;
-    private final float[] tc;
-    private final short[] idx;
-    private final byte[] color;
+    private static final int VERTS_PER_QUAD = 4;
+    private static final int INDICES_PER_QUAD = 6;
+
     private final int page;
     private final Texture texture;
-    private final LinkedList<LetterQuad> pageQuads = new LinkedList<>();
+    private final MemoryAllocator allocator;
+    private final BasicMesh mesh = new BasicMesh();
+    private Node node;
+    private StructList<TextVertex> vertices;
+    private int quadCapacity = -1; // quads the current index buffer holds
 
-    BitmapTextPage(BitmapFont font, boolean arrayBased, int page) {
-        super("BitmapFont", new GlMesh());
-        setRequiresUpdates(false);
-        setBatchHint(BatchHint.Never);
+    // scratch arrays filled by LetterQuad#storeToArrays
+    private final float[] pos = new float[VERTS_PER_QUAD * 3];
+    private final float[] tc = new float[VERTS_PER_QUAD * 2];
+    private final short[] idx = new short[INDICES_PER_QUAD];
+
+    BitmapTextPage(BitmapFont font, int page, MemoryAllocator allocator) {
         if (font == null) {
             throw new IllegalArgumentException("font cannot be null.");
         }
-
         this.page = page;
-
-        Material mat = font.getPage(page);
-        if (mat == null) {
+        this.texture = font.getPage(page);
+        if (texture == null) {
             throw new IllegalStateException("The font's texture was not found!");
         }
+        this.allocator = allocator;
+    }
 
-        setMaterial(mat);
-        this.texture = mat.getTexture("ColorMap");
+    @Override
+    protected void assigned() {
+        vertices = new StructList<>(new TextVertex(), 64 * VERTS_PER_QUAD,
+                bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Vertex));
+        vertices.setupLayout(StructLayout.optimal);
+        mesh.addVertexBuffer(vertices);
+        node.set(ColorMap.class, texture);
+    }
 
-        // initialize buffers
-        Mesh m = getMesh();
-        m.setBuffer(Type.Position, 3, new float[0]);
-        m.setBuffer(Type.TexCoord, 2, new float[0]);
-        m.setBuffer(Type.Color, 4, new byte[0]);
-        m.setBuffer(Type.Index, 3, new short[0]);
-
-        // scale colors from 0 - 255 range into 0 - 1
-        m.getBuffer(Type.Color).setNormalized(true);
-
-        arrayBased = true;
-
-        /*
-         * TODO: Since this is forced to true, should we just lose the conditional?
-         * - Skye (sbook)
-         */
-        if (arrayBased) {
-            pos = new float[4 * 3];  // 4 vertices * 3 floats
-            tc = new float[4 * 2];  // 4 vertices * 2 floats
-            idx = new short[2 * 3];  // 2 triangles * 3 indices
-            color = new byte[4 * 4];   // 4 vertices * 4 bytes
-        } else {
-            pos = null;
-            tc = null;
-            idx = null;
-            color = null;
+    @Override
+    protected void destroyed() {
+        vertices.getBuffer().destroy();
+        if (mesh.getIndexBuffer() != null) {
+            mesh.getIndexBuffer().getBuffer().destroy();
         }
-    }
-
-    BitmapTextPage(BitmapFont font, boolean arrayBased) {
-        this(font, arrayBased, 0);
-    }
-
-    BitmapTextPage(BitmapFont font) {
-        this(font, false, 0);
+        this.node = null;
     }
 
     Texture getTexture() {
         return texture;
     }
 
-    @Override
-    public BitmapTextPage clone() {
-        BitmapTextPage clone = (BitmapTextPage) super.clone();
-        //clone.mesh = mesh.deepClone();
-        return clone;
-    }
-
     /**
-     *  Called internally by com.jme3.util.clone.Cloner.  Do not call directly.
+     * @return true if this page has been assigned to a node and can be assembled
      */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        
-        Mesh originalMesh = this.mesh;
-    
-        super.cloneFields(cloner, original);
-        
-        // BitmapTextPage always requires a new mesh or different
-        // BitmapText instances will clobber one another.
-        // But if we were already deep cloning meshes then we don't
-        // want to do it again... so we'll check first.
-        if (this.mesh == originalMesh) {
-            this.mesh = mesh.deepClone();
-        }        
-    }        
-
-    // Here is where one might add JmeCloneable related stuff except
-    // the old clone() method doesn't actually bother to clone anything.
-    // The arrays and the pageQuads are shared across all BitmapTextPage
-    // clones, and it doesn't seem to bother anything.  That means the
-    // fields could probably just as well be static... but this code is
-    // all very fragile.  I'm not tipping that particular boat today. -pspeed
+    boolean isAssigned() {
+        return node != null;
+    }
 
     void assemble(Letters quads) {
-        pageQuads.clear();
+        int quadCount = 0;
         quads.rewind();
-
         while (quads.nextCharacter()) {
-            if (quads.isPrintable()) {
-                if (quads.getCharacterSetPage() == page) {
-                    pageQuads.add(quads.getQuad());
-                }
+            if (quads.isPrintable() && quads.getCharacterSetPage() == page) {
+                quadCount++;
             }
         }
-
-        Mesh m = getMesh();
-        int vertCount = pageQuads.size() * 4;
-        int triCount = pageQuads.size() * 2;
-
-        GlVertexBuffer pb = m.getBuffer(Type.Position);
-        GlVertexBuffer tb = m.getBuffer(Type.TexCoord);
-        GlVertexBuffer ib = m.getBuffer(Type.Index);
-        GlVertexBuffer cb = m.getBuffer(Type.Color);
-
-        FloatBuffer fpb = (FloatBuffer) pb.getData();
-        FloatBuffer ftb = (FloatBuffer) tb.getData();
-        ShortBuffer sib = (ShortBuffer) ib.getData();
-        ByteBuffer bcb = (ByteBuffer) cb.getData();
-
-        // increase capacity of buffers as needed
-        fpb.rewind();
-        fpb = BufferUtils.ensureLargeEnough(fpb, vertCount * 3);
-        fpb.limit(vertCount * 3);
-        pb.updateData(fpb);
-
-        ftb.rewind();
-        ftb = BufferUtils.ensureLargeEnough(ftb, vertCount * 2);
-        ftb.limit(vertCount * 2);
-        tb.updateData(ftb);
-
-        bcb.rewind();
-        bcb = BufferUtils.ensureLargeEnough(bcb, vertCount * 4);
-        bcb.limit(vertCount * 4);
-        cb.updateData(bcb);
-
-        sib.rewind();
-        sib = BufferUtils.ensureLargeEnough(sib, triCount * 3);
-        sib.limit(triCount * 3);
-        ib.updateData(sib);
-
-        m.updateCounts();
-
-        // go for each quad and append it to the buffers
-        if (pos != null) {
-            for (int i = 0; i < pageQuads.size(); i++) {
-                LetterQuad fq = pageQuads.get(i);
-                fq.storeToArrays(pos, tc, idx, color, i);
-                fpb.put(pos);
-                ftb.put(tc);
-                sib.put(idx);
-                bcb.put(color);
-            }
-        } else {
-            for (int i = 0; i < pageQuads.size(); i++) {
-                LetterQuad fq = pageQuads.get(i);
-                fq.appendPositions(fpb);
-                fq.appendTexCoords(ftb);
-                fq.appendIndices(sib, i);
-                fq.appendColors(bcb);
-            }
+        if (quadCount == 0) {
+            vertices.clear();
+            node.setMesh(null); // nothing to draw on this page
+            return;
         }
 
-        fpb.rewind();
-        ftb.rewind();
-        sib.rewind();
-        bcb.rewind();
+        vertices.clear();
+        vertices.ensureLength(quadCount * VERTS_PER_QUAD);
+        Vector3f p = new Vector3f();
+        Vector2f t = new Vector2f();
+        int quad = 0;
+        quads.rewind();
+        while (quads.nextCharacter()) {
+            if (!quads.isPrintable() || quads.getCharacterSetPage() != page) {
+                continue;
+            }
+            LetterQuad letter = quads.getQuad();
+            letter.storeToArrays(pos, tc, idx, quad);
+            for (int v = 0; v < VERTS_PER_QUAD; v++) {
+                TextVertex vertex = vertices.index(quad * VERTS_PER_QUAD + v);
+                vertex.position.set(p.set(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
+                vertex.texCoord.set(t.set(tc[v * 2], tc[v * 2 + 1]));
+                vertex.color.set(letter.getColor());
+            }
+            quad++;
+        }
+        vertices.getBuffer().flushCache();
 
-        updateModelBound();
+        if (quadCount != quadCapacity) {
+            // index data only depends on the quad count, so it is only rewritten when that changes
+            updateIndices(quadCount);
+        }
+
+        mesh.updateBound();
+        node.setMesh(mesh);
+        node.getScene().forceBoundsRefresh(node.getId());
     }
+
+    private void updateIndices(int quadCount) {
+        IdxBuffer old = mesh.getIndexBuffer();
+        IndexType type = quadCount * VERTS_PER_QUAD > 0xFFFF ? IndexType.UInt32 : IndexType.UInt16;
+        GpuBuffer buffer = allocator.createBuffer(BufferType.Dynamic,
+                quadCount * INDICES_PER_QUAD * type.getBytes(), GpuBuffer.Role.Index);
+        ByteBuffer bytes = buffer.cache().getBytes();
+        for (int q = 0, i = 0; q < quadCount; q++) {
+            int base = q * VERTS_PER_QUAD;
+            i = putIndex(bytes, type, i, base);
+            i = putIndex(bytes, type, i, base + 1);
+            i = putIndex(bytes, type, i, base + 2);
+            i = putIndex(bytes, type, i, base);
+            i = putIndex(bytes, type, i, base + 2);
+            i = putIndex(bytes, type, i, base + 3);
+        }
+        buffer.flushCache();
+        mesh.setIndexBuffer(new BasicIndexBuffer(type, buffer));
+        quadCapacity = quadCount;
+        if (old != null) {
+            old.getBuffer().destroy();
+        }
+    }
+
+    private static int putIndex(ByteBuffer bytes, IndexType type, int i, int index) {
+        if (type == IndexType.UInt32) {
+            bytes.putInt(i * Integer.BYTES, index);
+        } else {
+            bytes.putShort(i * Short.BYTES, (short)index);
+        }
+        return i + 1;
+    }
+
+    private static class TextVertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+        final VertexAttr<ColorRGBA8> color = add(new VertexAttr<>(CommonAttributes.color, new ColorRGBA8()));
+    }
+
 }

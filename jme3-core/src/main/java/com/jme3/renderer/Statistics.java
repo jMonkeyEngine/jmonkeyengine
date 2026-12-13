@@ -32,15 +32,19 @@
 package com.jme3.renderer;
 
 import com.jme3.scene.Mesh;
-import com.jme3.shader.ShaderProgram;
-import com.jme3.texture.GlImage;
-import com.jme3.util.collections.IntMap;
+import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.shadergen.Shader;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 /**
  * Allows tracking of real-time rendering statistics.
- *
- * <p>The <code>Statistics</code> can be retrieved by using {@link Renderer#getStatistics() }.
+ * <p>
+ * Shaders, textures, and frame buffers are told apart by identity, so the statistics do not
+ * depend on any graphics API's object ids.
  *
  * @author Kirill Vainer
  */
@@ -93,23 +97,24 @@ public class Statistics {
      */
     protected int memoryTextures;
 
+    // identity sets do not allocate when an element is added, unlike hash sets
     /**
-     * IDs of all shaders in use.
+     * All shaders used during the current frame.
      */
-    protected IntMap<Void> shadersUsed = new IntMap<>();
+    protected final Set<Shader> shadersUsed = Collections.newSetFromMap(new IdentityHashMap<>());
     /**
-     * IDs of all textures in use.
+     * All textures used during the current frame.
      */
-    protected IntMap<Void> texturesUsed = new IntMap<>();
+    protected final Set<EngineImage> texturesUsed = Collections.newSetFromMap(new IdentityHashMap<>());
     /**
-     * IDs of all FBOs in use.
+     * All frame buffers used during the current frame.
      */
-    protected IntMap<Void> fbosUsed = new IntMap<>();
+    protected final Set<FrameBuffer> fbosUsed = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
-     * ID of the most recently used shader.
+     * The most recently used shader, or null.
      */
-    protected int lastShader = -1;
+    protected Shader lastShader = null;
 
     /**
      * Returns a list of labels corresponding to each statistic.
@@ -199,20 +204,18 @@ public class Statistics {
      * @param shader The shader that was used
      * @param wasSwitched If true, the shader has required a state switch
      */
-    public void onShaderUse(ShaderProgram shader, boolean wasSwitched) {
-        assert shader.getId() >= 1;
+    public void onShaderUse(Shader shader, boolean wasSwitched) {
+        assert shader != null;
 
         if (!enabled) {
             return;
         }
 
-        // Reduces unnecessary hashmap lookups if
+        // Reduces unnecessary set lookups if
         // we already considered this shader.
-        if (lastShader != shader.getId()) {
-            lastShader = shader.getId();
-            if (!shadersUsed.containsKey(shader.getId())) {
-                shadersUsed.put(shader.getId(), null);
-            }
+        if (lastShader != shader) {
+            lastShader = shader;
+            shadersUsed.add(shader);
         }
 
         if (wasSwitched) {
@@ -236,16 +239,14 @@ public class Statistics {
      * @param image The image that was set
      * @param wasSwitched If true, the texture has required a state switch
      */
-    public void onTextureUse(GlImage image, boolean wasSwitched) {
-        assert image.getNativeObject() >= 1;
+    public void onTextureUse(EngineImage image, boolean wasSwitched) {
+        assert image != null;
 
         if (!enabled) {
             return;
         }
 
-        if (!texturesUsed.containsKey(image.getNativeObject())) {
-            texturesUsed.put(image.getNativeObject(), null);
-        }
+        texturesUsed.add(image);
 
         if (wasSwitched) {
             numTextureBinds++;
@@ -255,7 +256,7 @@ public class Statistics {
     /**
      * Called by the Renderer when a framebuffer has been set.
      *
-     * @param fb The framebuffer that was set
+     * @param fb The framebuffer that was set, or null for the default framebuffer
      * @param wasSwitched If true, the framebuffer required a state switch
      */
     public void onFrameBufferUse(FrameBuffer fb, boolean wasSwitched) {
@@ -264,12 +265,7 @@ public class Statistics {
         }
 
         if (fb != null) {
-//            assert fb.getNativeObject() >= 1;
-//
-//            if (!fbosUsed.containsKey(fb.getNativeObject())) {
-//                fbosUsed.put(fb.getNativeObject(), null);
-//            }
-            throw new UnsupportedOperationException();
+            fbosUsed.add(fb);
         }
 
         if (wasSwitched) {
@@ -293,7 +289,7 @@ public class Statistics {
         numFboSwitches = 0;
         numUniformsSet = 0;
 
-        lastShader = -1;
+        lastShader = null;
     }
 
     /**

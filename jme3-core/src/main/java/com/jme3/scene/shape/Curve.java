@@ -33,22 +33,17 @@ package com.jme3.scene.shape;
 
 import com.jme3.math.Spline;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.GlMesh;
-import com.jme3.scene.GlVertexBuffer;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructMapping;
-import com.jme3.vulkan.JmePlatform;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffers.mapping.BufferMapping;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.buffers.saving.UpdateHint;
-import com.jme3.vulkan.mesh.*;
-import com.jme3.vulkan.mesh.attributes.CommonAttributes;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 import com.jme3.vulkan.pipeline.Topology;
 
-import java.util.Iterator;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.ListIterator;
 
 /**
  * A
@@ -59,150 +54,117 @@ import java.util.ListIterator;
  *
  * @author Nehon
  */
-public class Curve extends AdaptiveMesh {
+public class Curve extends BasicMesh {
 
-    private Spline spline;
-    private Vector3f temp = new Vector3f();
-    private final VertexBuffer<Vertex> buffer = new VertexBuffer<>(InputRate.Vertex, new Vertex(),
-            JmePlatform.allocateStandardBuffer(1, GpuBuffer.Role.Vertex, UpdateHint.Dynamic));
-
-    /**
-     * Serialization only. Do not use.
-     */
-    protected Curve() {
-        addVertexBuffer(buffer);
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
     }
+
+    private final Spline spline;
 
     /**
      * Create a curve mesh. Use a CatmullRom spline model that does not cycle.
      *
+     * @param allocator allocates the curve's vertex and index buffers
      * @param controlPoints the control points to use to create this curve
      * @param nbSubSegments the number of subsegments between the control points
      */
-    public Curve(Vector3f[] controlPoints, int nbSubSegments) {
-        this(new Spline(Spline.SplineType.CatmullRom, controlPoints, 10, false), nbSubSegments);
+    public Curve(MemoryAllocator allocator, Vector3f[] controlPoints, int nbSubSegments) {
+        this(allocator, new Spline(Spline.SplineType.CatmullRom, controlPoints, 10, false), nbSubSegments);
     }
 
     /**
      * Create a curve mesh from a Spline
      *
+     * @param allocator allocates the curve's vertex and index buffers
      * @param spline the spline to use
      * @param nbSubSegments the number of subsegments between the control points
      */
-    public Curve(Spline spline, int nbSubSegments) {
-        super(1, 1);
-        addVertexBuffer(buffer);
+    public Curve(MemoryAllocator allocator, Spline spline, int nbSubSegments) {
         this.spline = spline;
+        List<Vector3f> points;
         switch (spline.getType()) {
             case CatmullRom:
-                this.createCatmullRomMesh(nbSubSegments);
+                points = sampleCatmullRom(nbSubSegments);
                 break;
             case Bezier:
-                this.createBezierMesh(nbSubSegments);
+                points = sampleBezier(nbSubSegments);
                 break;
             case Nurb:
-                this.createNurbMesh(nbSubSegments);
+                points = sampleNurb(nbSubSegments);
                 break;
             case Linear:
             default:
-                this.createLinearMesh();
+                points = new ArrayList<>(spline.getControlPoints());
                 break;
         }
-    }
 
-    private void createCatmullRomMesh(int nbSubSegments) {
-        setVertexCount((spline.getControlPoints().size() - 1) * nbSubSegments + 1, 0);
-        try (StructMapping<Vertex> m = buffer.map()) {
-            Vertex v = m.get();
-            m.sample(0);
-            for (ListIterator<Vector3f> it = spline.getControlPoints().listIterator(); it.hasNext();) {
-                v.position.set(it.next());
-                m.increment();
-                if (it.hasNext()) for (int j = 1; j < nbSubSegments; j++) {
-                    spline.interpolate((float)j / nbSubSegments, it.previousIndex(), v.position.alias());
-                    v.position.set();
-                    m.increment();
-                }
-            }
-        }
-        IdxBuffer index = new IdxBuffer(IndexType.UInt16, JmePlatform.allocateStandardBuffer(
-                (long)(spline.getControlPoints().size() - 1) * nbSubSegments * 2 * Short.BYTES, GpuBuffer.Role.Index, UpdateHint.Static));
-        short i = 0;
-        try (BufferMapping m = index.map()) {
-            m.getShorts().put(i);
-            m.getShorts().put(++i);
-        }
-        setBaseIndexBuffer(index);
+        // each consecutive pair of points is one line
+        StructList<Vertex> vertices = MeshBuffers.createVertices(allocator, new Vertex(), points.size());
+        addVertexBuffer(vertices);
         setTopology(Topology.LineList);
+        for (int i = 0; i < points.size(); i++) {
+            vertices.index(i).position.set(points.get(i));
+        }
+        vertices.getBuffer().flushCache();
+        if (points.size() > 1) {
+            int[] indices = new int[(points.size() - 1) * 2];
+            for (int i = 0, n = 0; i < points.size() - 1; i++) {
+                indices[n++] = i;
+                indices[n++] = i + 1;
+            }
+            setIndexBuffer(MeshBuffers.createIndices(allocator, indices));
+        }
         updateBound();
     }
 
+    private List<Vector3f> sampleCatmullRom(int nbSubSegments) {
+        List<Vector3f> controlPoints = spline.getControlPoints();
+        List<Vector3f> points = new ArrayList<>((controlPoints.size() - 1) * nbSubSegments + 1);
+        for (int i = 0; i < controlPoints.size(); i++) {
+            points.add(controlPoints.get(i));
+            if (i < controlPoints.size() - 1) {
+                for (int j = 1; j < nbSubSegments; j++) {
+                    points.add(spline.interpolate((float) j / nbSubSegments, i, new Vector3f()));
+                }
+            }
+        }
+        return points;
+    }
+
     /**
-     * This method creates the Bezier path for this curve.
+     * Samples the Bezier path for this curve.
      *
      * @param nbSubSegments amount of subsegments between position control
      * points
      */
-    private void createBezierMesh(int nbSubSegments) {
+    private List<Vector3f> sampleBezier(int nbSubSegments) {
         if (nbSubSegments == 0) {
             nbSubSegments = 1;
         }
         int centerPointsAmount = (spline.getControlPoints().size() + 2) / 3;
-
-        setVertexCount((centerPointsAmount - 1) * nbSubSegments + 1);
-        try (StructMapping<Vertex> m = buffer.map()) {
-            Vertex v = m.get();
-            m.sample(0);
-            // todo: complete
-        }
-
-        //calculating vertices
-        float[] array = new float[((centerPointsAmount - 1) * nbSubSegments + 1) * 3];
-        int currentControlPoint = 0;
         List<Vector3f> controlPoints = spline.getControlPoints();
-        int lineIndex = 0;
+        List<Vector3f> points = new ArrayList<>((centerPointsAmount - 1) * nbSubSegments + 1);
+        int currentControlPoint = 0;
         for (int i = 0; i < centerPointsAmount - 1; ++i) {
-            Vector3f vector3f = controlPoints.get(currentControlPoint);
-            array[lineIndex++] = vector3f.x;
-            array[lineIndex++] = vector3f.y;
-            array[lineIndex++] = vector3f.z;
+            points.add(controlPoints.get(currentControlPoint));
             for (int j = 1; j < nbSubSegments; ++j) {
-                spline.interpolate((float) j / nbSubSegments, currentControlPoint, temp);
-                array[lineIndex++] = temp.getX();
-                array[lineIndex++] = temp.getY();
-                array[lineIndex++] = temp.getZ();
+                points.add(spline.interpolate((float) j / nbSubSegments, currentControlPoint, new Vector3f()));
             }
             currentControlPoint += 3;
         }
-        Vector3f vector3f = controlPoints.get(currentControlPoint);
-        array[lineIndex++] = vector3f.x;
-        array[lineIndex++] = vector3f.y;
-        array[lineIndex++] = vector3f.z;
-
-        //calculating indexes
-        int i = 0, k;
-        short[] indices = new short[(centerPointsAmount - 1) * nbSubSegments << 1];
-        for (int j = 0; j < (centerPointsAmount - 1) * nbSubSegments; ++j) {
-            k = j;
-            indices[i++] = (short) k;
-            ++k;
-            indices[i++] = (short) k;
-        }
-
-        this.setMode(GlMesh.Mode.Lines);
-        this.setBuffer(GlVertexBuffer.Type.Position, 3, array);
-        this.setBuffer(GlVertexBuffer.Type.Index, 2, indices);
-        this.updateBound();
-        this.updateCounts();
+        points.add(controlPoints.get(currentControlPoint));
+        return points;
     }
 
     /**
-     * This method creates the Nurb path for this curve.
+     * Samples the Nurb path for this curve.
      *
      * @param nbSubSegments amount of subsegments between position control
      * points
      */
-    private void createNurbMesh(int nbSubSegments) {
+    private List<Vector3f> sampleNurb(int nbSubSegments) {
+        List<Vector3f> points = new ArrayList<>();
         if (spline.getControlPoints() != null && spline.getControlPoints().size() > 0) {
             if (nbSubSegments == 0) {
                 nbSubSegments = spline.getControlPoints().size() + 1;
@@ -213,65 +175,13 @@ public class Curve extends AdaptiveMesh {
             float maxKnot = spline.getMaxNurbKnot();
             float deltaU = (maxKnot - minKnot) / nbSubSegments;
 
-            float[] array = new float[(nbSubSegments + 1) * 3];
-
             float u = minKnot;
-            Vector3f interpolationResult = new Vector3f();
-            for (int i = 0; i < array.length; i += 3) {
-                spline.interpolate(u, 0, interpolationResult);
-                array[i] = interpolationResult.x;
-                array[i + 1] = interpolationResult.y;
-                array[i + 2] = interpolationResult.z;
+            for (int i = 0; i <= nbSubSegments; i++) {
+                points.add(spline.interpolate(u, 0, new Vector3f()));
                 u += deltaU;
             }
-
-            //calculating indexes
-            int i = 0;
-            short[] indices = new short[nbSubSegments << 1];
-            for (int j = 0; j < nbSubSegments; ++j) {
-                indices[i++] = (short) j;
-                indices[i++] = (short) (j + 1);
-            }
-
-            this.setMode(GlMesh.Mode.Lines);
-            this.setBuffer(GlVertexBuffer.Type.Position, 3, array);
-            this.setBuffer(GlVertexBuffer.Type.Index, 2, indices);
-            this.updateBound();
-            this.updateCounts();
         }
-    }
-
-    private void createLinearMesh() {
-        float[] array = new float[spline.getControlPoints().size() * 3];
-        short[] indices = new short[(spline.getControlPoints().size() - 1) * 2];
-        int i = 0;
-        int cpt = 0;
-        int k;
-        int j = 0;
-        for (Iterator<Vector3f> it = spline.getControlPoints().iterator(); it.hasNext();) {
-            Vector3f vector3f = it.next();
-            array[i] = vector3f.getX();
-            i++;
-            array[i] = vector3f.getY();
-            i++;
-            array[i] = vector3f.getZ();
-            i++;
-            if (it.hasNext()) {
-                k = j;
-                indices[cpt] = (short) k;
-                cpt++;
-                k++;
-                indices[cpt] = (short) k;
-                cpt++;
-                j++;
-            }
-        }
-
-        this.setMode(GlMesh.Mode.Lines);
-        this.setBuffer(GlVertexBuffer.Type.Position, 3, array);
-        this.setBuffer(GlVertexBuffer.Type.Index, 2, indices);
-        this.updateBound();
-        this.updateCounts();
+        return points;
     }
 
     /**
@@ -281,16 +191,6 @@ public class Curve extends AdaptiveMesh {
      */
     public float getLength() {
         return spline.getTotalLength();
-    }
-
-    private static class Vertex extends Struct<VertexAttr> {
-
-        public final VertexAttr<Vector3f> position = new VertexAttr<>(CommonAttributes.Position, new Vector3f());
-
-        public Vertex() {
-            addFields(position);
-        }
-
     }
 
 }

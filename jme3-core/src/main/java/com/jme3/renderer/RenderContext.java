@@ -31,17 +31,20 @@
  */
 package com.jme3.renderer;
 
-import com.jme3.material.RenderState;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.GlMesh;
-import com.jme3.shader.ShaderProgram;
-import com.jme3.shader.bufferobject.BufferObject;
 import com.jme3.texture.GlImage;
-import com.jme3.texture.GlTexture;
 import com.jme3.util.collections.IntMap;
+import com.jme3.vulkan.StencilOp;
 import com.jme3.vulkan.buffer.EngineBuffer;
 import com.jme3.vulkan.mesh.InputRate;
+import com.jme3.vulkan.pipeline.BlendFactor;
+import com.jme3.vulkan.pipeline.BlendOp;
+import com.jme3.vulkan.pipeline.CompareOp;
+import com.jme3.vulkan.pipeline.CullMode;
+import com.jme3.vulkan.pipeline.Topology;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.vulkan.shadergen.Shader;
 
 import java.lang.ref.WeakReference;
 
@@ -63,57 +66,41 @@ public class RenderContext {
 
     /**
      * Criteria for culling faces.
-     *
-     * @see RenderState#setFaceCullMode(com.jme3.material.RenderState.FaceCullMode)
      */
-    public RenderState.FaceCullMode cullMode;
+    public CullMode cullMode;
 
     /**
      * Enables depth testing for color pixels.
-     *
-     * @see RenderState#setDepthTest(boolean)
      */
     public boolean depthTestEnabled;
 
     /**
      * Enables depth writing.
-     *
-     * @see RenderState#setDepthWrite(boolean)
      */
     public boolean depthWriteEnabled;
 
     /**
      * Enables color writing.
-     *
-     * @see RenderState#setColorWrite(boolean)
      */
     public boolean colorWriteEnabled;
 
     /**
      * Enables the clipping rectangle.
-     *
-     * @see Renderer#setClipRect(int, int, int, int)
      */
     public boolean clipRectEnabled;
 
     /**
      * Enables z-order offset for polygons.
-     *
-     * @see RenderState#setPolyOffset(float, float)
      */
     public boolean polyOffsetEnabled;
 
     /**
      * Maximum Z slope for z-order offset.
-     *
-     * @see RenderState#setPolyOffset(float, float)
      */
     public float polyOffsetFactor;
 
     /**
      * Minimum resolvable depth buffer value for z-order offset.
-     *
-     * @see RenderState#setPolyOffset(float, float)
      */
     public float polyOffsetUnits;
 
@@ -124,109 +111,73 @@ public class RenderContext {
 
     /**
      * Line width for meshes.
-     *
-     * @see RenderState#setLineWidth(float)
      */
     public float lineWidth;
 
-    public GlMesh.Mode meshMode;
+    public Topology meshMode;
 
     /**
      * How to blend input pixels with those already in the color buffer.
-     *
-     * @see RenderState#setBlendMode(com.jme3.material.RenderState.BlendMode)
      */
-    public RenderState.BlendMode blendMode;
+    public ColorBlendAttachment.Mode blendMode;
 
     /**
      * RGB blend equation for BlendMode.Custom.
-     *
-     * @see RenderState#setBlendEquation(com.jme3.material.RenderState.BlendEquation)
      */
-    public RenderState.BlendEquation blendEquation;
+    public BlendOp blendEquation;
 
     /**
      * Alpha blend equation for BlendMode.Custom.
-     *
-     * @see RenderState#setBlendEquationAlpha(com.jme3.material.RenderState.BlendEquationAlpha)
      */
-    public RenderState.BlendEquationAlpha blendEquationAlpha;
+    public BlendOp blendEquationAlpha;
 
     /**
      * RGB source blend factor for BlendMode.Custom.
-     *
-     * @see RenderState#setCustomBlendFactors(com.jme3.material.RenderState.BlendFunc,
-     *      com.jme3.material.RenderState.BlendFunc,
-     *      com.jme3.material.RenderState.BlendFunc, com.jme3.material.RenderState.BlendFunc)
      */
-    public RenderState.BlendFunc sfactorRGB;
+    public BlendFactor sfactorRGB;
 
     /**
      * RGB destination blend factor for BlendMode.Custom.
-     *
-     * @see RenderState#setCustomBlendFactors(com.jme3.material.RenderState.BlendFunc,
-     *      com.jme3.material.RenderState.BlendFunc,
-     *      com.jme3.material.RenderState.BlendFunc, com.jme3.material.RenderState.BlendFunc)
      */
-    public RenderState.BlendFunc dfactorRGB;
+    public BlendFactor dfactorRGB;
 
     /**
      * Alpha source blend factor for BlendMode.Custom.
-     *
-     * @see RenderState#setCustomBlendFactors(com.jme3.material.RenderState.BlendFunc,
-     *      com.jme3.material.RenderState.BlendFunc,
-     *      com.jme3.material.RenderState.BlendFunc, com.jme3.material.RenderState.BlendFunc)
      */
-    public RenderState.BlendFunc sfactorAlpha;
+    public BlendFactor sfactorAlpha;
 
     /**
      * Alpha destination blend factor for BlendMode.Custom.
-     *
-     * @see RenderState#setCustomBlendFactors(com.jme3.material.RenderState.BlendFunc,
-     *      com.jme3.material.RenderState.BlendFunc,
-     *      com.jme3.material.RenderState.BlendFunc, com.jme3.material.RenderState.BlendFunc)
      */
-    public RenderState.BlendFunc dfactorAlpha;
+    public BlendFactor dfactorAlpha;
 
     /**
      * Enables wireframe rendering of triangle meshes.
-     *
-     * @see RenderState#setWireframe(boolean)
      */
     public boolean wireframe;
 
     /**
      * ID of the shader for rendering.
-     *
-     * @see Renderer#setShader(ShaderProgram)
      */
     public int boundShaderProgram;
 
     /**
      * Shader for rendering.
-     *
-     * @see Renderer#setShader(ShaderProgram)
      */
-    public ShaderProgram boundShader;
+    public Shader boundShader;
 
     /**
      * ID of the bound FrameBuffer.
-     *
-     * @see Renderer#setFrameBuffer(FrameBuffer)
      */
     public int boundFBO;
 
     /**
      * Currently bound FrameBuffer.
-     *
-     * @see Renderer#setFrameBuffer(FrameBuffer)
      */
     public FrameBuffer boundFB;
 
     /**
      * Currently bound Renderbuffer.
-     *
-     * @see Renderer#setFrameBuffer(FrameBuffer)
      */
     public int boundRB;
 
@@ -244,26 +195,20 @@ public class RenderContext {
 
     /**
      * Current bound texture IDs for each texture unit.
-     *
-     * @see Renderer#setTexture(int, GlTexture)
      */
-    public final WeakReference<GlImage> boundTextures[]
-            = new WeakReference[maxTextureUnits];
+    @SuppressWarnings("unchecked")
+    public final WeakReference<GlImage>[] boundTextures = new WeakReference[maxTextureUnits];
 
-
-    public final WeakReference<BufferObject>[] boundBO = new WeakReference[maxBufferObjectUnits];
+    @SuppressWarnings("unchecked")
+    public final WeakReference<EngineBuffer>[] boundBO = new WeakReference[maxBufferObjectUnits];
 
     /**
      * IDList for texture units.
-     *
-     * @see Renderer#setTexture(int, GlTexture)
      */
     public final IDList textureIndexList = new IDList();
 
     /**
      * Currently bound texture unit.
-     *
-     * @see Renderer#setTexture(int, GlTexture)
      */
     public int boundTextureUnit;
 
@@ -274,40 +219,41 @@ public class RenderContext {
     /**
      * Action taken when the stencil test fails on a front-facing polygon.
      */
-    public RenderState.StencilOperation frontStencilStencilFailOperation;
+    public StencilOp frontStencilStencilFailOperation;
     /**
      * Action taken when the stencil test passes but the depth test fails on a front-facing polygon.
      */
-    public RenderState.StencilOperation frontStencilDepthFailOperation;
+    public StencilOp frontStencilDepthFailOperation;
     /**
      * Action taken when both tests pass on a front-facing polygon.
      */
-    public RenderState.StencilOperation frontStencilDepthPassOperation;
+    public StencilOp frontStencilDepthPassOperation;
     /**
      * Action taken when the stencil test fails on a back-facing polygon.
      */
-    public RenderState.StencilOperation backStencilStencilFailOperation;
+    public StencilOp backStencilStencilFailOperation;
     /**
      * Action taken when the stencil test passes but the depth test fails on a back-facing polygon.
      */
-    public RenderState.StencilOperation backStencilDepthFailOperation;
+    public StencilOp backStencilDepthFailOperation;
     /**
      * Action taken when both tests pass on a back-facing polygon.
      */
-    public RenderState.StencilOperation backStencilDepthPassOperation;
+    public StencilOp backStencilDepthPassOperation;
     /**
      * Stencil test function for front-facing polygons.
      */
-    public RenderState.TestFunction frontStencilFunction;
+    public CompareOp frontStencilFunction;
     /**
      * Stencil test function for back-facing polygons.
      */
-    public RenderState.TestFunction backStencilFunction;
+    public CompareOp backStencilFunction;
 
     /**
      * Vertex attribs currently bound and enabled. If a slot is null, then
      * it is disabled.
      */
+    @SuppressWarnings("unchecked")
     public final WeakReference<EngineBuffer>[] boundAttribs = new WeakReference[16];
 
     /**
@@ -324,12 +270,12 @@ public class RenderContext {
     /**
      * Depth test function.
      */
-    public RenderState.TestFunction depthFunc;
+    public CompareOp depthFunc;
 
     /**
      * Alpha test function.
      */
-    public RenderState.TestFunction alphaFunc;
+    public CompareOp alphaFunc;
 
     /**
      * ID of the initial draw buffer.
@@ -362,7 +308,7 @@ public class RenderContext {
 
 
     private void init() {
-        cullMode = RenderState.FaceCullMode.Off;
+        cullMode = CullMode.None;
         depthTestEnabled = false;
         depthWriteEnabled = true;
         colorWriteEnabled = true;
@@ -372,13 +318,13 @@ public class RenderContext {
         polyOffsetUnits = 0;
         pointSize = 1;
         lineWidth = 1;
-        blendMode = RenderState.BlendMode.Off;
-        blendEquation = RenderState.BlendEquation.Add;
-        blendEquationAlpha = RenderState.BlendEquationAlpha.InheritColor;
-        sfactorRGB = RenderState.BlendFunc.One;
-        dfactorRGB = RenderState.BlendFunc.One;
-        sfactorAlpha = RenderState.BlendFunc.One;
-        dfactorAlpha = RenderState.BlendFunc.One;
+        blendMode = ColorBlendAttachment.Mode.Off;
+        blendEquation = BlendOp.Add;
+        blendEquationAlpha = BlendOp.Add;
+        sfactorRGB = BlendFactor.One;
+        dfactorRGB = BlendFactor.One;
+        sfactorAlpha = BlendFactor.One;
+        dfactorAlpha = BlendFactor.One;
         wireframe = false;
 
         boundShaderProgram = 0;
@@ -395,18 +341,17 @@ public class RenderContext {
         boundTextureUnit = 0;
         stencilTest = false;
 
-        frontStencilStencilFailOperation = RenderState.StencilOperation.Keep;
-        frontStencilDepthFailOperation = RenderState.StencilOperation.Keep;
-        frontStencilDepthPassOperation = RenderState.StencilOperation.Keep;
-        backStencilStencilFailOperation = RenderState.StencilOperation.Keep;
-        backStencilDepthFailOperation = RenderState.StencilOperation.Keep;
-        backStencilDepthPassOperation = RenderState.StencilOperation.Keep;
-        frontStencilFunction = RenderState.TestFunction.Always;
-        backStencilFunction = RenderState.TestFunction.Always;
+        frontStencilStencilFailOperation = StencilOp.Keep;
+        frontStencilDepthFailOperation = StencilOp.Keep;
+        frontStencilDepthPassOperation = StencilOp.Keep;
+        backStencilStencilFailOperation = StencilOp.Keep;
+        backStencilDepthFailOperation = StencilOp.Keep;
+        backStencilDepthPassOperation = StencilOp.Keep;
+        frontStencilFunction = CompareOp.Always;
+        backStencilFunction = CompareOp.Always;
 
-        depthFunc = RenderState.TestFunction.Less;
-        alphaFunc = RenderState.TestFunction.Greater;
-        cullMode = RenderState.FaceCullMode.Off;
+        depthFunc = CompareOp.Less;
+        alphaFunc = CompareOp.Greater;
 
         clearColor.set(0, 0, 0, 0);
     }

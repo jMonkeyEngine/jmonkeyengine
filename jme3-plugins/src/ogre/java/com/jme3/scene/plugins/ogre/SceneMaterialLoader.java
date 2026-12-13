@@ -33,7 +33,6 @@ package com.jme3.scene.plugins.ogre;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
-import com.jme3.material.MaterialList;
 import com.jme3.scene.plugins.ogre.matext.OgreMaterialKey;
 import java.io.File;
 import java.io.IOException;

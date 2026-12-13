@@ -2,9 +2,9 @@ package com.jme3.vulkan.scene.pipes;
 
 import com.jme3.util.struct.*;
 import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.components.Component;
-import com.jme3.vulkan.scene.components.Property;
-import com.jme3.vulkan.scene.components.PropertyListener;
+import com.jme3.vulkan.scene.Component;
+import com.jme3.vulkan.scene.properties.Property;
+import com.jme3.vulkan.scene.PropertyListener;
 
 import java.util.*;
 import java.util.function.Function;
@@ -38,11 +38,20 @@ public abstract class StructPipe <T extends Struct> implements Component {
     }
 
     public T get(int node) {
+        return array.index(getSlot(node));
+    }
+
+    /**
+     * Gets the index of {@code node}'s element in the {@link #getArray() array}, acquiring one
+     * filled with the node's current property values if it has none yet. Shaders reading the
+     * whole array use this index to find the node's element.
+     *
+     * @param node node id
+     * @return element index of {@code node}
+     */
+    public int getSlot(int node) {
         Integer slot = slotMapping.get(node);
-        if (slot == null) {
-            slot = acquireSlot(node);
-        }
-        return array.index(slot);
+        return slot != null ? slot : acquireSlot(node);
     }
 
     @Override
@@ -79,8 +88,10 @@ public abstract class StructPipe <T extends Struct> implements Component {
         @Override
         public void onPropertyChanged(Property<E> property, int node) {
             Integer slot = slotMapping.get(node);
-            if (slot != null) {
-                field.apply(array.index(slot)).set(property.get(node));
+            E value = property.get(node);
+            // a node without the property keeps the field's old value; shaders should not read it
+            if (slot != null && value != null) {
+                field.apply(array.index(slot)).set(value);
             }
         }
 

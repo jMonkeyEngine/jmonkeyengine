@@ -3,6 +3,7 @@ package com.jme3.vulkan.devices;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.surface.Surface;
+import org.lwjgl.glfw.GLFWVulkan;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.KHRSurface;
 import org.lwjgl.vulkan.VkDeviceQueueCreateInfo;
@@ -18,9 +19,28 @@ public class GeneralPhysicalDevice extends AbstractPhysicalDevice implements Gra
     private final QueueInfo graphics = new QueueInfo(1f);
     private final QueueInfo present = new QueueInfo(2f);
 
+    /**
+     * Creates a device whose present queue can present to {@code surface}.
+     *
+     * @param instance the instance the device belongs to
+     * @param surface the surface to present to
+     * @param id the {@code VkPhysicalDevice} handle
+     */
     public GeneralPhysicalDevice(VulkanInstance instance, Surface surface, long id) {
         super(instance, id);
         this.surface = surface;
+    }
+
+    /**
+     * Creates a device whose present queue can present to GLFW windows, so
+     * the device can be selected before any window or surface exists. GLFW
+     * must be initialized while queue families are populated.
+     *
+     * @param instance the instance the device belongs to
+     * @param id the {@code VkPhysicalDevice} handle
+     */
+    public GeneralPhysicalDevice(VulkanInstance instance, long id) {
+        this(instance, null, id);
     }
 
     @Override
@@ -33,11 +53,8 @@ public class GeneralPhysicalDevice extends AbstractPhysicalDevice implements Gra
                 if (!graphics.hasFamily() && (props.queueFlags() & VK_QUEUE_GRAPHICS_BIT) > 0) {
                     graphics.setFamilyIndex(i);
                 }
-                if (!present.hasFamily()) {
-                    KHRSurface.vkGetPhysicalDeviceSurfaceSupportKHR(getHandle(), i, surface.getNativeObject(), intBuf);
-                    if (intBuf.get(0) == VK_TRUE) {
-                        present.setFamilyIndex(i);
-                    }
+                if (!present.hasFamily() && supportsPresentation(i, intBuf)) {
+                    present.setFamilyIndex(i);
                 }
                 if (graphics.hasFamily() && present.hasFamily()) {
                     return true;
@@ -45,6 +62,14 @@ public class GeneralPhysicalDevice extends AbstractPhysicalDevice implements Gra
             }
         }
         return false;
+    }
+
+    private boolean supportsPresentation(int queueFamily, IntBuffer intBuf) {
+        if (surface == null) {
+            return GLFWVulkan.glfwGetPhysicalDevicePresentationSupport(getInstance().getHandle(), getHandle(), queueFamily);
+        }
+        KHRSurface.vkGetPhysicalDeviceSurfaceSupportKHR(getHandle(), queueFamily, surface.getHandle(), intBuf);
+        return intBuf.get(0) == VK_TRUE;
     }
 
     @Override

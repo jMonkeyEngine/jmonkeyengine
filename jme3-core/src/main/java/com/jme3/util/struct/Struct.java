@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Defines the layout of properties in native memory. In contrast to traditional struct patterns,
@@ -24,12 +25,10 @@ import java.util.List;
  * member field depending on their type from a specific {@link StructLayout}. Structs (unless otherwise
  * stated by an implementation) are initialized without a StructLayout assigned. Attempting to access
  * statistics or fields of a struct without a layout results in undefined behavior.</p>
- *
- * @param <T> field type accepted by the struct
  */
-public class Struct <T extends StructField> implements StructField {
+public class Struct implements StructField {
 
-    private final List<T> fields = new LinkedList<>();
+    private final List<StructField> fields = new LinkedList<>();
     private final BufferBindingInfo binding = new BufferBindingInfo();
     private StructLayout layout;
     private int alignment, size;
@@ -44,7 +43,7 @@ public class Struct <T extends StructField> implements StructField {
     public void setupLayout(StructLayout layout) {
         this.layout = layout;
         alignment = size = 0;
-        for (T f : fields) {
+        for (StructField f : fields) {
             f.setupLayout(layout);
             alignment = Math.max(alignment, f.alignment());
             size = FastMath.toMultipleOfPow2(size, f.alignment()) + f.size();
@@ -58,7 +57,7 @@ public class Struct <T extends StructField> implements StructField {
         binding.setBuffer(buffer);
         binding.setOffset(offset);
         binding.setLimit(offset + size);
-        for (T f : fields) {
+        for (StructField f : fields) {
             f.bind(buffer, offset = FastMath.toMultipleOfPow2(offset, f.alignment()));
             offset += f.size();
         }
@@ -67,7 +66,7 @@ public class Struct <T extends StructField> implements StructField {
     @Override
     public void unbind() {
         binding.unbind();
-        for (T f : fields) {
+        for (StructField f : fields) {
             f.unbind();
         }
     }
@@ -97,15 +96,14 @@ public class Struct <T extends StructField> implements StructField {
         return size;
     }
 
-    @SafeVarargs
-    protected final void add(T... fields) {
+    protected final void add(StructField... fields) {
         if (binding.isBound()) {
             throw new IllegalStateException("Unable to add fields while bound.");
         }
         this.fields.addAll(Arrays.asList(fields));
     }
 
-    protected final <F extends T> F add(F field) {
+    protected final <F extends StructField> F add(F field) {
         if (binding.isBound()) {
             throw new IllegalStateException("Unable to add fields while bound.");
         }
@@ -117,8 +115,16 @@ public class Struct <T extends StructField> implements StructField {
         return layout;
     }
 
-    public List<T> getFields() {
+    public List<StructField> getFields() {
         return Collections.unmodifiableList(fields);
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T extends StructField> List<T> getFields(Class<T> type) {
+        return fields.stream()
+                .filter(f -> type.isAssignableFrom(f.getClass()))
+                .map(f -> (T)f)
+                .collect(Collectors.toUnmodifiableList());
     }
 
     /**
@@ -132,9 +138,9 @@ public class Struct <T extends StructField> implements StructField {
      * @return byte offset of {@code field} within this struct
      * @throws IllegalArgumentException if {@code field} is not one of this struct's fields
      */
-    public int getFieldOffset(T field) {
+    public int getFieldOffset(StructField field) {
         int offset = 0;
-        for (T f : fields) {
+        for (StructField f : fields) {
             offset = FastMath.toMultipleOfPow2(offset, f.alignment());
             if (f == field) {
                 return offset;

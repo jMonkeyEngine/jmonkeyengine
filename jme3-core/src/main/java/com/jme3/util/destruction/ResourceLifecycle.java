@@ -88,6 +88,7 @@ public class ResourceLifecycle {
     private final AtomicInteger pendingDependents = new AtomicInteger();
 
     private final AtomicBoolean destroying = new AtomicBoolean(false);
+    private volatile boolean destroyed = false;
     private final Reference<Object> leakRef;
 
     private TimelineSemaphore.SignalEvent pendingDeviceWrite;
@@ -153,6 +154,25 @@ public class ResourceLifecycle {
     }
 
     /**
+     * Returns true once {@link #destroy()} has been called, even if the raw destroyer
+     * has not run yet.
+     *
+     * @return true if destruction has begun
+     */
+    public boolean isDestroying() {
+        return destroying.get();
+    }
+
+    /**
+     * Returns true once the raw destroyer has run, so the native resource no longer exists.
+     *
+     * @return true if the resource is destroyed
+     */
+    public boolean isDestroyed() {
+        return destroyed;
+    }
+
+    /**
      * Runs this node's raw destroyer and notifies its dependencies if every condition
      * this node was waiting on is currently satisfied.
      *
@@ -164,6 +184,7 @@ public class ResourceLifecycle {
             return false;
         }
         rawDestroy.run();
+        destroyed = true;
         for (ResourceLifecycle dependency : dependencies) {
             dependency.pendingDependents.decrementAndGet();
         }

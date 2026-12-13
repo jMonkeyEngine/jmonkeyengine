@@ -33,30 +33,31 @@ package com.jme3.anim;
 
 import com.jme3.anim.util.HasLocalTransform;
 import com.jme3.anim.util.JointModelTransform;
-import com.jme3.export.*;
-import com.jme3.material.MatParamOverride;
-import com.jme3.math.*;
-import com.jme3.scene.*;
-import com.jme3.shader.VarType;
-import com.jme3.util.SafeArrayList;
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
+import com.jme3.math.Matrix4f;
+import com.jme3.math.Quaternion;
+import com.jme3.math.Transform;
+import com.jme3.math.Vector3f;
+import com.jme3.util.collections.SafeArrayList;
+import com.jme3.vulkan.scene.InheritMode;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.BoneMatrices;
 
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * A Joint is the basic component of an armature designed to perform skeletal animation
  * Created by Nehon on 15/12/2017.
  */
-public class Joint implements Savable, JmeCloneable, HasLocalTransform {
+public class Joint implements HasLocalTransform {
+
+    // this class is unnecessarily coupled to the geometry it controls through SkinningControl.
+    // Refactor to remove this coupling.
 
     private String name;
     private int id;
     private Joint parent;
     private SafeArrayList<Joint> children = new SafeArrayList<>(Joint.class);
-    private Geometry targetGeometry;
 
     /**
      * The attachment node.
@@ -73,14 +74,17 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      * The initial transform of the joint in local space. Relative to its parent.
      * Or relative to the model's origin for the root joint.
      * this transform is the transform applied when the armature is loaded.
+     *
+     * @deprecated not used anywhere useful
      */
+    @Deprecated
     private Transform initialTransform = new Transform();
 
     /**
      * The transform of the joint in model space. Relative to the origin of the model.
      * this is either a MatrixJointModelTransform or a SeparateJointModelTransform
      */
-    private JointModelTransform jointModelTransform;
+    private final Transform jointModelTransform = new Transform();
 
     /**
      * The matrix used to transform affected vertices position into the joint model space.
@@ -107,7 +111,7 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      * Updates world transforms for this bone and its children.
      */
     public final void update() {
-        this.updateModelTransforms();
+        this.updateTransforms();
 
         for (Joint child : children.getArray()) {
             child.update();
@@ -121,41 +125,13 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      * The model transform of this bone is computed by combining the parent's
      * model transform with this bone's local transform.
      */
-    public final void updateModelTransforms() {
-        jointModelTransform.updateModelTransform(localTransform, parent);
-        updateAttachNode();
-    }
-
-    /**
-     * Update the local transform of the attachments node.
-     */
-    private void updateAttachNode() {
-        if (attachedNode == null) {
-            return;
+    public final void updateTransforms() {
+        jointModelTransform.set(localTransform);
+        if (parent != null) {
+            jointModelTransform.combineWithParent(parent.getModelTransform());
         }
-        Node attachParent = attachedNode.getParent();
-        if (attachParent == null || targetGeometry == null
-                || targetGeometry.getParent() == attachParent
-                && targetGeometry.getLocalTransform().isIdentity()) {
-            /*
-             * The animated meshes are in the same coordinate system as the
-             * attachments node: no further transforms are needed.
-             */
-            attachedNode.setLocalTransform(getModelTransform());
-
-        } else {
-            Spatial loopSpatial = targetGeometry;
-            Transform combined = getModelTransform().clone();
-            /*
-             * Climb the scene graph applying local transforms until the
-             * attachments node's parent is reached.
-             */
-            while (loopSpatial != attachParent && loopSpatial != null) {
-                Transform localTransform = loopSpatial.getLocalTransform();
-                combined.combineWithParent(localTransform);
-                loopSpatial = loopSpatial.getParent();
-            }
-            attachedNode.setLocalTransform(combined);
+        if (attachedNode != null) {
+            attachedNode.setTransform(jointModelTransform);
         }
     }
 
@@ -170,7 +146,7 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      * @param outTransform storage for the result (modified)
      */
     protected void getOffsetTransform(Matrix4f outTransform) {
-        jointModelTransform.getOffsetTransform(outTransform, inverseModelBindMatrix);
+        jointModelTransform.toTransformMatrix(outTransform).mult(inverseModelBindMatrix, outTransform);
     }
 
     /**
@@ -193,8 +169,11 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      * Sets the local transform with the bind transforms
      */
     public void applyBindPose() {
-        jointModelTransform.applyBindPose(localTransform, inverseModelBindMatrix, parent);
-        updateModelTransforms();
+        localTransform.fromTransformMatrix(inverseModelBindMatrix.invert());
+        if (parent != null) {
+            localTransform.combineWithParent(parent.getModelTransform().invert());
+        }
+        updateTransforms();
 
         for (Joint child : children.getArray()) {
             child.applyBindPose();
@@ -206,7 +185,7 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      */
     protected void applyInitialPose() {
         setLocalTransform(initialTransform);
-        updateModelTransforms();
+        updateTransforms();
 
         for (Joint child : children.getArray()) {
             child.applyInitialPose();
@@ -218,7 +197,7 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      *
      * @return the pre-existing instance
      */
-    protected JointModelTransform getJointModelTransform() {
+    protected Transform getJointModelTransform() {
         return jointModelTransform;
     }
 
@@ -227,9 +206,8 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      *
      * @param jointModelTransform the transform to use (alias created)
      */
-    protected void setJointModelTransform(JointModelTransform jointModelTransform) {
-        this.jointModelTransform = jointModelTransform;
-    }
+    @Deprecated
+    protected void setJointModelTransform(JointModelTransform jointModelTransform) { }
 
     /**
      * Access the local translation vector.
@@ -355,31 +333,16 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      * have an attachments node, create one. Models and effects attached to the
      * attachments node will follow this bone's motions.
      *
-     * @param jointIndex this bone's index in its armature (&ge;0)
-     * @param targets    a list of geometries animated by this bone's skeleton (not
-     *                   null, unaffected)
+     * @param scene scene to create the attachments node in
      * @return the attachments node (not null)
      */
-    protected Node getAttachmentsNode(int jointIndex, SafeArrayList<Geometry> targets) {
-        targetGeometry = null;
-        /*
-         * Search for a geometry animated by this particular bone.
-         */
-        for (Geometry geometry : targets) {
-            Mesh mesh = geometry.getMesh();
-            if (mesh != null && mesh.isAnimatedByJoint(jointIndex)) {
-                targetGeometry = geometry;
-                break;
-            }
-        }
-
+    protected Node getAttachmentsNode(Scene scene) {
         if (attachedNode == null) {
-            attachedNode = new Node(name + "_attachnode");
-            attachedNode.setUserData("AttachedBone", this);
-            //We don't want the node to have a numBone set by a parent node so we force it to null
-            attachedNode.addMatParamOverride(new MatParamOverride(VarType.Int, "NumberOfBones", null));
+            attachedNode = scene.createNode();
+            //attachedNode.setUserData("AttachedBone", this); // userdata abuse
+            //We don't want the node to have bone matrices set by a parent node so we force them to null
+            attachedNode.set(BoneMatrices.class, null, InheritMode.OffIgnoreParent);
         }
-
         return attachedNode;
     }
 
@@ -388,6 +351,7 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      *
      * @return the pre-existing instance
      */
+    @Deprecated
     public Transform getInitialTransform() {
         return initialTransform;
     }
@@ -408,7 +372,7 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      * @return a shared instance
      */
     public Transform getModelTransform() {
-        return jointModelTransform.getModelTransform();
+        return jointModelTransform;
     }
 
     /**
@@ -436,85 +400,6 @@ public class Joint implements Savable, JmeCloneable, HasLocalTransform {
      */
     public void setId(int id) {
         this.id = id;
-    }
-
-    /**
-     * Create a shallow clone for the JME cloner.
-     *
-     * @return a new instance
-     */
-    @Override
-    public Object jmeClone() {
-        try {
-            Joint clone = (Joint) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException ex) {
-            throw new AssertionError();
-        }
-    }
-
-    /**
-     * Callback from {@link com.jme3.util.clone.Cloner} to convert this
-     * shallow-cloned Joint into a deep-cloned one, using the specified Cloner
-     * and original to resolve copied fields.
-     *
-     * @param cloner the Cloner that's cloning this Joint (not null)
-     * @param original the instance from which this Joint was shallow-cloned
-     * (not null, unaffected)
-     */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        this.children = cloner.clone(children);
-        this.parent = cloner.clone(parent);
-        this.attachedNode = cloner.clone(attachedNode);
-        this.targetGeometry = cloner.clone(targetGeometry);
-        this.localTransform = cloner.clone(localTransform);
-        this.initialTransform = cloner.clone(initialTransform);
-        this.inverseModelBindMatrix = cloner.clone(inverseModelBindMatrix);
-    }
-
-    /**
-     * De-serialize this Joint from the specified importer, for example when
-     * loading from a J3O file.
-     *
-     * @param im the importer to use (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    @SuppressWarnings("unchecked")
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule input = im.getCapsule(this);
-
-        name = input.readString("name", null);
-        attachedNode = (Node) input.readSavable("attachedNode", null);
-        targetGeometry = (Geometry) input.readSavable("targetGeometry", null);
-        initialTransform = (Transform) input.readSavable("initialTransform", new Transform());
-        inverseModelBindMatrix = (Matrix4f) input.readSavable("inverseModelBindMatrix", inverseModelBindMatrix);
-
-        ArrayList<Joint> childList = input.readSavableArrayList("children", null);
-        for (int i = childList.size() - 1; i >= 0; i--) {
-            this.addChild(childList.get(i));
-        }
-    }
-
-    /**
-     * Serialize this Joint to the specified exporter, for example when saving
-     * to a J3O file.
-     *
-     * @param ex the exporter to write to (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    @SuppressWarnings("unchecked")
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule output = ex.getCapsule(this);
-
-        output.write(name, "name", null);
-        output.write(attachedNode, "attachedNode", null);
-        output.write(targetGeometry, "targetGeometry", null);
-        output.write(initialTransform, "initialTransform", new Transform());
-        output.write(inverseModelBindMatrix, "inverseModelBindMatrix", new Matrix4f());
-        output.writeSavableArrayList(new ArrayList(children), "children", null);
     }
 
 }

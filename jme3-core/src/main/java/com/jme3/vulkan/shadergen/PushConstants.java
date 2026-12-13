@@ -9,8 +9,8 @@ import java.nio.ByteBuffer;
 /**
  * A shader's push constants: a small block of values recorded directly into the command buffer
  * instead of being read through a descriptor, suited to values that change every draw, such as
- * per-node transforms. It occupies no descriptor binding. A shader has at most one, at
- * {@link Location#pushConstants()}.
+ * per-node transforms. It occupies no descriptor binding. A shader has at most one, keyed by
+ * {@code PushConstants.class}.
  * <p>
  * Vulkan declares it as a {@code push_constant} block in the layout of its struct, which may be
  * std140 or std430. Vulkan only guarantees 128 bytes of push constants, so larger blocks need the
@@ -23,7 +23,7 @@ import java.nio.ByteBuffer;
  *
  * @param <T> struct of the push constant values
  */
-public class PushConstants <T extends StructVar> extends BlockedGlobal<Class<PushConstants>, T> {
+public class PushConstants <T extends StructVar> extends BlockGlobal<Class<PushConstants>, T> {
 
     /**
      * OpenGL uniform buffer binding used when none is given.
@@ -69,7 +69,7 @@ public class PushConstants <T extends StructVar> extends BlockedGlobal<Class<Pus
             default:
                 throw new UnsupportedOperationException("Push constants are not supported for " + logic.getTarget() + ".");
         }
-        for (StructVar.Member f : value.getFields()) {
+        for (StructVar.Member f : value.getFields(StructVar.Member.class)) {
             logic.add("%s %s;", f.getType(), f.getName());
         }
         logic.add("}%s;", ref);

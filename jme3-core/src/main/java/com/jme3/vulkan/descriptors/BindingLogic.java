@@ -2,16 +2,10 @@ package com.jme3.vulkan.descriptors;
 
 import com.jme3.texture.Texture;
 import com.jme3.vulkan.buffer.BufferDescription;
-import com.jme3.vulkan.buffer.GpuBuffer;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkDescriptorBufferInfo;
-import org.lwjgl.vulkan.VkDescriptorImageInfo;
 import org.lwjgl.vulkan.VkWriteDescriptorSet;
 
 import java.util.List;
-
-import static org.lwjgl.vulkan.VK10.VK_IMAGE_LAYOUT_UNDEFINED;
-import static org.lwjgl.vulkan.VK10.VK_NULL_HANDLE;
 
 /**
  * Supplies the resources bound to one layout binding. Each time a {@link DescriptorSet}
@@ -44,48 +38,18 @@ public interface BindingLogic<E, T> {
         return new BufferBindingLogic();
     }
 
-    BindingLogic<Texture, ImageArtifact> TEXTURE = new BindingLogic<Texture, ImageArtifact>() {
-        @Override
-        public ImageArtifact emit(Texture texture) {
-            return texture != null ? new ImageArtifact(texture.getView().getHandle(), texture.getSampler().getHandle(),
-                    texture.getImage().getLayout().getEnum()) : null;
-        }
+    /**
+     * Writes descriptors without a texture as null, which requires the {@code nullDescriptor} feature.
+     *
+     * @see DescriptorPlaceholders#textures()
+     */
+    BindingLogic<Texture, ImageArtifact> TEXTURE = new TextureBindingLogic();
 
-        @Override
-        public void populate(MemoryStack stack, VkWriteDescriptorSet write, List<ImageArtifact> artifacts) {
-            VkDescriptorImageInfo.Buffer info = VkDescriptorImageInfo.calloc(artifacts.size(), stack);
-            for (ImageArtifact a : artifacts) {
-                if (a != null) {
-                    info.get().imageView(a.getView()).sampler(a.getSampler()).imageLayout(a.getLayout());
-                } else {
-                    info.get().imageView(VK_NULL_HANDLE).sampler(VK_NULL_HANDLE).imageLayout(VK_IMAGE_LAYOUT_UNDEFINED);
-                }
-            }
-            write.pImageInfo(info.flip());
-        }
-    };
-
-    BindingLogic<BufferDescription, BufferArtifact> BUFFER = new BindingLogic<BufferDescription, BufferArtifact>() {
-
-        @Override
-        public BufferArtifact emit(BufferDescription value) {
-            GpuBuffer b = value != null ? value.getBuffer() : null;
-            return b != null ? new BufferArtifact(b.getHandle(), b.offset() + value.offset(), value.size()) : null;
-        }
-
-        @Override
-        public void populate(MemoryStack stack, VkWriteDescriptorSet write, List<BufferArtifact> artifacts) {
-            VkDescriptorBufferInfo.Buffer info = VkDescriptorBufferInfo.calloc(artifacts.size(), stack);
-            for (BufferArtifact a : artifacts) {
-                if (a != null) {
-                    info.get().buffer(a.getHandle()).offset(a.getOffset()).range(a.getRange());
-                } else {
-                    info.get().buffer(VK_NULL_HANDLE);
-                }
-            }
-            write.pBufferInfo(info.flip());
-        }
-
-    };
+    /**
+     * Writes descriptors without a buffer as null, which requires the {@code nullDescriptor} feature.
+     *
+     * @see DescriptorPlaceholders#buffers()
+     */
+    BindingLogic<BufferDescription, BufferArtifact> BUFFER = new BufferBindingLogic();
 
 }

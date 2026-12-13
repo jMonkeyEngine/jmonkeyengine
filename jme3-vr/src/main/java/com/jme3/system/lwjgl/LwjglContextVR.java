@@ -31,10 +31,9 @@ package com.jme3.system.lwjgl;
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-import com.jme3.input.lwjgl.GlfwJoystickInput;
+import com.jme3.window.input.glfw.GlfwJoystickInput;
 import com.jme3.input.lwjgl.GlfwKeyInputVR;
 import com.jme3.input.lwjgl.GlfwMouseInputVR;
-import com.jme3.renderer.Renderer;
 import com.jme3.renderer.RendererException;
 import com.jme3.renderer.lwjgl.LwjglGL;
 import com.jme3.renderer.lwjgl.LwjglGLExt;
@@ -76,7 +75,7 @@ public abstract class LwjglContextVR implements JmeContext {
     protected GlfwKeyInputVR keyInput;
     protected GlfwMouseInputVR mouseInput;
     protected GlfwJoystickInput joyInput;
-    protected Timer timer;
+    protected SystemTimer timer;
     protected SystemListener listener;
 
     /**
@@ -295,7 +294,7 @@ public abstract class LwjglContextVR implements JmeContext {
     }
 
     @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return timer;
     }
 

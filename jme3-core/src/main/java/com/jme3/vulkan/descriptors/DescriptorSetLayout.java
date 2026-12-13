@@ -1,7 +1,7 @@
 package com.jme3.vulkan.descriptors;
 
+import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.util.natives.NativeHandle;
 import com.jme3.vulkan.compile.Final;
 import com.jme3.vulkan.compile.FinalWriter;
 import com.jme3.vulkan.devices.LogicalDevice;
@@ -17,11 +17,15 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK10.vkCreateDescriptorSetLayout;
 import static org.lwjgl.vulkan.VK10.vkDestroyDescriptorSetLayout;
 
-public class DescriptorSetLayout implements NativeHandle<Long> {
+/**
+ * Layout of the bindings in a descriptor set, created by its {@link Builder}. The layout lives
+ * until it or its device is destroyed.
+ */
+public class DescriptorSetLayout implements Destructable {
 
     private final Map<Integer, Binding> bindings = new HashMap<>();
     @Final private long handle;
@@ -29,8 +33,10 @@ public class DescriptorSetLayout implements NativeHandle<Long> {
 
     private DescriptorSetLayout() {}
 
-    @Override
-    public Long getHandle() {
+    /**
+     * @return {@code VkDescriptorSetLayout} handle
+     */
+    public long getHandle() {
         return handle;
     }
 
@@ -56,17 +62,26 @@ public class DescriptorSetLayout implements NativeHandle<Long> {
             this.device = device;
         }
 
-        public Builder addBinding(DescriptorType type, int bindingSlot, Flag<ShaderStage> stages, BindingLogic logic) {
+        public Builder addBinding(DescriptorType type, int bindingSlot, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
             return addBinding(type, bindingSlot, 1, stages, logic);
         }
 
-        public Builder addBinding(DescriptorType type, int bindingSlot, int descriptors, Flag<ShaderStage> stages, BindingLogic logic) {
+        public Builder addBinding(DescriptorType type, int bindingSlot, int descriptors, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
             layout.bindings.put(bindingSlot, new Binding(type, descriptors, stages, logic));
             return this;
         }
 
+        /**
+         * Creates the layout from the added bindings.
+         *
+         * @return the layout
+         * @throws IllegalStateException if this builder already built its layout
+         */
         @FinalWriter
         public DescriptorSetLayout build() {
+            if (layout.lifecycle != null) {
+                throw new IllegalStateException("Layout is already built.");
+            }
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 VkDescriptorSetLayoutBinding.Buffer layoutBindings = VkDescriptorSetLayoutBinding.calloc(layout.bindings.size(), stack);
                 for (Map.Entry<Integer, Binding> e : layout.bindings.entrySet()) {
@@ -84,8 +99,10 @@ public class DescriptorSetLayout implements NativeHandle<Long> {
                         "Failed to create descriptor set layout.");
                 layout.handle = idBuf.get(0);
             }
+            // the destroyer must not reference the layout, or the leak backstop could never see it
             VkDevice deviceHandle = device.getHandle();
-            layout.lifecycle = new ResourceLifecycle(this, () -> vkDestroyDescriptorSetLayout(deviceHandle, layout.handle, null));
+            long handle = layout.handle;
+            layout.lifecycle = new ResourceLifecycle(layout, () -> vkDestroyDescriptorSetLayout(deviceHandle, handle, null));
             device.getLifecycle().addDependent(layout.lifecycle);
             return layout;
         }

@@ -31,18 +31,18 @@
  */
 package com.jme3.scene.mesh;
 
-import com.jme3.scene.Mesh;
-import com.jme3.scene.GlMesh.Mode;
-
-import java.nio.Buffer;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
  * <code>WrappedIndexBuffer</code> converts vertex indices from a non list based
- * mesh mode such as {@link Mode#TriangleStrip} or {@link Mode#LineLoop}
- * into a list based mode such as {@link Mode#Triangles} or {@link Mode#Lines}.
+ * topology such as {@link Topology#TriangleStrip} or {@link Topology#LineLoop}
+ * into a list based topology such as {@link Topology#TriangleList} or {@link Topology#LineList}.
  * As it is often more convenient to read vertex data in list format
  * than in a non-list format, using this class is recommended to avoid
  * complicating classes used to process mesh data from an external source.
+ * <p>
+ * The converted indices are generated from the wrapped buffer when read, so like any
+ * {@link VirtualIndexBuffer} this has no backing buffer and cannot be written to.
  * 
  * @author Kirill Vainer
  */
@@ -50,26 +50,14 @@ public class WrappedIndexBuffer extends VirtualIndexBuffer {
 
     private final IndexBuffer ib;
 
-    public WrappedIndexBuffer(Mesh mesh){
-        super(mesh.getVertexCount(), mesh.getMode());
-        this.ib = mesh.getBaseIndexBuffer();
-        switch (meshMode){
-            case Points:
-                numIndices = mesh.getTriangleCount();
-                break;
-            case Lines:
-            case LineLoop:
-            case LineStrip:
-                numIndices = mesh.getTriangleCount() * 2;
-                break;
-            case Triangles:
-            case TriangleStrip:
-            case TriangleFan:
-                numIndices = mesh.getTriangleCount() * 3;
-                break;
-            default:
-                throw new UnsupportedOperationException();
-        }
+    /**
+     * @param ib indices to convert, in {@code topology}
+     * @param topology topology of {@code ib}'s indices
+     * @throws UnsupportedOperationException if {@code topology} is an adjacency or patch topology
+     */
+    public WrappedIndexBuffer(IndexBuffer ib, Topology topology) {
+        super(ib.size(), topology);
+        this.ib = ib;
     }
 
     @Override
@@ -78,36 +66,11 @@ public class WrappedIndexBuffer extends VirtualIndexBuffer {
         return ib.get(superIdx);
     }
 
-    @Override
-    public Buffer getBuffer() {
-        return ib.getBuffer();
+    /**
+     * @return the index buffer being converted
+     */
+    public IndexBuffer getWrapped() {
+        return ib;
     }
 
-    @Deprecated
-    public static void convertToList(Mesh mesh) {
-//        IndexBuffer inBuf = mesh.getIndicesAsList();
-//        IndexBuffer outBuf = IndexBuffer.createIndexBuffer(mesh.getVertexCount(),
-//                                                           inBuf.size());
-//
-//        for (int i = 0; i < inBuf.size(); i++){
-//            outBuf.put(i, inBuf.get(i));
-//        }
-//
-//        // fixme: is this setting the mesh's mode with the mesh's mode?
-//        mesh.clearBuffer(Type.Index);
-//        switch (mesh.getMode()){
-//            case LineLoop:
-//            case LineStrip:
-//                mesh.setMode(Mode.Lines);
-//                break;
-//            case TriangleStrip:
-//            case TriangleFan:
-//                mesh.setMode(Mode.Triangles);
-//                break;
-//            default:
-//                break;
-//        }
-//        mesh.setBuffer(Type.Index, 3, outBuf.getFormat(), outBuf.getBuffer());
-    }
-    
 }

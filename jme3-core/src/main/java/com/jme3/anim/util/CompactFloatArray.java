@@ -31,15 +31,13 @@
  */
 package com.jme3.anim.util;
 
-import com.jme3.export.*;
 
-import java.io.IOException;
 
 /**
  * Serialize and compress Float by indexing similar values
  * @author Lim, YongHoon
  */
-public class CompactFloatArray extends CompactArray<Float> implements Savable {
+public class CompactFloatArray extends CompactArray<Float> {
 
     /**
      * Creates a compact vector array
@@ -64,21 +62,6 @@ public class CompactFloatArray extends CompactArray<Float> implements Savable {
     @Override
     protected final Class<Float> getElementClass() {
         return Float.class;
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        serialize();
-        OutputCapsule out = ex.getCapsule(this);
-        out.write(array, "array", null);
-        out.write(index, "index", null);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule in = im.getCapsule(this);
-        array = in.readFloatArray("array", null);
-        index = in.readIntArray("index", null);
     }
 
     public void fill(int startIndex, float[] store) {

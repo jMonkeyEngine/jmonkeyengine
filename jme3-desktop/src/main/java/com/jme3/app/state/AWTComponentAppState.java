@@ -59,7 +59,7 @@ public class AWTComponentAppState extends AbstractAppState {
   }
  
   @Override
-  public void stateAttached(final AppStateManager stateManager) {
+  public void attached(final AppStateManager stateManager) {
     processor = new AWTFrameProcessor();
     processor.setTransferMode(transferMode);
 

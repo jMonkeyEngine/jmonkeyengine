@@ -9,9 +9,15 @@ public class ExactBufferTracker implements BufferTracker {
 
     @Override
     public void add(int offset, int size) {
+        if (size <= 0) return;
         Island add = new Island(offset, offset + size);
         Island prev = head;
+        // islands are kept sorted, so add belongs before the first island it ends below
         for (Island i = head.next; i != null; prev = i, i = i.next) {
+            if (add.end < i.start) {
+                i.insertBeforeUnchecked(add);
+                return;
+            }
             if (i.addAndMergeUp(add)) return;
         }
         prev.insertAfterUnchecked(add);
@@ -19,6 +25,7 @@ public class ExactBufferTracker implements BufferTracker {
 
     @Override
     public void remove(int offset, int size) {
+        if (size <= 0) return;
         Island erasure = new Island(offset, offset + size);
         for (Island i = head.next; i != null; i = i.next) {
             i.remove(erasure);
@@ -28,6 +35,7 @@ public class ExactBufferTracker implements BufferTracker {
     @Override
     public void clear() {
         head.next = null;
+        count = 0;
     }
 
     @Override
@@ -129,15 +137,18 @@ public class ExactBufferTracker implements BufferTracker {
         }
 
         public boolean remove(Island i) {
+            if (i.end <= start || i.start >= end) {
+                return false; // no overlap
+            }
             if (i.start > start && i.end < end) {
                 splitUnchecked(i.start, i.end); // erasure in middle
             } else if (i.start <= start && i.end >= end) {
                 remove(); // erasure encompassing
             } else if (i.start <= start && i.end >= start) {
                 start = i.end; // remove top
-            } else if (i.start > start) {
+            } else {
                 end = i.start; // remove bottom
-            } else return false;
+            }
             return true;
         }
 
@@ -150,7 +161,7 @@ public class ExactBufferTracker implements BufferTracker {
         public boolean addAndMergeUp(Island i) {
             if (i.start <= end && i.end >= start) {
                 start = Math.min(start, i.start);
-                end = Math.min(end, i.end);
+                end = Math.max(end, i.end);
                 for (; next != null; next = next.next) {
                     if (end >= next.start) {
                         end = Math.max(end, next.end);

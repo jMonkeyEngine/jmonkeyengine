@@ -32,10 +32,7 @@
 package com.jme3.material;
 
 import com.jme3.asset.AssetManager;
-import com.jme3.light.LightList;
 import com.jme3.math.Matrix4f;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Box;
 import com.jme3.shader.ShaderProgram;
 import com.jme3.shader.Uniform;
@@ -46,9 +43,8 @@ import org.junit.Assert;
 import org.junit.Test;
 
 import static com.jme3.scene.MPOTestUtils.*;
-import com.jme3.scene.Node;
+
 import com.jme3.shader.DefineList;
-import com.jme3.system.NullRenderer;
 import com.jme3.system.TestUtil;
 import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.GlTexture;

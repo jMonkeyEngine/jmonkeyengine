@@ -2,7 +2,6 @@ package com.jme3.renderer.camera;
 
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
 import com.jme3.util.TempVars;
 
 public class PerspectiveCamera extends ParallelCamera {
@@ -47,10 +46,10 @@ public class PerspectiveCamera extends ParallelCamera {
 
         projectionMatrix.fromFrustum(near, getFarDistance(),
                 frustum.left, frustum.right, frustum.top, frustum.bottom, false);
+        // Vulkan clips depth from 0 to 1; y is flipped by the viewport instead (see
+        // CommandBuffer.cmdSetViewPort) so that front faces keep their winding
+        projectionMatrix.toZeroToOneDepth();
         projectionChanged = false;
-
-        // for vulkan rendering
-        projectionMatrix.flipYScalarForVulkan();
 
         // The frame is affected by the frustum values, update it as well
         viewChanged = true;

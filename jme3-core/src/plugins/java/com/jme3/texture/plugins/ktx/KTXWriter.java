@@ -31,23 +31,13 @@
  */
 package com.jme3.texture.plugins.ktx;
 
-import com.jme3.renderer.Caps;
-import com.jme3.renderer.opengl.GLImageFormat;
-import com.jme3.renderer.opengl.GLImageFormats;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.GlTexture;
-import com.jme3.texture.Texture2D;
-import com.jme3.texture.Texture3D;
-import com.jme3.texture.TextureArray;
-import com.jme3.texture.TextureCubeMap;
-import java.io.DataOutput;
-import java.io.DataOutputStream;
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.IOException;
+import com.jme3.vulkan.OpenGLEnums;
+import com.jme3.vulkan.formats.Format;
+
+import java.io.*;
 import java.nio.ByteBuffer;
-import java.util.EnumSet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -84,7 +74,7 @@ public class KTXWriter {
      * @param fileName the name of the file to write
      */
     public void write(GlImage image, String fileName) {
-        write(image, Texture2D.class, fileName);
+        write(image, GlTexture.class, fileName);
     }
 
     /**
@@ -110,17 +100,18 @@ public class KTXWriter {
             out.write(fileIdentifier);
             //endianness
             out.writeInt(0x04030201);
-            GLImageFormat format = getGlFormat(image.getGlFormat());
+            Format format = image.getGlFormat();
+            OpenGLEnums gl = OpenGLEnums.instance;
             //glType
-            out.writeInt(format.dataType);
+            out.writeInt(gl.getPixelType(format));
             //glTypeSize
             out.writeInt(1);
             //glFormat
-            out.writeInt(format.format);
+            out.writeInt(gl.getPixelFormat(format));
             //glInternalFormat
-            out.writeInt(format.internalFormat);
+            out.writeInt(gl.getFormatEnum(format));
             //glBaseInternalFormat
-            out.writeInt(format.format);
+            out.writeInt(gl.getPixelFormat(format));
             //pixelWidth
             out.writeInt(image.getWidth());
             //pixelHeight
@@ -131,19 +122,19 @@ public class KTXWriter {
             int numberOfFaces = 1;
             if (image.getDepth() > 1) {
                 //pixelDepth
-                if (textureType == Texture3D.class) {
+                //if (textureType == Texture3D.class) {
                     pixelDepth = image.getDepth();
-                }
+                //}
             }
-            if(image.getData().size()>1){
+            if(image.getArrayLayers() > 1){
                 //numberOfArrayElements
-                if (textureType == TextureArray.class) {
-                    numberOfArrayElements = image.getData().size();
-                }
+                //if (textureType == TextureArray.class) {
+                    numberOfArrayElements = image.getArrayLayers();
+               // }
                 //numberOfFaces                
-                if (textureType == TextureCubeMap.class) {
-                    numberOfFaces = image.getData().size();
-                }
+                //if (textureType == TextureCubeMap.class) {
+                    numberOfFaces = image.getArrayLayers();
+                //}
             }
             out.writeInt(pixelDepth);
             out.writeInt(numberOfArrayElements);
@@ -181,7 +172,7 @@ public class KTXWriter {
                 if (image.hasMipmaps()) {
                     imageSize = image.getMipMapSizes()[mipLevel];
                 } else {
-                    imageSize = width * height * image.getGlFormat().getBitsPerPixel() / 8;
+                    imageSize = width * height * image.getFormat().getBytes();
                 }
                 out.writeInt(imageSize);
 
@@ -212,8 +203,6 @@ public class KTXWriter {
                 offset += imageSize;
             }
 
-        } catch (FileNotFoundException ex) {
-            Logger.getLogger(KTXWriter.class.getName()).log(Level.SEVERE, null, ex);
         } catch (IOException ex) {
             Logger.getLogger(KTXWriter.class.getName()).log(Level.SEVERE, null, ex);
         } finally {
@@ -256,17 +245,6 @@ public class KTXWriter {
             byteBuffer.get(b, 0, size);
         }
         return b;
-    }
-
-    /**
-     * get the glformat from JME image Format
-     * @param format
-     * @return 
-     */
-    private GLImageFormat getGlFormat(GlImage.Format format) {
-        EnumSet<Caps> caps = EnumSet.allOf(Caps.class);
-        GLImageFormat[][] formats = GLImageFormats.getFormatsForCaps(caps);
-        return formats[0][format.ordinal()];
     }
 
     /**

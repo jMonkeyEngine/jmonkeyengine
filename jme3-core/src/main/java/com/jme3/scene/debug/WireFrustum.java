@@ -32,20 +32,20 @@
 package com.jme3.scene.debug;
 
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.GlMesh;
-import com.jme3.scene.GlVertexBuffer;
-import com.jme3.scene.GlVertexBuffer.Type;
-import com.jme3.scene.GlVertexBuffer.Usage;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.shadow.ShadowUtil;
-import com.jme3.util.BufferUtils;
-import java.nio.FloatBuffer;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
  * A specialized Mesh that renders a camera frustum as a wireframe.
- * This class extends jME3's Mesh and is designed to visually represent
+ * This class is designed to visually represent
  * the viewing volume of a camera, which can be useful for debugging
  * or visualization purposes.
  * <p>
@@ -53,13 +53,13 @@ import java.nio.FloatBuffer;
  * and four for the far plane. These points are connected by lines
  * to form a wireframe cube-like structure.
  */
-public class WireFrustum extends GlMesh {
+public class WireFrustum extends BasicMesh {
 
-    /**
-     * For Serialization only. Do not use.
-     */
-    protected WireFrustum() {
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
     }
+
+    private final StructList<Vertex> vertices;
 
     /**
      * Constructs a new `WireFrustum` mesh using the specified frustum corner points.
@@ -68,53 +68,35 @@ public class WireFrustum extends GlMesh {
      * 0-3: Near plane (e.g., bottom-left, bottom-right, top-right, top-left)
      * 4-7: Far plane (e.g., bottom-left, bottom-right, top-right, top-left)
      *
+     * @param allocator allocates the frustum's vertex and index buffers
      * @param points An array of 8 `Vector3f` objects representing the frustum's corners.
      * If the array is null or does not contain 8 points, an
      * `IllegalArgumentException` will be thrown.
      */
-    public WireFrustum(Vector3f[] points) {
-        if (points == null || points.length != 8) {
-            throw new IllegalArgumentException("Frustum points array must not be null and must contain 8 points.");
-        }
-        setGeometryData(points);
-    }
-
-    /**
-     * Initializes the mesh's geometric data, setting up the vertex positions and indices.
-     * This method is called during the construction of the `WireFrustum`.
-     *
-     * @param points The 8 `Vector3f` points defining the frustum's corners.
-     */
-    private void setGeometryData(Vector3f[] points) {
-        // Set vertex positions
-        setBuffer(Type.Position, 3, BufferUtils.createFloatBuffer(points));
-
-        // Set indices to draw lines connecting the frustum corners
+    public WireFrustum(MemoryAllocator allocator, Vector3f[] points) {
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), 8);
+        addVertexBuffer(vertices);
+        setTopology(Topology.LineList);
         // The indices define 12 lines: 4 for near plane, 4 for far plane, and 4 connecting near to far.
-        setBuffer(Type.Index, 2,
-                new short[]{
-                        // Near plane
-                        0, 1,
-                        1, 2,
-                        2, 3,
-                        3, 0,
+        setIndexBuffer(MeshBuffers.createIndices(allocator,
+                // Near plane
+                0, 1,
+                1, 2,
+                2, 3,
+                3, 0,
 
-                        // Far plane
-                        4, 5,
-                        5, 6,
-                        6, 7,
-                        7, 4,
+                // Far plane
+                4, 5,
+                5, 6,
+                6, 7,
+                7, 4,
 
-                        // Connecting lines (near to far)
-                        0, 4,
-                        1, 5,
-                        2, 6,
-                        3, 7,
-                }
-        );
-        getBuffer(Type.Index).setUsage(Usage.Static);
-        setMode(Mode.Lines);
-        updateBound();
+                // Connecting lines (near to far)
+                0, 4,
+                1, 5,
+                2, 6,
+                3, 7));
+        update(points);
     }
 
     /**
@@ -130,28 +112,10 @@ public class WireFrustum extends GlMesh {
         if (points == null || points.length != 8) {
             throw new IllegalArgumentException("Frustum points array must not be null and must contain 8 points.");
         }
-
-        GlVertexBuffer vb = getBuffer(Type.Position);
-        if (vb == null) {
-            // If for some reason the position buffer is missing, re-create it.
-            // This case should ideally not happen if the object is constructed properly.
-            setGeometryData(points);
-            return;
+        for (int i = 0; i < 8; i++) {
+            vertices.index(i).position.set(points[i]);
         }
-
-        // Create a new FloatBuffer from the updated points
-        FloatBuffer newBuff = BufferUtils.createFloatBuffer(points);
-        // Get the existing FloatBuffer from the VertexBuffer
-        FloatBuffer currBuff = (FloatBuffer) vb.getData();
-
-        currBuff.clear();       // Clear
-        currBuff.put(newBuff);  // Copy
-        currBuff.rewind();      // Rewind
-
-        // Update the VertexBuffer with the modified FloatBuffer data
-        vb.updateData(currBuff);
-
-        // Update the mesh's bounding volume to reflect the new vertex positions
+        vertices.getBuffer().flushCache();
         updateBound();
     }
 
@@ -159,34 +123,43 @@ public class WireFrustum extends GlMesh {
      * A static factory method to create a new `WireFrustum` mesh.
      * This method provides a cleaner way to instantiate a `WireFrustum`.
      *
+     * @param allocator allocates the frustum's vertex and index buffers
      * @param points An array of 8 `Vector3f` objects representing the frustum's corners.
      * @return A new `WireFrustum` instance.
      */
-    public static Mesh makeFrustum(Vector3f[] points) {
-        return new WireFrustum(points);
+    public static WireFrustum makeFrustum(MemoryAllocator allocator, Vector3f[] points) {
+        return new WireFrustum(allocator, points);
     }
 
     /**
-     * Creates a `Geometry` object representing the wireframe frustum of a given camera.
-     * The frustum points are calculated based on the camera's current view settings.
-     * The returned `Geometry` can be directly attached to a scene graph.
+     * Creates a `WireFrustum` representing the viewing frustum of a given camera, relative to
+     * the camera's location and with the camera looking down the Z axis.
      *
+     * @param allocator allocates the frustum's vertex and index buffers
      * @param camera The `Camera` whose frustum is to be visualized.
-     * @return A `Geometry` object containing the `WireFrustum` mesh.
+     * @return A new `WireFrustum` instance.
      */
-    public static Geometry makeGeometry(Camera camera) {
+    public static WireFrustum makeFrustum(MemoryAllocator allocator, Camera camera) {
         Vector3f[] frustumCorners = new Vector3f[8];
         for (int i = 0; i < 8; i++) {
             frustumCorners[i] = new Vector3f();
         }
 
-        Camera tempCam = camera.clone();
-        tempCam.setLocation(new Vector3f(0, 0, 0));
-        tempCam.lookAt(Vector3f.UNIT_Z, Vector3f.UNIT_Y);
-        ShadowUtil.updateFrustumPoints2(tempCam, frustumCorners);
+        ShadowUtil.updateFrustumPoints2(camera, frustumCorners);
 
-        WireFrustum mesh = new WireFrustum(frustumCorners);
-        return new Geometry("Viewing Frustum", mesh);
+        // express the corners in the camera's own frame (left = +X, up = +Y, direction = +Z),
+        // as if the camera were at the origin looking down +Z
+        Vector3f location = camera.getLocation();
+        Vector3f left = camera.getLeft();
+        Vector3f up = camera.getUp();
+        Vector3f direction = camera.getDirection();
+        Vector3f relative = new Vector3f();
+        for (Vector3f corner : frustumCorners) {
+            corner.subtract(location, relative);
+            corner.set(relative.dot(left), relative.dot(up), relative.dot(direction));
+        }
+
+        return new WireFrustum(allocator, frustumCorners);
     }
 
 }

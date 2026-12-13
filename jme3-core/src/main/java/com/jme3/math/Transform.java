@@ -407,7 +407,7 @@ public final class Transform implements Savable, Cloneable, java.io.Serializable
     }
 
     /**
-     * Computes matrix4 {@code i2} from transform {@code i1}.
+     * Computes matrix4 {@code i2}, stored row-major, from transform {@code i1}.
      *
      * @param d1 transform data array
      * @param i1 transform index
@@ -419,6 +419,11 @@ public final class Transform implements Savable, Cloneable, java.io.Serializable
         d2[i2 + 3] = d1[i1 + TRANSLATION_X];
         d2[i2 + 7] = d1[i1 + TRANSLATION_Y];
         d2[i2 + 11] = d1[i1 + TRANSLATION_Z];
+        // bottom row of an affine transform
+        d2[i2 + 12] = 0f;
+        d2[i2 + 13] = 0f;
+        d2[i2 + 14] = 0f;
+        d2[i2 + 15] = 1f;
         // rotation
         Quaternion.matrix(d1, i1 + ROTATION_X, d2, i2);
         // scale
@@ -638,6 +643,12 @@ public final class Transform implements Savable, Cloneable, java.io.Serializable
         Quaternion.extract(d, i + ROTATION_X, store.getRotation());
         Vector3f.extract(d, i + SCALE_X, store.getScale());
         return store;
+    }
+
+    public static void inject(float[] d, int i, Transform t) {
+        Vector3f.inject(d, i, t.translation);
+        Quaternion.inject(d, i + ROTATION_X, t.rot);
+        Vector3f.inject(d, i + SCALE_X, t.scale);
     }
 
 }

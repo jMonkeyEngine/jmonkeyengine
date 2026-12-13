@@ -35,20 +35,19 @@ import java.awt.Component;
 import java.util.Objects;
 
 import com.jme3.app.Application;
-import com.jme3.input.Input;
-import com.jme3.input.RawInputListener;
 import com.jme3.system.AWTContext;
 import com.jme3.system.AWTTaskExecutor;
+import com.jme3.window.input.InputType;
 
 /**
- * The implementation of the {@link Input} dedicated to AWT {@link Component component}.
+ * The implementation of the {@link InputType} dedicated to AWT {@link Component component}.
  * <p>
  * This class is based on the <a href="http://www.oracle.com/technetwork/java/javase/overview/javafx-overview-2158620.html">JavaFX</a> original code provided by Alexander Brui (see <a href="https://github.com/JavaSaBr/JME3-JFX">JME3-FX</a>)
  * </p>
  * @author Julien Seinturier - COMEX SA - <a href="http://www.seinturier.fr">http://www.seinturier.fr</a>
  * @author Alexander Brui (JavaSaBr)
  */
-public class AWTInput implements Input {
+public class AWTInput implements InputType {
 
     protected static final AWTTaskExecutor EXECUTOR = AWTTaskExecutor.getInstance();
   

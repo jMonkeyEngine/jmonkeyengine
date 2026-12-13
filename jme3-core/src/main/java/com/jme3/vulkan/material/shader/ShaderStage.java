@@ -32,4 +32,8 @@ public enum ShaderStage implements Flag<ShaderStage> {
         return vk;
     }
 
+    public String getDirectiveName() {
+        return "SHADER_STAGE_" + name().toUpperCase();
+    }
+
 }

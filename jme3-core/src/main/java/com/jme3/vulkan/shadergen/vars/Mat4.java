@@ -45,6 +45,10 @@ public final class Mat4 extends MathVar<Mat4> {
         return new Vec4(fmt("(%s*%s)", exp, v));
     }
 
+    public Mat4 mult(Flt f) {
+        return new Mat4(fmt("(%s*%s)", exp, f));
+    }
+
     /**
      * Gets column {@code i} (0-3) of this matrix.
      */

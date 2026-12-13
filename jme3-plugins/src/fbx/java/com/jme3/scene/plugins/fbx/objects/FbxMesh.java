@@ -7,13 +7,10 @@ import java.util.Iterator;
 import java.util.List;
 
 import com.jme3.asset.AssetLoadException;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.GlVertexBuffer;
 import com.jme3.scene.plugins.fbx.SceneLoader;
 import com.jme3.scene.plugins.fbx.file.FbxElement;
 import com.jme3.scene.Mesh.Mode;
-import com.jme3.scene.Node;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.collections.IntMap;
 import com.jme3.util.collections.IntMap.Entry;

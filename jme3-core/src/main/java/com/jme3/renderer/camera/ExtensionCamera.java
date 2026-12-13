@@ -4,7 +4,6 @@ import com.jme3.bounding.BoundingVolume;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
 
 public abstract class ExtensionCamera implements Camera {
 
@@ -78,4 +77,13 @@ public abstract class ExtensionCamera implements Camera {
         return base.getFarDistance();
     }
 
+    @Override
+    public Vector3f getWorldCoordinates(Vector3f screenPosition, Vector3f store) {
+        return base.getWorldCoordinates(screenPosition, store);
+    }
+
+    @Override
+    public Vector3f getScreenCoordinates(Vector3f worldPosition, Vector3f store) {
+        return base.getScreenCoordinates(worldPosition, store);
+    }
 }

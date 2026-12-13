@@ -1,0 +1,232 @@
+package com.jme3.example;
+
+import com.jme3.backend.*;
+import com.jme3.math.ColorRGBA;
+import com.jme3.math.FastMath;
+import com.jme3.math.Quaternion;
+import com.jme3.math.Vector3f;
+import com.jme3.renderer.ViewPort;
+import com.jme3.renderer.ViewPortArea;
+import com.jme3.renderer.camera.PerspectiveCamera;
+import com.jme3.scene.shape.Box;
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.FormatFeature;
+import com.jme3.vulkan.VulkanInstance;
+import com.jme3.vulkan.VulkanLogger;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.commands.CommandPool;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageInfo;
+import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.material.experimental.UnshadedTechnique;
+import com.jme3.vulkan.pipeline.PipelineStage;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.BaseColor;
+import com.jme3.vulkan.sync.Fence;
+import com.jme3.vulkan.sync.Semaphore;
+import com.jme3.window.*;
+
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+public class Jme4Demo implements App {
+
+    private static final Logger logger = Logger.getLogger(Jme4Demo.class.getName());
+
+    private final VulkanInstance instance;
+    private final Window window;
+
+    private Engine engine;
+    private FrameScheduler scheduler;
+    private Presenter presenter;
+    private CommandPool graphicsPool;
+    private Format depthFormat;
+
+    private PerspectiveCamera cam;
+    private ViewPort viewport;
+    private Scene scene;
+    private Node box;
+
+    public static void main(String[] args) {
+        VulkanInstance instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
+            b.addGlfwExtensions();
+            b.addDebugExtension();
+            b.addLunarGLayer();
+        });
+        instance.createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
+        Window window = new GlfwVulkanWindow(instance);
+        Jme4Demo demo = new Jme4Demo(instance, window);
+        AppRunner runner = new WindowedAppRunner(window, demo);
+        runner.start(false);
+    }
+
+    public Jme4Demo(VulkanInstance instance, Window window) {
+        this.instance = instance;
+        this.window = window;
+    }
+
+    @Override
+    public void initialize(AppRunner runner) {
+
+        engine = new SimpleVulkanEngine(instance);
+        graphicsPool = engine.createCommandPool(Engine.Queue.Graphics, CommandPool.Create.ResetCommandBuffer);
+        depthFormat = engine.findSupportedFormat(EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
+                Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();
+        scheduler = new FrameScheduler(engine, 3);
+        presenter = engine.createPresenter(scheduler, window);
+        scheduler.add(i -> new Frame());
+
+        scene = new Scene();
+        box = scene.createNode();
+        box.makeRoot();
+        box.setMesh(new Box(engine, 1f, 1f, 1f));
+        box.setTag(UnshadedTechnique.TAG);
+        box.set(BaseColor.class, ColorRGBA.Blue);
+        scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 1));
+
+        cam = new PerspectiveCamera();
+        cam.setLocation(0f, 0f, -5f);
+        cam.lookAtDirection(Vector3f.UNIT_Z, Vector3f.UNIT_Y);
+        // sized to each acquired image when rendering, which can differ from the window size
+        viewport = new ViewPort(cam, scene, new ViewPortArea(1, 1));
+        viewport.getLoadStorePolicy().setDepthStore(EngineImage.Store.DontCare);
+        viewport.setBackgroundColor(new ColorRGBA(0.2f, 0.2f, 0.25f, 1f));
+
+    }
+
+    @Override
+    public void update(AppRunner runner) {
+        scheduler.runFrame(runner.getTimer().getTimePerFrame());
+    }
+
+    @Override
+    public void requestClose(AppRunner runner) {
+        runner.stop(false);
+    }
+
+    @Override
+    public void destroy(AppRunner runner) {
+        if (engine != null) {
+            engine.waitIdle();
+            // the presenter's swapchain is destroyed before the device it was created on
+            if (presenter != null) {
+                presenter.destroy();
+            }
+            if (scheduler != null) {
+                scheduler.destroy();
+            }
+            engine.destroy();
+        }
+        // completes once the window destroys its surface, which depends on the instance
+        instance.destroy();
+        ResourceLifecycle.flush();
+    }
+
+    @Override
+    public void handleAppError(AppRunner runner, Thread thread, Throwable error) {
+        logger.log(Level.SEVERE, "Error thrown in " + thread, error);
+    }
+
+    /**
+     * Creates a depth target for a frame to render with.
+     *
+     * @param width width of the target
+     * @param height height of the target
+     * @return new depth target, owned by the caller
+     */
+    private RenderTarget createDepthTarget(int width, int height) {
+        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                .setSize(width, height, 1)
+                .setFormat(depthFormat)
+                .setTiling(EngineImage.Tiling.Optimal)
+                .setRoles(EngineImage.Role.DepthStencilAttachment));
+        return RenderTarget.createDepthTarget(new ImageView(image, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth));
+    }
+
+    private class Frame implements LogicalFrame {
+
+        private final CommandBuffer cmd = graphicsPool.allocate(CommandBuffer.Level.Primary);
+        private final FrameBuffer fbo = new FrameBuffer();
+
+        private final Fence frameInFlight = engine.createFence(true);
+        private final Semaphore imageAcquired = engine.createSemaphore();
+        private final Semaphore renderComplete = engine.createSemaphore();
+
+        private Frame() {
+            fbo.addColorTarget(RenderTarget.createColorTarget(null));
+        }
+
+        @Override
+        public void run(Engine engine, float tpf) {
+            if (!presenter.isAvailable()) {
+                return;
+            }
+            frameInFlight.block(TimeUnit.SECONDS.toMillis(5));
+            Optional<ImageView> acquired = presenter.acquireNextImage(imageAcquired, TimeUnit.SECONDS.toMillis(2));
+            if (acquired.isEmpty()) {
+                return;
+            }
+
+            box.rotate(new Quaternion().fromAngleAxis(FastMath.PI * 0.5f * tpf, Vector3f.UNIT_Y));
+
+            frameInFlight.reset();
+            fbo.getColorTargets().get(0).setView(acquired.get());
+            updateDepthTarget();
+            updateViewport();
+            EngineImage present = acquired.get().getImage();
+            cmd.reset();
+            cmd.beginRecording();
+            try (Commands.Session s = Commands.start(cmd)) {
+                // the viewport begins and ends rendering to the frame buffer
+                viewport.setOutputFrameBuffer(fbo);
+                viewport.render(cmd, UnshadedTechnique.class);
+                present.transitionLayout(cmd, EngineImage.Layout.PresentSrc);
+                cmd.await(imageAcquired, PipelineStage.ColorAttachmentOutput);
+                cmd.signal(renderComplete);
+            }
+            cmd.endRecording();
+            cmd.submit(frameInFlight);
+            presenter.present(present, renderComplete);
+        }
+
+        /**
+         * Replaces the depth target if it does not match the size of the
+         * acquired image. Called after the frame-in-flight fence is waited
+         * on, so the old target is no longer in use.
+         */
+        private void updateDepthTarget() {
+            RenderTarget depth = fbo.getDepthStencilTarget();
+            RenderTarget color = fbo.getColorTargets().get(0);
+            if (depth != null && depth.getWidth() == color.getWidth() && depth.getHeight() == color.getHeight()) {
+                return;
+            }
+            if (depth != null) {
+                depth.getView().getImage().destroy(); // also destroys the view
+            }
+            fbo.setDepthStencilTarget(createDepthTarget(color.getWidth(), color.getHeight()));
+        }
+
+        /**
+         * Sizes the viewport and the camera's aspect ratio to the acquired image, which is in
+         * pixels and follows window resizes.
+         */
+        private void updateViewport() {
+            RenderTarget color = fbo.getColorTargets().get(0);
+            int width = color.getWidth(), height = color.getHeight();
+            ViewPortArea area = viewport.getArea();
+            if (area.getWidth() != width || area.getHeight() != height) {
+                area.setSize(width, height);
+                cam.setPerspective(90f, (float)width / height, 0.1f, 100f);
+            }
+        }
+
+    }
+
+}

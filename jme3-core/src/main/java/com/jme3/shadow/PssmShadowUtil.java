@@ -34,8 +34,9 @@ package com.jme3.shadow;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.math.FastMath;
 import com.jme3.math.Matrix4f;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.queue.GeometryList;
+import com.jme3.renderer.camera.Camera;
+import com.jme3.vulkan.scene.Scene;
+
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 
@@ -83,16 +84,16 @@ public final class PssmShadowUtil {
     /**
      * Compute the Zfar in the model view to adjust the Zfar distance for the splits calculation
      *
-     * @param occ a list of occluders
-     * @param recv a list of receivers
+     * @param scene the scene, whose occluders are tagged {@value AbstractShadowRenderer#CAST_TAG}
+     *              and receivers {@value AbstractShadowRenderer#RECEIVE_TAG}
      * @param cam the Camera (not null, unaffected)
      * @return the Z-far distance
      */
-    public static float computeZFar(GeometryList occ, GeometryList recv, Camera cam) {
+    public static float computeZFar(Scene scene, Camera cam) {
         Matrix4f mat = cam.getViewMatrix();
-        BoundingBox bbOcc = ShadowUtil.computeUnionBound(occ, mat);
-        BoundingBox bbRecv = ShadowUtil.computeUnionBound(recv, mat);
+        BoundingBox bbOcc = ShadowUtil.computeUnionBound(scene, AbstractShadowRenderer.CAST_TAG, mat);
+        BoundingBox bbRecv = ShadowUtil.computeUnionBound(scene, AbstractShadowRenderer.RECEIVE_TAG, mat);
 
-        return min(max(bbOcc.getZExtent() - bbOcc.getCenter().z, bbRecv.getZExtent() - bbRecv.getCenter().z), cam.getFrustumFar());
+        return min(max(bbOcc.getZExtent() - bbOcc.getCenter().z, bbRecv.getZExtent() - bbRecv.getCenter().z), cam.getFarDistance());
     }
 }

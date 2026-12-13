@@ -16,8 +16,8 @@ sourceSets {
 }
 
 dependencies {
-    testRuntimeOnly project(':jme3-testdata')
-    testImplementation project(':jme3-desktop')
+    //testRuntimeOnly project(':jme3-testdata')
+    //testImplementation project(':jme3-desktop')
     testRuntimeOnly project(':jme3-plugins')
 
     // Use LWJGL3 directly in core. This destroys LWJGL2 and JOGL compatibility.

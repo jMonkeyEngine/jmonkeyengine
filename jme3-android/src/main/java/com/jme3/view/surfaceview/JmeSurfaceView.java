@@ -49,13 +49,11 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleEventObserver;
 import androidx.lifecycle.LifecycleOwner;
-import com.jme3.app.LegacyApplication;
 import com.jme3.asset.AssetLoader;
 import com.jme3.audio.AudioNode;
 import com.jme3.audio.AudioRenderer;
-import com.jme3.input.JoyInput;
+import com.jme3.window.input.JoystickInput;
 import com.jme3.input.android.AndroidSensorJoyInput;
-import com.jme3.scene.Spatial;
 import com.jme3.system.AppSettings;
 import com.jme3.system.SystemListener;
 import com.jme3.system.android.JmeAndroidSystem;
@@ -373,7 +371,7 @@ public class JmeSurfaceView extends RelativeLayout implements SystemListener, Di
         }
         /*resume the sensors (aka joysticks)*/
         if (legacyApplication.getContext() != null) {
-            final JoyInput joyInput = legacyApplication.getContext().getJoyInput();
+            final JoystickInput joyInput = legacyApplication.getContext().getJoyInput();
             if (joyInput != null) {
                 if (joyInput instanceof AndroidSensorJoyInput) {
                     final AndroidSensorJoyInput androidJoyInput = (AndroidSensorJoyInput) joyInput;
@@ -401,7 +399,7 @@ public class JmeSurfaceView extends RelativeLayout implements SystemListener, Di
         }
         /*pause the sensors (aka joysticks)*/
         if (legacyApplication.getContext() != null) {
-            final JoyInput joyInput = legacyApplication.getContext().getJoyInput();
+            final JoystickInput joyInput = legacyApplication.getContext().getJoyInput();
             if (joyInput != null) {
                 if (joyInput instanceof AndroidSensorJoyInput) {
                     final AndroidSensorJoyInput androidJoyInput = (AndroidSensorJoyInput) joyInput;

@@ -14,7 +14,7 @@ import java.util.Map;
 
 /**
  * A named attribute within a vertex {@link com.jme3.util.struct.Struct}, such as
- * {@link com.jme3.vulkan.mesh.attributes.CommonAttributes#Position}, describing both how
+ * {@link CommonAttributes#position}, describing both how
  * it is read and written on the host (via {@link #get()}/{@link #set}, like
  * {@link com.jme3.util.struct.Struct.Field}) and the device vertex format(s) it occupies
  * (via {@link #getFormats()}).
@@ -33,12 +33,18 @@ public class VertexAttr <T> implements ValueField<T> {
     }
 
     static {
-        addImplicitFormat(Boolean.class, Format.R8_SRGB);
+        // booleans are written as 4-byte integers by every StructLayout
+        addImplicitFormat(Boolean.class, Format.R32_UInt);
+        addImplicitFormat(Integer.class, Format.R32_SInt);
         addImplicitFormat(Float.class, Format.R32_SFloat);
         addImplicitFormat(Vector2f.class, Format.RG32_SFloat);
         addImplicitFormat(Vector3f.class, Format.RGB32_SFloat);
         addImplicitFormat(Vector4f.class, Format.RGBA32_SFloat);
+        addImplicitFormat(Vector2i.class, Format.RG32_SInt);
+        addImplicitFormat(Vector3i.class, Format.RGB32_SInt);
+        addImplicitFormat(Vector4i.class, Format.RGBA32_SInt);
         addImplicitFormat(ColorRGBA.class, Format.RGBA32_SFloat);
+        addImplicitFormat(ColorRGBA8.class, Format.RGBA8_UNorm);
         addImplicitFormat(Matrix3f.class, Format.RGB32_SFloat, Format.RGB32_SFloat, Format.RGB32_SFloat);
         addImplicitFormat(Matrix4f.class, Format.RGBA32_SFloat, Format.RGBA32_SFloat, Format.RGBA32_SFloat, Format.RGBA32_SFloat);
     }
@@ -145,7 +151,7 @@ public class VertexAttr <T> implements ValueField<T> {
 
     /**
      * Gets this attribute's name, e.g. one of
-     * {@link com.jme3.vulkan.mesh.attributes.CommonAttributes}.
+     * {@link CommonAttributes}.
      *
      * @return attribute name
      */

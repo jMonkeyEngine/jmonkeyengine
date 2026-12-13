@@ -31,22 +31,15 @@
  */
 package com.jme3.renderer;
 
-import com.jme3.shader.ShaderProgram;
-import com.jme3.shader.ShaderProgram.ShaderSource;
 import com.jme3.texture.GlImage;
-import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.GlTexture;
+import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+import com.jme3.vulkan.shadergen.Shader;
 
 import java.util.Collection;
 
-/**
- * Specifies a capability that the {@link Renderer}
- * supports.
- *
- * @author Kirill Vainer
- */
 public enum Caps {
 
     /**
@@ -318,7 +311,7 @@ public enum Caps {
     FrameBufferBlit,
 
     /**
-     * Supports {@link Format#DXT1} and sister formats.
+     * Supports DXT1 and sister formats.
      */
     TextureCompressionS3TC,
 
@@ -328,12 +321,12 @@ public enum Caps {
     TextureFilterAnisotropic,
 
     /**
-     * Supports {@link Format#ETC1} texture compression.
+     * Supports ETC1 texture compression.
      */
     TextureCompressionETC1,
 
     /**
-     * Supports {@link Format#ETC1} texture compression by uploading
+     * Supports ETC1 texture compression by uploading
      * the texture as ETC2 (they are backwards compatible).
      */
     TextureCompressionETC2,
@@ -344,7 +337,7 @@ public enum Caps {
     TextureCompressionBPTC,
 
     /**
-     * Supports {@link Format#RGTC1} and other RGTC compressed formats.
+     * Supports RGTC1 and other RGTC compressed formats.
      */
     TextureCompressionRGTC,
 
@@ -471,14 +464,14 @@ public enum Caps {
      * textures are scaled automatically inside the renderer
      * if are not supported natively.
      *
-     * @param caps The collection of renderer capabilities {@link Renderer#getCaps() }.
+     * @param caps The collection of renderer capabilities.
      * @param tex The texture to check
      * @return True if it is supported, false otherwise.
      */
     public static boolean supports(Collection<Caps> caps, GlTexture tex) {
-        if (tex.getType() == GlTexture.Type.TwoDimensionalArray
-                && !caps.contains(Caps.TextureArray)) {
-            return false;
+        if (/*tex.getType() == GlTexture.Type.TwoDimensionalArray
+                &&*/ !caps.contains(Caps.TextureArray)) {
+            throw new UnsupportedOperationException();
         }
 
         GlImage img = tex.getImage();
@@ -486,28 +479,27 @@ public enum Caps {
             return true;
         }
 
-        Format fmt = img.getGlFormat();
+        Format fmt = img.getFormat();
         switch (fmt) {
-            case Depth24Stencil8:
+            case Depth24_UNorm_Stencil8_UInt:
                 return caps.contains(Caps.PackedDepthStencilBuffer);
-            case Depth32F:
+            case Depth32_SFloat:
                 return caps.contains(Caps.FloatDepthBuffer);
-            case RGB16F_to_RGB111110F:
-            case RGB111110F:
-                return caps.contains(Caps.PackedFloatTexture);
-            case RGB16F_to_RGB9E5:
-            case RGB9E5:
-                return caps.contains(Caps.SharedExponentTexture);
+//            case RGB16F_to_RGB111110F:
+//            case RGB111110F:
+//                return caps.contains(Caps.PackedFloatTexture);
+//            case RGB16F_to_RGB9E5:
+//            case RGB9E5:
+//                return caps.contains(Caps.SharedExponentTexture);
             default:
-                if (fmt.isFloatingPont()) {
+                if (fmt.getSpace() == Format.Space.SFloat) {
                     return caps.contains(Caps.FloatTexture);
                 }
-
                 return true;
         }
     }
 
-    private static boolean supportsColorBuffer(Collection<Caps> caps, RenderTarget<?> colorBuf) {
+    private static boolean supportsColorBuffer(Collection<Caps> caps, RenderTarget colorBuf) {
         throw new UnsupportedOperationException();
 //        Format colorFmt = colorBuf.getView().getImage().getFormat();
 //        if (colorFmt.isDepthFormat()) {
@@ -538,128 +530,122 @@ public enum Caps {
      * Returns true if given the renderer capabilities, the framebuffer
      * can be supported by the renderer.
      *
-     * @param caps The collection of renderer capabilities {@link Renderer#getCaps() }.
+     * @param caps The collection of renderer capabilities.
      * @param fb The framebuffer to check
      * @return True if it is supported, false otherwise.
      */
     public static boolean supports(Collection<Caps> caps, FrameBuffer fb) {
-        throw new UnsupportedOperationException();
-//        if (!caps.contains(Caps.FrameBuffer)) {
-//            return false;
-//        }
+        //throw new UnsupportedOperationException();
+        if (!caps.contains(Caps.FrameBuffer)) {
+            return false;
+        }
 //
-//        if (fb.getSamples() > 1
-//                && !caps.contains(Caps.FrameBufferMultisample)) {
-//            return false;
-//        }
+        if (fb.getDepthStencilTarget().getView().getImage().getSamples() > 1 && !caps.contains(Caps.FrameBufferMultisample)) {
+            return false;
+        }
 //
-//        RenderBuffer depthBuf = fb.getDepthTarget();
-//        if (depthBuf != null) {
-//            Format depthFmt = depthBuf.getFormat();
-//            if (!depthFmt.isDepthFormat()) {
-//                return false;
-//            } else {
-//                if (depthFmt == Format.Depth32F
-//                        && !caps.contains(Caps.FloatDepthBuffer)) {
-//                    return false;
-//                }
-//
-//                if (depthFmt == Format.Depth24Stencil8
-//                        && !caps.contains(Caps.PackedDepthStencilBuffer)) {
-//                    return false;
-//                }
-//            }
-//        }
-//        for (RenderBuffer clr : fb.getColorTargets()) {
-//            if (!supportsColorBuffer(caps, clr)) {
-//                return false;
-//            }
-//        }
-//        return true;
+        RenderTarget depthBuf = fb.getDepthStencilTarget();
+        if (depthBuf != null) {
+            com.jme3.vulkan.formats.Format depthFmt = depthBuf.getFormat();
+            if (!depthFmt.getAspects().isDepth()) {
+                return false;
+            } else {
+                if (depthFmt == Format.Depth32_SFloat
+                        && !caps.contains(Caps.FloatDepthBuffer)) {
+                    return false;
+                }
+
+                if (depthFmt == Format.Depth24_UNorm_Stencil8_UInt
+                        && !caps.contains(Caps.PackedDepthStencilBuffer)) {
+                    return false;
+                }
+            }
+        }
+        for (RenderTarget clr : fb.getColorTargets()) {
+            if (!supportsColorBuffer(caps, clr)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
      * Returns true if given the renderer capabilities, the shader
      * can be supported by the renderer.
      *
-     * @param caps The collection of renderer capabilities {@link Renderer#getCaps() }.
+     * @param caps The collection of renderer capabilities.
      * @param shader The shader to check
      * @return True if it is supported, false otherwise.
      */
-    public static boolean supports(Collection<Caps> caps, ShaderProgram shader) {
-        for (ShaderSource source : shader.getSources()) {
-            if (source.getLanguage().startsWith("GLSL")) {
-                int ver = Integer.parseInt(source.getLanguage().substring(4));
-                switch (ver) {
-                    case 100:
-                        if (!caps.contains(Caps.GLSL100)) {
-                            return false;
-                        }
-                        // fall through
-                    case 110:
-                        if (!caps.contains(Caps.GLSL110)) {
-                            return false;
-                        }
-                        // fall through
-                    case 120:
-                        if (!caps.contains(Caps.GLSL120)) {
-                            return false;
-                        }
-                        // fall through
-                    case 130:
-                        if (!caps.contains(Caps.GLSL130)) {
-                            return false;
-                        }
-                        // fall through
-                    case 140:
-                        if (!caps.contains(Caps.GLSL140)) {
-                            return false;
-                        }
-                        // fall through
-                    case 150:
-                        if (!caps.contains(Caps.GLSL150)) {
-                            return false;
-                        }
-                        // fall through
-                    case 330:
-                        if (!caps.contains(Caps.GLSL330)) {
-                            return false;
-                        }
-                        // fall through
-                    case 400:
-                        if (!caps.contains(Caps.GLSL400)) {
-                            return false;
-                        }
-                        // fall through
-                    case 410:
-                        if (!caps.contains(Caps.GLSL410)) {
-                            return false;
-                        }
-                        // fall through
-                    case 420:
-                        if (!caps.contains(Caps.GLSL420)) {
-                            return false;
-                        }
-                        // fall through
-                    case 430:
-                        if (!caps.contains(Caps.GLSL430)) {
-                            return false;
-                        }
-                        // fall through
-                    case 440:
-                        if (!caps.contains(Caps.GLSL440)) {
-                            return false;
-                        }
-                        // fall through
-                    case 450:
-                        if (!caps.contains(Caps.GLSL450)) {
-                            return false;
-                        }
-                        // fall through
-                    default:
-                        return false;
+    public static boolean supports(Collection<Caps> caps, Shader shader) {
+        switch (shader.getVersion()) {
+            case 100:
+                if (!caps.contains(Caps.GLSL100)) {
+                    return false;
                 }
-            }
+                // fall through
+            case 110:
+                if (!caps.contains(Caps.GLSL110)) {
+                    return false;
+                }
+                // fall through
+            case 120:
+                if (!caps.contains(Caps.GLSL120)) {
+                    return false;
+                }
+                // fall through
+            case 130:
+                if (!caps.contains(Caps.GLSL130)) {
+                    return false;
+                }
+                // fall through
+            case 140:
+                if (!caps.contains(Caps.GLSL140)) {
+                    return false;
+                }
+                // fall through
+            case 150:
+                if (!caps.contains(Caps.GLSL150)) {
+                    return false;
+                }
+                // fall through
+            case 330:
+                if (!caps.contains(Caps.GLSL330)) {
+                    return false;
+                }
+                // fall through
+            case 400:
+                if (!caps.contains(Caps.GLSL400)) {
+                    return false;
+                }
+                // fall through
+            case 410:
+                if (!caps.contains(Caps.GLSL410)) {
+                    return false;
+                }
+                // fall through
+            case 420:
+                if (!caps.contains(Caps.GLSL420)) {
+                    return false;
+                }
+                // fall through
+            case 430:
+                if (!caps.contains(Caps.GLSL430)) {
+                    return false;
+                }
+                // fall through
+            case 440:
+                if (!caps.contains(Caps.GLSL440)) {
+                    return false;
+                }
+                // fall through
+            case 450:
+                if (!caps.contains(Caps.GLSL450)) {
+                    return false;
+                }
+                break;
+            default:
+                return false;
         }
         return true;
     }

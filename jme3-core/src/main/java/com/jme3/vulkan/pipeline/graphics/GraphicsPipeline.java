@@ -6,6 +6,8 @@ import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.material.experimental.PipelineKey;
+import com.jme3.vulkan.material.shader.ShaderModule;
+import com.jme3.vulkan.material.shader.VulkanShaderModule;
 import com.jme3.vulkan.pipeline.*;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
@@ -14,7 +16,7 @@ import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.util.*;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK13.*;
 
 /**
@@ -38,12 +40,13 @@ public class GraphicsPipeline implements Pipeline, Destructable {
     /**
      * @param layout layout to create the pipeline against, whose push constant ranges must equal
      *               {@code key}'s
-     * @param shaders shader stages, at most one per stage, including a vertex stage
-     * @param key fixed-function state and attachment formats; not referenced after creation
+     * @param shaders {@link VulkanShaderModule Vulkan} shader modules, at most one per stage, including a vertex stage
+     * @param key fixed-function state, attachment formats and specialization constants; not referenced after creation
      * @throws IllegalArgumentException if {@code layout}'s push constant ranges don't match {@code key}'s,
-     *                                  or {@code shaders} has no vertex stage or two of one stage
+     *                                  or {@code shaders} has no vertex stage, two of one stage, or
+     *                                  a module that is not a Vulkan module
      */
-    public GraphicsPipeline(PipelineLayout layout, List<PipelineShader> shaders, PipelineKey key) {
+    public GraphicsPipeline(PipelineLayout layout, Collection<? extends ShaderModule> shaders, PipelineKey key) {
         if (!key.getPushConstants().equals(layout.getPushConstantRanges())) {
             throw new IllegalArgumentException("Layout push constants " + layout.getPushConstantRanges()
                     + " do not match the key's " + key.getPushConstants() + ".");
@@ -53,8 +56,12 @@ public class GraphicsPipeline implements Pipeline, Destructable {
         LogicalDevice<?> device = layout.getDevice();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkPipelineShaderStageCreateInfo.Buffer stages = VkPipelineShaderStageCreateInfo.calloc(shaders.size(), stack);
-            for (PipelineShader s : shaders) {
-                s.fill(stack, stages.get());
+            VkSpecializationInfo specialization = key.getSpecialization().create(stack);
+            for (ShaderModule s : shaders) {
+                if (!(s instanceof VulkanShaderModule)) {
+                    throw new IllegalArgumentException("Graphics pipeline requires Vulkan shader modules: " + s);
+                }
+                ((VulkanShaderModule)s).fill(stack, stages.get(), specialization);
             }
             VkGraphicsPipelineCreateInfo.Buffer create = VkGraphicsPipelineCreateInfo.calloc(1, stack)
                     .sType$Default()

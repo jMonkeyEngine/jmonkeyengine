@@ -34,47 +34,42 @@ package com.jme3.app;
 import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
-import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.Statistics;
-import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue.Bucket;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.control.Control;
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.render.Bucket;
+import com.jme3.vulkan.scene.AbstractNodeType;
+import com.jme3.vulkan.scene.CullHint;
 
-/**
- * The <code>StatsView</code> provides a heads-up display (HUD) of various
- * statistics of rendering. The data is retrieved every frame from a
- * {@link com.jme3.renderer.Statistics} and then displayed on screen.
- * <p>
- * To use the stats view, you need to retrieve the
- * {@link com.jme3.renderer.Statistics} from the
- * {@link com.jme3.renderer.Renderer} used by the application. Then, attach
- * the <code>StatsView</code> to the scene graph.
- * <pre>
- * Statistics stats = renderer.getStatistics();
- * StatsView statsView = new StatsView("MyStats", assetManager, stats);
- * rootNode.attachChild(statsView);
- * </pre>
- */
-public class StatsView extends Node implements Control, JmeCloneable {
-    private final BitmapText statText;
-    private final Statistics statistics;
+public class StatsView extends AbstractNodeType {
 
-    private final String[] statLabels;
-    private final int[] statData;
+    private final MemoryAllocator allocator;
+    private final AssetManager assetManager;
+    private final Statistics stats;
+
+    private BitmapText statText;
+    private Statistics statistics;
+
+    private String[] statLabels;
+    private int[] statData;
 
     private boolean enabled = true;
 
     private final StringBuilder stringBuilder = new StringBuilder();
 
-    public StatsView(String name, AssetManager manager, Statistics stats) {
-        super(name);
+    public StatsView(MemoryAllocator allocator, AssetManager manager, Statistics stats) {
+        this.allocator = allocator;
+        this.assetManager = manager;
+        this.stats = stats;
+    }
 
-        setQueueBucket(Bucket.Gui);
-        setCullHint(CullHint.Never);
+    public float getHeight() {
+        return statText.getLineHeight() * statLabels.length;
+    }
+
+    @Override
+    protected void assigned() {
+        node.setBucketHint(Bucket.Gui);
+        node.setCullHint(CullHint.Never);
 
         statistics = stats;
         statistics.setEnabled(enabled);
@@ -82,16 +77,17 @@ public class StatsView extends Node implements Control, JmeCloneable {
         statLabels = statistics.getLabels();
         statData = new int[statLabels.length];
 
-        BitmapFont font = manager.loadFont("Interface/Fonts/Console.fnt");
-        statText = new BitmapText(font);
-        statText.setLocalTranslation(0, statText.getLineHeight() * statLabels.length, 0);
-        attachChild(statText);
+        BitmapFont font = assetManager.loadFont("Interface/Fonts/Console.fnt");
+        statText = node.getScene().createNode(new BitmapText(font, allocator));
+        statText.getNode().setTranslation(0, statText.getLineHeight() * statLabels.length, 0);
+        node.attachChild(statText.getNode());
 
-        addControl(this);
+        //addControl(this);
     }
 
-    public float getHeight() {
-        return statText.getLineHeight() * statLabels.length;
+    @Override
+    protected void destroyed() {
+
     }
 
     @Override
@@ -116,26 +112,6 @@ public class StatsView extends Node implements Control, JmeCloneable {
         //statistics.clearFrame();
     }
 
-    @Deprecated
-    @Override
-    public Control cloneForSpatial(Spatial spatial) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public StatsView jmeClone() {
-        throw new UnsupportedOperationException("Not yet implemented.");
-    }
-
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        throw new UnsupportedOperationException("Not yet implemented.");
-    }
-
-    @Override
-    public void setSpatial(Spatial spatial) {
-    }
-
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
         statistics.setEnabled(enabled);
@@ -145,7 +121,4 @@ public class StatsView extends Node implements Control, JmeCloneable {
         return enabled;
     }
 
-    @Override
-    public void render(RenderManager rm, ViewPort vp) {
-    }
 }

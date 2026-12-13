@@ -113,7 +113,7 @@ public class BitmapCharacterSet implements Savable {
     }
 
     public BitmapCharacterSet() {
-        characters = new IntMap<IntMap<BitmapCharacter>>();
+        characters = new IntMap<>();
     }
 
     public BitmapCharacter getCharacter(int index) {

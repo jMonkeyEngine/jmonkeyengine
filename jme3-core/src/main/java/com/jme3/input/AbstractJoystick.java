@@ -33,6 +33,8 @@ package com.jme3.input;
 
 import com.jme3.input.controls.JoyAxisTrigger;
 import com.jme3.input.controls.JoyButtonTrigger;
+import com.jme3.window.input.JoystickInput;
+
 import java.util.*;
 
 /**
@@ -43,7 +45,7 @@ import java.util.*;
 public abstract class AbstractJoystick implements Joystick {
 
     private final InputManager inputManager;
-    private final JoyInput joyInput;
+    private final JoystickInput joyInput;
     private final int joyId;
     private final String name;
 
@@ -58,7 +60,7 @@ public abstract class AbstractJoystick implements Joystick {
      * @param joyId ID to assign to the instance
      * @param name name to assign to the instance
      */
-    protected AbstractJoystick(InputManager inputManager, JoyInput joyInput,
+    protected AbstractJoystick(InputManager inputManager, JoystickInput joyInput,
                                int joyId, String name) {
         this.inputManager = inputManager;
         this.joyInput = joyInput;
@@ -70,7 +72,7 @@ public abstract class AbstractJoystick implements Joystick {
         return inputManager;
     }
 
-    protected JoyInput getJoyInput() {
+    protected JoystickInput getJoyInput() {
         return joyInput;
     }
 
@@ -126,9 +128,9 @@ public abstract class AbstractJoystick implements Joystick {
     public void assignAxis(String positiveMapping, String negativeMapping, int axisId) {
 
         // For backwards compatibility
-        if (axisId == JoyInput.AXIS_POV_X) {
+        if (axisId == JoystickInput.AXIS_POV_X) {
             axisId = getPovXAxis().getAxisId();
-        } else if (axisId == JoyInput.AXIS_POV_Y) {
+        } else if (axisId == JoystickInput.AXIS_POV_Y) {
             axisId = getPovYAxis().getAxisId();
         }
 

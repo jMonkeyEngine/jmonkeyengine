@@ -36,9 +36,10 @@ import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
 import com.jme3.math.FastMath;
 import com.jme3.texture.GlImage;
-import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
+import com.jme3.vulkan.formats.Format;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -286,14 +287,16 @@ public class HDRLoader implements AssetLoader {
         // each pixel times size of component times # of components
         Format pixelFormat;
         if (writeRGBE){
-            pixelFormat = Format.RGBA8;
+            pixelFormat = Format.RGBA8_SRGB;
         }else{
-            pixelFormat = Format.RGB16F;
+            pixelFormat = Format.RGB16_SFloat;
         }
 
-        dataStore = BufferUtils.createByteBuffer(width * height * pixelFormat.getBitsPerPixel());
+        // todo: one byte allocated per bit in the image. Surely this is completely wrong???
+        //dataStore = BufferUtils.createByteBuffer(width * height * pixelFormat.getBitsPerPixel());
+        dataStore = BufferUtils.createByteBuffer(width * height * pixelFormat.getBytes());
 
-        int bytesPerPixel = pixelFormat.getBitsPerPixel() / 8;
+        int bytesPerPixel = pixelFormat.getBytes();
         int scanLineBytes = bytesPerPixel * width;
         for (int y = height - 1; y >= 0; y--) {
             if (flipY)

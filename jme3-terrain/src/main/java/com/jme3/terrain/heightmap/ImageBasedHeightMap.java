@@ -33,7 +33,6 @@ package com.jme3.terrain.heightmap;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.texture.GlImage;
-import com.jme3.texture.image.ImageRaster;
 
 /**
  * <code>ImageBasedHeightMap</code> is a height map created from the grayscale

@@ -31,63 +31,27 @@
  */
 package com.jme3.light;
 
-import com.jme3.bounding.BoundingBox;
-import com.jme3.bounding.BoundingSphere;
-import com.jme3.bounding.BoundingVolume;
-import com.jme3.export.*;
 import com.jme3.math.ColorRGBA;
-import com.jme3.renderer.Camera;
-import com.jme3.scene.Spatial;
-import com.jme3.util.TempVars;
-import java.io.IOException;
-import java.nio.FloatBuffer;
+import com.jme3.math.FastMath;
+import com.jme3.math.Vector3f;
 
 /**
  * Abstract class for representing a light source.
  * <p>
  * All light source types have a color.
  */
-public abstract class Light implements Savable, Cloneable {
+public class Light {
 
     /**
      * Describes the light type.
      */
     public enum Type {
 
-        /**
-         * Directional light
-         * 
-         * @see DirectionalLight
-         */
         Directional(0),
-        
-        /**
-         * Point light
-         * 
-         * @see PointLight
-         */
         Point(1),
-        
-        /**
-         * Spot light.
-         * 
-         * @see SpotLight
-         */
         Spot(2),
-        
-        /**
-         * Ambient light
-         * 
-         * @see AmbientLight
-         */
         Ambient(3),
-        
-        /**
-         * Light probe
-         * @see LightProbe
-         */
         Probe(4);
-                
 
         private final int typeId;
 
@@ -95,210 +59,136 @@ public abstract class Light implements Savable, Cloneable {
             this.typeId = type;
         }
 
-        /**
-         * Returns an index for the light type
-         * @return an index for the light type
-         */
         public int getId(){
             return typeId;
         }
+
     }
 
-    protected ColorRGBA color = new ColorRGBA(ColorRGBA.White);
-    
-    /**
-     * Used in LightList for caching the distance 
-     * to the owner spatial. Should be reset after the sorting.
-     */
-    protected transient float lastDistance = -1;
+    private static final float INITIAL_ANGLE = FastMath.PI * 0.25f;
 
-    protected boolean enabled = true;
-
-    /** 
-     * The light name. 
-     */
-    protected String name;
-    
-    boolean frustumCheckNeeded = true;
-    boolean intersectsFrustum  = false;
-
-    protected Light() {
+    public static Light directional() {
+        return new Light(Type.Directional);
     }
 
-    protected Light(ColorRGBA color) {
-        setColor(color);
+    public static Light point() {
+        return new Light(Type.Point);
     }
 
-    /**
-     * Returns the color of the light.
-     * 
-     * @return The color of the light.
-     */
+    public static Light spot() {
+        return new Light(Type.Spot);
+    }
+
+    public static Light ambient() {
+        return new Light(Type.Ambient);
+    }
+
+    private Type type;
+    private final ColorRGBA color = new ColorRGBA(1, 1, 1, 1);
+    private final Vector3f position = new Vector3f();
+    private final Vector3f direction = new Vector3f(0, 0, 1);
+    private float radius = 1f;
+    private float innerAngle = INITIAL_ANGLE;
+    private float outerAngle = INITIAL_ANGLE;
+
+    public Light(Type type) {
+        this.type = type;
+    }
+
+    public Light setType(Type type) {
+        this.type = type;
+        return this;
+    }
+
+    public Light setColor(ColorRGBA color) {
+        this.color.set(color);
+        return this;
+    }
+
+    public Light setColor(float r, float g, float b) {
+        this.color.set(r, g, b, this.color.a);
+        return this;
+    }
+
+    public Light setPosition(Vector3f position) {
+        this.position.set(position);
+        return this;
+    }
+
+    public Light setPosition(float x, float y, float z) {
+        this.position.set(x, y, z);
+        return this;
+    }
+
+    public Light setDirection(Vector3f direction) {
+        this.direction.set(direction);
+        return this;
+    }
+
+    public Light setDirection(float x, float y, float z) {
+        this.direction.set(x, y, z);
+        return this;
+    }
+
+    public Light setRadius(float radius) {
+        this.radius = radius;
+        return this;
+    }
+
+    public Light setInnerAngle(float innerAngle) {
+        this.innerAngle = innerAngle;
+        return this;
+    }
+
+    public Light setOuterAngle(float outerAngle) {
+        this.outerAngle = outerAngle;
+        return this;
+    }
+
+    public Light setAngles(float angles) {
+        innerAngle = angles;
+        outerAngle = angles;
+        return this;
+    }
+
+    public Light setAngles(float inner, float outer) {
+        innerAngle = inner;
+        outerAngle = outer;
+        return this;
+    }
+
+    public Light setAnglesAdd(float inner, float add) {
+        innerAngle = inner;
+        outerAngle = inner + add;
+        return this;
+    }
+
+    public Type getType() {
+        return type;
+    }
+
     public ColorRGBA getColor() {
         return color;
     }
 
-    /**
-     * This method sets the light name.
-     * 
-     * @param name the light name
-     */
-    public void setName(String name) {
-        this.name = name;
+    public Vector3f getPosition() {
+        return position;
     }
 
-    /**
-     * Return the light name.
-     * 
-     * @return the light name
-     */
-    public String getName() {
-        return name;
+    public Vector3f getDirection() {
+        return direction;
     }
 
-    /*
-    public void setLastDistance(float lastDistance){
-        this.lastDistance = lastDistance;
+    public float getRadius() {
+        return radius;
     }
 
-    public float getLastDistance(){
-        return lastDistance;
-    }
-    */
-
-    /**
-     * Sets the light color.
-     * 
-     * @param color the light color.
-     */
-    public void setColor(ColorRGBA color){
-        this.color.set(color);
+    public float getInnerAngle() {
+        return innerAngle;
     }
 
-
-    /**
-     * Returns true if this light is enabled.
-     * @return true if enabled, otherwise false.
-     */
-    public boolean isEnabled() {
-        return enabled;
+    public float getOuterAngle() {
+        return outerAngle;
     }
-
-    /**
-     * Set to false in order to disable a light and have it filtered out from being included in rendering.
-     *
-     * @param enabled true to enable and false to disable the light.
-     */
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
-
-    public boolean isFrustumCheckNeeded() {
-      return frustumCheckNeeded;
-    }
-
-    public void setFrustumCheckNeeded(boolean frustumCheckNeeded) {
-      this.frustumCheckNeeded = frustumCheckNeeded;
-    }
-
-    public boolean isIntersectsFrustum() {
-      return intersectsFrustum;
-    }
-
-    public void setIntersectsFrustum(boolean intersectsFrustum) {
-      this.intersectsFrustum = intersectsFrustum;
-    }
-    
-    /**
-     * Determines if the light intersects with the given bounding box.
-     * <p>
-     * For non-local lights, such as {@link DirectionalLight directional lights},
-     * {@link AmbientLight ambient lights}, or {@link PointLight point lights}
-     * without influence radius, this method should always return true.
-     * 
-     * @param box The box to check intersection against.
-     * @param vars TempVars in case it is needed.
-     * 
-     * @return True if the light intersects the box, false otherwise.
-     */
-    public abstract boolean intersectsBox(BoundingBox box, TempVars vars);
-    
-    /**
-     * Determines if the light intersects with the given bounding sphere.
-     * <p>
-     * For non-local lights, such as {@link DirectionalLight directional lights},
-     * {@link AmbientLight ambient lights}, or {@link PointLight point lights}
-     * without influence radius, this method should always return true.
-     * 
-     * @param sphere The sphere to check intersection against.
-     * @param vars TempVars in case it is needed.
-     * 
-     * @return True if the light intersects the sphere, false otherwise.
-     */
-    public abstract boolean intersectsSphere(BoundingSphere sphere, TempVars vars);
-
-    public boolean intersectsVolume(BoundingVolume volume, TempVars vars) {
-        if (volume instanceof BoundingBox) {
-            return intersectsBox((BoundingBox)volume, vars);
-        } else if (volume instanceof BoundingSphere) {
-            return intersectsSphere((BoundingSphere)volume, vars);
-        } else throw new UnsupportedOperationException("Volume type not supported.");
-    }
-
-    /**
-     * Determines if the light intersects with the given camera frustum.
-     * 
-     * For non-local lights, such as {@link DirectionalLight directional lights},
-     * {@link AmbientLight ambient lights}, or {@link PointLight point lights}
-     * without influence radius, this method should always return true.
-     * 
-     * @param camera The camera frustum to check intersection against.
-     * @param vars TempVars in case it is needed.
-     * @return True if the light intersects the frustum, false otherwise.
-     */
-    public abstract boolean intersectsFrustum(Camera camera, TempVars vars);
-    
-    @Override
-    public Light clone(){
-        try {
-            Light l = (Light) super.clone();
-            l.color = color.clone();
-            return l;
-        } catch (CloneNotSupportedException ex) {
-            throw new AssertionError();
-        }
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(color, "color", null);
-        oc.write(enabled, "enabled", true);
-        oc.write(name, "name", null);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        color = (ColorRGBA) ic.readSavable("color", null);
-        enabled = ic.readBoolean("enabled", true);
-        name = ic.readString("name", null);
-    }
-
-    /**
-     * Used internally to compute the last distance value.
-     *
-     * @param owner the Spatial whose distance is to be determined
-     */
-    protected abstract void computeLastDistance(Spatial owner);
-    
-    /**
-     * Returns the light type
-     * 
-     * @return the light type
-     * 
-     * @see Type
-     */
-    public abstract Type getType();
 
 }

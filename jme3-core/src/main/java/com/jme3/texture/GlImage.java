@@ -37,17 +37,16 @@ import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
 import com.jme3.export.Savable;
 import com.jme3.math.FastMath;
-import com.jme3.renderer.Caps;
-import com.jme3.renderer.Renderer;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.texture.image.LastTextureState;
 import com.jme3.math.IntVector;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.util.natives.GlNative;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
+import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.MemoryProp;
+import com.jme3.vulkan.OpenGLEnums;
 import com.jme3.vulkan.util.Flag;
 
 import java.io.IOException;
@@ -56,32 +55,254 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.lwjgl.opengl.GL45.*;
+
 /**
  * <code>Image</code> defines a data format for a graphical image. The image
  * is defined by a format, a height and width, and the image data. The width and
  * height must be greater than 0. The data is contained in a byte buffer, and
  * should be packed before creation of the image object.
+ * <p>
+ * The image owns an OpenGL texture, which it creates and uploads its data to on the next
+ * {@link #update(int)} after the image changes, and deletes when it is
+ * {@link #destroy() destroyed}. Every OpenGL call is made by those methods, so they must be
+ * called with an OpenGL context current, on the thread that owns it. The same holds for
+ * {@link ResourceLifecycle#flush()} if the image is garbage-collected without being destroyed.
  *
  * @author Mark Powell
  * @author Joshua Slack
  * @version $Id: Image.java 4131 2009-03-19 20:15:28Z blaine.dev $
  */
-public class GlImage extends GlNative implements EngineImage, Savable /*, Cloneable*/ {
+public class GlImage implements EngineImage, Savable, Cloneable {
+
+    // image attributes
+    protected Format format;
+    protected int width, height, depth;
+    protected int[] mipMapSizes;
+    protected ArrayList<ByteBuffer> data;
+    protected int multiSamples = 1;
+    protected ColorSpace colorSpace = null;
+//    protected int mipOffset = 0;
+
+    // attributes relating to GL object
+    protected boolean mipsWereGenerated = false;
+    protected boolean needGeneratedMips = false;
+    protected LastTextureState lastTextureState = new LastTextureState();
+    private boolean updateNeeded = true;
+    private Handle handle;
+    private ResourceLifecycle lifecycle;
 
     /**
-     * OpenGL images are deleted by the renderer through {@link GlNative}, not by a
-     * {@link ResourceLifecycle}, so they have no lifecycle of their own.
-     *
-     * @return {@link ResourceLifecycle#NULL}
+     * Holds the OpenGL texture id, which is only generated on the first {@link #update(int)},
+     * so the lifecycle's destroyer can reach it without referencing the image.
      */
-    @Override
-    public ResourceLifecycle getLifecycle() {
-        return ResourceLifecycle.NULL;
+    private static class Handle {
+
+        private int id = 0;
+        private boolean destroyed = false;
+
+        private void delete() {
+            if (id != 0) {
+                glDeleteTextures(id);
+                id = 0;
+            }
+            destroyed = true;
+        }
+
+    }
+
+    private void initHandle() {
+        Handle h = handle = new Handle();
+        // the destroyer must not reference this, or the leak backstop could never see it
+        lifecycle = new ResourceLifecycle(this, h::delete);
     }
 
     @Override
-    public void destroy() {
-        dispose();
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
+    }
+
+    /**
+     * Gets the target to bind a texture of {@code type} to.
+     *
+     * @param type texture type
+     * @param samples samples per pixel, more than 1 for a multisampled texture
+     * @return OpenGL texture target
+     */
+    public static int getTarget(GlTexture.Type type, int samples) {
+        switch (type) {
+            case TwoDimensional: return samples > 1 ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
+            case TwoDimensionalArray: return samples > 1 ? GL_TEXTURE_2D_MULTISAMPLE_ARRAY : GL_TEXTURE_2D_ARRAY;
+            case ThreeDimensional: return GL_TEXTURE_3D;
+            case CubeMap: return GL_TEXTURE_CUBE_MAP;
+            default: throw new UnsupportedOperationException("Unsupported texture type: " + type);
+        }
+    }
+
+    /**
+     * Binds this image's texture to {@code type}'s target of the active texture unit, creating
+     * it and uploading the image data first if the image changed since the last update.
+     *
+     * @param type type of texture the image is used as
+     * @see #update(int)
+     */
+    public void update(GlTexture.Type type) {
+        update(getTarget(type, multiSamples));
+    }
+
+    /**
+     * Binds this image's texture to {@code target} of the active texture unit, creating it and
+     * uploading the image data first if the image changed since the last update. Mipmaps are
+     * generated after uploading if a texture {@link #isGeneratedMipmapsRequired() requires}
+     * them and the data has none.
+     * <p>
+     * Must be called with an OpenGL context current. A texture always keeps the target it was
+     * first bound to.
+     *
+     * @param target OpenGL texture target, such as {@code GL_TEXTURE_2D}
+     * @throws IllegalStateException if this image was destroyed
+     */
+    public void update(int target) {
+        if (handle.destroyed) {
+            throw new IllegalStateException("Image was destroyed.");
+        }
+        if (handle.id == 0) {
+            handle.id = glGenTextures();
+            updateNeeded = true;
+        }
+        glBindTexture(target, handle.id);
+        if (updateNeeded) {
+            upload(target);
+            updateNeeded = false;
+        }
+        if (needGeneratedMips && !mipsWereGenerated && !isMultisampleTarget(target)) {
+            glGenerateMipmap(target);
+            mipsWereGenerated = true;
+        }
+    }
+
+    private static boolean isMultisampleTarget(int target) {
+        return target == GL_TEXTURE_2D_MULTISAMPLE || target == GL_TEXTURE_2D_MULTISAMPLE_ARRAY;
+    }
+
+    /**
+     * Allocates the bound texture at {@code target} and uploads every mip level of the data.
+     */
+    private void upload(int target) {
+        int internal = OpenGLEnums.instance.getFormatEnum(format);
+        int pixelFormat = OpenGLEnums.instance.getPixelFormat(format);
+        int pixelType = OpenGLEnums.instance.getPixelType(format);
+        int layers = getUploadLayers(target);
+        if (isMultisampleTarget(target)) {
+            if (target == GL_TEXTURE_2D_MULTISAMPLE) {
+                glTexImage2DMultisample(target, multiSamples, internal, width, height, true);
+            } else {
+                glTexImage3DMultisample(target, multiSamples, internal, width, height, layers, true);
+            }
+            return;
+        }
+        // image rows are tightly packed
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        int levels = mipMapSizes != null ? mipMapSizes.length : 1;
+        int offset = 0;
+        for (int level = 0; level < levels; level++) {
+            int w = Math.max(width >> level, 1);
+            int h = Math.max(height >> level, 1);
+            int size = mipMapSizes != null ? mipMapSizes[level] : -1;
+            switch (target) {
+                case GL_TEXTURE_2D:
+                    glTexImage2D(target, level, internal, w, h, 0, pixelFormat, pixelType, slice(0, offset, size));
+                    break;
+                case GL_TEXTURE_CUBE_MAP:
+                    for (int face = 0; face < 6; face++) {
+                        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, level, internal, w, h, 0,
+                                pixelFormat, pixelType, slice(face, offset, size));
+                    }
+                    break;
+                case GL_TEXTURE_3D:
+                case GL_TEXTURE_2D_ARRAY: {
+                    int d = target == GL_TEXTURE_3D ? Math.max(layers >> level, 1) : layers;
+                    if (data == null || data.size() <= 1) {
+                        // a single buffer holds every slice or layer
+                        glTexImage3D(target, level, internal, w, h, d, 0, pixelFormat, pixelType, slice(0, offset, size));
+                    } else {
+                        // one buffer per slice or layer
+                        glTexImage3D(target, level, internal, w, h, d, 0, pixelFormat, pixelType, (ByteBuffer)null);
+                        for (int z = 0; z < d && z < data.size(); z++) {
+                            ByteBuffer s = slice(z, offset, size);
+                            if (s != null) {
+                                glTexSubImage3D(target, level, 0, 0, z, w, h, 1, pixelFormat, pixelType, s);
+                            }
+                        }
+                    }
+                    break;
+                }
+                default:
+                    throw new UnsupportedOperationException("Unsupported texture target: " + target);
+            }
+            if (size > 0) {
+                offset += size;
+            }
+        }
+        if (mipMapSizes != null) {
+            glTexParameteri(target, GL_TEXTURE_MAX_LEVEL, levels - 1);
+        } else if (!needGeneratedMips) {
+            // without mipmaps, mipmapped filtering would leave the texture incomplete
+            glTexParameteri(target, GL_TEXTURE_MAX_LEVEL, 0);
+        }
+    }
+
+    /**
+     * Gets how many slices (3D) or layers (arrays) the image has.
+     */
+    private int getUploadLayers(int target) {
+        if (target == GL_TEXTURE_3D) {
+            return Math.max(depth, 1);
+        }
+        if (data != null && data.size() > 1) {
+            return data.size();
+        }
+        return Math.max(depth, 1);
+    }
+
+    /**
+     * Gets the bytes of one mip level of data buffer {@code index}, or null if there is no
+     * such buffer.
+     *
+     * @param size size of the level in bytes, or negative for the rest of the buffer
+     */
+    private ByteBuffer slice(int index, int offset, int size) {
+        if (data == null || index >= data.size() || data.get(index) == null) {
+            return null;
+        }
+        ByteBuffer d = data.get(index).duplicate();
+        d.position(offset);
+        if (size >= 0) {
+            d.limit(offset + size);
+        }
+        return d.slice();
+    }
+
+    /**
+     * Marks the image data as changed, so it is uploaded on the next {@link #update(int)}.
+     */
+    public void setUpdateNeeded() {
+        updateNeeded = true;
+    }
+
+    /**
+     * Marks the image data as uploaded, e.g. after the texture was rendered to, so the next
+     * {@link #update(int)} doesn't overwrite it.
+     */
+    public void clearUpdateNeeded() {
+        updateNeeded = false;
+    }
+
+    /**
+     * @return true if the image data is uploaded on the next {@link #update(int)}
+     */
+    public boolean isUpdateNeeded() {
+        return updateNeeded;
     }
 
     /**
@@ -95,11 +316,11 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
     }
 
     /**
-     * @return OpenGL texture id
+     * @return OpenGL texture id, or 0 if the texture is not created yet
      */
     @Override
     public long getHandle() {
-        return object;
+        return handle.id;
     }
 
     @Override
@@ -171,558 +392,6 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
         throw new UnsupportedOperationException("OpenGL images have no layouts.");
     }
 
-    public enum Format {
-        /**
-         * 8-bit alpha
-         */
-        Alpha8(8),
-        
-        @Deprecated
-        Reserved1(0),
-
-        /**
-         * 8-bit grayscale/luminance.
-         */
-        Luminance8(8),
-        
-        @Deprecated
-        Reserved2(0),
-        
-        /**
-         * half-precision floating-point grayscale/luminance.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        Luminance16F(16,true),
-        
-        /**
-         * single-precision floating-point grayscale/luminance.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        Luminance32F(32,true),
-        
-        /**
-         * 8-bit luminance/grayscale and 8-bit alpha.
-         */
-        Luminance8Alpha8(16),
-        
-        @Deprecated
-        Reserved3(0),
-        
-        /**
-         * half-precision floating-point grayscale/luminance and alpha.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        Luminance16FAlpha16F(32,true),
-
-        @Deprecated
-        Reserved4(0),
-        
-        @Deprecated
-        Reserved5(0),
-
-        /**
-         * 8-bit blue, green, and red.
-         */
-        BGR8(24), // BGR and ABGR formats are often used on Windows systems
-        
-        /**
-         * 8-bit red, green, and blue.
-         */
-        RGB8(24),
-        
-        @Deprecated
-        Reserved6(0),
-        
-        @Deprecated
-        Reserved7(0),
-
-        /**
-         * 5-bit red, 6-bit green, and 5-bit blue.
-         */
-        RGB565(16),
-        
-        @Deprecated
-        Reserved8(0),
-        
-        /**
-         * 5-bit red, green, and blue with 1-bit alpha.
-         */
-        RGB5A1(16),
-        
-        /**
-         * 8-bit red, green, blue, and alpha.
-         */
-        RGBA8(32),
-        
-        /**
-         * 8-bit alpha, blue, green, and red.
-         */
-        ABGR8(32),
-
-        /**
-         * 8-bit alpha, red, blue and green
-         */
-        ARGB8(32),
-        
-        /**
-         * 8-bit blue, green, red and alpha.
-         */
-        BGRA8(32),
-        
-        @Deprecated
-        Reserved9(0),
-
-        /**
-         * S3TC compression DXT1. 
-         */
-        DXT1(4,false,true, false),
-        
-        /**
-         * S3TC compression DXT1 with 1-bit alpha.
-         */
-        DXT1A(4,false,true, false),
-        
-        /**
-         * S3TC compression DXT3 with 4-bit alpha.
-         */
-        DXT3(8,false,true, false),
-        
-        /**
-         * S3TC compression DXT5 with interpolated 8-bit alpha.
-         * 
-         */
-        DXT5(8,false,true, false),
-
-        RGTC2(8,false,true, false),
-
-        SIGNED_RGTC2(8,false,true, false),
-        
-        RGTC1(4,false,true, false),
-        
-        SIGNED_RGTC1(4,false,true, false),
-        
-        /**
-         * BPTC compression BC6 signed float RGB
-         */
-        BC6H_SF16(8, false, true, true), 
-        
-        /**
-         * BPTC compression BC6 unsigned float RGB
-         */
-        BC6H_UF16(8, false, true, true),
-        
-        /**
-         * BPTC compression BC7 RGBA
-         */
-        BC7_UNORM(8, false, true, false),
-        
-        /**
-         * BPTC compression BC7 SRGB Alpha
-         */
-        BC7_UNORM_SRGB(8, false, true, false),
-        
-        /**
-         * Luminance-Alpha Texture Compression. 
-         * 
-         * @deprecated Not supported by OpenGL 3.0.
-         */
-        @Deprecated
-        Reserved10(0),
-
-        /**
-         * Arbitrary depth format. The precision is chosen by the video
-         * hardware.
-         */
-        Depth(0,true,false,false),
-        
-        /**
-         * 16-bit depth.
-         */
-        Depth16(16,true,false,false),
-        
-        /**
-         * 24-bit depth.
-         */
-        Depth24(24,true,false,false),
-        
-        /**
-         * 32-bit depth.
-         */
-        Depth32(32,true,false,false),
-        
-        /**
-         * single-precision floating point depth.
-         * 
-         * Requires {@link Caps#FloatDepthBuffer}.
-         */
-        Depth32F(32,true,false,true),
-
-        /**
-         * Texture data is stored as {@link Format#RGB16F} in system memory,
-         * but will be converted to {@link Format#RGB111110F} when sent
-         * to the video hardware.
-         * 
-         * Requires {@link Caps#FloatTexture} and {@link Caps#PackedFloatTexture}.
-         */
-        RGB16F_to_RGB111110F(48,true),
-        
-        /**
-         * unsigned floating-point red, green and blue that uses 32 bits.
-         * 
-         * Requires {@link Caps#PackedFloatTexture}.
-         */
-        RGB111110F(32,true),
-        
-        /**
-         * Texture data is stored as {@link Format#RGB16F} in system memory,
-         * but will be converted to {@link Format#RGB9E5} when sent
-         * to the video hardware.
-         * 
-         * Requires {@link Caps#FloatTexture} and {@link Caps#SharedExponentTexture}.
-         */
-        RGB16F_to_RGB9E5(48,true),
-        
-        /**
-         * 9-bit red, green and blue with 5-bit exponent.
-         * 
-         * Requires {@link Caps#SharedExponentTexture}.
-         */
-        RGB9E5(32,true),
-        
-        /**
-         * half-precision floating point red, green, and blue.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         * May be supported for renderbuffers, but the OpenGL specification does not require it.
-         */
-        RGB16F(48,true),
-        
-        /**
-         * half-precision floating point red, green, blue, and alpha.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        RGBA16F(64,true),
-        
-        /**
-         * single-precision floating point red, green, and blue.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         * May be supported for renderbuffers, but the OpenGL specification does not require it.
-         */
-        RGB32F(96,true),
-        
-        /**
-         * single-precision floating point red, green, blue and alpha.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        RGBA32F(128,true),
-
-        @Deprecated
-        Reserved11(0),
-        
-        /**
-         * 24-bit depth with 8-bit stencil. 
-         * Check the cap {@link Caps#PackedDepthStencilBuffer}.
-         */
-        Depth24Stencil8(32, true, false, false),
-        
-        @Deprecated
-        Reserved12(0),
-        
-        /**
-         * Ericsson Texture Compression. Typically used on Android.
-         * 
-         * Requires {@link Caps#TextureCompressionETC1}.
-         */
-        ETC1(4, false, true, false),
-
-        /**
-         * Ericsson Texture Compression 2. Typically used on Android.
-         * Same as {@link #ETC1} but with alpha.
-         * 
-         * Requires {@link Caps#TextureCompressionETC2}.
-         */
-        ETC2(8, false, true, false),
-
-        /**
-         * Ericsson Texture Compression 2. Typically used on Android.
-         * Same as {@link #ETC2} but alpha can be either 1 or 0.
-         * 
-         * Requires {@link Caps#TextureCompressionETC2}.
-         */
-        ETC2_ALPHA1(4, false, true, false),
-
-         
-        /**
-         * 8-bit signed int red.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        R8I(8),
-        /**
-         * 8-bit unsigned int red.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        R8UI(8),
-        /**
-         * 16-bit signed int red.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        R16I(16),
-        /**
-         * 16-bit unsigned int red.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */        
-        R16UI(16),      
-        /**
-         * 32-bit signed int red.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */        
-        R32I(32),
-        /**
-         * 32-bit unsigned int red.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        R32UI(32),
-        
-        
-        /**
-         * 8-bit signed int red and green.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RG8I(16), 
-        /**
-         * 8-bit unsigned int red and green.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RG8UI(16),     
-        /**
-         * 16-bit signed int red and green.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RG16I(32), 
-        /**
-         * 16-bit unsigned int red and green.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RG16UI(32), 
-        /**
-         * 32-bit signed int red and green.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */        
-        RG32I(64),
-        /**
-         * 32-bit unsigned int red and green.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RG32UI(64), 
-
-        /**
-         * 8-bit signed int red, green and blue.
-         * 
-         * Requires {@link Caps#IntegerTexture} to be supported for textures. 
-         * May be supported for renderbuffers, but the OpenGL specification does not require it.
-         */
-        RGB8I(24),        
-        /**
-         * 8 bit unsigned int red, green and blue.
-         * 
-         * Requires {@link Caps#IntegerTexture} to be supported for textures. 
-         * May be supported for renderbuffers, but the OpenGL specification does not require it.
-         */
-        RGB8UI(24),
-        /**
-         * 16-bit signed int red, green and blue.
-         * 
-         * Requires {@link Caps#IntegerTexture} to be supported for textures. 
-         * May be supported for renderbuffers, but the OpenGL specification does not require it.
-         */
-        RGB16I(48),
-        /**
-         * 16-bit unsigned int red, green and blue.
-         * 
-         * Requires {@link Caps#IntegerTexture} to be supported for textures. 
-         * May be supported for renderbuffers, but the OpenGL specification does not require it.
-         */
-        RGB16UI(48),
-        /**
-         * 32-bit signed int red, green and blue.
-         * 
-         * Requires {@link Caps#IntegerTexture} to be supported for textures. 
-         * May be supported for renderbuffers, but the OpenGL specification does not require it.
-         */
-        RGB32I(96),
-        /**
-         * 32-bit unsigned int red, green and blue.
-         * 
-         * Requires {@link Caps#IntegerTexture} to be supported for textures. 
-         * May be supported for renderbuffers, but the OpenGL specification does not require it.
-         */
-        RGB32UI(96),  
-
-
-        /**
-         * 8-bit signed int red, green, blue and alpha.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RGBA8I(32), 
-        /**
-         * 8-bit unsigned int red, green, blue and alpha.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RGBA8UI(32),
-        /**
-         * 16-bit signed int red, green, blue and alpha.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RGBA16I(64),
-        /**
-         * 16-bit unsigned int red, green, blue and alpha.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RGBA16UI(64),
-        /**
-         * 32-bit signed int red, green, blue and alpha.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RGBA32I(128),
-        /**
-         * 32-bit unsigned int red, green, blue and alpha.
-         * 
-         * Requires {@link Caps#IntegerTexture}.
-         */
-        RGBA32UI(128),
-
-        /**
-         * half-precision floating point red.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        R16F(16,true),
-        
-        /**
-         * single-precision floating point red.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        R32F(32,true),
-        
-        /**
-         * half-precision floating point red and green.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        RG16F(32,true),
-        
-        /**
-         * single-precision floating point red and green.
-         * 
-         * Requires {@link Caps#FloatTexture}.
-         */
-        RG32F(64,true),
-
-        /**
-         * 10-bit red, green, and blue with 2-bit alpha.
-         */
-        RGB10A2(32),
-        ;
-
-        private int bpp;
-        private boolean isDepth;
-        private boolean isCompressed;
-        private boolean isFloatingPoint;
-
-        private Format(int bpp){
-            this.bpp = bpp;
-        }
-
-        private Format(int bpp, boolean isFP){
-            this(bpp);
-            this.isFloatingPoint = isFP;
-        }
-
-        private Format(int bpp, boolean isDepth, boolean isCompressed, boolean isFP){
-            this(bpp, isFP);
-            this.isDepth = isDepth;
-            this.isCompressed = isCompressed;
-        }
-
-        /**
-         * @return bits per pixel.
-         */
-        public int getBitsPerPixel(){
-            return bpp;
-        }
-
-        /**
-         * @return True if this format is a depth format, false otherwise.
-         */
-        public boolean isDepthFormat(){
-            return isDepth;
-        }
-
-        /**
-         * @return True if this format is a depth + stencil (packed) format, false otherwise.
-         */
-        boolean isDepthStencilFormat() {
-            return this == Depth24Stencil8;
-        }
-
-        /**
-         * @return True if this is a compressed image format, false if
-         * uncompressed.
-         */
-        public boolean isCompressed() {
-            return isCompressed;
-        }
-
-        /**
-         * @return True if this image format is in floating point, 
-         * false if it is an integer format.
-         */
-        public boolean isFloatingPont(){
-            return isFloatingPoint;
-        }
-
-
-
-    }
-
-    // image attributes
-    protected Format format;
-    protected int width, height, depth;
-    protected int[] mipMapSizes;
-    protected ArrayList<ByteBuffer> data;
-    protected int multiSamples = 1;
-    protected ColorSpace colorSpace = null;
-//    protected int mipOffset = 0;
-    
-    // attributes relating to GL object
-    protected boolean mipsWereGenerated = false;
-    protected boolean needGeneratedMips = false;
-    protected LastTextureState lastTextureState = new LastTextureState();
-
     /**
      * Internal use only.
      * The renderer stores the texture state set from the last texture,
@@ -785,28 +454,34 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
                 && (!FastMath.isPowerOfTwo(width) || !FastMath.isPowerOfTwo(height));
     }
     
-    @Override
+    /**
+     * Forgets the OpenGL texture without deleting it, e.g. after the OpenGL context was lost
+     * along with every texture in it. The texture is created again on the next update.
+     */
     public void resetObject() {
-        this.object = -1;
+        handle.id = 0;
         this.mipsWereGenerated = false;
         this.lastTextureState.reset();
         setUpdateNeeded();
     }
 
-    @Override
-    public Runnable createDestroyer() {
-        return () -> renderer.deleteImage(new GlImage(object));
-    }
-    
     /**
-     * @return A shallow clone of this image. The data is not cloned.
+     * @return A shallow clone of this image. The data is not cloned. The clone has its own
+     * OpenGL texture, created on its first update.
      */
     @Override
     public GlImage clone(){
-        GlImage clone = (GlImage) super.clone();
+        GlImage clone;
+        try {
+            clone = (GlImage) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
+        clone.initHandle();
         clone.mipMapSizes = mipMapSizes != null ? mipMapSizes.clone() : null;
         clone.data = data != null ? new ArrayList<>(data) : null;
         clone.lastTextureState = new LastTextureState();
+        clone.mipsWereGenerated = mipMapSizes != null;
         clone.setUpdateNeeded();
         return clone;
     }
@@ -816,12 +491,8 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
      * are undefined.
      */
     public GlImage() {
-        super();
         data = new ArrayList<ByteBuffer>(1);
-    }
-
-    protected GlImage(int id) {
-        super(id);
+        initHandle();
     }
 
     /**
@@ -867,14 +538,14 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
     }
 
     /**
-     * @see #GlImage(GlImage.Format, int, int, int, java.util.ArrayList, int[], com.jme3.texture.image.ColorSpace)
+     * @see #GlImage(Format, int, int, int, java.util.ArrayList, int[], com.jme3.texture.image.ColorSpace)
      * @param format the desired data format
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)
      * @param depth the desired image depth
      * @param data the image data to use
      * @param mipMapSizes the desired mipmap sizes, or null for no mipmaps
-     * @deprecated use {@link #GlImage(GlImage.Format, int, int, int, java.util.ArrayList, int[], com.jme3.texture.image.ColorSpace)}
+     * @deprecated use {@link #GlImage(Format, int, int, int, java.util.ArrayList, int[], com.jme3.texture.image.ColorSpace)}
      */
      @Deprecated
      public GlImage(Format format, int width, int height, int depth, ArrayList<ByteBuffer> data,
@@ -925,13 +596,13 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
     }
     
     /**
-     * @see #GlImage(GlImage.Format, int, int, java.nio.ByteBuffer, int[], com.jme3.texture.image.ColorSpace)
+     * @see #GlImage(Format, int, int, java.nio.ByteBuffer, int[], com.jme3.texture.image.ColorSpace)
      * @param format the desired data format
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)
      * @param data the image data to use
      * @param mipMapSizes the desired mipmap sizes, or null for no mipmaps
-     * @deprecated use {@link #GlImage(GlImage.Format, int, int, java.nio.ByteBuffer, int[], com.jme3.texture.image.ColorSpace)}
+     * @deprecated use {@link #GlImage(Format, int, int, java.nio.ByteBuffer, int[], com.jme3.texture.image.ColorSpace)}
      */
     @Deprecated
     public GlImage(Format format, int width, int height, ByteBuffer data,
@@ -961,13 +632,13 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
     }
     
     /**
-     * @see #GlImage(GlImage.Format, int, int, int, java.util.ArrayList, com.jme3.texture.image.ColorSpace)
+     * @see #GlImage(Format, int, int, int, java.util.ArrayList, com.jme3.texture.image.ColorSpace)
      * @param format the desired data format
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)
      * @param depth the desired image depth
      * @param data the image data to use
-     * @deprecated use {@link #GlImage(GlImage.Format, int, int, int, java.util.ArrayList, com.jme3.texture.image.ColorSpace)}
+     * @deprecated use {@link #GlImage(Format, int, int, int, java.util.ArrayList, com.jme3.texture.image.ColorSpace)}
      */
     @Deprecated
     public GlImage(Format format, int width, int height, int depth, ArrayList<ByteBuffer> data) {
@@ -995,12 +666,12 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
     
     
     /**
-     * @see #GlImage(GlImage.Format, int, int, java.nio.ByteBuffer, com.jme3.texture.image.ColorSpace)
+     * @see #GlImage(Format, int, int, java.nio.ByteBuffer, com.jme3.texture.image.ColorSpace)
      * @param format the desired data format
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)
      * @param data the image data
-     * @deprecated use {@link #GlImage(GlImage.Format, int, int, java.nio.ByteBuffer, com.jme3.texture.image.ColorSpace)}
+     * @deprecated use {@link #GlImage(Format, int, int, java.nio.ByteBuffer, com.jme3.texture.image.ColorSpace)}
      */
     @Deprecated
     public GlImage(Format format, int width, int height, ByteBuffer data) {
@@ -1178,19 +849,23 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
      *
      * @return the image format.
      * @see Format
+     * @deprecated use {@link #getFormat()}
      */
+    @Deprecated
     public Format getGlFormat() {
         return format;
     }
 
     @Override
-    public com.jme3.vulkan.formats.Format getFormat() {
-        // todo: merge com.jme3.vulkan.Format and GlImage.Format
-        throw new UnsupportedOperationException("Not supported yet.");
+    public Format getFormat() {
+        return format;
     }
 
+    /**
+     * @return OpenGL texture id, or 0 if the texture is not created yet
+     */
     public long getId() {
-        return object;
+        return handle.id;
     }
 
     /**
@@ -1261,41 +936,11 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
     public int[] getMipMapSizes() {
         return mipMapSizes;
     }
-   
-    /**
-     * image loader is responsible for setting this attribute based on the color
-     * space in which the image has been encoded with. In the majority of cases,
-     * this flag will be set to sRGB by default since many image formats do not 
-     * contain any color space information and the most frequently used colors 
-     * space is sRGB
-     *
-     * The material loader may override this attribute to Linear if it determines that
-     * such conversion must not be performed, for example, when loading normal
-     * maps.
-     *
-     * @param colorSpace Set to sRGB to enable srgb -&gt; linear 
-     * conversion, Linear otherwise.
-     *
-     * @see Renderer#setLinearizeSrgbImages(boolean)
-     *
-     */
+
     public void setColorSpace(ColorSpace colorSpace) {
         this.colorSpace = colorSpace;
     }
 
-    /**
-     * Specifies that this image is an SRGB image and therefore must undergo an
-     * sRGB -&gt; linear RGB color conversion prior to being read by a shader and
-     * with the {@link Renderer#setLinearizeSrgbImages(boolean)} option is
-     * enabled.
-     *
-     * This option is only supported for the 8-bit color and grayscale image
-     * formats. Determines if the image is in SRGB color space or not.
-     *
-     * @return True, if the image is an SRGB image, false if it is linear RGB.
-     *
-     * @see Renderer#setLinearizeSrgbImages(boolean)
-     */
     public ColorSpace getColorSpace() {
         return colorSpace;
     }
@@ -1314,8 +959,8 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
         if (hasMipmaps())
             sb.append(", mips");
 
-        if (getNativeObject() >= 0)
-            sb.append(", id=").append(object);
+        if (handle.id != 0)
+            sb.append(", id=").append(handle.id);
 
         sb.append("]");
         
@@ -1368,7 +1013,7 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
     @Override
     public void write(JmeExporter e) throws IOException {
         OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(format, "format", Format.RGBA8);
+        capsule.write(format, "format", Format.RGBA8_UNorm);
         capsule.write(width, "width", 0);
         capsule.write(height, "height", 0);
         capsule.write(depth, "depth", 0);
@@ -1381,7 +1026,7 @@ public class GlImage extends GlNative implements EngineImage, Savable /*, Clonea
     @Override
     public void read(JmeImporter importer) throws IOException {
         InputCapsule capsule = importer.getCapsule(this);
-        format = capsule.readEnum("format", Format.class, Format.RGBA8);
+        format = capsule.readEnum("format", Format.class, Format.RGBA8_UNorm);
         width = capsule.readInt("width", 0);
         height = capsule.readInt("height", 0);
         depth = capsule.readInt("depth", 0);

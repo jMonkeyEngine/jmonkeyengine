@@ -32,14 +32,12 @@
 
 package jme3test.opencl;
 
-import com.jme3.app.SimpleApplication;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.MouseAxisTrigger;
 import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.Vector2f;
-import com.jme3.opencl.*;
 import com.jme3.system.AppSettings;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.Texture2D;

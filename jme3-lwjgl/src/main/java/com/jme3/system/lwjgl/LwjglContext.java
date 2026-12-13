@@ -32,7 +32,7 @@
 
 package com.jme3.system.lwjgl;
 
-import com.jme3.input.lwjgl.JInputJoyInput;
+import com.jme3.input.lwjgl.JInputJoystickInput;
 import com.jme3.input.lwjgl.LwjglKeyInput;
 import com.jme3.input.lwjgl.LwjglMouseInput;
 import com.jme3.opencl.DefaultPlatformChooser;
@@ -40,7 +40,6 @@ import com.jme3.opencl.Device;
 import com.jme3.opencl.PlatformChooser;
 import com.jme3.opencl.lwjgl.LwjglDevice;
 import com.jme3.opencl.lwjgl.LwjglPlatform;
-import com.jme3.renderer.Renderer;
 import com.jme3.renderer.RendererException;
 import com.jme3.renderer.lwjgl.LwjglGL;
 import com.jme3.renderer.lwjgl.LwjglGLExt;
@@ -78,8 +77,8 @@ public abstract class LwjglContext implements JmeContext {
     protected Renderer renderer;
     protected LwjglKeyInput keyInput;
     protected LwjglMouseInput mouseInput;
-    protected JInputJoyInput joyInput;
-    protected Timer timer;
+    protected JInputJoystickInput joyInput;
+    protected SystemTimer timer;
     protected SystemListener listener;
     
     protected LwjglPlatform clPlatform;
@@ -505,7 +504,7 @@ public abstract class LwjglContext implements JmeContext {
     }
 
     @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return timer;
     }
 

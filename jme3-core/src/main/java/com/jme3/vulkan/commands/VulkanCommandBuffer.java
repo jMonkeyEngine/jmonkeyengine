@@ -5,6 +5,7 @@ import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.buffer.BufferCopy;
 import com.jme3.vulkan.buffer.DataBuffer;
@@ -17,8 +18,6 @@ import com.jme3.vulkan.images.BufferImageCopy;
 import com.jme3.vulkan.images.ImageCopy;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.memory.MemoryProp;
-import com.jme3.vulkan.mesh.VertexAttr;
 import com.jme3.vulkan.mesh.VertexInput;
 import com.jme3.vulkan.pipeline.Pipeline;
 import com.jme3.vulkan.pipeline.PipelineStage;
@@ -39,15 +38,28 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.logging.Logger;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK14.*;
 
 public class VulkanCommandBuffer implements CommandBuffer {
+
+    private static final Logger LOGGER = Logger.getLogger(VulkanCommandBuffer.class.getName());
+
+    /**
+     * Waits for submissions to complete to notify their {@link CommandCycleListener}s. Shared by
+     * every command buffer, and only used by submissions that have listeners. Its threads are
+     * daemons, so a submission that never completes cannot keep the JVM alive.
+     */
+    private static final ExecutorService COMPLETION_NOTIFIER = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "Vulkan command completion");
+        t.setDaemon(true);
+        return t;
+    });
 
     private final CommandPool pool;
     private final VkCommandBuffer buffer;
@@ -56,10 +68,13 @@ public class VulkanCommandBuffer implements CommandBuffer {
     private final Collection<PendingAccess> pendingAccess = new ArrayList<>();
     private final Collection<CommandCycleListener> cycleListeners = new ArrayList<>();
     private final TimelineSemaphore completionSignal;
-    private final Executor listenerThread = Executors.newFixedThreadPool(1);
     private TimelineSemaphore.SignalEvent completionEvent;
     private boolean recording = false;
     private Pipeline boundPipeline;
+    /**
+     * True from submission until the submission is seen to have completed. Only cleared by
+     * {@link #isExecuting()}, on the thread using this command buffer.
+     */
     private boolean executing = false;
 
     public VulkanCommandBuffer(CommandPool pool, VkCommandBuffer buffer) {
@@ -115,7 +130,8 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout) {
+    public void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+                                    Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages) {
         if (srcLayout == dstLayout) {
             return;
         }
@@ -135,10 +151,9 @@ public class VulkanCommandBuffer implements CommandBuffer {
                 .baseArrayLayer(0)
                 .layerCount(image.getArrayLayers())
                 .aspectMask(image.getFormat().getAspects().getImageAspect().bits());
-            vkCmdPipelineBarrier(buffer, srcLayout.getStageHint().bits(), dstLayout.getStageHint().bits(),
-                    0, null, null, barrier);
+            vkCmdPipelineBarrier(buffer, srcStages.bits(), dstStages.bits(), 0, null, null, barrier);
         }
-        useResource(image.getLifecycle(), Access.Write, srcLayout.getStageHint().add(dstLayout.getStageHint()));
+        useResource(image.getLifecycle(), Access.Write, srcStages.add(dstStages));
     }
 
     @Override
@@ -172,7 +187,26 @@ public class VulkanCommandBuffer implements CommandBuffer {
         if (copy.getRegions().size() != 1) {
             throw new IllegalArgumentException("Copy structure must contain only one copy region.");
         }
-        assert false : "not implemented";
+        ImageCopy.Region r = copy.getRegions().iterator().next();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkImageResolve.Buffer resolve = VkImageResolve.calloc(1, stack);
+            resolve.srcOffset().set(r.getSrcOffset().x, r.getSrcOffset().y, r.getSrcOffset().z);
+            resolve.dstOffset().set(r.getDstOffset().x, r.getDstOffset().y, r.getDstOffset().z);
+            resolve.extent().set(r.getSize().x, r.getSize().y, r.getSize().z);
+            resolve.srcSubresource()
+                .mipLevel(r.getSrcMipLevel())
+                .baseArrayLayer(r.getSrcBaseLayer())
+                .layerCount(r.getLayerCount())
+                .aspectMask(r.getAspects().bits());
+            resolve.dstSubresource()
+                .mipLevel(r.getDstMipLevel())
+                .baseArrayLayer(r.getDstBaseLayer())
+                .layerCount(r.getLayerCount())
+                .aspectMask(r.getAspects().bits());
+            vkCmdResolveImage(buffer, src.getHandle(), src.getLayout().getEnum(), dst.getHandle(), dst.getLayout().getEnum(), resolve);
+        }
+        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
     }
 
     private VkBufferImageCopy.Buffer populateBufferImageCopyInfo(MemoryStack stack, int bufferOffset, BufferImageCopy copy) {
@@ -267,7 +301,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public void cmdBindVertices(Mesh mesh, Function<String, Integer> attributeLocation, Map<Integer, Format> nullFormats, GpuBuffer nullBuffer) {
-        List<StructArray<? extends Struct<VertexAttr>>> bound = VertexInput.getReferencedBuffers(attributeLocation, nullFormats, mesh);
+        List<StructArray<? extends Struct>> bound = VertexInput.getReferencedBuffers(attributeLocation, nullFormats, mesh);
         if (bound.isEmpty()) return;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             LongBuffer handles = stack.mallocLong(bound.size());
@@ -293,31 +327,78 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public void cmdDraw(Mesh mesh) {
-        int instances = mesh.getInstanceBuffers().isEmpty() ? 1 : mesh.getInstanceCount();
+        cmdDraw(mesh, mesh.getInstanceBuffers().isEmpty() ? 1 : mesh.getInstanceCount());
+    }
+
+    @Override
+    public void cmdDraw(Mesh mesh, int instances) {
+        cmdDraw(mesh, 0, instances);
+    }
+
+    @Override
+    public void cmdDraw(Mesh mesh, int lod, int instances) {
         IdxBuffer idx = mesh.getIndexBuffer();
         if (idx != null) {
+            // checked before recording, since a bad range would only fail on the GPU
+            int count = idx.getIndexCount(lod), first = idx.getFirstIndex(lod);
             GpuBuffer b = idx.getBuffer();
             useResource(b.getLifecycle(), Access.Read, PipelineStage.VertexInput);
             vkCmdBindIndexBuffer(buffer, b.getHandle(), b.offset(), idx.getIndexType().getEnum(VulkanEnums.instance));
-            vkCmdDrawIndexed(buffer, idx.getIndexCount(), instances, 0, 0, 0);
+            vkCmdDrawIndexed(buffer, count, instances, first, 0, 0);
         } else {
             vkCmdDraw(buffer, mesh.getVertexCount(), instances, 0, 0);
         }
     }
 
     @Override
-    public void cmdBeginFrameBufferDynamic(FrameBuffer<?> fb, LoadStorePolicy loadStore) {
+    public void cmdDraw(int vertexCount, int instanceCount) {
+        vkCmdDraw(buffer, vertexCount, instanceCount, 0, 0);
+    }
+
+    @Override
+    public void cmdSetViewport(float x, float y, float width, float height, float minDepth, float maxDepth) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkViewport.Buffer vp = VkViewport.calloc(1, stack)
+                    .x(x).y(y).width(width).height(height)
+                    .minDepth(minDepth).maxDepth(maxDepth);
+            vkCmdSetViewport(buffer, 0, vp);
+        }
+    }
+
+    @Override
+    public void cmdSetScissor(int x, int y, int width, int height) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkRect2D.Buffer scissor = VkRect2D.calloc(1, stack);
+            scissor.offset().set(x, y);
+            scissor.extent().set(width, height);
+            vkCmdSetScissor(buffer, 0, scissor);
+        }
+    }
+
+    @Override
+    public void cmdSetDepthBias(float constantFactor, float clamp, float slopeFactor) {
+        vkCmdSetDepthBias(buffer, constantFactor, clamp, slopeFactor);
+    }
+
+    @Override
+    public void cmdEndFrameBuffer() {
+        vkCmdEndRendering(buffer);
+    }
+
+    @Override
+    public void cmdBeginFrameBufferDynamic(FrameBuffer fb, LoadStorePolicy loadStore) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkRenderingInfo render = VkRenderingInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_RENDERING_INFO)
+                    .layerCount(1)
                     .flags(0);
             int w = Integer.MAX_VALUE;
             int h = Integer.MAX_VALUE;
             if (!fb.getColorTargets().isEmpty()) {
                 VkRenderingAttachmentInfo.Buffer colors = VkRenderingAttachmentInfo.calloc(fb.getColorTargets().size(), stack);
-                for (RenderTarget<?> t : fb.getColorTargets()) {
+                for (RenderTarget t : fb.getColorTargets()) {
                     t.populate(colors.get().sType$Default(), loadStore.getColorLoad(), loadStore.getColorStore());
-                    t.transition(this);
+                    t.transitionLayout(this);
                     w = Math.min(w, t.getView().getImage().getSize().x);
                     h = Math.min(h, t.getView().getImage().getSize().y);
                 }
@@ -329,7 +410,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
                 if (fb.getDepthStencilTarget().getView().getAspects().contains(EngineImage.Aspect.Stencil)) {
                     render.pStencilAttachment(att);
                 }
-                fb.getDepthStencilTarget().transition(this);
+                fb.getDepthStencilTarget().transitionLayout(this);
                 w = Math.min(w, fb.getDepthStencilTarget().getView().getImage().getSize().x);
                 h = Math.min(h, fb.getDepthStencilTarget().getView().getImage().getSize().y);
             }
@@ -345,7 +426,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public void beginRecording() {
-        if (executing) {
+        if (isExecuting()) {
             throw new IllegalStateException("Buffer is executing.");
         }
         if (recording) {
@@ -362,7 +443,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public void endRecording() {
-        if (executing) {
+        if (isExecuting()) {
             throw new IllegalStateException("Buffer is executing.");
         }
         if (!recording) {
@@ -374,7 +455,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public void useResource(ResourceLifecycle lifecycle, Access access, Flag<PipelineStage> stageMask) {
-        if (executing) {
+        if (isExecuting()) {
             throw new IllegalStateException("Buffer is executing.");
         }
         lifecycle.awaitPreviousAccesses(this, access, stageMask);
@@ -383,7 +464,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public void addListener(CommandCycleListener listener) {
-        if (executing) {
+        if (isExecuting()) {
             throw new IllegalStateException("Buffer is executing.");
         }
         cycleListeners.add(listener);
@@ -396,7 +477,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public void submit(Fence fence) {
-        if (executing) {
+        if (isExecuting()) {
             throw new IllegalStateException("Buffer is executing.");
         }
         if (recording) {
@@ -407,14 +488,29 @@ public class VulkanCommandBuffer implements CommandBuffer {
             VkSubmitInfo.Buffer submit = VkSubmitInfo.calloc(1, stack);
             populateSubmitInfo(stack, submit.get());
             pool.getQueue().submit(submit.flip(), fence);
-            for (PendingAccess p : pendingAccess) {
-                p.record(this);
-            }
-            pendingAccess.clear();
-            executing = true;
-            completionEvent = completionSignal.createEvent();
-            listenerThread.execute(this::listenForCompletion);
+        } finally {
+            // the semaphores are consumed by this submission, whether or not it succeeded
+            signals.clear();
+            waits.clear();
         }
+        for (PendingAccess p : pendingAccess) {
+            p.record(this);
+        }
+        pendingAccess.clear();
+        executing = true;
+        completionEvent = completionSignal.createEvent();
+        if (!cycleListeners.isEmpty()) {
+            // handed off as a copy, so this buffer can be reset and reused while the listeners wait
+            List<CommandCycleListener> listeners = new ArrayList<>(cycleListeners);
+            cycleListeners.clear();
+            TimelineSemaphore.SignalEvent event = completionEvent;
+            COMPLETION_NOTIFIER.execute(() -> notifyCompletion(event, listeners));
+        }
+    }
+
+    @Override
+    public void awaitCompletion(long millis) {
+        completionEvent.awaitSignal(millis);
     }
 
     protected VkSubmitInfo populateSubmitInfo(MemoryStack stack, VkSubmitInfo info) {
@@ -448,18 +544,29 @@ public class VulkanCommandBuffer implements CommandBuffer {
         return info;
     }
 
-    protected void listenForCompletion() {
-        completionEvent.awaitSignal(TimeUnit.SECONDS.toMillis(5));
-        cycleListeners.forEach(CommandCycleListener::onCmdComplete);
-        cycleListeners.clear();
-        signals.clear();
-        waits.clear();
-        executing = false;
+    /**
+     * Waits on a {@link #COMPLETION_NOTIFIER} thread for a submission to complete, then notifies
+     * its listeners there.
+     */
+    private static void notifyCompletion(TimelineSemaphore.SignalEvent event, List<CommandCycleListener> listeners) {
+        try {
+            event.awaitSignal(Long.MAX_VALUE); // effectively unbounded
+        } catch (RuntimeException e) {
+            LOGGER.log(java.util.logging.Level.SEVERE, "Failed to wait for command buffer completion; listeners are not notified.", e);
+            return;
+        }
+        for (CommandCycleListener l : listeners) {
+            try {
+                l.onCmdComplete();
+            } catch (RuntimeException e) {
+                LOGGER.log(java.util.logging.Level.SEVERE, "Command cycle listener failed.", e);
+            }
+        }
     }
 
     @Override
     public void reset() {
-        if (executing) {
+        if (isExecuting()) {
             throw new IllegalStateException("Buffer is executing.");
         }
         if (recording) {
@@ -469,6 +576,8 @@ public class VulkanCommandBuffer implements CommandBuffer {
             throw new UnsupportedOperationException("Reseting is not supported by the allocating pool.");
         }
         pendingAccess.clear();
+        signals.clear();
+        waits.clear();
         vkResetCommandBuffer(buffer, 0);
     }
 
@@ -533,6 +642,9 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public boolean isExecuting() {
+        if (executing && completionEvent.signaled()) {
+            executing = false;
+        }
         return executing;
     }
 

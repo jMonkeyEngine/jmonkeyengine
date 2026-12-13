@@ -14,8 +14,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import com.jme3.audio.AudioRenderer;
-import com.jme3.input.JoyInput;
-import com.jme3.input.TouchInput;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.TouchInput;
 import com.jme3.input.android.AndroidSensorJoyInput;
 import com.jme3.input.controls.TouchListener;
 import com.jme3.input.controls.TouchTrigger;
@@ -542,7 +542,7 @@ public class AndroidHarness extends Activity implements TouchListener, DialogInt
             }
             //resume the sensors (aka joysticks)
             if (app.getContext() != null) {
-                JoyInput joyInput = app.getContext().getJoyInput();
+                JoystickInput joyInput = app.getContext().getJoyInput();
                 if (joyInput != null) {
                     if (joyInput instanceof AndroidSensorJoyInput) {
                         AndroidSensorJoyInput androidJoyInput = (AndroidSensorJoyInput) joyInput;
@@ -578,7 +578,7 @@ public class AndroidHarness extends Activity implements TouchListener, DialogInt
             }
             //pause the sensors (aka joysticks)
             if (app.getContext() != null) {
-                JoyInput joyInput = app.getContext().getJoyInput();
+                JoystickInput joyInput = app.getContext().getJoyInput();
                 if (joyInput != null) {
                     if (joyInput instanceof AndroidSensorJoyInput) {
                         AndroidSensorJoyInput androidJoyInput = (AndroidSensorJoyInput) joyInput;

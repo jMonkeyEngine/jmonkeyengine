@@ -42,19 +42,23 @@ import static com.jme3.audio.openal.AL.*;
 import com.jme3.audio.AudioStream;
 import com.jme3.audio.BandPassFilter;
 import com.jme3.audio.Environment;
-import com.jme3.audio.Filter;
+import com.jme3.audio.AudioFilter;
 import com.jme3.audio.HighPassFilter;
-import com.jme3.audio.Listener;
+import com.jme3.audio.AudioListener;
 import com.jme3.audio.ListenerParam;
 import com.jme3.audio.LowPassFilter;
 import com.jme3.math.Vector3f;
 import com.jme3.util.BufferUtils;
-import com.jme3.util.NativeObjectManager;
+
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -67,7 +71,10 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
 
     private static final String THREAD_NAME = "jME3 Audio Decoder";
 
-    private final NativeObjectManager objManager = new NativeObjectManager();
+    // audio data and filters with native objects, deleted when the context is destroyed;
+    // weakly referenced, so they can still be garbage-collected and destroyed by their lifecycles
+    private final Set<AudioData> nativeAudioData = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private final Set<AudioFilter> nativeFilters = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     // When multiplied by STREAMING_BUFFER_COUNT, will equal 44100 * 2 * 2
     // which is exactly 1 second of audio.
     private static final int BUFFER_SIZE = 35280;
@@ -87,7 +94,7 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
     private final ArrayDeque<Integer> freeChannels = new ArrayDeque<>(); // Pool of freed channels
 
     // Listener and environment
-    private Listener listener;
+    private AudioListener audioListener;
     private Environment environment;
     private int reverbFx = -1; // EFX reverb effect ID
     private int reverbFxSlot = -1; // EFX effect slot ID
@@ -260,8 +267,13 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
         ib.flip();
         al.alDeleteSources(channels.length, ib);
 
-        // Delete audio buffers and filters managed by NativeObjectManager
-        objManager.deleteAllObjects(this);
+        // Delete audio buffers and filters that were not destroyed yet
+        for (AudioData audioData : copyOf(nativeAudioData)) {
+            deleteAudioData(audioData);
+        }
+        for (AudioFilter filter : copyOf(nativeFilters)) {
+            deleteFilter(filter);
+        }
 
         // Delete EFX objects if they were created
         if (supportEfx) {
@@ -388,7 +400,7 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
      * Generates the AL filter ID if necessary.
      * @param f The Filter object.
      */
-    private void updateFilter(Filter f) {
+    private void updateFilter(AudioFilter f) {
         int id = f.getId();
         if (id == -1) {
             // Generate OpenAL filter ID
@@ -397,7 +409,10 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
             id = ib.get(0);
             f.setId(id);
 
-            objManager.registerObject(f);
+            // Deleted when the filter is destroyed or garbage-collected
+            int filterId = id;
+            f.setDeleter(() -> deleteNativeFilter(filterId));
+            nativeFilters.add(f);
         }
 
         if (f instanceof LowPassFilter) {
@@ -625,7 +640,7 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
         if (supportEfx) {
             int filterId = EFX.AL_FILTER_NULL;
             if (src.getDryFilter() != null) {
-                Filter f = src.getDryFilter();
+                AudioFilter f = src.getDryFilter();
                 if (f.isUpdateNeeded()) {
                     updateFilter(f);
                 }
@@ -640,7 +655,7 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
         if (supportEfx) {
             int filterId = EFX.AL_FILTER_NULL;
             if (src.isReverbEnabled() && src.getReverbFilter() != null) {
-                Filter f = src.getReverbFilter();
+                AudioFilter f = src.getReverbFilter();
                 if (f.isUpdateNeeded()) {
                     updateFilter(f);
                 }
@@ -710,14 +725,14 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
     /**
      * Updates a specific parameter for the listener.
      *
-     * @param listener The listener object.
+     * @param audioListener The listener object.
      * @param param    The parameter to update.
      */
     @Override
-    public void updateListenerParam(Listener listener, ListenerParam param) {
+    public void updateListenerParam(AudioListener audioListener, ListenerParam param) {
         checkDead();
         // Check if this listener is the active one
-        if (this.listener != listener) {
+        if (this.audioListener != audioListener) {
             logger.warning("updateListenerParam called on inactive listener.");
             return;
         }
@@ -729,16 +744,16 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
 
             switch (param) {
                 case Position:
-                    applyListenerPosition(listener);
+                    applyListenerPosition(audioListener);
                     break;
                 case Rotation:
-                    applyListenerRotation(listener);
+                    applyListenerRotation(audioListener);
                     break;
                 case Velocity:
-                    applyListenerVelocity(listener);
+                    applyListenerVelocity(audioListener);
                     break;
                 case Volume:
-                    applyListenerVolume(listener);
+                    applyListenerVolume(audioListener);
                     break;
                 default:
                     logger.log(Level.WARNING, "Unhandled listener parameter: {0}", param);
@@ -749,25 +764,25 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
 
     /**
      * Applies all parameters from the listener object to OpenAL.
-     * @param listener The listener object.
+     * @param audioListener The listener object.
      */
-    private void setListenerParams(Listener listener) {
-        applyListenerPosition(listener);
-        applyListenerRotation(listener);
-        applyListenerVelocity(listener);
-        applyListenerVolume(listener);
+    private void setListenerParams(AudioListener audioListener) {
+        applyListenerPosition(audioListener);
+        applyListenerRotation(audioListener);
+        applyListenerVelocity(audioListener);
+        applyListenerVolume(audioListener);
     }
 
     // --- Listener Parameter Helper Methods ---
 
-    private void applyListenerPosition(Listener listener) {
-        Vector3f pos = listener.getLocation();
+    private void applyListenerPosition(AudioListener audioListener) {
+        Vector3f pos = audioListener.getLocation();
         al.alListener3f(AL_POSITION, pos.x, pos.y, pos.z);
     }
 
-    private void applyListenerRotation(Listener listener) {
-        Vector3f dir = listener.getDirection();
-        Vector3f up = listener.getUp();
+    private void applyListenerRotation(AudioListener audioListener) {
+        Vector3f dir = audioListener.getDirection();
+        Vector3f up = audioListener.getUp();
         // Use the shared FloatBuffer fb
         fb.rewind();
         fb.put(dir.x).put(dir.y).put(dir.z);
@@ -776,13 +791,13 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
         al.alListener(AL_ORIENTATION, fb);
     }
 
-    private void applyListenerVelocity(Listener listener) {
-        Vector3f vel = listener.getVelocity();
+    private void applyListenerVelocity(AudioListener audioListener) {
+        Vector3f vel = audioListener.getVelocity();
         al.alListener3f(AL_VELOCITY, vel.x, vel.y, vel.z);
     }
 
-    private void applyListenerVolume(Listener listener) {
-        al.alListenerf(AL_GAIN, listener.getVolume());
+    private void applyListenerVolume(AudioListener audioListener) {
+        al.alListenerf(AL_GAIN, audioListener.getVolume());
     }
 
     private int newChannel() {
@@ -1069,7 +1084,7 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
 
     private void restartAudioRenderer() {
         // Preserve internal state variables
-        Listener currentListener = this.listener;
+        AudioListener currentAudioListener = this.audioListener;
         Environment currentEnvironment = this.environment;
 
         // Destroy existing OpenAL resources
@@ -1081,8 +1096,8 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
 
         // Restore Listener and Environment (if possible and successful init)
         if (!audioDisabled) {
-            if (currentListener != null) {
-                setListener(currentListener); // Re-apply listener params
+            if (currentAudioListener != null) {
+                setListener(currentAudioListener); // Re-apply listener params
             }
             if (currentEnvironment != null) {
                 setEnvironment(currentEnvironment); // Re-apply environment
@@ -1246,29 +1261,26 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
                 al.alSourcePlay(sourceId);
             }
         }
-
-        // Delete any unused objects (buffers, filters) that are no longer referenced.
-        objManager.deleteUnused(this);
     }
 
     @Override
-    public void setListener(Listener listener) {
+    public void setListener(AudioListener audioListener) {
         checkDead();
         synchronized (threadLock) {
             if (audioDisabled) {
                 return;
             }
 
-            if (this.listener != null) {
+            if (this.audioListener != null) {
                 // previous listener no longer associated with current renderer
-                this.listener.setRenderer(null);
+                this.audioListener.setRenderer(null);
             }
 
-            this.listener = listener;
+            this.audioListener = audioListener;
 
-            if (this.listener != null) {
-                this.listener.setRenderer(this);
-                setListenerParams(listener);
+            if (this.audioListener != null) {
+                this.audioListener.setRenderer(this);
+                setListenerParams(audioListener);
             } else {
                 logger.info("Listener set to null.");
             }
@@ -1522,8 +1534,10 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
             id = ib.get(0);
             ab.setId(id);
 
-            // Register for automatic cleanup if unused
-            objManager.registerObject(ab);
+            // Deleted when the buffer is destroyed or garbage-collected
+            int[] bufferIds = {id};
+            ab.setDeleter(() -> deleteNativeBuffers(bufferIds));
+            nativeAudioData.add(ab);
         }
 
         ByteBuffer data = ab.getData();
@@ -1555,9 +1569,10 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
         ib.rewind();
         ib.get(ids);
 
-        // Streams are managed directly, not via NativeObjectManager,
-        // because their lifecycle is tied to active playback.
         as.setIds(ids);
+        // Deleted when the stream is destroyed or garbage-collected
+        as.setDeleter(() -> deleteNativeBuffers(ids));
+        nativeAudioData.add(as);
         as.clearUpdateNeeded();
     }
 
@@ -1574,7 +1589,7 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
      * @param filter The Filter object.
      */
     @Override
-    public void deleteFilter(Filter filter) {
+    public void deleteFilter(AudioFilter filter) {
         int id = filter.getId();
         if (id != -1) {
             ib.clear().limit(1);
@@ -1582,6 +1597,7 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
             efx.alDeleteFilters(1, ib);
             filter.resetObject();
         }
+        nativeFilters.remove(filter);
     }
 
     /**
@@ -1614,6 +1630,54 @@ public class ALAudioRenderer implements AudioRenderer, Runnable {
                     as.resetObject(); // Mark as deleted on JME side
                 }
             }
+            nativeAudioData.remove(audioData);
+        }
+    }
+
+    /**
+     * Deletes OpenAL buffers of audio data that was destroyed, unless the context they
+     * belonged to was destroyed already. Called by the audio data's lifecycle.
+     *
+     * @param ids the buffer ids
+     */
+    private void deleteNativeBuffers(int[] ids) {
+        synchronized (threadLock) {
+            if (!isContextAlive()) {
+                return;
+            }
+            ib.clear();
+            ib.put(ids).flip();
+            al.alDeleteBuffers(ids.length, ib);
+        }
+    }
+
+    /**
+     * Deletes the OpenAL filter of a filter that was destroyed, unless the context it
+     * belonged to was destroyed already. Called by the filter's lifecycle.
+     *
+     * @param id the filter id
+     */
+    private void deleteNativeFilter(int id) {
+        synchronized (threadLock) {
+            if (!isContextAlive()) {
+                return;
+            }
+            ib.clear().limit(1);
+            ib.put(id).flip();
+            efx.alDeleteFilters(1, ib);
+        }
+    }
+
+    /**
+     * @return true if the OpenAL context is created and not destroyed yet
+     */
+    private boolean isContextAlive() {
+        return !audioDisabled && channels != null;
+    }
+
+    private static <T> List<T> copyOf(Set<T> set) {
+        synchronized (set) {
+            return new ArrayList<>(set);
         }
     }
 

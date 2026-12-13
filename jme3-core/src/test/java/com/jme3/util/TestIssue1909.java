@@ -31,9 +31,7 @@
  */
 package com.jme3.util;
 
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.GlVertexBuffer;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 import java.nio.FloatBuffer;
 import org.junit.Assert;

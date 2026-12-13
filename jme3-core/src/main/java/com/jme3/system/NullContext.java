@@ -31,14 +31,13 @@
  */
 package com.jme3.system;
 
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
-import com.jme3.input.TouchInput;
 import com.jme3.input.dummy.DummyKeyInput;
 import com.jme3.input.dummy.DummyMouseInput;
-import com.jme3.opencl.Context;
-import com.jme3.renderer.Renderer;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
+
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -55,9 +54,8 @@ public class NullContext implements JmeContext, Runnable {
 
     protected int frameRate;
     protected AppSettings settings = new AppSettings(true);
-    protected Timer timer;
+    protected SystemTimer timer;
     protected SystemListener listener;
-    protected NullRenderer renderer;
 
     @Override
     public Type getType() {
@@ -95,7 +93,6 @@ public class NullContext implements JmeContext, Runnable {
         );
 
         timer = new NanoTimer();
-        renderer = new NullRenderer();
         synchronized (createdLock) {
             created.set(true);
             createdLock.notifyAll();
@@ -194,7 +191,7 @@ public class NullContext implements JmeContext, Runnable {
     }
 
     @Override
-    public JoyInput getJoyInput() {
+    public JoystickInput getJoyInput() {
         return null;
     }
 
@@ -242,24 +239,8 @@ public class NullContext implements JmeContext, Runnable {
     }
 
     @Override
-    public Renderer getRenderer() {
-        return renderer;
-    }
-
-    @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return timer;
-    }
-
-    @Override
-    public boolean isRenderable() {
-        return true; // Doesn't really matter if true or false. Either way
-        // RenderManager won't render anything.
-    }
-
-    @Override
-    public Context getOpenCLContext() {
-        return null;
     }
 
     /**

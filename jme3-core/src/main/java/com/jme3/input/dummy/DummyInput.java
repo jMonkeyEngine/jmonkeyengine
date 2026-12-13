@@ -31,7 +31,7 @@
  */
 package com.jme3.input.dummy;
 
-import com.jme3.input.Input;
+import com.jme3.window.input.InputType;
 import com.jme3.input.RawInputListener;
 
 /**
@@ -40,7 +40,7 @@ import com.jme3.input.RawInputListener;
  * 
  * @author Kirill Vainer.
  */
-public class DummyInput implements Input {
+public class DummyInput implements InputType {
 
     protected boolean inited = false;
 

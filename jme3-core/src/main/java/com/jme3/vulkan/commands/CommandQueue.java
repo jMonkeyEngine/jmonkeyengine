@@ -10,7 +10,7 @@ import org.lwjgl.vulkan.VkSubmitInfo;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
+import static com.jme3.vulkan.VulkanUtils.*;
 import static org.lwjgl.vulkan.VK14.*;
 
 public class CommandQueue {
@@ -26,8 +26,8 @@ public class CommandQueue {
         this.queueIndex = queueIndex;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             PointerBuffer ptr = stack.mallocPointer(1);
-            vkGetDeviceQueue(device.getNativeObject(), familyIndex, queueIndex, ptr);
-            queue = new VkQueue(ptr.get(0), device.getNativeObject());
+            vkGetDeviceQueue(device.getHandle(), familyIndex, queueIndex, ptr);
+            queue = new VkQueue(ptr.get(0), device.getHandle());
         }
     }
 
@@ -36,7 +36,7 @@ public class CommandQueue {
     }
 
     public void submit(VkSubmitInfo.Buffer info, Fence fence) {
-        check(vkQueueSubmit(queue, info, fence != null ? fence.getNativeObject() : VK_NULL_HANDLE),
+        check(vkQueueSubmit(queue, info, fence != null ? fence.getId() : VK_NULL_HANDLE),
                 "Failed to submit to queue.");
     }
 

@@ -1,21 +1,21 @@
 package com.jme3.vulkan.sync;
 
-import com.jme3.util.natives.AbstractNative;
-import com.jme3.util.natives.DisposableManager;
-import com.jme3.util.natives.DisposableReference;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.devices.LogicalDevice;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkFenceCreateInfo;
 
 import java.util.concurrent.TimeUnit;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
-import static org.lwjgl.system.MemoryUtil.NULL;
+import static com.jme3.vulkan.VulkanUtils.*;
 import static org.lwjgl.vulkan.VK10.*;
 
-public class Fence extends AbstractNative<Long> {
+public class Fence implements Destructable {
 
     private final LogicalDevice<?> device;
+    private final long object;
+    private ResourceLifecycle lifecycle;
 
     public Fence(LogicalDevice<?> device) {
         this(device, false);
@@ -27,16 +27,16 @@ public class Fence extends AbstractNative<Long> {
             VkFenceCreateInfo create = VkFenceCreateInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_FENCE_CREATE_INFO)
                     .flags(signal ? VK_FENCE_CREATE_SIGNALED_BIT : 0);
-            object = getLong(stack, ptr -> check(vkCreateFence(device.getNativeObject(), create, null, ptr),
+            object = getLong(stack, ptr -> check(vkCreateFence(device.getHandle(), create, null, ptr),
                     "Failed to create fence."));
-            ref = DisposableManager.reference(this);
-            device.getReference().addDependent(ref);
+            lifecycle = new ResourceLifecycle(this, () -> vkDestroyFence(device.getHandle(), nonNull(object), null));
+            device.getLifecycle().addDependent(lifecycle);
         }
     }
 
     @Override
-    public Runnable createDestroyer() {
-        return () -> vkDestroyFence(device.getNativeObject(), nonNull(object), null);
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
     }
 
     public String toString() {
@@ -44,7 +44,7 @@ public class Fence extends AbstractNative<Long> {
     }
 
     public void block(long timeoutMillis) {
-        check(vkWaitForFences(device.getNativeObject(), object, true, TimeUnit.MILLISECONDS.toNanos(timeoutMillis)),
+        check(vkWaitForFences(device.getHandle(), object, true, TimeUnit.MILLISECONDS.toNanos(timeoutMillis)),
                 "Fence wait expired.");
     }
 
@@ -54,15 +54,11 @@ public class Fence extends AbstractNative<Long> {
     }
 
     public void reset() {
-        vkResetFences(device.getNativeObject(), object);
-    }
-
-    public SyncGroup toGroup() {
-        return new SyncGroup(this);
+        vkResetFences(device.getHandle(), object);
     }
 
     public boolean isBlocking() {
-        return vkGetFenceStatus(device.getNativeObject(), object) != VK_SUCCESS;
+        return vkGetFenceStatus(device.getHandle(), object) != VK_SUCCESS;
     }
 
     public long getId() {

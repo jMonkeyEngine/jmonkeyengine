@@ -32,10 +32,7 @@
 package com.jme3.material.plugin;
 
 import com.jme3.asset.*;
-import com.jme3.material.*;
 import com.jme3.material.plugin.export.materialdef.J3mdExporter;
-import com.jme3.material.plugins.J3MLoader;
-import com.jme3.shader.*;
 import com.jme3.system.JmeSystem;
 import org.junit.*;
 

@@ -4,7 +4,7 @@ import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 
 /**

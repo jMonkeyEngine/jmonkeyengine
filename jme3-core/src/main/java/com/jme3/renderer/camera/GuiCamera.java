@@ -2,11 +2,9 @@ package com.jme3.renderer.camera;
 
 import com.jme3.bounding.BoundingBox;
 import com.jme3.bounding.BoundingVolume;
+import com.jme3.math.FastMath;
 import com.jme3.math.Matrix4f;
-import com.jme3.renderer.Camera;
-import com.jme3.scene.Spatial;
-
-import java.util.function.Consumer;
+import com.jme3.math.Vector3f;
 
 public class GuiCamera extends ExtensionCamera {
 
@@ -54,17 +52,25 @@ public class GuiCamera extends ExtensionCamera {
     }
 
     @Override
-    public void frustumCull(Spatial scene, Consumer<Spatial> onVisible) {
-        for (Spatial.GraphIterator it = scene.iterator(); it.hasNext();) {
-            Spatial child = it.next();
-            switch (contains(child.getWorldBound())) {
-                case Inside: for (Spatial s : child) {
-                    onVisible.accept(s);
-                } break;
-                case Outside: it.skipChildren(); break;
-                case Intersects: onVisible.accept(child); break;
-            }
-        }
+    public Vector3f getWorldCoordinates(Vector3f screenPosition, Vector3f store) {
+        store = Vector3f.storage(store);
+        store.x = FastMath.interpolateLinear(screenPosition.x, bound.getCenter().x - bound.getXExtent(), bound.getCenter().x + bound.getXExtent());
+        store.y = FastMath.interpolateLinear(screenPosition.y, bound.getCenter().y - bound.getYExtent(), bound.getCenter().y + bound.getYExtent());
+        store.z = FastMath.interpolateLinear(screenPosition.z, bound.getCenter().z - bound.getZExtent(), bound.getCenter().z + bound.getZExtent());
+        return store;
+    }
+
+    @Override
+    public Vector3f getScreenCoordinates(Vector3f worldPosition, Vector3f store) {
+        store = Vector3f.storage(store);
+        store.x = getInterpolationFactor(worldPosition.x, bound.getCenter().x - bound.getXExtent(), bound.getCenter().x + bound.getXExtent());
+        store.y = getInterpolationFactor(worldPosition.y, bound.getCenter().y - bound.getYExtent(), bound.getCenter().y + bound.getYExtent());
+        store.z = getInterpolationFactor(worldPosition.z, bound.getCenter().z - bound.getZExtent(), bound.getCenter().z + bound.getZExtent());
+        return store;
+    }
+
+    private static float getInterpolationFactor(float x, float min, float max) {
+        return FastMath.clamp((x - min) / (max - min), 0, 1);
     }
 
     public void updateOrtho() {

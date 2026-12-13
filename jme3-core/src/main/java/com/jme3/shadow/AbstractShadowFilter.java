@@ -31,106 +31,142 @@
  */
 package com.jme3.shadow;
 
-import com.jme3.asset.AssetManager;
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import com.jme3.material.GlMaterial;
-import com.jme3.material.Material;
-import com.jme3.material.RenderState;
-import com.jme3.math.Matrix4f;
-import com.jme3.math.Vector4f;
+import com.jme3.backend.Engine;
 import com.jme3.post.Filter;
-import com.jme3.renderer.RenderManager;
+import com.jme3.post.FilterShader;
 import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.texture.FrameBuffer;
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
+import com.jme3.util.destruction.Destructor;
+import com.jme3.vulkan.buffer.DataBuffer;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.pipeline.CullMode;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import org.lwjgl.system.MemoryUtil;
 
-import java.io.IOException;
+import java.nio.ByteBuffer;
 
 /**
  * Generic abstract filter that holds common implementations for the different
  * shadow filters
+ * <p>
+ * The filter renders its {@link #getShadowRenderer() renderer}'s shadow maps for the
+ * {@link #setViewPort viewport} the scene was rendered with, with the renderer's
+ * {@link AbstractShadowRenderer#setPreShadowTechniques pre shadow techniques}, then computes the
+ * shadows over the whole scene from its depth, instead of rendering the receivers again. Every
+ * pixel the scene rendered depth for receives shadows, whether or not its node is tagged
+ * {@value AbstractShadowRenderer#RECEIVE_TAG}; casters are still the nodes tagged
+ * {@value AbstractShadowRenderer#CAST_TAG}.
  *
  * @author Rémy Bouquet aka Nehon
  */
-public abstract class AbstractShadowFilter<T extends AbstractShadowRenderer> extends Filter implements Cloneable, JmeCloneable {
+public abstract class AbstractShadowFilter<T extends AbstractShadowRenderer> extends Filter {
 
-    protected T shadowRenderer;
+    protected final T shadowRenderer;
     protected ViewPort viewPort;
+    // the pass rendered this frame, or null if the light's shadows cannot be seen
+    private ShadowPass pass;
+    private final ShadowFilterShader.Constants constants;
 
-    /**
-     * For serialization only. Do not use.
-     */
-    protected AbstractShadowFilter() {
-    }
-    
     /**
      * Abstract class constructor
      *
-     * @param manager the application asset manager
-     * @param shadowMapSize the size of the rendered shadowmaps (512,1024,2048,
-     * etc...)
      * @param shadowRenderer the shadowRenderer to use for this Filter
      */
-    @SuppressWarnings("all")
-    protected AbstractShadowFilter(AssetManager manager, int shadowMapSize, T shadowRenderer) {
+    protected AbstractShadowFilter(T shadowRenderer) {
         super("Post Shadow");
         this.shadowRenderer = shadowRenderer;
         // this is legacy setting for shadows with backface shadows
         this.shadowRenderer.setRenderBackFacesShadows(true);
+        ShadowFilterShader.Constants c = new ShadowFilterShader.Constants();
+        ByteBuffer data = MemoryUtil.memAlloc(c.size());
+        c.bind(new DataBuffer(data));
+        Destructor.run(data, () -> MemoryUtil.memFree(data));
+        constants = c;
     }
 
     @Override
-    protected Material getMaterial() {
-        return material;
+    protected FilterShader createShader() {
+        return new ShadowFilterShader();
     }
 
+    /**
+     * Initializes the shadow renderer, unless it is already initialized.
+     */
     @Override
-    protected boolean isRequiresDepthTexture() {
-        return true;
+    protected void initFilter(Engine engine, int w, int h) {
+        if (!shadowRenderer.isInitialized()) {
+            shadowRenderer.initialize(engine, processor.getFrameCycle());
+        }
     }
 
-    public Material getShadowMaterial() {       
-        return material;
-    }
-
-    Vector4f tmpv = new Vector4f();
-
+    /**
+     * Cleans up the shadow renderer.
+     */
     @Override
-    protected void preFrame(float tpf) {
-        shadowRenderer.preFrame(tpf);
-        material.setMatrix4("ViewProjectionMatrixInverse", viewPort.getCamera().getViewProjectionMatrix().invert());
-        Matrix4f m = viewPort.getCamera().getViewProjectionMatrix();
-        material.setVector4("ViewProjectionMatrixRow2", tmpv.set(m.m20, m.m21, m.m22, m.m23));
+    protected void cleanUpFilter() {
+        shadowRenderer.cleanup();
+        pass = null;
     }
 
+    /**
+     * Renders the shadow maps for the {@link #setViewPort viewport}, if the light's shadows can
+     * be seen.
+     *
+     * @throws IllegalStateException if no viewport is set
+     */
     @Override
-    protected void postQueue(RenderQueue queue) {
-        shadowRenderer.postQueue(queue);
-        if (shadowRenderer.skipPostPass) {
-            // removing the shadow map so that the post pass is skipped
-            material.setTexture("ShadowMap0", null);
+    protected void postFrame(CommandBuffer cmd, FrameBuffer prevFilterBuffer) {
+        if (viewPort == null) {
+            throw new IllegalStateException("The viewport the shadows are rendered for is not set.");
+        }
+        pass = null;
+        if (shadowRenderer.renderShadowMaps(cmd, viewPort)) {
+            pass = shadowRenderer.prepareShadowPass(viewPort.getCamera());
+            // before the pass's pipeline is looked up, which follows the specialization
+            pass.specializeReceivers(getFilterShader().getShadows());
         }
     }
 
     @Override
-    protected void postFrame(RenderManager renderManager, ViewPort viewPort, FrameBuffer prevFilterBuffer, FrameBuffer sceneBuffer) {
-        if (!shadowRenderer.skipPostPass) {
-            shadowRenderer.setPostShadowParams();
+    protected void beforeRender(CommandBuffer cmd) {
+        ShadowFilterShader shader = getFilterShader();
+        if (pass != null) {
+            pass.setReceiverDescriptors(shader.getShadows(), getDefaultPass());
+            constants.shadowPass.set(pass.getIndex());
+            constants.enabled.set(1);
+        } else {
+            constants.shadowPass.set(0);
+            constants.enabled.set(0);
         }
+        shader.getConstants().set(cmd, constants.cache().getBytes());
     }
 
-    @Override
-    protected void initFilter(AssetManager manager, RenderManager renderManager, ViewPort vp, int w, int h) {
-        shadowRenderer.needsfallBackMaterial = true;
-        material = new GlMaterial(manager, "Common/MatDefs/Shadow/PostShadowFilter.j3md");
-        shadowRenderer.setPostShadowMaterial(material);
-        shadowRenderer.initialize(renderManager, vp);
-        this.viewPort = vp;
+    private ShadowFilterShader getFilterShader() {
+        return (ShadowFilterShader) getShader();
+    }
+
+    /**
+     * Sets the viewport the shadows are rendered for: the one the scene given to the filter's
+     * processor was rendered with, whose scene the shadow maps are rendered from, and whose
+     * camera saw it.
+     *
+     * @param viewPort the viewport (alias created)
+     */
+    public void setViewPort(ViewPort viewPort) {
+        this.viewPort = viewPort;
+    }
+
+    /**
+     * @return the viewport the shadows are rendered for, or null if none is set
+     */
+    public ViewPort getViewPort() {
+        return viewPort;
+    }
+
+    /**
+     * @return the renderer rendering this filter's shadow maps
+     */
+    public T getShadowRenderer() {
+        return shadowRenderer;
     }
 
     /**
@@ -216,16 +252,6 @@ public abstract class AbstractShadowFilter<T extends AbstractShadowRenderer> ext
     }
 
     /**
-     * isFlushQueues does nothing and is kept only for backward compatibility
-     *
-     * @return false
-     */
-    @Deprecated
-    public boolean isFlushQueues() {
-        return shadowRenderer.isFlushQueues();
-    }
-
-    /**
      * sets the shadow compare mode see {@link CompareMode} for more info
      *
      * @param compareMode the desired mode
@@ -262,12 +288,11 @@ public abstract class AbstractShadowFilter<T extends AbstractShadowRenderer> ext
      * Set to true if you want back faces shadows on geometries.
      * Note that back faces shadows will be blended over dark lighten areas and may produce overly dark lighting.
      *
-     * Setting this parameter will override this parameter for ALL materials in the scene.
-     * This also will automatically adjust the faceCullMode and the PolyOffset of the pre shadow pass.
-     * You can modify them by using {@link #getPreShadowForcedRenderState()}
-     *
-     * If you want to set it differently for each material in the scene you have to use the ShadowRenderer instead
-     * of the shadow filter.
+     * The filter has no normals, so it tells the faces turned away from the light by how the
+     * scene's depth changes across the screen, which is less precise at the edges of faces.
+     * This also will automatically adjust the cull mode and the depth bias of the pre shadow pass.
+     * You can modify them by using {@link #setPreShadowCullMode(CullMode)} and
+     * {@link #setPreShadowDepthBias(float, float)}
      *
      * @param renderBackFacesShadows true or false.
      */
@@ -284,13 +309,31 @@ public abstract class AbstractShadowFilter<T extends AbstractShadowRenderer> ext
     }
 
     /**
-     * returns the pre shadows pass render state.
-     * use it to adjust the RenderState parameters of the pre shadow pass.
-     * Note that this will be overridden if the preShadow technique in the material has a ForcedRenderState
-     * @return the pre shadow render state.
+     * Sets the faces of the casters culled when rendering the shadow maps.
+     *
+     * @param cullMode the cull mode of the pre shadow pass (not null)
+     * @see AbstractShadowRenderer#setPreShadowCullMode(CullMode)
      */
-    public RenderState getPreShadowForcedRenderState() {
-        return shadowRenderer.getPreShadowForcedRenderState();
+    public void setPreShadowCullMode(CullMode cullMode) {
+        shadowRenderer.setPreShadowCullMode(cullMode);
+    }
+
+    /**
+     * @return the faces of the casters culled when rendering the shadow maps
+     */
+    public CullMode getPreShadowCullMode() {
+        return shadowRenderer.getPreShadowCullMode();
+    }
+
+    /**
+     * Sets the depth bias of the casters rendered to the shadow maps.
+     *
+     * @param slopeFactor factor of each polygon's depth slope
+     * @param constantFactor constant offset, in units of the smallest resolvable depth difference
+     * @see AbstractShadowRenderer#setPreShadowDepthBias(float, float)
+     */
+    public void setPreShadowDepthBias(float slopeFactor, float constantFactor) {
+        shadowRenderer.setPreShadowDepthBias(slopeFactor, constantFactor);
     }
 
     /**
@@ -319,34 +362,5 @@ public abstract class AbstractShadowFilter<T extends AbstractShadowRenderer> ext
      */
     public int getShadowMapSize() {
         return shadowRenderer.getShadowMapSize();
-    }
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public AbstractShadowFilter<T> jmeClone() {
-        try {
-            return (AbstractShadowFilter<T>) super.clone();
-        } catch (final CloneNotSupportedException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @Override
-    public void cloneFields(final Cloner cloner, final Object original) {
-        material = cloner.clone(material);
-        shadowRenderer = cloner.clone(shadowRenderer);
-        shadowRenderer.setPostShadowMaterial(material);
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
-        OutputCapsule oc = ex.getCapsule(this);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        super.read(im);
-        InputCapsule ic = im.getCapsule(this);
     }
 }

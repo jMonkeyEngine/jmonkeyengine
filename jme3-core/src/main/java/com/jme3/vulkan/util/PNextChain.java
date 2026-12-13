@@ -32,15 +32,18 @@ public class PNextChain {
         return s;
     }
 
+    @SuppressWarnings("unchecked")
     public <T extends Struct> T get(Class<T> type) {
         return (T)chain.get(type);
     }
 
+    @SuppressWarnings("unchecked")
     public <T, S extends Struct> T get(Class<S> type, T def, Function<S, T> onExists) {
         Struct s = chain.get(type);
         return s != null ? onExists.apply((S)s) : def;
     }
 
+    @SuppressWarnings("unchecked")
     public <T extends Struct> void get(Class<T> type, Consumer<T> onExists) {
         Struct s = chain.get(type);
         if (s != null) onExists.accept((T)s);

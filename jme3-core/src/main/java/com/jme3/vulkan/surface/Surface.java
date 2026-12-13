@@ -1,38 +1,46 @@
 package com.jme3.vulkan.surface;
 
-import com.jme3.app.Application;
-import com.jme3.util.natives.AbstractNative;
-import com.jme3.util.natives.DisposableManager;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.devices.DeviceFilter;
 import com.jme3.vulkan.devices.PhysicalDevice;
 import org.lwjgl.glfw.GLFWVulkan;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.KHRSurface;
+import org.lwjgl.vulkan.VkInstance;
 
 import java.nio.IntBuffer;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
+import static com.jme3.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.getLong;
 
-public class Surface extends AbstractNative<Long> implements DeviceFilter {
+/**
+ * Vulkan surface of a GLFW window. The surface lives until it or its instance is destroyed.
+ */
+public class Surface implements Destructable, DeviceFilter {
 
     private final VulkanInstance instance;
     private final long window;
-
-    public Surface(VulkanInstance instance, Application app) {
-        this(instance, (long)app.getContext().getWindowHandle());
-    }
+    /**
+     * {@code VkSurfaceKHR} handle.
+     */
+    private final long object;
+    private final ResourceLifecycle lifecycle;
 
     public Surface(VulkanInstance instance, long window) {
         this.instance = instance;
         this.window = window;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             object = getLong(stack, ptr -> check(GLFWVulkan.glfwCreateWindowSurface(
-                    instance.getNativeObject(), window, null, ptr),
+                    instance.getHandle(), window, null, ptr),
                     "Failed to create surface for GLFW window."));
-            ref = DisposableManager.reference(this);
-            instance.getReference().addDependent(ref);
         }
+        // the destroyer must not reference this, or the leak backstop could never see it
+        VkInstance instanceHandle = instance.getHandle();
+        long handle = object;
+        lifecycle = new ResourceLifecycle(this, () -> KHRSurface.vkDestroySurfaceKHR(instanceHandle, handle, null));
+        instance.getLifecycle().addDependent(lifecycle);
     }
 
     @Override
@@ -54,8 +62,19 @@ public class Surface extends AbstractNative<Long> implements DeviceFilter {
     }
 
     @Override
-    public Runnable createDestroyer() {
-        return () -> KHRSurface.vkDestroySurfaceKHR(instance.getNativeObject(), object, null);
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
+    }
+
+    /**
+     * @return {@code VkSurfaceKHR} handle
+     */
+    public long getHandle() {
+        return object;
+    }
+
+    public VulkanInstance getInstance() {
+        return instance;
     }
 
     public long getWindowHandle() {

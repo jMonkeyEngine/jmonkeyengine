@@ -47,8 +47,6 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.Renderer;
 import com.jme3.system.AWTFrameProcessor.TransferMode;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.GlImage;

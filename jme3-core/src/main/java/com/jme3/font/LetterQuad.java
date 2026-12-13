@@ -32,6 +32,8 @@
 package com.jme3.font;
 
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.ColorRGBA8;
+
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.ShortBuffer;
@@ -64,7 +66,7 @@ class LetterQuad {
 
     private LetterQuad previous;
     private LetterQuad next;
-    private int colorInt = 0xFFFFFFFF;
+    private final ColorRGBA8 color = new ColorRGBA8();
 
     private final boolean rightToLeft;
     private float alignX;
@@ -267,13 +269,12 @@ class LetterQuad {
     }
 
     void setColor(ColorRGBA color) {
-        this.colorInt = color.asIntRGBA();
+        this.color.set(color);
         invalidate();
     }
 
     void setAlpha(float alpha) {
-        int i = (int) (alpha * 255) & 0xFF;
-        colorInt = (colorInt & 0xffffff00) | i;
+        color.setAlpha(alpha);
         invalidate();
     }
 
@@ -460,7 +461,14 @@ class LetterQuad {
         return c == ' ' || isTab();
     }
 
-    public void storeToArrays(float[] pos, float[] tc, short[] idx, byte[] colors, int quadIdx) {
+    /**
+     * @return color of this letter (an internal object subject to re-use)
+     */
+    public ColorRGBA8 getColor() {
+        return color;
+    }
+
+    public void storeToArrays(float[] pos, float[] tc, short[] idx, int quadIdx) {
         float x = x0+alignX;
         float y = y0-alignY;
         float xpw = x+width;
@@ -478,14 +486,6 @@ class LetterQuad {
         tc[2] = u0; tc[3] = v1;
         tc[4] = u1; tc[5] = v1;
         tc[6] = u1; tc[7] = v0;
-
-        colors[3] = (byte) (colorInt & 0xff);
-        colors[2] = (byte) ((colorInt >> 8) & 0xff);
-        colors[1] = (byte) ((colorInt >> 16) & 0xff);
-        colors[0] = (byte) ((colorInt >> 24) & 0xff);
-        System.arraycopy(colors, 0, colors, 4,  4);
-        System.arraycopy(colors, 0, colors, 8,  4);
-        System.arraycopy(colors, 0, colors, 12, 4);
 
         short i0 = (short) (quadIdx * 4);
         short i1 = (short) (i0 + 1);
@@ -539,10 +539,11 @@ class LetterQuad {
     }
 
     public void appendColors(ByteBuffer bb) {
-        bb.putInt(colorInt);
-        bb.putInt(colorInt);
-        bb.putInt(colorInt);
-        bb.putInt(colorInt);
+        int rgba = color.asIntRGBA();
+        bb.putInt(rgba);
+        bb.putInt(rgba);
+        bb.putInt(rgba);
+        bb.putInt(rgba);
     }
 
     public void appendIndices(ShortBuffer sb, int quadIndex) {

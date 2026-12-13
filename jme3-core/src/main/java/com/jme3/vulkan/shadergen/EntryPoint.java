@@ -11,8 +11,8 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 public @interface EntryPoint {
 
-    ShaderStage value();
+    ShaderStage stage();
 
-    String name() default "default";
+    String[] tags() default {"default"};
 
 }

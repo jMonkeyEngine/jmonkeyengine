@@ -31,10 +31,8 @@
  */
 package jme3test.texture.dds;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.asset.TextureKey;
 import com.jme3.math.ColorRGBA;
-import com.jme3.renderer.RenderManager;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.plugins.DDSLoader;
 import com.jme3.ui.Picture;

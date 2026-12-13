@@ -33,87 +33,68 @@ package com.jme3.scene.debug;
 
 import com.jme3.math.Vector3f;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructMapping;
-import com.jme3.vulkan.JmePlatform;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffers.mapping.BufferMapping;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.buffers.saving.UpdateHint;
-import com.jme3.vulkan.mesh.*;
-import com.jme3.vulkan.mesh.attributes.CommonAttributes;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 import com.jme3.vulkan.pipeline.Topology;
-
-import java.nio.ShortBuffer;
 
 /**
  * Simple grid shape.
  *
  * @author Kirill Vainer
  */
-public class Grid extends AdaptiveMesh {
+public class Grid extends BasicMesh {
 
-    public Grid() {
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
     }
 
     /**
      * Creates a grid debug shape.
      *
+     * @param allocator allocates the grid's vertex and index buffers
      * @param xLines number of lines parallel to the X axis
      * @param yLines number of lines parallel to the Y axis
      * @param lineDist the separation between consecutive lines (in world units)
      */
-    public Grid(int xLines, int yLines, float lineDist) {
-        VertexBuffer<Vertex> buffer = new VertexBuffer<>(InputRate.Vertex, new Vertex(),
-                JmePlatform.allocateStandardBuffer(1, GpuBuffer.Role.Vertex, UpdateHint.Static));
-        addVertexBuffer(buffer);
-
+    public Grid(MemoryAllocator allocator, int xLines, int yLines, float lineDist) {
         int lineCount = xLines + yLines;
-        setVertexCount(lineCount * 6, 0);
-        IdxBuffer index = new IdxBuffer(IndexType.UInt16, JmePlatform.allocateStandardBuffer(
-                2L * lineCount * Short.BYTES, GpuBuffer.Role.Index, UpdateHint.Static));
-        setBaseIndexBuffer(index);
+        StructList<Vertex> vertices = MeshBuffers.createVertices(allocator, new Vertex(), lineCount * 2);
+        addVertexBuffer(vertices);
+        setTopology(Topology.LineList);
 
         float xLineLen = (yLines - 1) * lineDist;
         float yLineLen = (xLines - 1) * lineDist;
-        short curIndex = 0;
+        Vector3f tmp = new Vector3f();
+        int curIndex = 0;
 
-        try (StructMapping<Vertex> vertMap = buffer.map(); BufferMapping idxMap = index.map()) {
-            Vertex v = vertMap.get();
-            vertMap.sample(0);
-            ShortBuffer shorts = idxMap.getShorts();
-            // add lines along X
-            for (int i = 0; i < xLines; i++) {
-                float y = (i) * lineDist;
-                v.position.set(v.position.alias().set(0, 0, y));
-                vertMap.increment();
-                v.position.set(v.position.alias().set(xLineLen, 0, y));
-                vertMap.increment();
-                shorts.put(curIndex++);
-                shorts.put(curIndex++);
-            }
-            // add lines along Y
-            for (int i = 0; i < yLines; i++) {
-                float x = (i) * lineDist;
-                v.position.set(v.position.alias().set(x, 0, 0));
-                vertMap.increment();
-                v.position.set(v.position.alias().set(x, 0, yLineLen));
-                vertMap.increment();
-                shorts.put(curIndex++);
-                shorts.put(curIndex++);
-            }
+        // add lines along X
+        for (int i = 0; i < xLines; i++) {
+            float y = i * lineDist;
+            vertices.index(curIndex).position.set(tmp.set(0, 0, y));
+            curIndex++;
+            vertices.index(curIndex).position.set(tmp.set(xLineLen, 0, y));
+            curIndex++;
         }
-        setTopology(Topology.LineList);
+        // add lines along Y
+        for (int i = 0; i < yLines; i++) {
+            float x = i * lineDist;
+            vertices.index(curIndex).position.set(tmp.set(x, 0, 0));
+            curIndex++;
+            vertices.index(curIndex).position.set(tmp.set(x, 0, yLineLen));
+            curIndex++;
+        }
+        vertices.getBuffer().flushCache();
+
+        int[] indices = new int[lineCount * 2];
+        for (int i = 0; i < indices.length; i++) {
+            indices[i] = i;
+        }
+        setIndexBuffer(MeshBuffers.createIndices(allocator, indices));
         updateBound();
-    }
-
-    private static class Vertex extends Struct<VertexAttr> {
-
-        public final VertexAttr<Vector3f> position = new VertexAttr<>(CommonAttributes.Position, new Vector3f());
-
-        public Vertex() {
-            addFields(position);
-        }
-
     }
 
 }

@@ -31,7 +31,6 @@
  */
 package com.jme3.texture.image;
 
-import com.jme3.renderer.Renderer;
 import com.jme3.texture.GlTexture;
 
 /**

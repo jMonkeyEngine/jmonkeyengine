@@ -35,11 +35,12 @@ import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
 import com.jme3.texture.GlImage;
-import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.GlTexture;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.LittleEndien;
+import com.jme3.vulkan.formats.Format;
+
 import java.io.DataInput;
 import java.io.IOException;
 import java.io.InputStream;
@@ -166,40 +167,40 @@ public class DDSLoader implements AssetLoader {
     private void setPixelFormat(int dxgiFormat) throws IOException {
         switch(dxgiFormat) {
             case DXGIFormat.DXGI_FORMAT_UNKNOWN:
-                pixelFormat = Format.ETC1;
+                pixelFormat = Format.ETC2_RGB8_UNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC1_UNORM:
-                pixelFormat = Format.DXT1;
+                pixelFormat = Format.BC1_RGB_UNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC2_UNORM:
-                pixelFormat = Format.DXT3;
+                pixelFormat = Format.BC2_UNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC3_UNORM:
-                pixelFormat = Format.DXT5;
+                pixelFormat = Format.BC3_UNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC4_UNORM:
-                pixelFormat = GlImage.Format.RGTC1;
+                pixelFormat = Format.BC4_UNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC4_SNORM:
-                pixelFormat = Format.SIGNED_RGTC1;
+                pixelFormat = Format.BC4_SNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC5_UNORM:
-                pixelFormat = GlImage.Format.RGTC2;
+                pixelFormat = Format.BC5_UNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC5_SNORM:
-                pixelFormat = GlImage.Format.SIGNED_RGTC2;
+                pixelFormat = Format.BC5_SNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC6H_UF16:
-                pixelFormat = Format.BC6H_UF16;
+                pixelFormat = Format.BC6H_UFloat;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC6H_SF16:
-                pixelFormat = Format.BC6H_SF16;
+                pixelFormat = Format.BC6H_SFloat;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC7_UNORM:
-                pixelFormat = Format.BC7_UNORM;
+                pixelFormat = Format.BC7_UNorm;
                 break;
             case DXGIFormat.DXGI_FORMAT_BC7_UNORM_SRGB:
-                pixelFormat = Format.BC7_UNORM_SRGB;
+                pixelFormat = Format.BC7_SRGB;
                 break;
             default:
                 throw new IOException("Unsupported DX10 format: " + dxgiFormat);
@@ -298,26 +299,26 @@ public class DDSLoader implements AssetLoader {
                 case PF_DXT1:
                     bpp = 4;
                     if (is(pfFlags, DDPF_ALPHAPIXELS)) {
-                        pixelFormat = GlImage.Format.DXT1A;
+                        pixelFormat = Format.BC1_RGBA_UNorm;
                     } else {
-                        pixelFormat = GlImage.Format.DXT1;
+                        pixelFormat = Format.BC1_RGB_UNorm;
                     }
                     break;
                 case PF_DXT3:
                     bpp = 8;
-                    pixelFormat = GlImage.Format.DXT3;
+                    pixelFormat = Format.BC2_UNorm;
                     break;
                 case PF_DXT5:
                     bpp = 8;
-                    pixelFormat = GlImage.Format.DXT5;
+                    pixelFormat = Format.BC3_UNorm;
                     break;
                 case PF_ATI1:
                     bpp = 4;
-                    pixelFormat = GlImage.Format.RGTC1;
+                    pixelFormat = Format.BC4_UNorm;
                     break;
                 case PF_ATI2:
                     bpp = 8;
-                    pixelFormat = GlImage.Format.RGTC2;
+                    pixelFormat = Format.BC5_UNorm;
                     break;
                 case PF_DX10:
                     compressed = false;
@@ -329,37 +330,37 @@ public class DDSLoader implements AssetLoader {
                 case 113:
                     compressed = false;
                     bpp = 64;
-                    pixelFormat = GlImage.Format.RGBA16F;
+                    pixelFormat = Format.RGBA16_SFloat;
                     break;
                 case 111:
                     compressed = false;
                     bpp = 16;
-                    pixelFormat = Format.Luminance16F;
+                    pixelFormat = Format.R16_SFloat;
                     grayscaleOrAlpha = true;
                     break;
                 case PF_BC4S:
                     bpp = 4;
-                    pixelFormat = Format.SIGNED_RGTC1;
+                    pixelFormat = Format.BC4_SNorm;
                     break;
                 case PF_BC5S:
                     bpp = 8;
-                    pixelFormat = Format.SIGNED_RGTC2;
+                    pixelFormat = Format.BC5_SNorm;
                     break;
                 case PF_ETC_RGB_CSN:
                     bpp = 4;
-                    pixelFormat = Format.ETC1;
+                    pixelFormat = Format.ETC2_RGB8_UNorm;
                     break;
                 case PF_ETC2_RGB_CSN:
                     bpp = 4;
-                    pixelFormat = Format.ETC1;
+                    pixelFormat = Format.ETC2_RGB8_UNorm;
                     break;
                 case PF_ETC2_RGBA1_CSN:
                     bpp = 4;
-                    pixelFormat = Format.ETC2_ALPHA1;
+                    pixelFormat = Format.ETC2_RGB8A1_UNorm;
                     break;
                 case PF_ETC2_RGBA_CSN:
                     bpp = 8;
-                    pixelFormat = Format.ETC2;
+                    pixelFormat = Format.ETC2_RGBA8_UNorm;
                     break;                                
                 default:
                     throw new IOException("Unknown fourcc: " + string(fourcc) + ", " + Integer.toHexString(fourcc));
@@ -393,21 +394,21 @@ public class DDSLoader implements AssetLoader {
             if (is(pfFlags, DDPF_RGB)) {
                 if (is(pfFlags, DDPF_ALPHAPIXELS)) {
                     if (bpp == 16) {
-                        pixelFormat = Format.RGB5A1;
+                        pixelFormat = Format.RGB5A1_UNorm_Pack16;
                     } else {
-                        pixelFormat = Format.RGBA8;
+                        pixelFormat = Format.RGBA8_UNorm;
                     }
                 } else {
                     if (bpp == 16) {
-                        pixelFormat = Format.RGB565;
+                        pixelFormat = Format.RGB565_UNorm_Pack16;
                     } else {
-                        pixelFormat = Format.RGB8;
+                        pixelFormat = Format.RGB8_UNorm;
                     }
                 }
             } else if (is(pfFlags, DDPF_GRAYSCALE) && is(pfFlags, DDPF_ALPHAPIXELS)) {
                 switch (bpp) {
                     case 16:
-                        pixelFormat = Format.Luminance8Alpha8;
+                        pixelFormat = Format.RG8_UNorm;
                         break;
                     default:
                         throw new IOException("Unsupported GrayscaleAlpha BPP: " + bpp);
@@ -416,7 +417,7 @@ public class DDSLoader implements AssetLoader {
             } else if (is(pfFlags, DDPF_GRAYSCALE)) {
                 switch (bpp) {
                     case 8:
-                        pixelFormat = Format.Luminance8;
+                        pixelFormat = Format.R8_UNorm;
                         break;
                     default:
                         throw new IOException("Unsupported Grayscale BPP: " + bpp);
@@ -425,7 +426,7 @@ public class DDSLoader implements AssetLoader {
             } else if (is(pfFlags, DDPF_ALPHA)) {
                 switch (bpp) {
                     case 8:
-                        pixelFormat = Format.Alpha8;
+                        pixelFormat = Format.R8_UNorm;
                         break;
                     default:
                         throw new IOException("Unsupported Alpha BPP: " + bpp);

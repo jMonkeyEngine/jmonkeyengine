@@ -39,7 +39,12 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
 import com.jme3.util.collections.IntMap;
 import com.jme3.util.collections.IntMap.Entry;
-import com.jme3.util.SafeArrayList;
+import com.jme3.util.collections.SafeArrayList;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -88,7 +93,7 @@ public class InputManager implements RawInputListener {
     private static final Logger logger = Logger.getLogger(InputManager.class.getName());
     private final KeyInput keys;
     private final MouseInput mouse;
-    private final JoyInput joystick;
+    private final JoystickInput joystick;
     private final TouchInput touch;
     private float frameTPF;
     private long lastLastUpdateTime = 0;
@@ -130,7 +135,7 @@ public class InputManager implements RawInputListener {
      * @param touch (may be null, alias created)
      * @throws IllegalArgumentException If either mouseInput or keyInput are null.
      */
-    public InputManager(MouseInput mouse, KeyInput keys, JoyInput joystick, TouchInput touch) {
+    public InputManager(MouseInput mouse, KeyInput keys, JoystickInput joystick, TouchInput touch) {
         if (keys == null || mouse == null) {
             throw new IllegalArgumentException("Mouse or keyboard cannot be null");
         }

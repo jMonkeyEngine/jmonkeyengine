@@ -39,10 +39,10 @@ package com.jme3.audio;
 public interface AudioRenderer {
 
     /**
-     * @param listener The listener camera, all 3D sounds will be
+     * @param audioListener The listener camera, all 3D sounds will be
      * oriented around the listener.
      */
-    public void setListener(Listener listener);
+    public void setListener(AudioListener audioListener);
 
     /**
      * Sets the environment, used for reverb effects.
@@ -58,10 +58,10 @@ public interface AudioRenderer {
     public void stopSource(AudioSource src);
 
     public void updateSourceParam(AudioSource src, AudioParam param);
-    public void updateListenerParam(Listener listener, ListenerParam param);
+    public void updateListenerParam(AudioListener audioListener, ListenerParam param);
     public float getSourcePlaybackTime(AudioSource src);
 
-    public void deleteFilter(Filter filter);
+    public void deleteFilter(AudioFilter filter);
     public void deleteAudioData(AudioData ad);
 
     /**

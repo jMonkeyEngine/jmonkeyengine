@@ -6,10 +6,11 @@ import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.NullBufferTracker;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Iterator;
 
 public class CoherentRapidBuffer implements GpuBuffer {
@@ -21,7 +22,7 @@ public class CoherentRapidBuffer implements GpuBuffer {
     public CoherentRapidBuffer(MemoryAllocator allocator, FrameCycle frames, int capacity, Flag<Role> roles) {
         this.frames = frames;
         this.buffers = new GpuBuffer[frames.count()];
-        this.cache = new DataBuffer(ByteBuffer.wrap(new byte[capacity]), new MultiTracker());
+        this.cache = new DataBuffer(ByteBuffer.wrap(new byte[capacity]).order(ByteOrder.nativeOrder()), new MultiTracker());
         for (int i = 0; i < buffers.length; i++) {
             buffers[i] = allocator.createBuffer(BufferType.Streaming, capacity, roles);
         }
@@ -31,7 +32,7 @@ public class CoherentRapidBuffer implements GpuBuffer {
         assert buffers.length == frames.count();
         this.frames = frames;
         this.buffers = buffers;
-        this.cache = new DataBuffer(ByteBuffer.wrap(new byte[buffers[0].capacity()]));
+        this.cache = new DataBuffer(ByteBuffer.wrap(new byte[buffers[0].capacity()]).order(ByteOrder.nativeOrder()));
     }
 
     @Override

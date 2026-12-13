@@ -61,7 +61,6 @@ import com.jme3.export.xml.XMLExporter;
 import com.jme3.export.xml.XMLImporter;
 import com.jme3.material.Material;
 import com.jme3.material.plugin.export.material.J3MExporter;
-import com.jme3.scene.Node;
 
 /**
  * Tests the methods on classes that implements the JmeExporter interface.

@@ -1,14 +1,13 @@
 package com.jme3.vulkan.devices;
 
-import com.jme3.util.natives.Disposable;
-import com.jme3.util.natives.DisposableManager;
-import com.jme3.util.natives.DisposableReference;
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.FormatFeature;
+import com.jme3.vulkan.MemoryProp;
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.FormatFeature;
-import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.memory.MemoryProp;
 import com.jme3.vulkan.surface.Surface;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryStack;
@@ -20,20 +19,22 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.*;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.enumerateBuffer;
 import static org.lwjgl.vulkan.VK10.*;
 
-public abstract class AbstractPhysicalDevice implements PhysicalDevice, Disposable {
+public abstract class AbstractPhysicalDevice implements PhysicalDevice {
 
     private final VulkanInstance instance;
     private final VkPhysicalDevice physicalDevice;
-    private final DisposableReference ref;
     private final DeviceInfo info = new DeviceInfo();
+    private final ResourceLifecycle lifecycle;
 
     public AbstractPhysicalDevice(VulkanInstance instance, long id) {
         this.instance = instance;
-        this.physicalDevice = new VkPhysicalDevice(id, instance.getNativeObject());
-        ref = DisposableManager.reference(this);
+        this.physicalDevice = new VkPhysicalDevice(id, instance.getHandle());
+        // physical devices are not destroyed, but the properties queried from them are freed
+        // with them, at the latest when the instance is destroyed
+        lifecycle = new ResourceLifecycle(this, info);
+        instance.getLifecycle().addDependent(lifecycle);
     }
 
     @Override
@@ -90,37 +91,33 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice, Disposab
     }
 
     @Override
-    public Format findSupportedFormat(EngineImage.Tiling tiling, Flag<FormatFeature> features, Format... candidates) {
+    public Optional<Format> findSupportedFormat(EngineImage.Tiling tiling, Flag<FormatFeature> features, Format... candidates) {
         VkFormatProperties props = VkFormatProperties.create();
         for (Format f : candidates) {
-            vkGetPhysicalDeviceFormatProperties(physicalDevice, f.getEnum(), props);
-            if ((tiling == EngineImage.Tiling.Linear && features.contains(props.linearTilingFeatures()))
-                    || (tiling == EngineImage.Tiling.Optimal && features.contains(props.optimalTilingFeatures()))) {
-                return f;
+            vkGetPhysicalDeviceFormatProperties(physicalDevice, f.getEnum(VulkanEnums.instance), props);
+            int supported = tiling == EngineImage.Tiling.Linear ? props.linearTilingFeatures() : props.optimalTilingFeatures();
+            // every requested feature must be supported by the format
+            if ((supported & features.bits()) == features.bits()) {
+                return Optional.of(f);
             }
         }
-        throw new NullPointerException("Failed to find supported format.");
+        return Optional.empty();
     }
 
     @Override
     public boolean querySwapchainSupport(Surface surface) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer count = stack.mallocInt(1);
-            KHRSurface.vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface.getNativeObject(), count, null);
+            KHRSurface.vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface.getHandle(), count, null);
             if (count.get(0) <= 0) return false;
-            KHRSurface.vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface.getNativeObject(), count, null);
+            KHRSurface.vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface.getHandle(), count, null);
             return count.get(0) > 0;
         }
     }
 
     @Override
-    public Runnable createDestructor() {
-        return info;
-    }
-
-    @Override
-    public DisposableReference getReference() {
-        return ref;
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
     }
 
     protected VkDeviceQueueCreateInfo.Buffer createQueueFamilyInfo(MemoryStack stack, QueueInfo... queues) {

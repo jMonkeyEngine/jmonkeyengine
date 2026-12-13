@@ -21,7 +21,7 @@ public class DynamicBooleanArray implements DynamicArray<Boolean> {
 
     @Override
     public boolean isNull(int i) {
-        return bits.get(i << 1);
+        return !bits.get(i << 1);
     }
 
     @Override

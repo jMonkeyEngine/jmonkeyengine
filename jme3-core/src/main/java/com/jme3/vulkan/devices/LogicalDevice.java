@@ -3,7 +3,6 @@ package com.jme3.vulkan.devices;
 import com.jme3.util.AbstractNativeBuilder;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.util.natives.Destructor;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.util.PNextChain;
 import org.lwjgl.PointerBuffer;
@@ -16,16 +15,22 @@ import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.stream.Collectors;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
+import static com.jme3.vulkan.VulkanUtils.*;
 import static org.lwjgl.vulkan.VK10.*;
 
+/**
+ * Vulkan logical device, created by its {@link Builder} on the most suitable physical device.
+ * The device is destroyed with its instance or its physical device, and everything created
+ * from it is destroyed with it.
+ *
+ * @param <T> type of the physical device
+ */
 public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
 
     private final VulkanInstance instance;
     private final Set<String> enabledExtensions = new HashSet<>();
     private ResourceLifecycle lifecycle;
     private VkDevice object;
-    private Destructor destructor = Destructor.NULL;
     private PNextChain enabledFeatures;
     private T physical;
 
@@ -35,21 +40,34 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
 
     @Override
     public boolean equals(Object o) {
+        if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         LogicalDevice<?> that = (LogicalDevice<?>) o;
-        return instance == that.instance && object.address() == that.object.address();
+        // devices that are not built yet have no handle to compare
+        return instance == that.instance && object != null && that.object != null
+                && object.address() == that.object.address();
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(instance, object.address());
+        return object != null ? Objects.hash(instance, object.address()) : System.identityHashCode(this);
     }
 
+    /**
+     * @return lifecycle of the device
+     * @throws IllegalStateException if the device is not built
+     */
     @Override
     public ResourceLifecycle getLifecycle() {
+        if (lifecycle == null) {
+            throw new IllegalStateException("Device is not built.");
+        }
         return lifecycle;
     }
 
+    /**
+     * @return device handle, or null if the device is not built
+     */
     public VkDevice getHandle() {
         return object;
     }
@@ -103,6 +121,9 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
 
         @Override
         protected LogicalDevice<T> construct() {
+            if (object != null) {
+                throw new IllegalStateException("Device is already built.");
+            }
             featureChain.add(p -> VkPhysicalDeviceFeatures2.calloc().sType$Default().pNext(p));
             findSuitablePhysicalDevice();
             VkDeviceCreateInfo create = VkDeviceCreateInfo.calloc(stack)
@@ -154,13 +175,22 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                 create.ppEnabledLayerNames(lyrs.flip());
             }
             PointerBuffer ptr = stack.mallocPointer(1);
-            check(vkCreateDevice(physical.getHandle(), create, null, ptr),
-                    "Failed to create logical device.");
-            object = new VkDevice(ptr.get(0), physical.getHandle(), create);
-            lifecycle = new ResourceLifecycle(LogicalDevice.this, () -> {
-                vkDestroyDevice(object, null);
+            int result = vkCreateDevice(physical.getHandle(), create, null, ptr);
+            if (result != VK_SUCCESS) {
                 enabledFeatures.free();
+                enabledFeatures = null;
+                check(result, "Failed to create logical device.");
+            }
+            VkDevice handle = new VkDevice(ptr.get(0), physical.getHandle(), create);
+            PNextChain features = enabledFeatures;
+            object = handle;
+            // the destroyer must not reference the device, or the leak backstop could never see it
+            lifecycle = new ResourceLifecycle(LogicalDevice.this, () -> {
+                vkDestroyDevice(handle, null);
+                features.free();
             });
+            instance.getLifecycle().addDependent(lifecycle);
+            physical.getLifecycle().addDependent(lifecycle);
             physical.createQueues(LogicalDevice.this);
             return LogicalDevice.this;
         }
@@ -170,8 +200,10 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                     vkEnumeratePhysicalDevices(instance.getHandle(), count, buffer),
                     "Failed to enumerate physical devices."));
             physical = null;
+            List<T> candidates = new ArrayList<>();
             float topWeight = Float.NEGATIVE_INFINITY;
             deviceLoop: for (T device : iteratePointers(devicePtrs, deviceFactory::apply)) {
+                candidates.add(device);
                 if (!device.populateQueueFamilyIndices()) {
                     continue;
                 }
@@ -210,6 +242,12 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                 if (deviceWeight > topWeight) {
                     physical = device;
                     topWeight = deviceWeight;
+                }
+            }
+            // the properties queried from the devices not chosen are no longer needed
+            for (T device : candidates) {
+                if (device != physical) {
+                    device.destroy();
                 }
             }
             if (physical == null) {

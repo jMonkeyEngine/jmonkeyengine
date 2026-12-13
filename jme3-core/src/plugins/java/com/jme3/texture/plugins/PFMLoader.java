@@ -35,9 +35,10 @@ import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
 import com.jme3.texture.GlImage;
-import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
+import com.jme3.vulkan.formats.Format;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -78,9 +79,9 @@ public class PFMLoader implements AssetLoader {
 
         String fmtStr = readString(in);
         if (fmtStr.equals("PF")){
-            format = Format.RGB32F;
+            format = Format.RGB32_SFloat;
         }else if (fmtStr.equals("Pf")){
-            format = Format.Luminance32F;
+            format = Format.R32_SFloat;
         }else{
             throw new IOException("File is not PFM format");
         }
@@ -105,7 +106,7 @@ public class PFMLoader implements AssetLoader {
         // before allocating large amount of memory
         System.gc();
 
-        int bytesPerPixel = format.getBitsPerPixel() / 8;
+        int bytesPerPixel = format.getBytes();
         int scanLineBytes = bytesPerPixel * width;
 
         ByteBuffer imageData = BufferUtils.createByteBuffer(width * height * bytesPerPixel);

@@ -31,11 +31,9 @@
  */
 package com.jme3.opencl.lwjgl;
 
-import com.jme3.opencl.*;
 import com.jme3.opencl.Context;
 import com.jme3.opencl.Image.ImageDescriptor;
 import com.jme3.opencl.Image.ImageFormat;
-import com.jme3.scene.GlVertexBuffer;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.GlTexture;
@@ -177,8 +175,8 @@ public class LwjglContext extends Context {
     @Override
     public Image bindImage(GlImage image, GlTexture.Type textureType, int mipLevel, MemoryAccess access) {
         Utils.assertSharingPossible();
-        int imageID = image.getNativeObject();
-        if (imageID == -1) {
+        int imageID = (int) image.getId();
+        if (imageID == 0) {
             throw new IllegalArgumentException("image was not yet uploaded to the GPU");
         }
         long memFlags = Utils.getMemoryAccessFlags(access);

@@ -32,10 +32,8 @@
 
 package jme3test.model.shape;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.asset.TextureKey;
 import com.jme3.material.Material;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Cylinder;
 import com.jme3.texture.GlTexture;
 

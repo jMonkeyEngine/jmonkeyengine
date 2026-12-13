@@ -22,6 +22,9 @@ public abstract class StructLayout {
     private static final int VEC3_WIDTH = Float.BYTES * 3;
     private static final int VEC4_WIDTH = Float.BYTES * 4;
 
+    // declared before the layouts below, whose constructors register them here
+    private static final Map<String, StructLayout> layouts = new HashMap<>();
+
     public static final StructLayout std140 = new StructLayout("std140") {
         @Override
         public int getStructAlignment(int minAlignment) {
@@ -77,7 +80,6 @@ public abstract class StructLayout {
         }
     };
 
-    private static final Map<String, StructLayout> layouts = new HashMap<>();
 
     private static void addToAllLayouts(FieldDescription desc, Class... types) {
         std140.addFieldDescription(desc, types);
@@ -201,7 +203,20 @@ public abstract class StructLayout {
             }
         }, stds, Matrix4f.class);
 
+        // 8-bit colors are four consecutive bytes, read as a 4-byte scalar by std140 and std430
+        std140.addFieldDescription(new Color8Desc(Integer.BYTES), ColorRGBA8.class);
+        std430.addFieldDescription(new Color8Desc(Integer.BYTES), ColorRGBA8.class);
+
+        // integer vectors align like their float equivalents
+        addToLayouts(new Vec2iDesc(VEC2_WIDTH), stds, Vector2i.class);
+        addToLayouts(new Vec3iDesc(VEC4_WIDTH), stds, Vector3i.class);
+        addToLayouts(new Vec4iDesc(VEC4_WIDTH), stds, Vector4i.class);
+
         // packed descriptions
+        optimal.addFieldDescription(new Color8Desc(Byte.BYTES), ColorRGBA8.class);
+        optimal.addFieldDescription(new Vec2iDesc(Integer.BYTES), Vector2i.class);
+        optimal.addFieldDescription(new Vec3iDesc(Integer.BYTES), Vector3i.class);
+        optimal.addFieldDescription(new Vec4iDesc(Integer.BYTES), Vector4i.class);
         optimal.addFieldDescription(new ObjectDesc<Long>(VEC2_WIDTH, Float.BYTES) {
             @Override
             public void write(DataBuffer buffer, Long value) {
@@ -308,6 +323,103 @@ public abstract class StructLayout {
     @SuppressWarnings("unchecked")
     public <T> FieldDescription<T> getFieldDescription(Class type) {
         return fields.get(type);
+    }
+
+    /**
+     * Describes a {@link ColorRGBA8} as its red, green, blue, and alpha bytes in that order.
+     */
+    private static class Color8Desc extends ObjectDesc<ColorRGBA8> {
+
+        private Color8Desc(int alignment) {
+            super(Integer.BYTES, alignment);
+        }
+
+        @Override
+        public void write(DataBuffer buffer, ColorRGBA8 value) {
+            buffer.put((byte)value.getRed()).put((byte)value.getGreen())
+                  .put((byte)value.getBlue()).put((byte)value.getAlpha());
+        }
+
+        @Override
+        public ColorRGBA8 read(DataBuffer buffer, ColorRGBA8 store) {
+            if (store == null) {
+                store = new ColorRGBA8();
+            }
+            return store.set(buffer.getByte(), buffer.getByte(), buffer.getByte(), buffer.getByte());
+        }
+
+    }
+
+    /**
+     * Describes a {@link Vector2i} as its x and y components in that order.
+     */
+    private static class Vec2iDesc extends ObjectDesc<Vector2i> {
+
+        private Vec2iDesc(int alignment) {
+            super(Integer.BYTES * 2, alignment);
+        }
+
+        @Override
+        public void write(DataBuffer buffer, Vector2i value) {
+            buffer.put(value.x).put(value.y);
+        }
+
+        @Override
+        public Vector2i read(DataBuffer buffer, Vector2i store) {
+            if (store == null) {
+                store = new Vector2i();
+            }
+            return store.set(buffer.getInt(), buffer.getInt());
+        }
+
+    }
+
+    /**
+     * Describes a {@link Vector3i} as its x, y, and z components in that order.
+     */
+    private static class Vec3iDesc extends ObjectDesc<Vector3i> {
+
+        private Vec3iDesc(int alignment) {
+            super(Integer.BYTES * 3, alignment);
+        }
+
+        @Override
+        public void write(DataBuffer buffer, Vector3i value) {
+            buffer.put(value.x).put(value.y).put(value.z);
+        }
+
+        @Override
+        public Vector3i read(DataBuffer buffer, Vector3i store) {
+            if (store == null) {
+                store = new Vector3i();
+            }
+            return store.set(buffer.getInt(), buffer.getInt(), buffer.getInt());
+        }
+
+    }
+
+    /**
+     * Describes a {@link Vector4i} as its x, y, z, and w components in that order.
+     */
+    private static class Vec4iDesc extends ObjectDesc<Vector4i> {
+
+        private Vec4iDesc(int alignment) {
+            super(Integer.BYTES * 4, alignment);
+        }
+
+        @Override
+        public void write(DataBuffer buffer, Vector4i value) {
+            buffer.put(value.x).put(value.y).put(value.z).put(value.w);
+        }
+
+        @Override
+        public Vector4i read(DataBuffer buffer, Vector4i store) {
+            if (store == null) {
+                store = new Vector4i();
+            }
+            return store.set(buffer.getInt(), buffer.getInt(), buffer.getInt(), buffer.getInt());
+        }
+
     }
 
     public static abstract class ObjectDesc <T> implements FieldDescription<T> {

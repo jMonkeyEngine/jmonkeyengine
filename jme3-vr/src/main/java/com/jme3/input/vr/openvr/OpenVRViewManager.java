@@ -8,14 +8,9 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue.Bucket;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.GlVertexBuffer;
 import com.jme3.system.jopenvr.DistortionCoordinates_t;
 import com.jme3.system.jopenvr.JOpenVRLibrary;
 import com.jme3.system.jopenvr.OpenVRUtil;
@@ -70,7 +65,7 @@ public class OpenVRViewManager extends AbstractVRViewManager {
      * @see #getFullTexId()
      */
     protected int getLeftTexId() {
-        return getLeftTexture().getImage().getNativeObject();
+        return (int) getLeftTexture().getImage().getId();
     }
 
     /**
@@ -80,7 +75,7 @@ public class OpenVRViewManager extends AbstractVRViewManager {
      * @see #getFullTexId()
      */
     protected int getRightTexId() {
-        return getRightTexture().getImage().getNativeObject();
+        return (int) getRightTexture().getImage().getId();
     }
 
     /**
@@ -90,7 +85,7 @@ public class OpenVRViewManager extends AbstractVRViewManager {
      * @see #getRightTexId()
      */
     private int getFullTexId() {
-        return dualEyeTex.getImage().getNativeObject();
+        return (int) dualEyeTex.getImage().getId();
     }
 
     /**
@@ -216,7 +211,7 @@ public class OpenVRViewManager extends AbstractVRViewManager {
                         logger.severe("  Texture type: "+OpenVRUtil.getETextureTypeString(leftTextureType.eType));
                         logger.severe("  Texture handle: "+leftTextureType.handle);
 
-                        logger.severe("  Left eye texture "+leftEyeTexture.getName()+" ("+leftEyeTexture.getImage().getNativeObject()+")");
+                        logger.severe("  Left eye texture "+leftEyeTexture.getName()+" ("+leftEyeTexture.getImage().getId()+")");
                         logger.severe("                 Type: "+leftEyeTexture.getType());
                         logger.severe("                 Size: "+leftEyeTexture.getImage().getWidth()+"x"+leftEyeTexture.getImage().getHeight());
                         logger.severe("          Image depth: "+leftEyeTexture.getImage().getDepth());
@@ -230,7 +225,7 @@ public class OpenVRViewManager extends AbstractVRViewManager {
                         logger.severe("  Texture type: "+OpenVRUtil.getETextureTypeString(rightTextureType.eType));
                         logger.severe("  Texture handle: "+rightTextureType.handle);
 
-                        logger.severe("  Right eye texture "+rightEyeTexture.getName()+" ("+rightEyeTexture.getImage().getNativeObject()+")");
+                        logger.severe("  Right eye texture "+rightEyeTexture.getName()+" ("+rightEyeTexture.getImage().getId()+")");
                         logger.severe("                 Type: "+rightEyeTexture.getType());
                         logger.severe("                 Size: "+rightEyeTexture.getImage().getWidth()+"x"+rightEyeTexture.getImage().getHeight());
                         logger.severe("          Image depth: "+rightEyeTexture.getImage().getDepth());
@@ -579,7 +574,7 @@ public class OpenVRViewManager extends AbstractVRViewManager {
                 dualEyeTex.setMinFilter(GlTexture.MinFilter.BilinearNoMipMaps);
                 dualEyeTex.setMagFilter(GlTexture.MagFilter.Bilinear);
 
-                logger.config("Dual eye texture "+dualEyeTex.getName()+" ("+dualEyeTex.getImage().getNativeObject()+")");
+                logger.config("Dual eye texture "+dualEyeTex.getName()+" ("+dualEyeTex.getImage().getId()+")");
                 logger.config("               Type: "+dualEyeTex.getType());
                 logger.config("               Size: "+dualEyeTex.getImage().getWidth()+"x"+dualEyeTex.getImage().getHeight());
                 logger.config("        Image depth: "+dualEyeTex.getImage().getDepth());

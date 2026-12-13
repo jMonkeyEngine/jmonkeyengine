@@ -11,6 +11,7 @@ import com.jme3.math.Transform;
  * Note that this is how the old animation system was working, so you might want to use this
  * if your model has nonuniform scale and was migrated from an old j3o model.
  */
+@Deprecated
 public class SeparateJointModelTransform implements JointModelTransform {
 
     final private Transform modelTransform = new Transform();

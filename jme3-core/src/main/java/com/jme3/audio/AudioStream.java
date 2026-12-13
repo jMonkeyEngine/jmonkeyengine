@@ -31,7 +31,6 @@
  */
 package com.jme3.audio;
 
-import com.jme3.util.NativeObject;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
@@ -57,14 +56,6 @@ public class AudioStream extends AudioData implements Closeable {
     
     public AudioStream() {
         super();
-    }
-
-    protected AudioStream(int[] ids) {
-        // Pass some dummy ID so handle
-        // doesn't get created.
-        super(-1);
-        // This is what gets destroyed in reality
-        this.ids = ids;
     }
 
     public void updateData(InputStream in, float duration) {
@@ -157,19 +148,8 @@ public class AudioStream extends AudioData implements Closeable {
 
     @Override
     public void resetObject() {
-        id = -1;
+        super.resetObject();
         ids = null;
-        setUpdateNeeded();
-    }
-
-    @Override
-    public void deleteObject(Object rendererObject) {
-        ((AudioRenderer) rendererObject).deleteAudioData(this);
-    }
-
-    @Override
-    public NativeObject createDestructableClone() {
-        return new AudioStream(ids);
     }
     
     public boolean isEOF() {
@@ -218,10 +198,5 @@ public class AudioStream extends AudioData implements Closeable {
                     + "is not seekable. You must load the file "
                     + "with the streamCache option set to true");
         }
-    }
-
-    @Override
-    public long getUniqueId() {
-        return ((long) OBJTYPE_AUDIOSTREAM << 32) | (0xffffffffL & (long) ids[0]);
     }
 }

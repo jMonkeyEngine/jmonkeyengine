@@ -1,22 +1,16 @@
 package com.jme3.app;
 
-import com.jme3.app.AppTask;
-import com.jme3.app.Application;
-import com.jme3.app.LegacyApplication;
-import com.jme3.app.LostFocusBehavior;
-import com.jme3.app.ResetStatsState;
-import com.jme3.app.SimpleApplication;
 import com.jme3.app.state.AppState;
 import com.jme3.app.state.AppStateManager;
 import com.jme3.asset.AssetManager;
 import com.jme3.audio.AudioContext;
 import com.jme3.audio.AudioRenderer;
-import com.jme3.audio.Listener;
+import com.jme3.audio.AudioListener;
 import com.jme3.input.InputManager;
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
-import com.jme3.input.TouchInput;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.input.vr.VRAPI;
 import com.jme3.input.vr.VRInputAPI;
@@ -28,14 +22,8 @@ import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.post.PreNormalCaching;
 import com.jme3.profile.AppProfiler;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.Renderer;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue.Bucket;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.Spatial.CullHint;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
 import com.jme3.system.JmeContext.Type;
@@ -43,7 +31,7 @@ import com.jme3.system.jopenvr.JOpenVRLibrary;
 import com.jme3.system.JmeSystem;
 import com.jme3.system.NanoTimer;
 import com.jme3.system.SystemListener;
-import com.jme3.system.Timer;
+import com.jme3.system.SystemTimer;
 import com.jme3.system.lwjgl.LwjglDisplayVR;
 import com.jme3.system.lwjgl.LwjglOffscreenBufferVR;
 import com.jme3.util.VRGUIPositioningMode;
@@ -52,9 +40,6 @@ import com.jme3.util.res.Resources;
 
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Locale;
@@ -63,8 +48,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Future;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
-import org.lwjgl.system.Platform;
 
 /**
  * A JMonkey application dedicated to Virtual Reality. An application that use VR devices (HTC vive, ...) has to extend this one.<br>
@@ -187,7 +170,7 @@ public abstract class VRApplication implements Application, SystemListener {
     private AudioRenderer audioRenderer;
     private LostFocusBehavior lostFocusBehavior = LostFocusBehavior.ThrottleOnLostFocus;
     private final ConcurrentLinkedQueue<AppTask<?>> taskQueue = new ConcurrentLinkedQueue<>();
-    private Timer timer = new NanoTimer();
+    private SystemTimer timer = new NanoTimer();
     private boolean paused = false, inputEnabled = true;
     private InputManager inputManager;
     private RenderManager renderManager;
@@ -195,10 +178,10 @@ public abstract class VRApplication implements Application, SystemListener {
     private ViewPort guiViewPort;
     private AssetManager assetManager;
     private Renderer renderer;
-    private Listener listener;
+    private AudioListener audioListener;
     private MouseInput mouseInput;
     private KeyInput keyInput;
-    private JoyInput joyInput;
+    private JoystickInput joyInput;
     private TouchInput touchInput;
 
     protected Node guiNode, rootNode;
@@ -427,12 +410,12 @@ public abstract class VRApplication implements Application, SystemListener {
     }
 
     @Override
-    public Listener getListener() {
-        return listener;
+    public AudioListener getListener() {
+        return audioListener;
     }
 
     @Override
-    public Timer getTimer(){
+    public SystemTimer getTimer(){
         return timer;
     }
 
@@ -532,13 +515,13 @@ public abstract class VRApplication implements Application, SystemListener {
     }
 
     /**
-     * Sets the {@link Timer} implementation that will be used for calculating
+     * Sets the {@link SystemTimer} implementation that will be used for calculating
      * frame times.<br><br>
      * By default, Application will use the Timer as returned by the current {@link JmeContext} implementation.
      * @param timer the timer to use.
      */
     @Override
-    public void setTimer(Timer timer){
+    public void setTimer(SystemTimer timer){
         this.timer = timer;
 
         if (timer != null) {
@@ -1194,8 +1177,8 @@ public abstract class VRApplication implements Application, SystemListener {
             audioRenderer.initialize();
             AudioContext.setAudioRenderer(audioRenderer);
 
-            listener = new Listener();
-            audioRenderer.setListener(listener);
+            audioListener = new AudioListener();
+            audioRenderer.setListener(audioListener);
         }
     }
 

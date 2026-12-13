@@ -2,10 +2,9 @@ package com.jme3.vulkan.material;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructField;
 
 @Deprecated
-public class UnshadedParams extends Struct<StructField> {
+public class UnshadedParams extends Struct {
 
     public final Field<ColorRGBA> color = new Field<>(new ColorRGBA());
     public final Field<ColorRGBA> glowColor = new Field<>(new ColorRGBA());

@@ -31,8 +31,6 @@
  */
 package com.jme3.anim.util;
 
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
 import java.lang.reflect.Array;
 import java.util.HashMap;
 import java.util.Map;
@@ -43,7 +41,7 @@ import java.util.Map;
  *
  * @param <T> the type of object (i.e. Vector3f)
  */
-public abstract class CompactArray<T> implements JmeCloneable {
+public abstract class CompactArray<T> {
 
     protected Map<T, Integer> indexPool = new HashMap<>();
     protected int[] index;
@@ -259,47 +257,6 @@ public abstract class CompactArray<T> implements JmeCloneable {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    /**
-     * Create a deep clone of this array.
-     *
-     * @return a new array
-     * @throws CloneNotSupportedException never
-     */
-    @Override
-    public CompactArray clone() throws CloneNotSupportedException {
-        return Cloner.deepClone(this);
-    }
-
-    /**
-     * Create a shallow clone for the JME cloner.
-     *
-     * @return a new array
-     */
-    @Override
-    public Object jmeClone() {
-        try {
-            return super.clone();
-        } catch (CloneNotSupportedException exception) {
-            throw new RuntimeException("Can't clone array", exception);
-        }
-    }
-
-    /**
-     * Callback from {@link com.jme3.util.clone.Cloner} to convert this
-     * shallow-cloned array into a deep-cloned one, using the specified cloner
-     * to resolve copied fields.
-     *
-     * @param cloner the cloner currently cloning this control (not null)
-     * @param original the array from which this array was shallow-cloned
-     * (unused)
-     */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        indexPool = cloner.clone(indexPool);
-        index = cloner.clone(index);
-        array = cloner.clone(array);
     }
 
     /**

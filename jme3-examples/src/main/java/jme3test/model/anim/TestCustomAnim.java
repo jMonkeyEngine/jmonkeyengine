@@ -38,18 +38,9 @@ import java.nio.FloatBuffer;
 import com.jme3.anim.Armature;
 import com.jme3.anim.Joint;
 import com.jme3.anim.SkinningControl;
-import com.jme3.app.SimpleApplication;
-import com.jme3.light.AmbientLight;
-import com.jme3.light.DirectionalLight;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
-import com.jme3.scene.GlVertexBuffer;
-import com.jme3.scene.GlVertexBuffer.Format;
-import com.jme3.scene.GlVertexBuffer.Type;
-import com.jme3.scene.GlVertexBuffer.Usage;
 import com.jme3.scene.shape.Box;
 
 public class TestCustomAnim extends SimpleApplication {

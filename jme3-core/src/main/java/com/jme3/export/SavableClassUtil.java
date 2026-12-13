@@ -31,11 +31,10 @@
  */
 package com.jme3.export;
 
-import com.jme3.effect.shapes.*;
-import com.jme3.material.MatParamTexture;
-
 import java.io.IOException;
-import java.lang.reflect.*;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.logging.Level;
@@ -60,13 +59,13 @@ public class SavableClassUtil {
     }
 
     static {
-        addRemapping("com.jme3.effect.EmitterSphereShape", EmitterSphereShape.class);
-        addRemapping("com.jme3.effect.EmitterBoxShape", EmitterBoxShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshConvexHullShape", EmitterMeshConvexHullShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshFaceShape", EmitterMeshFaceShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshVertexShape", EmitterMeshVertexShape.class);
-        addRemapping("com.jme3.effect.EmitterPointShape", EmitterPointShape.class);
-        addRemapping("com.jme3.material.Material$MatParamTexture", MatParamTexture.class);
+//        addRemapping("com.jme3.effect.EmitterSphereShape", EmitterSphereShape.class);
+//        addRemapping("com.jme3.effect.EmitterBoxShape", EmitterBoxShape.class);
+//        addRemapping("com.jme3.effect.EmitterMeshConvexHullShape", EmitterMeshConvexHullShape.class);
+//        addRemapping("com.jme3.effect.EmitterMeshFaceShape", EmitterMeshFaceShape.class);
+//        addRemapping("com.jme3.effect.EmitterMeshVertexShape", EmitterMeshVertexShape.class);
+//        addRemapping("com.jme3.effect.EmitterPointShape", EmitterPointShape.class);
+//        addRemapping("com.jme3.material.Material$MatParamTexture", MatParamTexture.class);
 
         // Even though we no longer include Blender loading as part of the engine,
         // we leave this line in so that old j3os will still work and just not
@@ -203,6 +202,7 @@ public class SavableClassUtil {
      *
      * @return the pre-existing constructor (not null)
      */
+    @SuppressWarnings("unchecked")
     private static Constructor findConstructor(Class classType, Class... argTypes) throws InstantiationException {
         try {
             return classType.getDeclaredConstructor(argTypes);

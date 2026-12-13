@@ -34,8 +34,6 @@ package com.jme3.system;
 import com.jme3.asset.AssetConfig;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.DesktopAssetManager;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.Renderer;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;

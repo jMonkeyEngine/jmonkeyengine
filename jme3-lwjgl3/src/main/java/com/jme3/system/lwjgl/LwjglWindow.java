@@ -31,54 +31,43 @@
  */
 package com.jme3.system.lwjgl;
 
-import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.opengl.GL11.GL_FALSE;
-import static org.lwjgl.system.MemoryUtil.NULL;
-
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
-import com.jme3.input.TouchInput;
-import com.jme3.input.lwjgl.GlfwJoystickInput;
-import com.jme3.input.lwjgl.GlfwKeyInput;
-import com.jme3.input.lwjgl.GlfwMouseInput;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
+import com.jme3.window.input.glfw.GlfwJoystickInput;
+import com.jme3.window.input.glfw.GlfwKeyInput;
+import com.jme3.window.input.glfw.GlfwMouseInput;
 import com.jme3.math.Vector2f;
 import com.jme3.system.*;
 import com.jme3.util.BufferUtils;
-import com.jme3.util.SafeArrayList;
-import java.awt.Graphics2D;
+import com.jme3.util.collections.SafeArrayList;
+import org.lwjgl.PointerBuffer;
+import org.lwjgl.Version;
+import org.lwjgl.glfw.*;
+import org.lwjgl.system.Platform;
+
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.Version;
-import org.lwjgl.glfw.GLFWErrorCallback;
-import org.lwjgl.glfw.GLFWFramebufferSizeCallback;
-import org.lwjgl.glfw.GLFWImage;
-import org.lwjgl.glfw.GLFWVidMode;
-import org.lwjgl.glfw.GLFWWindowFocusCallback;
-import org.lwjgl.glfw.GLFWWindowSizeCallback;
-import org.lwjgl.system.Platform;
+
+import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.opengl.GL11.GL_FALSE;
+import static org.lwjgl.system.MemoryUtil.NULL;
 
 /**
  * A wrapper class over the GLFW framework in LWJGL 3.
  *
  * @author Daniel Johansson
  */
-public abstract class LwjglWindow extends LwjglContext implements Runnable, GlfwWindow {
+public class LwjglWindow extends LwjglContext implements Runnable, GlfwWindow {
 
     private static final Logger LOGGER = Logger.getLogger(LwjglWindow.class.getName());
-
-    private static final EnumSet<JmeContext.Type> SUPPORTED_TYPES = EnumSet.of(
-        JmeContext.Type.Display,
-        JmeContext.Type.Canvas,
-        JmeContext.Type.OffscreenSurface
-    );
 
     private static final Map<String, Runnable> RENDER_CONFIGS = new HashMap<>();
 
@@ -164,7 +153,6 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable, Glfw
     protected final AtomicBoolean needClose = new AtomicBoolean(false);
     protected final AtomicBoolean needRestart = new AtomicBoolean(false);
 
-    private final JmeContext.Type type;
     private final SafeArrayList<WindowSizeListener> windowSizeListeners = new SafeArrayList<>(
         WindowSizeListener.class
     );
@@ -185,21 +173,13 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable, Glfw
     protected boolean allowSwapBuffers = false;
 
     // temp variables used for glfw calls
-    private final int width[] = new int[1];
-    private final int height[] = new int[1];
+    private final int[] width = new int[1];
+    private final int[] height = new int[1];
 
     // state maintained by updateSizes()
     private int oldFramebufferWidth;
     private int oldFramebufferHeight;
     private final Vector2f oldScale = new Vector2f(1, 1);
-
-    public LwjglWindow(final JmeContext.Type type) {
-        if (!SUPPORTED_TYPES.contains(type)) {
-            throw new IllegalArgumentException("Unsupported type '" + type.name() + "' provided");
-        }
-
-        this.type = type;
-    }
 
     /**
      * Registers the specified listener to get notified when window size changes.
@@ -451,11 +431,6 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable, Glfw
 
         allowSwapBuffers = settings.isSwapBuffers();
 
-        // Create OpenCL
-        if (settings.isOpenCLSupport()) {
-            initOpenCL(window);
-        }
-
         updateSizes();
     }
 
@@ -582,9 +557,6 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable, Glfw
      */
     protected void destroyContext() {
         try {
-            if (renderer != null) {
-                renderer.cleanup();
-            }
 
             if (errorCallback != null) {
                 // We need to specifically set this to null as we might set a new callback before we reinit GLFW
@@ -724,12 +696,6 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable, Glfw
             }
         }
 
-        // Subclasses just call GLObjectManager. Clean up objects here.
-        // It is safe ... for now.
-        if (renderer != null) {
-            renderer.postFrame();
-        }
-
         if (autoFlush) {
             if (frameRateLimit != getSettings().getFrameRate()) {
                 setFrameRateLimit(getSettings().getFrameRate());
@@ -812,7 +778,7 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable, Glfw
     }
 
     @Override
-    public JoyInput getJoyInput() {
+    public JoystickInput getJoyInput() {
         if (joyInput == null) {
             joyInput = new GlfwJoystickInput();
         }
@@ -873,7 +839,7 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable, Glfw
      * reasonable size on other machines regardless of their DPI and scaling settings. This
      * relies on the system DPI and scaling settings being somewhat correct.
      *
-     * @param store A vector2f to store the result
+     * @param store A vector to store the result
      * @return The window content scale
      * @see <a href="https://www.glfw.org/docs/latest/window_guide.html#window_scale">Window content scale</a>
      */

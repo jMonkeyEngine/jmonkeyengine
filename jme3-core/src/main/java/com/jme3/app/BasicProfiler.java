@@ -32,31 +32,35 @@
 
 package com.jme3.app;
 
-
-import com.jme3.profile.AppProfiler;
-import com.jme3.profile.AppStep;
-import com.jme3.profile.SpStep;
-import com.jme3.profile.VpStep;
-import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue.Bucket;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.GlVertexBuffer.Type;
-import com.jme3.util.BufferUtils;
-
-import java.nio.FloatBuffer;
+import com.jme3.math.ColorRGBA;
+import com.jme3.math.Vector3f;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
- *  An AppProfiler implementation that collects two
- *  per-frame application-wide timings for update versus
- *  render and uses it to create a bar chart style Mesh.
+ *  Collects two per-frame application-wide timings for update versus
+ *  render and uses them to create a bar chart style Mesh.
  *  The number of frames displayed and the update interval
  *  can be specified.  The chart Mesh is in 'milliseconds'
  *  and can be scaled up or down as required.
  *
+ *  <p>Each frame is divided by {@link #startFrame()},
+ *  {@link #startRender()} and {@link #endFrame()}: update time runs
+ *  from the start of the frame to the start of rendering, and render
+ *  time from there to the end of the frame. {@link BasicProfilerState}
+ *  starts and ends frames itself, so only the start of rendering needs
+ *  marking.</p>
+ *
  *  <p>Each column of the chart represents a single frames
  *  timing.  Yellow represents the time it takes to
  *  perform all non-rendering activities (running enqueued
- *  tasks, stateManager.update, control.update(), etc) while
+ *  tasks, updating apps and the scene, etc) while
  *  the cyan portion represents the rendering time.</p>
  *
  *  <p>When the end of the chart is reached, the current
@@ -64,23 +68,35 @@ import java.nio.FloatBuffer;
  *
  * @author Paul Speed
  */
-public class BasicProfiler implements AppProfiler {
+public class BasicProfiler {
 
+    private final MemoryAllocator allocator;
     private int size;
     private int frameIndex = 0;
     private long[] frames;
-    private long startTime;
-    private long renderTime;
+    private long startTime = -1;
+    private long renderTime = -1;
     private long updateInterval = 1000000L; // once a millisecond
     private long lastUpdate = 0;
 
-    private Mesh mesh;
+    private BasicMesh mesh;
+    private StructList<Vertex> vertices;
+    private final Vector3f tempPos = new Vector3f();
+    private final ColorRGBA tempColor = new ColorRGBA();
 
-    public BasicProfiler() {
-        this(1280);
+    /**
+     * @param allocator allocates the chart mesh's buffers
+     */
+    public BasicProfiler(MemoryAllocator allocator) {
+        this(allocator, 1280);
     }
 
-    public BasicProfiler(int size) {
+    /**
+     * @param allocator allocates the chart mesh's buffers
+     * @param size number of frames to display and track
+     */
+    public BasicProfiler(MemoryAllocator allocator, int size) {
+        this.allocator = allocator;
         setFrameCount(size);
     }
 
@@ -98,10 +114,12 @@ public class BasicProfiler implements AppProfiler {
         this.size = size;
         this.frames = new long[size * 2];
 
-        createMesh();
-
         if (frameIndex >= size) {
             frameIndex = 0;
+        }
+
+        if (mesh != null) {
+            resizeMesh();
         }
     }
 
@@ -125,90 +143,114 @@ public class BasicProfiler implements AppProfiler {
 
     /**
      *  Returns the mesh that contains the bar chart of tracked frame
-     *  timings.
+     *  timings, creating it if it does not exist.
      *
-     * @return the pre-existing Mesh
+     * @return the chart mesh
      */
-    public Mesh getMesh() {
+    public BasicMesh getMesh() {
+        if (mesh == null) {
+            mesh = new BasicMesh();
+            // two lines per frame: update time, then render time stacked on it
+            mesh.setTopology(Topology.LineList);
+            vertices = MeshBuffers.createVertices(allocator, new Vertex(), size * 4);
+            mesh.addVertexBuffer(vertices);
+            resizeMesh();
+        }
         return mesh;
     }
 
-    protected final void createMesh() {
-        if (mesh == null) {
-            mesh = new Mesh();
-            // mesh is no longer responsible for the draw mode
-            //mesh.setMode(Mesh.Mode.Lines);
+    /**
+     *  Destroys the chart mesh's buffers. The next call to
+     *  {@link #getMesh()} creates a new mesh.
+     */
+    public void destroyMesh() {
+        if (mesh != null) {
+            vertices.getBuffer().destroy();
+            mesh = null;
+            vertices = null;
         }
+    }
 
-        mesh.setVertexCount(size * 4);
-        // todo: fix
-        //mesh.setBuffer(Type.Position, 3, BufferUtils.createFloatBuffer(size * 4 * 3));
-
-        FloatBuffer cb = BufferUtils.createFloatBuffer(size * 4 * 4);
+    private void resizeMesh() {
+        // cleared first, so growing does not copy the old contents
+        vertices.clear();
+        vertices.ensureLength(size * 4);
         for (int i = 0; i < size; i++) {
             // For each index we add 4 colors, one for each line
             // endpoint for two layers.
-            cb.put(0.5f).put(0.5f).put(0).put(1);
-            cb.put(1).put(1).put(0).put(1);
-            cb.put(0).put(0.5f).put(0.5f).put(1);
-            cb.put(0).put(1).put(1).put(1);
+            int vert = i * 4;
+            vertices.index(vert).color.set(tempColor.set(0.5f, 0.5f, 0, 1));
+            vertices.index(vert + 1).color.set(tempColor.set(1, 1, 0, 1));
+            vertices.index(vert + 2).color.set(tempColor.set(0, 0.5f, 0.5f, 1));
+            vertices.index(vert + 3).color.set(tempColor.set(0, 1, 1, 1));
         }
-        mesh.setBuffer(Type.Color, 4, cb);
+        updateMesh();
     }
 
     protected void updateMesh() {
-        try (AttributeModifier pos = mesh.modify(Type.Position)) {
-            float scale = 1 / 1000000f; // scaled to ms as pixels
-            for (int i = 0; i < size; i++) {
-                float t1 = frames[i * 2] * scale;
-                float t2 = frames[i * 2 + 1] * scale;
-                int vert = i * 4;
-                pos.putVector3(vert, 0, i, 0, 0);
-                pos.putVector3(vert + 1, 0, i, t1, 0);
-                pos.putVector3(vert + 2, 0, i, t1, 0);
-                pos.putVector3(vert + 3, 0, i, t2, 0);
-//                pb.put(i).put(0).put(0);
-//                pb.put(i).put(t1).put(0);
-//                pb.put(i).put(t1).put(0);
-//                pb.put(i).put(t2).put(0);
-            }
+        if (mesh == null) {
+            return;
+        }
+        float scale = 1 / 1000000f; // scaled to ms as pixels
+        for (int i = 0; i < size; i++) {
+            float t1 = frames[i * 2] * scale;
+            float t2 = frames[i * 2 + 1] * scale;
+            int vert = i * 4;
+            vertices.index(vert).position.set(tempPos.set(i, 0, 0));
+            vertices.index(vert + 1).position.set(tempPos.set(i, t1, 0));
+            vertices.index(vert + 2).position.set(tempPos.set(i, t1, 0));
+            vertices.index(vert + 3).position.set(tempPos.set(i, t2, 0));
+        }
+        vertices.getBuffer().flushCache();
+        mesh.updateBound();
+    }
+
+    /**
+     *  Starts a frame, and its update time.
+     */
+    public void startFrame() {
+        startTime = System.nanoTime();
+        renderTime = -1;
+    }
+
+    /**
+     *  Ends the frame's update time, and starts its render time.
+     *  Does nothing if no frame is started.
+     */
+    public void startRender() {
+        if (startTime >= 0) {
+            renderTime = System.nanoTime();
         }
     }
 
-    @Override
-    public void appStep(AppStep step) {
-        switch (step) {
-            case BeginFrame:
-                startTime = System.nanoTime();
-                break;
-            case RenderFrame:
-                renderTime = System.nanoTime();
-                frames[frameIndex * 2] = renderTime - startTime;
-                break;
-            case EndFrame:
-                long time = System.nanoTime();
-                frames[frameIndex * 2 + 1] = time - renderTime;
-                frameIndex++;
-                if (frameIndex >= size) {
-                    frameIndex = 0;
-                }
-                if (startTime - lastUpdate > updateInterval) {
-                    updateMesh();
-                    lastUpdate = startTime;
-                }
-                break;
+    /**
+     *  Ends the frame and records its timings. If rendering was not
+     *  {@link #startRender() started}, the whole frame counts as update
+     *  time. Does nothing if no frame is started.
+     */
+    public void endFrame() {
+        if (startTime < 0) {
+            return;
         }
+        long time = System.nanoTime();
+        long render = renderTime >= 0 ? renderTime : time;
+        frames[frameIndex * 2] = render - startTime;
+        frames[frameIndex * 2 + 1] = time - render;
+        frameIndex++;
+        if (frameIndex >= size) {
+            frameIndex = 0;
+        }
+        if (startTime - lastUpdate > updateInterval) {
+            updateMesh();
+            lastUpdate = startTime;
+        }
+        startTime = -1;
+        renderTime = -1;
     }
 
-    @Override
-    public void appSubStep(String... additionalInfo) {
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorRGBA()));
     }
 
-    @Override
-    public void vpStep(VpStep step, ViewPort vp, Bucket bucket) {
-    }
-
-    @Override
-    public void spStep(SpStep step, String... additionalInfo) {
-    }
 }

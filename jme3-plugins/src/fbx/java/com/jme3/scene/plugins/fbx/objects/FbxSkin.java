@@ -7,9 +7,6 @@ import java.util.List;
 
 import com.jme3.asset.AssetLoadException;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.GlVertexBuffer;
-import com.jme3.scene.GlVertexBuffer.Type;
-import com.jme3.scene.GlVertexBuffer.Usage;
 import com.jme3.util.BufferUtils;
 import com.jme3.scene.plugins.fbx.SceneLoader;
 import com.jme3.scene.plugins.fbx.file.FbxElement;

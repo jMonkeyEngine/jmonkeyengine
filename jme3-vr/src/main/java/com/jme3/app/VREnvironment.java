@@ -19,8 +19,7 @@ import com.jme3.input.vr.oculus.OculusViewManager;
 import com.jme3.input.vr.openvr.OpenVR;
 import com.jme3.input.vr.openvr.OpenVRMouseManager;
 import com.jme3.input.vr.openvr.OpenVRViewManager;
-import com.jme3.renderer.Camera;
-import com.jme3.scene.Spatial;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.system.AppSettings;
 import com.jme3.system.jopenvr.JOpenVRLibrary;
 import com.jme3.util.VRGuiManager;
@@ -391,7 +390,7 @@ public class VREnvironment {
 
     /**
      * Attach the VR environment to the given app state and application.
-     * This method should be called within the {@link AppState#stateAttached(com.jme3.app.state.AppStateManager) stateAttached(com.jme3.app.state.AppStateManager)} method
+     * This method should be called within the {@link AppState#attached(com.jme3.app.state.AppStateManager) stateAttached(com.jme3.app.state.AppStateManager)} method
      * from the app state.
      * @param appState the app state to attach.
      * @param application the application to attach.

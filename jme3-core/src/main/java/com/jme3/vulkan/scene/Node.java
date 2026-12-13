@@ -1,15 +1,18 @@
 package com.jme3.vulkan.scene;
 
 import com.jme3.bounding.BoundingBox;
+import com.jme3.collision.Collidable;
+import com.jme3.collision.CollisionResults;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Mesh;
-import com.jme3.vulkan.scene.components.Property;
+import com.jme3.vulkan.scene.properties.Property;
 
+import java.util.List;
 import java.util.Set;
 
-public class Node {
+public class Node implements Collidable {
 
     private final Scene scene;
     private final int id;
@@ -17,6 +20,11 @@ public class Node {
     public Node(Scene scene, int id) {
         this.scene = scene;
         this.id = id;
+    }
+
+    @Override
+    public int collideWith(Collidable other, CollisionResults results) {
+        return scene.collideWith(id, other, results);
     }
 
     private void requireSameScene(Node n) {
@@ -29,6 +37,15 @@ public class Node {
 
     public int getId() {
         return id;
+    }
+
+    public Node getParent() {
+        int parent = scene.getParentId(id);
+        return parent >= 0 ? new Node(scene, parent) : null;
+    }
+
+    public boolean hasParent() {
+        return scene.hasParent(id);
     }
 
     public <T> void set(Class<? extends Property<T>> type, T value) {
@@ -94,6 +111,83 @@ public class Node {
         scene.setMeshInheritMode(id, mode);
     }
 
+    /**
+     * @param controller controller to add
+     * @return true if {@code controller} was added
+     * @see Scene#addController(int, Controller)
+     */
+    public boolean addController(Controller controller) {
+        return scene.addController(id, controller);
+    }
+
+    /**
+     * @param controller controller to remove
+     * @return true if this node had {@code controller}
+     * @see Scene#removeController(int, Controller)
+     */
+    public boolean removeController(Controller controller) {
+        return scene.removeController(id, controller);
+    }
+
+    /**
+     * @return this node's controllers in the order they were added
+     * @see Scene#getControllers(int)
+     */
+    public List<Controller> getControllers() {
+        return scene.getControllers(id);
+    }
+
+    /**
+     * @param type controller type
+     * @return this node's first controller that is an instance of {@code type}, or null
+     * @see Scene#getController(int, Class)
+     */
+    public <T extends Controller> T getController(Class<T> type) {
+        return scene.getController(id, type);
+    }
+
+    /**
+     * @param type type of this node
+     * @see Scene#setNodeType(int, NodeType)
+     */
+    public void setType(NodeType type) {
+        scene.setNodeType(id, type);
+    }
+
+    /**
+     * @return type of this node, or null if it has none
+     * @see Scene#getNodeType(int)
+     */
+    public NodeType getType() {
+        return scene.getNodeType(id);
+    }
+
+    /**
+     * @param type node type class
+     * @return type of this node, or null if it has none or it is not an instance of {@code type}
+     * @see Scene#getNodeType(int, Class)
+     */
+    public <T extends NodeType> T getType(Class<T> type) {
+        return scene.getNodeType(id, type);
+    }
+
+    /**
+     * @param type node type class
+     * @return true if this node's type is an instance of {@code type}
+     * @see Scene#isNodeType(int, Class)
+     */
+    public boolean is(Class<? extends NodeType> type) {
+        return scene.isNodeType(id, type);
+    }
+
+    public void setBucketHint(int hint) {
+        scene.setBucketHint(id, hint);
+    }
+
+    public void setCullHint(CullHint hint) {
+        scene.setCullHint(id, hint);
+    }
+
     /*=================*\
     |     TRANSFORM     |
     \*=================*/
@@ -144,6 +238,10 @@ public class Node {
 
     public void scale(float scale) {
         scene.scale(id, scale);
+    }
+
+    public void setTransform(Transform transform) {
+        scene.setTransform(id, transform);
     }
 
     public Vector3f getLocalTranslation() {

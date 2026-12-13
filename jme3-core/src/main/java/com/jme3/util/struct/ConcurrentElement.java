@@ -11,7 +11,7 @@ import java.util.function.Consumer;
  *
  * @param <T> struct type
  */
-public class ConcurrentElement <T extends Struct> extends Struct<StructField> implements AutoCloseable {
+public class ConcurrentElement <T extends Struct> extends Struct implements AutoCloseable {
 
     private final T struct;
     private final Consumer<ConcurrentElement<T>> release;
@@ -67,7 +67,7 @@ public class ConcurrentElement <T extends Struct> extends Struct<StructField> im
         return struct.size();
     }
 
-    @Override @SuppressWarnings("unchecked")
+    @Override
     public List<StructField> getFields() {
         return struct.getFields();
     }

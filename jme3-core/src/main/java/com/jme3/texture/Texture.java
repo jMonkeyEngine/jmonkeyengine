@@ -10,11 +10,11 @@ import com.jme3.vulkan.images.newimage.Sampler;
  *
  * @see com.jme3.vulkan.images.newimage.BasicTexture
  */
-public interface Texture <T extends EngineImage> {
+public interface Texture {
 
     Sampler getSampler();
 
-    ImageView<T> getView();
+    ImageView getView();
 
     default EngineImage getImage() {
         return getView().getImage();

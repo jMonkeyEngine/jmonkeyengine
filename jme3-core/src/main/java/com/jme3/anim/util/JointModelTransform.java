@@ -38,7 +38,10 @@ import com.jme3.math.Transform;
 /**
  * Implementations of this interface holds accumulated model transform of a Joint.
  * Implementation might choose different accumulation strategy.
+ *
+ * @deprecated use {@link Transform} directly
  */
+@Deprecated
 public interface JointModelTransform {
 
     /**

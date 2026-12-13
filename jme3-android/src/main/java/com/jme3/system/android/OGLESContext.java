@@ -59,6 +59,11 @@ import com.jme3.renderer.opengl.*;
 import com.jme3.system.*;
 import com.jme3.util.BufferAllocatorFactory;
 import com.jme3.util.PrimitiveAllocator;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
+
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -74,7 +79,7 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
     protected AppSettings settings = new AppSettings(true);
 
     protected GLRenderer renderer;
-    protected Timer timer;
+    protected SystemTimer timer;
     protected SystemListener listener;
     protected boolean autoFlush = true;
     protected AndroidInputHandler androidInput;
@@ -319,7 +324,7 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
     }
 
     @Override
-    public JoyInput getJoyInput() {
+    public JoystickInput getJoyInput() {
         return androidInput.getJoyInput();
     }
 
@@ -329,7 +334,7 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
     }
 
     @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return timer;
     }
 

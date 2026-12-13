@@ -9,6 +9,8 @@ import java.lang.annotation.Target;
 @Target(ElementType.PARAMETER)
 public @interface Attr {
 
-    String value();
+    int loc();
+
+    String name();
 
 }

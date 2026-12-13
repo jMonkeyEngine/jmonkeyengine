@@ -31,19 +31,19 @@
  */
 package com.jme3.scene.shape;
 
-import java.io.IOException;
-
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.Rectangle;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.GlMesh;
-import com.jme3.scene.GlVertexBuffer.Type;
-import com.jme3.util.BufferUtils;
-import com.jme3.util.clone.Cloner;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+
+import java.nio.ByteBuffer;
 
 /**
  * A static, indexed, Triangle-mode mesh that renders a rectangle or
@@ -71,7 +71,15 @@ import com.jme3.util.clone.Cloner;
  *
  * @author Francivan Bezerra
  */
-public class RectangleMesh extends GlMesh {
+public class RectangleMesh extends BasicMesh {
+
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vector3f()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+    }
+
+    private final StructList<Vertex> vertices;
 
     /**
      * Used to locate the vertices and calculate a default normal.
@@ -97,19 +105,25 @@ public class RectangleMesh extends GlMesh {
      * Instantiates a unit-square mesh in the X-Y plane, centered at (0.5, 0.5),
      * with normals in the +Z direction.
      *
+     * @param allocator allocates the mesh's vertex and index buffers
      */
-    public RectangleMesh() {
-        this(new Rectangle(new Vector3f(), new Vector3f(1, 0, 0), new Vector3f(0, 1, 0)));
+    public RectangleMesh(MemoryAllocator allocator) {
+        this(allocator, new Rectangle(new Vector3f(), new Vector3f(1, 0, 0), new Vector3f(0, 1, 0)));
     }
 
     /**
      * Instantiates a rectangle or parallelogram mesh based on the specified
      * {@link com.jme3.math.Rectangle}.
      *
+     * @param allocator allocates the mesh's vertex and index buffers
      * @param rectangle to locate the vertices and set the normals (not null,
      *     alias created)
      */
-    public RectangleMesh(Rectangle rectangle) {
+    public RectangleMesh(MemoryAllocator allocator, Rectangle rectangle) {
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), 4);
+        addVertexBuffer(vertices);
+        // rewritten by each update, since flipping reverses the triangles
+        setIndexBuffer(MeshBuffers.createIndices(allocator, 0, 0, 0, 0, 0, 0));
         this.rectangle = rectangle;
         this.texCoords = new Vector2f[] {
                 new Vector2f(0, 0),
@@ -125,12 +139,13 @@ public class RectangleMesh extends GlMesh {
      * Instantiates a rectangle or parallelogram mesh based on 3 specified
      * vertex positions.
      *
+     * @param allocator allocates the mesh's vertex and index buffers
      * @param a the mesh position of vertex A (not null, alias created)
      * @param b the mesh position of vertex B (not null, alias created)
      * @param c the mesh position of vertex C (not null, alias created)
      */
-    public RectangleMesh(Vector3f a, Vector3f b, Vector3f c) {
-        this(new Rectangle(a, b, c));
+    public RectangleMesh(MemoryAllocator allocator, Vector3f a, Vector3f b, Vector3f c) {
+        this(allocator, new Rectangle(a, b, c));
     }
 
     /**
@@ -201,77 +216,27 @@ public class RectangleMesh extends GlMesh {
     }
 
     protected void updateMesh() {
-        Vector3f a = rectangle.getA();
-        Vector3f b = rectangle.getB();
-        Vector3f c = rectangle.getC();
         Vector3f d = rectangle.calculateD();
-        setBuffer(Type.Position, 3, new float[] {
-                a.x, a.y, a.z,
-                b.x, b.y, b.z,
-                d.x, d.y, d.z,
-                c.x, c.y, c.z
-        });
-
-        setBuffer(Type.TexCoord, 2, BufferUtils.createFloatBuffer(texCoords));
-
+        Vector3f[] positions = {rectangle.getA(), rectangle.getB(), d, rectangle.getC()};
         if (normal == null) {
             normal = rectangle.calculateNormal(null);
         }
-        setBuffer(Type.Normal, 3, BufferUtils.createFloatBuffer(normal, normal, normal, normal));
-
-        if (flipped) {
-            setBuffer(Type.Index, 3, new short[]{1, 0, 3, 3, 2, 1});
-        } else {
-            setBuffer(Type.Index, 3, new short[]{3, 0, 1, 1, 2, 3});
+        for (int i = 0; i < 4; i++) {
+            Vertex v = vertices.index(i);
+            v.position.set(positions[i]);
+            v.normal.set(normal);
+            v.texCoord.set(texCoords[i]);
         }
+        vertices.getBuffer().flushCache();
+
+        short[] indices = flipped ? new short[]{1, 0, 3, 3, 2, 1} : new short[]{3, 0, 1, 1, 2, 3};
+        GpuBuffer indexBuf = getIndexBuffer().getBuffer();
+        ByteBuffer bytes = indexBuf.cache().getBytes();
+        for (int i = 0; i < indices.length; i++) {
+            bytes.putShort(i * Short.BYTES, indices[i]);
+        }
+        indexBuf.flushCache();
 
         updateBound();
-        setStatic();
-    }
-
-    /**
-     * Called internally by com.jme3.util.clone.Cloner. Do not call directly.
-     */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        super.cloneFields(cloner, original);
-        this.rectangle = cloner.clone(rectangle);
-        this.texCoords = cloner.clone(texCoords);
-        this.normal = cloner.clone(normal);
-    }
-
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        final InputCapsule capsule = importer.getCapsule(this);
-        rectangle = (Rectangle) capsule.readSavable("rectangle", new Rectangle(
-                new Vector3f(),
-                new Vector3f(1, 0, 0),
-                new Vector3f(0, 1, 0)));
-        texCoords = (Vector2f[]) capsule.readSavableArray("texCoords", new Vector2f[] {
-                new Vector2f(0, 0),
-                new Vector2f(1, 0),
-                new Vector2f(1, 1),
-                new Vector2f(0, 1) });
-        normal = (Vector3f) capsule.readSavable("normal", null);
-        flipped = capsule.readBoolean("flipped", false);
-    }
-
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        final OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(rectangle, "rectangle", new Rectangle(
-                new Vector3f(),
-                new Vector3f(1, 0, 0),
-                new Vector3f(0, 1, 0)));
-        capsule.write(texCoords, "texCoords", new Vector2f[] {
-                new Vector2f(0, 0),
-                new Vector2f(1, 0),
-                new Vector2f(1, 1),
-                new Vector2f(0, 1)
-        });
-        capsule.write(normal, "normal", null);
-        capsule.write(flipped, "flipped", false);
     }
 }

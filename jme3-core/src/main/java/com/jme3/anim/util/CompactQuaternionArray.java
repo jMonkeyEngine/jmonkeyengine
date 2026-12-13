@@ -31,16 +31,14 @@
  */
 package com.jme3.anim.util;
 
-import com.jme3.export.*;
 import com.jme3.math.Quaternion;
-import java.io.IOException;
 
 /**
  * Serialize and compress {@link Quaternion}[] by indexing same values
  * It is converted to float[]
  * @author Lim, YongHoon
  */
-public class CompactQuaternionArray extends CompactArray<Quaternion> implements Savable {
+public class CompactQuaternionArray extends CompactArray<Quaternion> {
 
     /**
      * creates a compact Quaternion array
@@ -65,21 +63,6 @@ public class CompactQuaternionArray extends CompactArray<Quaternion> implements 
     @Override
     protected final Class<Quaternion> getElementClass() {
         return Quaternion.class;
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        serialize();
-        OutputCapsule out = ex.getCapsule(this);
-        out.write(array, "array", null);
-        out.write(index, "index", null);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule in = im.getCapsule(this);
-        array = in.readFloatArray("array", null);
-        index = in.readIntArray("index", null);
     }
 
     @Override

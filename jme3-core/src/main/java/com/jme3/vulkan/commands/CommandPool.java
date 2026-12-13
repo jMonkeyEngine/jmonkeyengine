@@ -1,25 +1,30 @@
 package com.jme3.vulkan.commands;
 
-import com.jme3.util.natives.AbstractNative;
-import com.jme3.util.natives.DisposableManager;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.util.Flag;
-import com.jme3.vulkan.util.IntEnum;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkCommandBufferAllocateInfo;
 import org.lwjgl.vulkan.VkCommandPoolCreateInfo;
+import org.lwjgl.vulkan.VkDevice;
 
 import java.nio.LongBuffer;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
+import static com.jme3.vulkan.VulkanUtils.*;
 import static org.lwjgl.vulkan.VK14.*;
 
-public class CommandPool extends AbstractNative<Long> {
+/**
+ * Pool of command buffers submitted to one {@link CommandQueue}. The pool lives until it or its
+ * device is destroyed; destroying the pool frees every command buffer allocated from it.
+ */
+public class CommandPool implements Destructable {
 
     public enum Create implements Flag<Create> {
 
@@ -59,6 +64,16 @@ public class CommandPool extends AbstractNative<Long> {
     private final CommandQueue queue;
     private final Flag<Create> flags;
     private final Lock allocLock = new ReentrantLock();
+    /**
+     * Wraps each allocated {@code VkCommandBuffer} handle. Owned by the pool so that
+     * callers cannot dictate which {@link CommandBuffer} implementation they receive.
+     */
+    private final BiFunction<CommandPool, VkCommandBuffer, ? extends CommandBuffer> factory = VulkanCommandBuffer::new;
+    /**
+     * {@code VkCommandPool} handle.
+     */
+    private final long object;
+    private final ResourceLifecycle lifecycle;
 
     public CommandPool(CommandQueue queue) {
         this(queue, Create.ResetCommandBuffer);
@@ -77,18 +92,23 @@ public class CommandPool extends AbstractNative<Long> {
                     "Failed to create command pool.");
             object = idBuf.get(0);
         }
-        ref = DisposableManager.reference(this);
-        queue.getDevice().getLifecycle().addDependent(ref);
+        // the destroyer must not reference this, or the leak backstop could never see it
+        VkDevice device = queue.getDevice().getHandle();
+        long handle = object;
+        lifecycle = new ResourceLifecycle(this, () -> vkDestroyCommandPool(device, handle, null));
+        queue.getDevice().getLifecycle().addDependent(lifecycle);
     }
 
     @Override
-    public Long getNativeObject() {
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
+    }
+
+    /**
+     * @return {@code VkCommandPool} handle
+     */
+    public long getHandle() {
         return object;
-    }
-
-    @Override
-    public Runnable createDestroyer() {
-        return () -> vkDestroyCommandPool(queue.getDevice().getNativeObject(), object, null);
     }
 
     /**
@@ -96,15 +116,13 @@ public class CommandPool extends AbstractNative<Long> {
      *
      * @param level level of the allocated buffers
      * @param n number of buffers to allocate
-     * @param factory generates a wrapper for the vulkan command buffer handle
      * @return allocated buffers
      */
-    @SuppressWarnings("unchecked")
-    public <T extends CommandBuffer> T[] allocate(CommandBuffer.Level level, int n, BiFunction<CommandPool, VkCommandBuffer, T> factory) {
+    public CommandBuffer[] allocate(CommandBuffer.Level level, int n) {
         if (n <= 0) {
             throw new IllegalArgumentException("Must allocate at least one command buffer.");
         }
-        T[] buffers = (T[])new CommandBuffer[n];
+        CommandBuffer[] buffers = new CommandBuffer[n];
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkCommandBufferAllocateInfo allocate = VkCommandBufferAllocateInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO)
@@ -112,40 +130,30 @@ public class CommandPool extends AbstractNative<Long> {
                     .level(level.getEnum())
                     .commandBufferCount(buffers.length);
             PointerBuffer ptrs = stack.mallocPointer(buffers.length);
+            VkDevice device = queue.getDevice().getHandle();
             allocLock.lock();
-            check(vkAllocateCommandBuffers(queue.getDevice().getNativeObject(), allocate, ptrs),
-                    "Failed to allocate command buffers");
-            allocLock.unlock();
+            try {
+                check(vkAllocateCommandBuffers(device, allocate, ptrs),
+                        "Failed to allocate command buffers");
+            } finally {
+                allocLock.unlock();
+            }
             for (int i = 0; i < buffers.length; i++) {
-                buffers[i] = factory.apply(this, new VkCommandBuffer(ptrs.get(), queue.getDevice().getNativeObject()));
+                buffers[i] = factory.apply(this, new VkCommandBuffer(ptrs.get(), device));
             }
         }
         return buffers;
     }
 
     /**
-     * Allocates {@code n} command buffers from this pool.
-     *
-     * @param level level of the allocated buffers
-     * @param n number of buffers to allocate
-     * @return allocated buffers
-     * @see #allocate(IntEnum, int, BiFunction)
-     */
-    @Override
-    public CommandBuffer[] allocate(CommandBuffer.Level level, int n) {
-        return allocate(level, n, VulkanCommandBuffer::new);
-    }
-
-    /**
      * Allocates a command buffer from this pool.
      *
      * @param level level of the allocated buffer
-     * @param factory generates a wrapper for the vulkan command buffer handle
      * @return allocated buffer
-     * @see #allocate(IntEnum, int, BiFunction)
+     * @see #allocate(CommandBuffer.Level, int)
      */
-    public <T extends CommandBuffer> T allocate(CommandBuffer.Level level, BiFunction<CommandPool, VkCommandBuffer, T> factory) {
-        return allocate(level, 1, factory)[0];
+    public CommandBuffer allocate(CommandBuffer.Level level) {
+        return allocate(level, 1)[0];
     }
 
     /**
@@ -156,7 +164,16 @@ public class CommandPool extends AbstractNative<Long> {
      * @param releaseResources true to release resources consumed by this pool back to the system
      */
     public void reset(boolean releaseResources) {
-        vkResetCommandPool(queue.getDevice().getNativeObject(), object, Flag.empty().addIf(releaseResources, Reset.ReleaseResources).bits());
+        vkResetCommandPool(queue.getDevice().getHandle(), object, Flag.empty().addIf(releaseResources, Reset.ReleaseResources).bits());
+    }
+
+    public CommandBuffer immediate(Consumer<CommandBuffer> commands) {
+        CommandBuffer cmd = allocate(CommandBuffer.Level.Primary);
+        cmd.beginRecording();
+        commands.accept(cmd);
+        cmd.endRecording();
+        cmd.submit();
+        return cmd;
     }
 
     public LogicalDevice<?> getDevice() {

@@ -2,7 +2,6 @@ package com.jme3.renderer.camera;
 
 import com.jme3.bounding.BoundingVolume;
 import com.jme3.math.*;
-import com.jme3.renderer.Camera;
 import com.jme3.util.TempVars;
 
 public class ParallelCamera extends ExtensionCamera {
@@ -72,12 +71,9 @@ public class ParallelCamera extends ExtensionCamera {
         Camera.FrustumIntersect result = Camera.FrustumIntersect.Inside;
         for (int i = 0; i < frustum.planes.length; i++) {
             int mask = 1 << i;
-            if ((planeState & mask) == 0) switch (volume.whichSide(frustum.planes[i])) {
+            if ((planeState & mask) == 0) switch (volume.side(frustum.planes[i])) {
                 case Positive: planeState |= mask; break;
-                case Negative: {
-                    volume.setCheckPlane(i);
-                    return Camera.FrustumIntersect.Outside;
-                }
+                case Negative: return Camera.FrustumIntersect.Outside;
                 case None: result = Camera.FrustumIntersect.Intersects; break;
             }
         }
@@ -94,6 +90,23 @@ public class ParallelCamera extends ExtensionCamera {
     public void setFarDistance(float far) {
         base.setFarDistance(far);
         projectionChanged = true;
+    }
+
+    @Override
+    public Vector3f getWorldCoordinates(Vector3f screenPosition, Vector3f store) {
+        store = Vector3f.storage(store);
+        store.set(screenPosition).multLocal(2).addLocal(-1, -1, -1);
+        float w = getViewProjectionMatrix().invert().multProj(store, store);
+        store.multLocal(1f / w);
+        return store;
+    }
+
+    @Override
+    public Vector3f getScreenCoordinates(Vector3f worldPosition, Vector3f store) {
+        store = Vector3f.storage(store);
+        float w = getViewProjectionMatrix().multProj(worldPosition, store);
+        store.divideLocal(w).addLocal(1f, 1f, 1f).multLocal(0.5f);
+        return store;
     }
 
     public void updateViewProjection() {
@@ -121,10 +134,10 @@ public class ParallelCamera extends ExtensionCamera {
 
         projectionMatrix.fromFrustum(getNearDistance(), getFarDistance(),
                 frustum.left, frustum.right, frustum.top, frustum.bottom, true);
+        // Vulkan clips depth from 0 to 1; y is flipped by the viewport instead (see
+        // CommandBuffer.cmdSetViewPort) so that front faces keep their winding
+        projectionMatrix.toZeroToOneDepth();
         projectionChanged = false;
-
-        // for vulkan rendering
-        projectionMatrix.flipYScalarForVulkan();
 
         // The frame is affected by the frustum values, update it as well
         viewChanged = true;

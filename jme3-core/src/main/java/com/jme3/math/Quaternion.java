@@ -565,7 +565,8 @@ public final class Quaternion implements Savable, Cloneable, java.io.Serializabl
     }
 
     /**
-     * Computes rotation matrix4 {@code i2} from quaternion {@code i1}.
+     * Computes the rotation of matrix4 {@code i2}, stored row-major, from quaternion {@code i1}.
+     * Only the upper 3x3 is written.
      *
      * @param d1 quaternion data array
      * @param i1 quaternion index

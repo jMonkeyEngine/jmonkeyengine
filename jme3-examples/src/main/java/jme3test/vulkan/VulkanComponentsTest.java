@@ -5,12 +5,10 @@ import com.jme3.backend.SimpleVulkanEngine;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.camera.PerspectiveCamera;
 import com.jme3.renderer.queue.OpaqueComparator;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.GlVertexBuffer;
 import com.jme3.scene.Mesh;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.buffer.BufferStream;
@@ -18,7 +16,7 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.descriptors.DescriptorType;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.material.NewMaterial;
-import com.jme3.vulkan.mesh.AdaptiveMesh;
+import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.InputRate;
 import com.jme3.vulkan.mesh.attribute.Position;
 import com.jme3.vulkan.pipeline.DynamicState;
@@ -85,7 +83,7 @@ public class VulkanComponentsTest {
                     .setUsage(GlVertexBuffer.Usage.Dynamic)
                     .build());
         });
-        AdaptiveMesh mesh = new AdaptiveMesh(meshLayout, 100, 1);
+        BasicMesh mesh = new BasicMesh(meshLayout, 100, 1);
         Position pos = mesh.mapAttribute(GlVertexBuffer.Type.Position, GlVertexBuffer.Usage.Static);
         for (int i : pos.indices()) {
             pos.set(i, i, 0, 0);

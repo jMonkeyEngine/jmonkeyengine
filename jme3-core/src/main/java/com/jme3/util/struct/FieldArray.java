@@ -1,18 +1,19 @@
 package com.jme3.util.struct;
 
+import java.util.Iterator;
 import java.util.function.IntFunction;
 
-public class FieldArray <E extends StructField> {
+public class FieldArray <E extends StructField> implements Iterable<E> {
 
-    private final StructArray<Struct<StructField>> array;
+    private final StructArray<? extends Struct> array;
     private final IntFunction<E> field;
 
-    public FieldArray(StructArray<Struct<StructField>> array, IntFunction<E> field) {
+    public FieldArray(StructArray<? extends Struct> array, IntFunction<E> field) {
         this.array = array;
         this.field = field;
     }
 
-    public StructArray<Struct<StructField>> getStructArray() {
+    public StructArray<? extends Struct> getStructArray() {
         return array;
     }
 
@@ -31,8 +32,33 @@ public class FieldArray <E extends StructField> {
      * @return byte offset of this array's field within its struct
      */
     public int offset() {
-        Struct<StructField> struct = array.getStruct();
-        return struct.getFieldOffset(field.apply(0));
+        return array.getStruct().getFieldOffset(field.apply(0));
+    }
+
+    @SuppressWarnings("unchecked")
+    public <V> ValueArray<V> values() {
+        return new ValueArray<>(array, (IntFunction<ValueField<V>>)field);
+    }
+
+    @Override
+    public Iterator<E> iterator() {
+        return new IteratorImpl();
+    }
+
+    private class IteratorImpl implements Iterator<E> {
+
+        private int index = 0;
+
+        @Override
+        public boolean hasNext() {
+            return index < array.length();
+        }
+
+        @Override
+        public E next() {
+            return index(index++);
+        }
+
     }
 
 }

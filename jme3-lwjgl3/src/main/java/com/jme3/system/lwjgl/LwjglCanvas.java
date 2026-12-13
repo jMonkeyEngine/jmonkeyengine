@@ -31,8 +31,8 @@
  */
 package com.jme3.system.lwjgl;
 
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.awt.AwtKeyInput;
 import com.jme3.input.awt.AwtMouseInput;
 import com.jme3.system.AppSettings;

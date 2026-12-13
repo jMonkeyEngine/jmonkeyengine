@@ -1,5 +1,6 @@
 package com.jme3.util.struct;
 
+import com.jme3.math.FastMath;
 import com.jme3.vulkan.buffer.BufferCopy;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
@@ -75,10 +76,11 @@ public class StructList <T extends Struct> implements StructArray<T> {
     }
 
     @Override
-    public void setupLayout(StructLayout layout) {
+    public void setupLayout(StructLayout layout, int offsetAlignment) {
         struct.setupLayout(layout);
         alignment = layout.getArrayElementAlignment(struct.alignment());
-        stride = layout.getArrayElementSize(alignment, struct.size());
+        stride = FastMath.toMultipleOfPow2(layout.getArrayElementSize(alignment, struct.size()), offsetAlignment);
+        int size = capacity * stride;
         buffer = bufferFactory.apply(capacity * stride);
     }
 
@@ -256,6 +258,7 @@ public class StructList <T extends Struct> implements StructArray<T> {
         GpuBuffer grown = bufferFactory.apply(newCapacity * stride);
         int usedBytes = length * stride;
         if (usedBytes > 0) {
+            // todo: this seems to be broken. The CommandBuffer is never submitted.
             Commands.get().cmdCopy(old, grown, new BufferCopy().add(0, 0, usedBytes), OpLocation.PreferHost);
         }
         buffer = grown;

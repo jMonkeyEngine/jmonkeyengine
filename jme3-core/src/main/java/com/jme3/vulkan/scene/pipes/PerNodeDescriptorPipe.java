@@ -4,9 +4,9 @@ import com.jme3.util.collections.DynamicArray;
 import com.jme3.util.collections.DynamicObjectArray;
 import com.jme3.vulkan.descriptors.DescriptorSet;
 import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.components.Component;
-import com.jme3.vulkan.scene.components.Property;
-import com.jme3.vulkan.scene.components.PropertyListener;
+import com.jme3.vulkan.scene.Component;
+import com.jme3.vulkan.scene.properties.Property;
+import com.jme3.vulkan.scene.PropertyListener;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

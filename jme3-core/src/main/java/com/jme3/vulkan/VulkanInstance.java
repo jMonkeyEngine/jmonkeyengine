@@ -4,28 +4,48 @@ import com.jme3.system.JmeVersion;
 import com.jme3.util.AbstractNativeBuilder;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.util.natives.*;
 import com.jme3.vulkan.util.IntEnum;
+import com.jme3.window.GlfwVulkanWindow;
 import org.lwjgl.PointerBuffer;
-import org.lwjgl.glfw.GLFWVulkan;
-import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.system.Configuration;
+import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.EXTDebugUtils;
 import org.lwjgl.vulkan.VkApplicationInfo;
 import org.lwjgl.vulkan.VkInstance;
 import org.lwjgl.vulkan.VkInstanceCreateInfo;
+import org.lwjgl.vulkan.VkLayerProperties;
 
+import java.nio.IntBuffer;
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK14.*;
 
+/**
+ * Vulkan instance, created by its {@link Builder}. Everything created from the instance, such as
+ * its devices, surfaces, and {@link VulkanLogger loggers}, is destroyed with it.
+ */
 public class VulkanInstance implements Destructable {
 
     public static final String ENGINE_NAME = "jMonkeyEngine";
     public static final String LUNARG_LAYER = "VK_LAYER_KHRONOS_validation";
+
+    /** Thread stack size, in KiB, that Vulkan setup needs at least. */
+    private static final int MIN_STACK_SIZE_KB = 256;
+
+    static {
+        // LWJGL's VkInstance enumerates every device's extensions on the thread's MemoryStack, which
+        // overflows LWJGL's 64 KiB default with drivers exposing a few hundred extensions. The size
+        // is read when MemoryStack is first used, so this only helps if Vulkan is set up first,
+        // and is left alone if the application configured it.
+        if (Configuration.STACK_SIZE.get() == null) {
+            Configuration.STACK_SIZE.set(MIN_STACK_SIZE_KB);
+        }
+    }
 
     public enum Version implements IntEnum<Version> {
 
@@ -63,18 +83,27 @@ public class VulkanInstance implements Destructable {
 
     @Override
     public boolean equals(Object other) {
+        if (this == other) return true;
         if (other == null || getClass() != other.getClass()) return false;
         VulkanInstance that = (VulkanInstance) other;
-        return object.address() == that.object.address();
+        // instances that are not built yet have no handle to compare
+        return object != null && that.object != null && object.address() == that.object.address();
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(object.address());
+        return object != null ? Long.hashCode(object.address()) : System.identityHashCode(this);
     }
 
+    /**
+     * @return lifecycle of the instance
+     * @throws IllegalStateException if the instance is not built
+     */
     @Override
     public ResourceLifecycle getLifecycle() {
+        if (lifecycle == null) {
+            throw new IllegalStateException("Instance is not built.");
+        }
         return lifecycle;
     }
 
@@ -82,6 +111,9 @@ public class VulkanInstance implements Destructable {
         return logger = new VulkanLogger(this, severity, type);
     }
 
+    /**
+     * @return instance handle, or null if the instance is not built
+     */
     public VkInstance getHandle() {
         return object;
     }
@@ -116,6 +148,9 @@ public class VulkanInstance implements Destructable {
 
         @Override
         protected VulkanInstance construct() {
+            if (object != null) {
+                throw new IllegalStateException("Instance is already built.");
+            }
             String[] ver = JmeVersion.VERSION_NUMBER.split("\\.", 3);
             VkApplicationInfo info = VkApplicationInfo.calloc(stack)
                     .apiVersion(apiVersion.getEnum())
@@ -145,8 +180,10 @@ public class VulkanInstance implements Destructable {
             }
             PointerBuffer ptr = stack.mallocPointer(1);
             check(vkCreateInstance(create, null, ptr), "Failed to create instance.");
-            object = new VkInstance(ptr.get(0), create);
-            lifecycle = new ResourceLifecycle(VulkanInstance.this, () -> vkDestroyInstance(object, null));
+            VkInstance handle = new VkInstance(ptr.get(0), create);
+            object = handle;
+            // the destroyer must not reference the instance, or the leak backstop could never see it
+            lifecycle = new ResourceLifecycle(VulkanInstance.this, () -> vkDestroyInstance(handle, null));
             return VulkanInstance.this;
         }
 
@@ -163,19 +200,44 @@ public class VulkanInstance implements Destructable {
         }
 
         public void addGlfwExtensions() {
-            PointerBuffer exts = Objects.requireNonNull(GLFWVulkan.glfwGetRequiredInstanceExtensions(),
-                    "Vulkan extensions for GLFW are not available.");
-            for (int i = 0; i < exts.limit(); i++) {
-                extensions.add(MemoryUtil.memUTF8(exts.get(i)));
-            }
+            extensions.addAll(GlfwVulkanWindow.getRequiredInstanceExtensions());
         }
 
         public void addDebugExtension() {
             extensions.add(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
         }
 
+        /**
+         * Enables the Khronos validation layer if it is installed. Otherwise logs a warning and
+         * continues without it, since validation is a development aid.
+         */
         public void addLunarGLayer() {
-            layers.add(LUNARG_LAYER);
+            if (isLayerAvailable(LUNARG_LAYER)) {
+                layers.add(LUNARG_LAYER);
+            } else {
+                Logger.getLogger(VulkanInstance.class.getName()).log(Level.WARNING,
+                        LUNARG_LAYER + " is not installed; continuing without validation.");
+            }
+        }
+
+        /**
+         * @param layer name of the layer
+         * @return true if the layer is installed, so it can be enabled
+         */
+        public boolean isLayerAvailable(String layer) {
+            // own frame, so the properties are freed before the builder's stack is needed again
+            try (MemoryStack frame = stack.push()) {
+                IntBuffer count = frame.mallocInt(1);
+                check(vkEnumerateInstanceLayerProperties(count, null), "Failed to count instance layers.");
+                VkLayerProperties.Buffer props = VkLayerProperties.malloc(count.get(0), frame);
+                check(vkEnumerateInstanceLayerProperties(count, props), "Failed to enumerate instance layers.");
+                for (VkLayerProperties p : props) {
+                    if (p.layerNameString().equals(layer)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
         }
 
         public void addExtension(String ext) {

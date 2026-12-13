@@ -1,19 +1,14 @@
 package com.jme3.system.vulkan;
 
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
-import com.jme3.input.TouchInput;
-import com.jme3.input.lwjgl.GlfwJoystickInput;
-import com.jme3.input.lwjgl.GlfwKeyInput;
-import com.jme3.input.lwjgl.GlfwMouseInput;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
+import com.jme3.window.input.glfw.GlfwJoystickInput;
+import com.jme3.window.input.glfw.GlfwKeyInput;
+import com.jme3.window.input.glfw.GlfwMouseInput;
 import com.jme3.math.Vector2f;
-import com.jme3.opencl.Context;
-import com.jme3.renderer.Renderer;
-import com.jme3.renderer.vulkan.VulkanRenderer;
 import com.jme3.system.*;
-import com.jme3.system.Sync;
-import com.jme3.system.WindowSizeListener;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.*;
 
@@ -23,8 +18,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.system.MemoryUtil.NULL;
 import static org.lwjgl.glfw.GLFW.*;
+import static org.lwjgl.system.MemoryUtil.NULL;
 
 public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
 
@@ -32,9 +27,8 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
 
     private long window = NULL;
     private SystemListener engine;
-    private VulkanRenderer renderer;
     private Thread engineThread;
-    private Timer engineTimer;
+    private SystemTimer engineTimer;
     private final AtomicBoolean created = new AtomicBoolean(false);
     private final AtomicBoolean destroy = new AtomicBoolean(false);
     private final AtomicBoolean restart = new AtomicBoolean(false);
@@ -51,7 +45,7 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
 
     private GlfwMouseInput mouseInput;
     private GlfwKeyInput keyInput;
-    private JoyInput joyInput;
+    private JoystickInput joyInput;
 
     private final int[] width = new int[1];
     private final int[] height = new int[1];
@@ -83,7 +77,6 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
 
     protected void engineInitialize() {
         glfwInitialize();
-        rendererInitialize();
         engineTimer = new NanoTimer();
         engine.initialize();
         synchronized (created) {
@@ -140,19 +133,12 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
         });
     }
 
-    protected void rendererInitialize() {
-        renderer = new VulkanRenderer();
-    }
-
     protected void engineLoop() {
         while (true) {
             if (restart.get()) {
                 restartContext();
             }
             engine.update();
-            if (renderer != null) {
-                renderer.postFrame();
-            }
             syncFrames();
             glfwPollEvents();
             if (destroy.get()) {
@@ -217,8 +203,6 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
         } catch (Exception ex) {
             LOGGER.log(Level.SEVERE, "Failed to set display settings!", ex);
         }
-        // Reinitialize context flags and such
-        rendererInitialize();
 
         // We need to reinit the mouse and keyboard input as they are tied to a window handle
         if (keyInput != null && keyInput.isInitialized()) {
@@ -233,9 +217,6 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
 
     protected void glfwDestroy() {
         try {
-            if (renderer != null) {
-                renderer.cleanup();
-            }
             if (errorCallback != null) {
                 // We need to specifically set this to null as we might set a new callback before we reinit GLFW
                 glfwSetErrorCallback(null);
@@ -289,16 +270,6 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
     }
 
     @Override
-    public Renderer getRenderer() {
-        return renderer;
-    }
-
-    @Override
-    public Context getOpenCLContext() {
-        return null;
-    }
-
-    @Override
     public MouseInput getMouseInput() {
         if (mouseInput == null) {
             mouseInput = new GlfwMouseInput(this);
@@ -315,7 +286,7 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
     }
 
     @Override
-    public JoyInput getJoyInput() {
+    public JoystickInput getJoyInput() {
         if (joyInput == null) {
             joyInput = new GlfwJoystickInput();
         }
@@ -328,7 +299,7 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
     }
 
     @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return engineTimer;
     }
 
@@ -358,11 +329,6 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
         store.x /= width[0];
         store.y /= height[0];
         return store;
-    }
-
-    @Override
-    public boolean isRenderable() {
-        return renderer != null;
     }
 
     @Override

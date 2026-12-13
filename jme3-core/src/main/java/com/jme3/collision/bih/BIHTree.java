@@ -34,6 +34,7 @@ package com.jme3.collision.bih;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.bounding.BoundingVolume;
+import com.jme3.bounding.NullVolume;
 import com.jme3.collision.Collidable;
 import com.jme3.collision.CollisionResults;
 import com.jme3.collision.UnsupportedCollisionException;
@@ -401,11 +402,19 @@ public class BIHTree implements CollisionData {
             BoundingVolume worldBound,
             CollisionResults results) {
 
+        if (worldBound instanceof NullVolume) {
+            return 0;
+        }
+        if (!(worldBound instanceof Collidable)) {
+            // the ray is first clipped to the world bound, which needs a volume that can collide with rays
+            throw new UnsupportedCollisionException("World bound: " + worldBound);
+        }
+
         TempVars vars = TempVars.get();
         try {
             CollisionResults boundResults = vars.collisionResults;
             boundResults.clear();
-            worldBound.collideWith(r, boundResults);
+            ((Collidable) worldBound).collideWith(r, boundResults);
             if (boundResults.size() > 0) {
                 float tMin = boundResults.getClosestCollision().getDistance();
                 float tMax = boundResults.getFarthestCollision().getDistance();
@@ -439,20 +448,24 @@ public class BIHTree implements CollisionData {
     private int collideWithBoundingVolume(BoundingVolume bv,
             Matrix4f worldMatrix,
             CollisionResults results) {
+        // the volume is tested against each triangle it reaches, so it must be Collidable
+        Collidable col;
         BoundingBox bbox;
         if (bv instanceof BoundingSphere) {
             BoundingSphere sphere = (BoundingSphere) bv;
-            bbox = new BoundingBox(bv.getCenter().clone(), sphere.getRadius(),
+            col = sphere;
+            bbox = new BoundingBox(sphere.getCenter().clone(), sphere.getRadius(),
                     sphere.getRadius(),
                     sphere.getRadius());
         } else if (bv instanceof BoundingBox) {
+            col = (BoundingBox) bv;
             bbox = new BoundingBox((BoundingBox) bv);
         } else {
             throw new UnsupportedCollisionException("BoundingVolume:" + bv);
         }
 
         bbox.transform(worldMatrix.invert(), bbox);
-        return root.intersectWhere(bv, bbox, worldMatrix, this, results);
+        return root.intersectWhere(col, bbox, worldMatrix, this, results);
     }
 
     @Override

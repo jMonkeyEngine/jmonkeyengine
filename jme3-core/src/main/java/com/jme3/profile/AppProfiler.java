@@ -33,7 +33,6 @@
 package com.jme3.profile;
 
 import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue.Bucket;
 
 
 /**
@@ -44,6 +43,7 @@ import com.jme3.renderer.queue.RenderQueue.Bucket;
  *
  *  @author    Paul Speed
  */
+@Deprecated
 public interface AppProfiler {
 
     /**
@@ -69,7 +69,7 @@ public interface AppProfiler {
      * @param vp which ViewPort is being processed
      * @param bucket which Bucket is being processed
      */
-    public void vpStep(VpStep step, ViewPort vp, Bucket bucket);
+    public void vpStep(VpStep step, ViewPort vp, String bucket);
 
     /**
      * Called at the beginning of the specified SpStep (SceneProcessor step).

@@ -1,7 +1,7 @@
 package com.jme3.vulkan.buffer;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.memory.MemoryProp;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 
 import static org.lwjgl.vulkan.VK10.*;

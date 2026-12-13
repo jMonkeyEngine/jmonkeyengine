@@ -31,9 +31,6 @@
  */
 package com.jme3.texture;
 
-import com.jme3.renderer.opengl.TextureUtil;
-import org.lwjgl.opengl.GL45;
-
 import java.util.Objects;
 
 /**
@@ -42,6 +39,7 @@ import java.util.Objects;
  * 
  * @author codex
  */
+@Deprecated
 public class TextureImage {
     
     /**
@@ -54,17 +52,17 @@ public class TextureImage {
         /**
          * The image can only be read from in a shader.
          */
-        ReadOnly(true, false, GL2.GL_READ_ONLY),
+        ReadOnly(true, false, -1),
         
         /**
          * The image can only be written to in a shader.
          */
-        WriteOnly(false, true, GL2.GL_WRITE_ONLY),
+        WriteOnly(false, true, -1),
         
         /**
          * The image can both be written to and read from in a shader.
          */
-        ReadWrite(true, true, GL2.GL_READ_WRITE);
+        ReadWrite(true, true, -1);
         
         private final boolean read, write;
         private final int glEnum;
@@ -129,23 +127,6 @@ public class TextureImage {
         if (this.level < 0) {
             throw new IllegalArgumentException("Level cannot be less than zero.");
         }
-    }
-    
-    /**
-     * Binds this texture image to the texture unit.
-     * <p>
-     * Calling this is not completely sufficient for totally binding an image
-     * to an image unit. Additionally, the image must be bound beforehand using
-     * {@link GL2#glBindTexture(int, int)}.
-     * 
-     * @param gl4 GL4 implementation (not null)
-     * @param texUtil utility used to convert JME's image format to the corresponding GL enum (not null)
-     * @param unit texture unit to bind to
-     */
-    public void bindImage(TextureUtil texUtil, int unit) {
-        GlImage img = texture.getImage();
-        GL45.glBindImageTexture(unit, img.getNativeObject(), level, isLayered(), Math.max(layer, 0),
-                access.getGlEnum(), texUtil.getImageFormat(img.getGlFormat(), false).internalFormat);
     }
     
     /**
@@ -249,21 +230,12 @@ public class TextureImage {
     }
     
     /**
-     * Gets the format of the image belonging to the underlying texture.
-     * 
-     * @return 
-     */
-    public GlImage.Format getFormat() {
-        return texture.getImage().getGlFormat();
-    }
-    
-    /**
      * Gets the native id of the image belonging to the underlying texture.
      * 
      * @return 
      */
     public int getImageId() {
-        return texture.getImage().getNativeObject();
+        return (int) texture.getImage().getId();
     }
     
     /**

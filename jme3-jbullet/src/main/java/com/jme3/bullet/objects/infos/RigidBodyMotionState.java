@@ -38,7 +38,6 @@ import com.jme3.bullet.util.Converter;
 import com.jme3.math.Matrix3f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Spatial;
 
 /**
  * stores transform info of a PhysicsNode in a threadsafe manner to

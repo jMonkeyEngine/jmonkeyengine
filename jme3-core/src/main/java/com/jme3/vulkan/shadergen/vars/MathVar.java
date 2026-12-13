@@ -40,37 +40,5 @@ public abstract class MathVar <SELF extends MathVar> extends AbstractVar<SELF> {
     public void divLocal(SELF v) {
         emit("%s/=%s;", exp, v);
     }
-
-    public SELF add(Num n) {
-        return create(fmt("(%s+%s)", exp, n));
-    }
-
-    public SELF sub(Num n) {
-        return create(fmt("(%s-%s)", exp, n));
-    }
-
-    public SELF mult(Num n) {
-        return create(fmt("(%s*%s)", exp, n));
-    }
-
-    public SELF div(Num n) {
-        return create(fmt("(%s/%s)", exp, n));
-    }
-
-    public void addLocal(Num v) {
-        emit("%s+=%s;", exp, v);
-    }
-
-    public void subLocal(Num v) {
-        emit("%s-=%s;", exp, v);
-    }
-
-    public void multLocal(Num v) {
-        emit("%s*=%s;", exp, v);
-    }
-
-    public void divLocal(Num v) {
-        emit("%s/=%s;", exp, v);
-    }
     
 }

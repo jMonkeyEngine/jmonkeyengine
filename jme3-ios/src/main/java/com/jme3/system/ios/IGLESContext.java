@@ -31,10 +31,10 @@
  */
 package com.jme3.system.ios;
 
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
-import com.jme3.input.TouchInput;
+import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
 import com.jme3.input.dummy.DummyKeyInput;
 import com.jme3.input.dummy.DummyMouseInput;
 import com.jme3.input.ios.IosInputHandler;
@@ -59,7 +59,7 @@ public class IGLESContext implements JmeContext {
      * >= OpenGL ES 2.0 (iOS)
      */
     protected GLRenderer renderer;
-    protected Timer timer;
+    protected SystemTimer timer;
     protected SystemListener listener;
     protected IosInputHandler input;
     protected int minFrameDuration = 0; // No FPS cap
@@ -121,7 +121,7 @@ public class IGLESContext implements JmeContext {
     }
 
     @Override
-    public JoyInput getJoyInput() {
+    public JoystickInput getJoyInput() {
         /*
         if (androidSensorJoyInput == null) {
             androidSensorJoyInput = new AndroidSensorJoyInput();
@@ -137,7 +137,7 @@ public class IGLESContext implements JmeContext {
     }
 
     @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return timer;
     }
 

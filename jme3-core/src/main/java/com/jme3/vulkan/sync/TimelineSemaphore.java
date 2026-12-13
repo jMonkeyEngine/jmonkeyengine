@@ -11,8 +11,10 @@ import org.lwjgl.vulkan.VkSemaphoreWaitInfo;
 
 import java.nio.LongBuffer;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.*;
+import static com.jme3.vulkan.VulkanUtils.*;
 import static org.lwjgl.vulkan.VK12.*;
 
 /**
@@ -21,12 +23,18 @@ import static org.lwjgl.vulkan.VK12.*;
  *
  * <p>Using the semaphore directly waits for or signals its current target payload. To refer to
  * one particular payload after the target has moved on, use a {@link SignalEvent}.</p>
+ *
+ * <p>Once the semaphore is destroyed, every {@link SignalEvent} of it counts as signaled: Vulkan
+ * only allows a semaphore to be destroyed after every submission signaling it has completed. This
+ * lets resources whose last access was signaled by a semaphore be destroyed after it, which
+ * {@link ResourceLifecycle#flush()} does in no particular order.</p>
  */
 public class TimelineSemaphore implements Semaphore, Destructable {
 
     private final LogicalDevice<?> device;
     private final long handle;
     private final ResourceLifecycle lifecycle;
+    private final NativeState state = new NativeState();
     private long payload;
 
     public TimelineSemaphore(LogicalDevice<?> device) {
@@ -49,7 +57,9 @@ public class TimelineSemaphore implements Semaphore, Destructable {
                     "Failed to create timeline semaphore."));
         }
         long h = handle;
-        lifecycle = new ResourceLifecycle(this, () -> vkDestroySemaphore(vkDevice, h, null));
+        // the destroyer must not reference this, or the leak backstop could never see it
+        NativeState s = state;
+        lifecycle = new ResourceLifecycle(this, () -> s.destroy(() -> vkDestroySemaphore(vkDevice, h, null)));
         device.getLifecycle().addDependent(lifecycle);
     }
 
@@ -94,9 +104,20 @@ public class TimelineSemaphore implements Semaphore, Destructable {
         return buf.get(0);
     }
 
+    /**
+     * @throws IllegalStateException if the semaphore is destroyed
+     */
     public void getNativePayload(LongBuffer buffer) {
-        check(vkGetSemaphoreCounterValue(device.getHandle(), handle, buffer),
-                "Failed to get semaphore counter value.");
+        state.lock.readLock().lock();
+        try {
+            if (state.destroyed) {
+                throw new IllegalStateException("Timeline semaphore is destroyed.");
+            }
+            check(vkGetSemaphoreCounterValue(device.getHandle(), handle, buffer),
+                    "Failed to get semaphore counter value.");
+        } finally {
+            state.lock.readLock().unlock();
+        }
     }
 
     /**
@@ -153,7 +174,18 @@ public class TimelineSemaphore implements Semaphore, Destructable {
          * @return true if signaled
          */
         public boolean signaled(MemoryStack stack) {
-            return getNativePayload(stack) >= payload;
+            state.lock.readLock().lock();
+            try {
+                if (state.destroyed) {
+                    return true;
+                }
+                LongBuffer buf = stack.mallocLong(1);
+                check(vkGetSemaphoreCounterValue(device.getHandle(), handle, buf),
+                        "Failed to get semaphore counter value.");
+                return buf.get(0) >= payload;
+            } finally {
+                state.lock.readLock().unlock();
+            }
         }
 
         /**
@@ -186,7 +218,17 @@ public class TimelineSemaphore implements Semaphore, Destructable {
                     .semaphoreCount(1)
                     .pSemaphores(stack.longs(handle))
                     .pValues(stack.longs(payload));
-            int result = vkWaitSemaphores(device.getHandle(), wait, TimeUnit.MILLISECONDS.toNanos(waitMillis));
+            int result;
+            // held for the whole wait, so the semaphore is not destroyed while the driver waits on it
+            state.lock.readLock().lock();
+            try {
+                if (state.destroyed) {
+                    return true;
+                }
+                result = vkWaitSemaphores(device.getHandle(), wait, TimeUnit.MILLISECONDS.toNanos(waitMillis));
+            } finally {
+                state.lock.readLock().unlock();
+            }
             if (result == VK_TIMEOUT) {
                 if (waitMillis == 0) {
                     return false;
@@ -195,6 +237,28 @@ public class TimelineSemaphore implements Semaphore, Destructable {
             }
             check(result, "Error on semaphore wait.");
             return true;
+        }
+
+    }
+
+    /**
+     * Whether the native semaphore still exists. Reading its counter or waiting on it holds the
+     * read lock, and destroying it holds the write lock, so it is never destroyed while another
+     * thread (e.g. one waiting for a command buffer to complete) is using it.
+     */
+    private static final class NativeState {
+
+        private final ReadWriteLock lock = new ReentrantReadWriteLock();
+        private volatile boolean destroyed = false;
+
+        void destroy(Runnable destroyer) {
+            lock.writeLock().lock();
+            try {
+                destroyer.run();
+                destroyed = true;
+            } finally {
+                lock.writeLock().unlock();
+            }
         }
 
     }

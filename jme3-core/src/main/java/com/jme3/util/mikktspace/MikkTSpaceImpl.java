@@ -35,11 +35,9 @@ import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.math.Vector4f;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.GlVertexBuffer;
-import com.jme3.scene.mesh.IndexBuffer;
-import com.jme3.vulkan.mesh.attribute.Attribute;
-
-import java.util.Objects;
+import com.jme3.util.struct.ValueArray;
+import com.jme3.vulkan.buffer.IdxBuffer;
+import com.jme3.vulkan.mesh.CommonAttributes;
 
 /**
  *
@@ -47,10 +45,10 @@ import java.util.Objects;
  */
 public class MikkTSpaceImpl implements MikkTSpaceContext {
 
-    private final IndexBuffer index;
-    private final Attribute<Vector3f> positions, normals;
-    private final Attribute<Vector2f> texCoords;
-    private final Attribute<Vector4f> tangents;
+    private final IdxBuffer index;
+    private final ValueArray<Vector3f> positions, normals;
+    private final ValueArray<Vector2f> texCoords;
+    private final ValueArray<Vector4f> tangents;
     private final int triangleCount;
     private final Vector2f tempVec2 = new Vector2f();
     private final Vector3f tempVec3 = new Vector3f();
@@ -59,17 +57,13 @@ public class MikkTSpaceImpl implements MikkTSpaceContext {
     public MikkTSpaceImpl(Mesh mesh) {
 
         // todo: if the mesh lacks indices, generate a virtual index buffer.
-        this.index = mesh.getBaseIndexBuffer().mapIndices();
-        this.triangleCount = mesh.getBaseIndexBuffer().size().getElements() / 3;
+        this.index = mesh.getIndexBuffer();
+        this.triangleCount = index.getIndexCount() / 3;
 
-        positions = Objects.requireNonNull(mesh.mapAttributes(GlVertexBuffer.Type.Position),
-                "Position attribute required to generate tangents.");
-        texCoords = Objects.requireNonNull(mesh.mapAttributes(GlVertexBuffer.Type.TexCoord),
-                "TexCoord attribute required to generate tangents.");
-        normals = Objects.requireNonNull(mesh.mapAttributes(GlVertexBuffer.Type.Normal),
-                "Normal attribute required to generate tangents.");
-        tangents = Objects.requireNonNull(mesh.mapAttributes(GlVertexBuffer.Type.Tangent),
-                "Tangent attribute required to generate tangents.");
+        positions = mesh.getVertexAttribute(CommonAttributes.position).values();
+        texCoords = mesh.getVertexAttribute(CommonAttributes.texCoord).values();
+        normals = mesh.getVertexAttribute(CommonAttributes.normal).values();
+        tangents = mesh.getVertexAttribute(CommonAttributes.tangent).values();
 
     }
 
@@ -116,17 +110,8 @@ public class MikkTSpaceImpl implements MikkTSpaceContext {
         //Do nothing
     }
 
-    @Override
-    public void close() {
-        tangents.push();
-        positions.close();
-        texCoords.close();
-        normals.close();
-        tangents.close();
-    }
-
     private int getIndex(int face, int vert) {
-        return index.get(face * 3 + vert);
+        return index.get(0, face * 3 + vert);
     }
 
 }

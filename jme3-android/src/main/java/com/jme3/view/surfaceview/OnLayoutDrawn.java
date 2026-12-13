@@ -32,7 +32,6 @@
 package com.jme3.view.surfaceview;
 
 import android.view.View;
-import com.jme3.app.LegacyApplication;
 
 /**
  * An interface used for dispatching an event when the layout holding the {@link android.opengl.GLSurfaceView} is drawn,

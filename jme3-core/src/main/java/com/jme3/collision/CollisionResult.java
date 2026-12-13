@@ -33,8 +33,8 @@ package com.jme3.collision;
 
 import com.jme3.math.Triangle;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
+import com.jme3.vulkan.scene.Node;
 
 /**
  * A <code>CollisionResult</code> represents a single collision instance
@@ -45,13 +45,14 @@ import com.jme3.scene.Mesh;
  */
 public class CollisionResult implements Comparable<CollisionResult> {
 
-    private Geometry geometry;
+    private Node geometry;
     private Vector3f contactPoint;
     private Vector3f contactNormal;
     private float distance;
     private int triangleIndex;
 
-    public CollisionResult(Geometry geometry, Vector3f contactPoint, float distance, int triangleIndex) {
+    public CollisionResult(Node geometry, Vector3f contactPoint, float distance, int triangleIndex) {
+        assert geometry.hasMesh();
         this.geometry = geometry;
         this.contactPoint = contactPoint;
         this.distance = distance;
@@ -66,7 +67,8 @@ public class CollisionResult implements Comparable<CollisionResult> {
     public CollisionResult() {
     }
 
-    public void setGeometry(Geometry geom) {
+    public void setGeometry(Node geom) {
+        assert geom.hasMesh();
         this.geometry = geom;
     }
 
@@ -127,7 +129,7 @@ public class CollisionResult implements Comparable<CollisionResult> {
         return distance;
     }
 
-    public Geometry getGeometry() {
+    public Node getGeometry() {
         return geometry;
     }
 

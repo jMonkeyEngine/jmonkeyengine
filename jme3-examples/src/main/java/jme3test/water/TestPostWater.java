@@ -31,18 +31,15 @@
  */
 package jme3test.water;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.audio.AudioData.DataType;
 import com.jme3.audio.AudioNode;
-import com.jme3.audio.Filter;
+import com.jme3.audio.AudioFilter;
 import com.jme3.audio.LowPassFilter;
 import com.jme3.font.BitmapText;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.input.controls.Trigger;
-import com.jme3.light.AmbientLight;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
@@ -53,9 +50,6 @@ import com.jme3.post.filters.BloomFilter;
 import com.jme3.post.filters.DepthOfFieldFilter;
 import com.jme3.post.filters.FXAAFilter;
 import com.jme3.post.filters.LightScatteringFilter;
-import com.jme3.renderer.queue.RenderQueue.ShadowMode;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
 import com.jme3.terrain.geomipmap.TerrainLodControl;
 import com.jme3.terrain.geomipmap.TerrainQuad;
 import com.jme3.terrain.geomipmap.lodcalc.DistanceLodCalculator;
@@ -315,7 +309,7 @@ public class TestPostWater extends SimpleApplication {
      * based on boolean fields ({@code underWater} and {@code useDryFilter}).
      */
     private void updateAudio() {
-        Filter newDryFilter;
+        AudioFilter newDryFilter;
         if (!useDryFilter) {
             newDryFilter = null;
         } else if (underWater) {
@@ -323,7 +317,7 @@ public class TestPostWater extends SimpleApplication {
         } else {
             newDryFilter = aboveWaterAudioFilter;
         }
-        Filter oldDryFilter = waves.getDryFilter();
+        AudioFilter oldDryFilter = waves.getDryFilter();
         if (oldDryFilter != newDryFilter) {
             System.out.println("dry filter : " + newDryFilter);
             waves.setDryFilter(newDryFilter);

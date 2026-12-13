@@ -31,7 +31,9 @@
  */
 package com.jme3.input;
 
-import static com.jme3.input.KeyInput.*;
+import com.jme3.window.input.KeyInput;
+
+import static com.jme3.window.input.KeyInput.*;
 
 /**
  * Translate key codes (from {@link KeyInput}) to descriptive names.

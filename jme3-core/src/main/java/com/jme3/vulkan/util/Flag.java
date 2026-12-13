@@ -103,7 +103,7 @@ public interface Flag <T extends Flag> extends Iterable<Integer> {
                 return false;
             }
         }
-        return false;
+        return true;
     }
 
     default boolean contains(int bits) {

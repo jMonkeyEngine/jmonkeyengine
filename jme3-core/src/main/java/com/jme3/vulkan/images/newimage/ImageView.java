@@ -13,16 +13,14 @@ import org.lwjgl.vulkan.VkImageViewCreateInfo;
 
 import java.nio.LongBuffer;
 
-import static com.jme3.renderer.vulkan.VulkanUtils.check;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK10.*;
 
 /**
  * A view of a range of an {@link EngineImage}'s mip levels, array layers and aspects. A view is
  * a dependent of its image, so destroying the image also destroys the view.
- *
- * @param <T> type of image viewed
  */
-public class ImageView <T extends EngineImage> implements Destructable {
+public class ImageView implements Destructable {
 
     public enum Type {
 
@@ -65,7 +63,7 @@ public class ImageView <T extends EngineImage> implements Destructable {
 
     }
 
-    private final T image;
+    private final EngineImage image;
     private final Type type;
     private final long handle;
     private final Format format;
@@ -81,7 +79,7 @@ public class ImageView <T extends EngineImage> implements Destructable {
      *
      * @param image image to view
      */
-    public ImageView(T image) {
+    public ImageView(EngineImage image) {
         this(image, Type.of(image));
     }
 
@@ -92,7 +90,7 @@ public class ImageView <T extends EngineImage> implements Destructable {
      * @param image image to view
      * @param type view type
      */
-    public ImageView(T image, Type type) {
+    public ImageView(EngineImage image, Type type) {
         this(image, type, image.getFormat(), ColorSwizzle.NORMAL, image.getFormat().getAspects().getImageAspect(),
                 0, image.getMipLevels(), 0, image.getArrayLayers());
     }
@@ -105,7 +103,7 @@ public class ImageView <T extends EngineImage> implements Destructable {
      * @param type view type
      * @param aspects aspects to view
      */
-    public ImageView(T image, Type type, Flag<EngineImage.Aspect> aspects) {
+    public ImageView(EngineImage image, Type type, Flag<EngineImage.Aspect> aspects) {
         this(image, type, image.getFormat(), ColorSwizzle.NORMAL, aspects,
                 0, image.getMipLevels(), 0, image.getArrayLayers());
     }
@@ -122,7 +120,7 @@ public class ImageView <T extends EngineImage> implements Destructable {
      * @param baseArrayLayer first array layer viewed
      * @param arrayLayers number of array layers viewed
      */
-    public ImageView(T image, Type type, Format format, ColorSwizzle swizzle, Flag<EngineImage.Aspect> aspects,
+    public ImageView(EngineImage image, Type type, Format format, ColorSwizzle swizzle, Flag<EngineImage.Aspect> aspects,
                      int baseMipLevel, int mipLevels, int baseArrayLayer, int arrayLayers) {
         this.image = image;
         this.type = type;
@@ -165,7 +163,7 @@ public class ImageView <T extends EngineImage> implements Destructable {
         return lifecycle;
     }
 
-    public T getImage() {
+    public EngineImage getImage() {
         return image;
     }
 

@@ -33,9 +33,9 @@ package com.jme3.util.mikktspace;
 
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.*;
-import com.jme3.scene.GlVertexBuffer.Type;
-import com.jme3.util.*;
+import com.jme3.scene.Mesh;
+import com.jme3.util.TangentUtils;
+import com.jme3.vulkan.scene.Node;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -103,19 +103,10 @@ public class MikktspaceTangentGenerator {
         return tsRes;
     }
 
-    public static void generate(Spatial s){
-        if(s instanceof Node){
-            Node n = (Node)s;
-            for (Spatial child : n.getChildren()) {
-                generate(child);
-            }
-
-        } else if (s instanceof Geometry) {
-            Geometry g = (Geometry) s;
-            Mesh mesh = g.getMesh();
-            boolean success = generateTangents(mesh);
-            if (!success) {
-                logger.log(Level.SEVERE, "Failed to generate tangents for geometry {0}", g.getName());
+    public static void generate(Node n) {
+        for (int c : n.depthFirst()) {
+            if (n.getScene().hasMesh(c) && !generateTangents(n.getScene().getMesh(c))) {
+                logger.severe("Failed to generate tangents for mesh.");
             }
         }
     }
@@ -128,40 +119,10 @@ public class MikktspaceTangentGenerator {
     }
 
     private static boolean generateTangents(Mesh mesh) {
-        Mesh.Mode mode = mesh.getMode();
-        boolean hasTriangles;
-        
-        if (mesh.getBuffer(Type.TexCoord) == null || mesh.getBuffer(Type.Normal) == null) {
-            logger.log(Level.SEVERE, "Tangent generation requires both a normal and texCoord buffer");
-            return false;
-        }    
-        
-        switch (mode) {
-            case Points:
-            case Lines:
-            case LineStrip:
-            case LineLoop:
-                hasTriangles = false; // skip this mesh
-                logger.log(Level.SEVERE, "Tangent generation requires a mesh with Triangles", mode);
-                break;
-
-            case Triangles:
-            case TriangleFan:
-            case TriangleStrip:
-            case Patch:
-                hasTriangles = true;
-                break;
-
-            default:
-                logger.log(Level.SEVERE, "Tangent generation isn't implemented for mode={0}", mode);
-                return false;
-        }
-        
-        if (hasTriangles) {
+        if (mesh.getTopology().isTriangular()) {
             MikkTSpaceContext context = new MikkTSpaceImpl(mesh);
             boolean results = genTangSpaceDefault(context);
             TangentUtils.generateBindPoseTangentsIfNecessary(mesh);
-            context.close();
             return results;
         }
         return false;

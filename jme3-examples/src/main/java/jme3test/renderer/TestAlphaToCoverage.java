@@ -1,5 +1,4 @@
 package jme3test.renderer;
-import com.jme3.app.SimpleApplication;
 
 import com.jme3.renderer.lwjgl.LwjglGL;
 import com.jme3.renderer.opengl.GLRenderer;

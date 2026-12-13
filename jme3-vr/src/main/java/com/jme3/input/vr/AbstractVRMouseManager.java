@@ -5,7 +5,7 @@ import java.util.logging.Logger;
 import org.lwjgl.glfw.GLFW;
 
 import com.jme3.app.VREnvironment;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.lwjgl.GlfwMouseInputVR;
 import com.jme3.material.RenderState.BlendMode;
 import com.jme3.math.Vector2f;

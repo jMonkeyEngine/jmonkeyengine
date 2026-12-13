@@ -35,18 +35,15 @@ import com.jme3.collision.Collidable;
 import com.jme3.collision.CollisionResult;
 import com.jme3.collision.CollisionResults;
 import com.jme3.collision.UnsupportedCollisionException;
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.*;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Spatial;
 import com.jme3.util.TempVars;
-import com.jme3.util.struct.FieldSequence;
+import com.jme3.util.struct.FieldArray;
+import com.jme3.util.struct.ValueField;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-import java.io.IOException;
 import java.nio.FloatBuffer;
 import java.util.Objects;
 
@@ -54,11 +51,14 @@ import java.util.Objects;
  * <code>BoundingBox</code> describes a bounding volume as an axis-aligned box.
  * <br>
  * Instances may be initialized by invoking the <code>containAABB</code> method.
+ * <p>
+ * Like the other {@link BoundingVolume bounding volumes}, a box keeps its own center, which
+ * {@link #getCenter()} returns.
  *
  * @author Joshua Slack
  * @version $Id: BoundingBox.java,v 1.50 2007/09/22 16:46:35 irrisor Exp $
  */
-public class BoundingBox extends BoundingVolume {
+public class BoundingBox implements BoundingVolume, Collidable {
 
     public static final int CENTER_X = 0;
     public static final int CENTER_Y = 1;
@@ -66,6 +66,11 @@ public class BoundingBox extends BoundingVolume {
     public static final int EXTENT_X = 3;
     public static final int EXTENT_Y = 4;
     public static final int EXTENT_Z = 5;
+
+    /**
+     * the center of the box
+     */
+    protected final Vector3f center = new Vector3f();
 
     /**
      * the X-extent of the box (>=0, may be +Infinity)
@@ -125,11 +130,6 @@ public class BoundingBox extends BoundingVolume {
         setMinMax(min, max);
     }
 
-    @Override
-    public Type getType() {
-        return Type.AABB;
-    }
-
     /**
      * <code>computeFromPoints</code> creates a new Bounding Box from a given
      * set of points. It uses the <code>containAABB</code> method as default.
@@ -137,7 +137,6 @@ public class BoundingBox extends BoundingVolume {
      * @param points
      *            the points to contain.
      */
-    @Override
     public void computeFromPoints(FloatBuffer points) {
         if (points.remaining() < 3) {
             return;
@@ -166,15 +165,16 @@ public class BoundingBox extends BoundingVolume {
     }
 
     @Override
-    public void computeFromPoints(FieldSequence<Vector3f> field) {
+    public void setFromPoints(FieldArray<? extends ValueField<Vector3f>> field) {
         float minX = Float.POSITIVE_INFINITY,
                 minY = Float.POSITIVE_INFINITY,
                 minZ = Float.POSITIVE_INFINITY;
         float maxX = Float.NEGATIVE_INFINITY,
                 maxY = Float.NEGATIVE_INFINITY,
                 maxZ = Float.NEGATIVE_INFINITY;
-        for (int i : field) {
-            Vector3f p = field.field().get();
+        Vector3f p = new Vector3f();
+        for (ValueField<Vector3f> i : field) {
+            i.get(p);
             minX = Math.min(minX, p.x);
             minY = Math.min(minY, p.y);
             minZ = Math.min(minZ, p.z);
@@ -295,7 +295,7 @@ public class BoundingBox extends BoundingVolume {
      * @param field
      *            the list of points.
      */
-    public void containAABB(FieldSequence<Vector3f> field) {
+    public void containAABB(FieldArray<? extends ValueField<Vector3f>> field) {
         if (field == null) {
             return;
         }
@@ -309,8 +309,8 @@ public class BoundingBox extends BoundingVolume {
                 maxY = Float.NEGATIVE_INFINITY,
                 maxZ = Float.NEGATIVE_INFINITY;
 
-        for (int i : field) {
-            Vector3f p = field.field().get();
+        for (ValueField<Vector3f> i : field) {
+            Vector3f p = i.get(vars.vect1);
             minX = Math.min(minX, p.x);
             minY = Math.min(minY, p.y);
             minZ = Math.min(minZ, p.z);
@@ -339,10 +339,24 @@ public class BoundingBox extends BoundingVolume {
      *            box to store result in
      */
     @Override
-    public BoundingVolume transform(Transform trans, BoundingVolume store) {
+    public void transform(Transform trans) {
+        transform(trans, this);
+    }
+
+    /**
+     * <code>transform</code> modifies the center of the box to reflect the
+     * change made via a rotation, translation and scale.
+     *
+     * @param trans
+     *            the transform to apply
+     * @param store
+     *            box to store result in, may be this box
+     * @return either store or a new BoundingBox
+     */
+    public BoundingBox transform(Transform trans, BoundingVolume store) {
 
         BoundingBox box;
-        if (store == null || store.getType() != Type.AABB) {
+        if (!(store instanceof BoundingBox)) {
             box = new BoundingBox();
         } else {
             box = (BoundingBox) store;
@@ -374,10 +388,9 @@ public class BoundingBox extends BoundingVolume {
         return box;
     }
 
-    @Override
-    public BoundingVolume transform(Matrix4f trans, BoundingVolume store) {
+    public BoundingBox transform(Matrix4f trans, BoundingVolume store) {
         BoundingBox box;
-        if (store == null || store.getType() != Type.AABB) {
+        if (!(store instanceof BoundingBox)) {
             box = new BoundingBox();
         } else {
             box = (BoundingBox) store;
@@ -407,14 +420,14 @@ public class BoundingBox extends BoundingVolume {
     }
 
     /**
-     * <code>whichSide</code> takes a plane (typically provided by a view
+     * <code>side</code> takes a plane (typically provided by a view
      * frustum) to determine which side this bound is on.
      *
      * @param plane
      *            the plane to check against.
      */
     @Override
-    public Plane.Side whichSide(Plane plane) {
+    public Plane.Side side(Plane plane) {
         float radius = FastMath.abs(xExtent * plane.getNormal().getX())
                 + FastMath.abs(yExtent * plane.getNormal().getY())
                 + FastMath.abs(zExtent * plane.getNormal().getZ());
@@ -441,7 +454,6 @@ public class BoundingBox extends BoundingVolume {
      * @return this box (with its components modified) or null if the second
      * volume is of some type other than AABB or Sphere
      */
-    @Override
     public BoundingVolume merge(BoundingVolume volume) {
         return mergeLocal(volume);
     }
@@ -456,29 +468,24 @@ public class BoundingBox extends BoundingVolume {
      * @return this box (with its components modified) or null if the second
      * volume is of some type other than AABB or Sphere
      */
-    @Override
     public BoundingVolume mergeLocal(BoundingVolume volume) {
         if (volume == null) {
             return this;
         }
 
-        switch (volume.getType()) {
-            case AABB:
-                BoundingBox vBox = (BoundingBox) volume;
-                return mergeLocal(vBox.center, vBox.xExtent, vBox.yExtent,
-                        vBox.zExtent);
-
-            case Sphere:
-                BoundingSphere vSphere = (BoundingSphere) volume;
-                return mergeLocal(vSphere.center, vSphere.radius,
-                        vSphere.radius, vSphere.radius);
-
-//            case OBB: {
-//                return mergeOBB((OrientedBoundingBox) volume);
-//            }
-            default:
-                return null;
+        if (volume instanceof BoundingBox) {
+            BoundingBox vBox = (BoundingBox) volume;
+            return mergeLocal(vBox.center, vBox.xExtent, vBox.yExtent,
+                    vBox.zExtent);
+        } else if (volume instanceof BoundingSphere) {
+            BoundingSphere vSphere = (BoundingSphere) volume;
+            return mergeLocal(vSphere.center, vSphere.radius,
+                    vSphere.radius, vSphere.radius);
         }
+//        } else if (volume instanceof OrientedBoundingBox) {
+//            return mergeOBB((OrientedBoundingBox) volume);
+//        }
+        return null;
     }
 
     /*
@@ -599,21 +606,29 @@ public class BoundingBox extends BoundingVolume {
      *            a new store is created.
      * @return the new BoundingBox
      */
-    @Override
-    public BoundingVolume clone(BoundingVolume store) {
-        if (store != null && store.getType() == Type.AABB) {
+    public BoundingBox clone(BoundingVolume store) {
+        if (store instanceof BoundingBox) {
             BoundingBox rVal = (BoundingBox) store;
             rVal.center.set(center);
             rVal.xExtent = xExtent;
             rVal.yExtent = yExtent;
             rVal.zExtent = zExtent;
-            rVal.checkPlane = checkPlane;
             return rVal;
         }
 
         BoundingBox rVal = new BoundingBox(center.clone(),
                 xExtent, yExtent, zExtent);
         return rVal;
+    }
+
+    /**
+     * Creates a new BoundingBox containing the same data as this one.
+     *
+     * @return the new BoundingBox
+     */
+    @Override
+    public BoundingBox clone() {
+        return clone(null);
     }
 
     /**
@@ -643,7 +658,7 @@ public class BoundingBox extends BoundingVolume {
         } else if (Float.compare(zExtent, otherBoundingBox.zExtent) != 0) {
             return false;
         } else {
-            return super.equals(otherBoundingBox);
+            return center.equals(otherBoundingBox.center);
         }
     }
 
@@ -656,7 +671,7 @@ public class BoundingBox extends BoundingVolume {
     @Override
     public int hashCode() {
         int hash = Objects.hash(xExtent, yExtent, zExtent);
-        hash = 59 * hash + super.hashCode();
+        hash = 59 * hash + center.hashCode();
 
         return hash;
     }
@@ -682,7 +697,6 @@ public class BoundingBox extends BoundingVolume {
         } else if (!center.isSimilar(aabb.getCenter(), epsilon)) {
             return false;
         }
-        // The checkPlane field is ignored.
         return true;
     }
 
@@ -703,20 +717,27 @@ public class BoundingBox extends BoundingVolume {
     /**
      * intersects determines if this Bounding Box intersects with another given
      * bounding volume. If so, true is returned, otherwise, false is returned.
+     * Boxes and spheres are tested here; other volumes are left to
+     * {@link BoundingVolume#intersects(BoundingVolume) BoundingVolume}.
      *
      * @see BoundingVolume#intersects(com.jme3.bounding.BoundingVolume)
      */
     @Override
     public boolean intersects(BoundingVolume bv) {
-        return bv.intersectsBoundingBox(this);
+        if (bv instanceof BoundingBox) {
+            return intersectsBoundingBox((BoundingBox) bv);
+        } else if (bv instanceof BoundingSphere) {
+            return intersectsSphere((BoundingSphere) bv);
+        }
+        return BoundingVolume.super.intersects(bv);
     }
 
     /**
      * determines if this bounding box intersects a given bounding sphere.
      *
-     * @see BoundingVolume#intersectsSphere(com.jme3.bounding.BoundingSphere)
+     * @param bs the sphere to test (not null, unaffected)
+     * @return true if they intersect, otherwise false
      */
-    @Override
     public boolean intersectsSphere(BoundingSphere bs) {
         return bs.intersectsBoundingBox(this);
     }
@@ -728,7 +749,6 @@ public class BoundingBox extends BoundingVolume {
      *
      * @see BoundingVolume#intersectsBoundingBox(com.jme3.bounding.BoundingBox)
      */
-    @Override
     public boolean intersectsBoundingBox(BoundingBox bb) {
         assert Vector3f.isValidVector(center) && Vector3f.isValidVector(bb.center);
 
@@ -761,7 +781,6 @@ public class BoundingBox extends BoundingVolume {
      *
      * @see BoundingVolume#intersects(com.jme3.math.Ray)
      */
-    @Override
     public boolean intersects(Ray ray) {
         assert Vector3f.isValidVector(center);
 
@@ -929,14 +948,13 @@ public class BoundingBox extends BoundingVolume {
                 return 1;
             }
             return 0;
-        } else if (other instanceof Spatial) {
+        } else if (other instanceof Scene || other instanceof Node) {
             return other.collideWith(this, results);
         } else {
             throw new UnsupportedCollisionException("With: " + other.getClass().getSimpleName());
         }
     }
 
-    @Override
     public int collideWith(Collidable other) {
         if (other instanceof Ray) {
             Ray ray = (Ray) other;
@@ -968,14 +986,12 @@ public class BoundingBox extends BoundingVolume {
         return Intersection.intersect(this, v1, v2, v3);
     }
 
-    @Override
     public boolean contains(Vector3f point) {
         return FastMath.abs(center.x - point.x) < xExtent
                 && FastMath.abs(center.y - point.y) < yExtent
                 && FastMath.abs(center.z - point.z) < zExtent;
     }
 
-    @Override
     public boolean intersects(Vector3f point) {
         return FastMath.abs(center.x - point.x) <= xExtent
                 && FastMath.abs(center.y - point.y) <= yExtent
@@ -983,7 +999,7 @@ public class BoundingBox extends BoundingVolume {
     }
 
     @Override
-    public float distanceToEdge(Vector3f point) {
+    public float distanceSqToEdge(Vector3f point) {
         // compute coordinates of point in box coordinate system
         TempVars vars = TempVars.get();
         Vector3f closest = vars.vect1;
@@ -1025,7 +1041,7 @@ public class BoundingBox extends BoundingVolume {
         }
 
         vars.release();
-        return FastMath.sqrt(sqrDistance);
+        return sqrDistance;
     }
 
     /**
@@ -1225,27 +1241,51 @@ public class BoundingBox extends BoundingVolume {
         zExtent = FastMath.abs(max.z - center.z);
     }
 
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(xExtent, "xExtent", 0);
-        capsule.write(yExtent, "yExtent", 0);
-        capsule.write(zExtent, "zExtent", 0);
-    }
-
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        xExtent = capsule.readFloat("xExtent", 0);
-        yExtent = capsule.readFloat("yExtent", 0);
-        zExtent = capsule.readFloat("zExtent", 0);
-    }
-
-    @Override
     public float getVolume() {
         return (8 * xExtent * yExtent * zExtent);
+    }
+
+    /**
+     * Gets the center of the box. The returned vector is the box's own, so changes to it
+     * move the box.
+     *
+     * @return the center (not null)
+     */
+    public Vector3f getCenter() {
+        return center;
+    }
+
+    /**
+     * Copies the center of the box to {@code store}.
+     *
+     * @param store storage for the result (modified if not null)
+     * @return the center (either store or a new vector)
+     */
+    public Vector3f getCenter(Vector3f store) {
+        if (store == null) {
+            store = new Vector3f();
+        }
+        return store.set(center);
+    }
+
+    /**
+     * Moves the box so it is centered at {@code newCenter}.
+     *
+     * @param newCenter the new center (not null, unaffected)
+     */
+    public void setCenter(Vector3f newCenter) {
+        center.set(newCenter);
+    }
+
+    /**
+     * Moves the box so it is centered at the given coordinates.
+     *
+     * @param x the X coordinate of the new center
+     * @param y the Y coordinate of the new center
+     * @param z the Z coordinate of the new center
+     */
+    public void setCenter(float x, float y, float z) {
+        center.set(x, y, z);
     }
 
     public static BoundingBox storage(BoundingBox store) {

@@ -31,24 +31,23 @@
  */
 package com.jme3.scene.mesh;
 
-import com.jme3.scene.GlMesh;
-import com.jme3.scene.GlVertexBuffer.Format;
-
-import java.nio.Buffer;
+import com.jme3.vulkan.mesh.IndexType;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
  * IndexBuffer implementation that generates vertex indices sequentially
- * based on a specific Mesh {@link GlMesh.Mode}.
- * The generated indices are as if the mesh is in the given mode
+ * based on a specific mesh {@link Topology}.
+ * The generated indices are as if the mesh has the given topology
  * but contains no index buffer, thus this implementation will
  * return the indices if the index buffer was there and contained sequential
  * triangles.
  * Example:
  * <ul>
- * <li>{@link GlMesh.Mode#Triangles}: 0, 1, 2 | 3, 4, 5 | 6, 7, 8 | ...</li>
- * <li>{@link GlMesh.Mode#TriangleStrip}: 0, 1, 2 | 2, 1, 3 | 2, 3, 4 | ...</li>
- * <li>{@link GlMesh.Mode#TriangleFan}: 0, 1, 2 | 0, 2, 3 | 0, 3, 4 | ...</li>
+ * <li>{@link Topology#TriangleList}: 0, 1, 2 | 3, 4, 5 | 6, 7, 8 | ...</li>
+ * <li>{@link Topology#TriangleStrip}: 0, 1, 2 | 2, 1, 3 | 2, 3, 4 | ...</li>
+ * <li>{@link Topology#TriangleFan}: 0, 1, 2 | 0, 2, 3 | 0, 3, 4 | ...</li>
  * </ul>
+ * A virtual index buffer has no backing buffer and cannot be written to.
  *
  * @author Kirill Vainer
  */
@@ -56,71 +55,59 @@ public class VirtualIndexBuffer extends IndexBuffer {
 
     protected int numVerts = 0;
     protected int numIndices = 0;
-    protected GlMesh.Mode meshMode;
-    protected int position = 0;
+    protected final Topology topology;
 
-    public VirtualIndexBuffer(int numVerts, GlMesh.Mode meshMode) {
+    /**
+     * @param numVerts number of vertices
+     * @param topology topology of the vertices
+     * @throws UnsupportedOperationException if {@code topology} is an adjacency or patch topology
+     */
+    public VirtualIndexBuffer(int numVerts, Topology topology) {
+        // reported as the largest type, since no buffer constrains it
+        super(IndexType.UInt32, null);
         this.numVerts = numVerts;
-        this.meshMode = meshMode;
-        switch (meshMode) {
-            case Points:
+        this.topology = topology;
+        switch (topology) {
+            case PointList:
+            case LineList:
+            case TriangleList:
                 numIndices = numVerts;
-                return;
+                break;
             case LineLoop:
                 numIndices = numVerts * 2;
-                return;
+                break;
             case LineStrip:
                 numIndices = (numVerts - 1) * 2;
-                return;
-            case Lines:
-                numIndices = numVerts;
-                return;
+                break;
             case TriangleFan:
-                numIndices = (numVerts - 2) * 3;
-                return;
             case TriangleStrip:
                 numIndices = (numVerts - 2) * 3;
-                return;
-            case Triangles:
-                numIndices = numVerts;
-                return;
-            case Hybrid:
-                throw new UnsupportedOperationException();
+                break;
+            default:
+                throw new UnsupportedOperationException("Unsupported topology: " + topology);
         }
-    }
-
-    @Override
-    public int get() {
-        int i = get(position);
-        position++;
-        return i;
-    }
-
-    @Override
-    public void rewind() {
-        position = 0;
-    }
-
-    @Override
-    public int remaining() {
-        return numIndices - position;
+        // too few vertices for a single strip or fan primitive
+        numIndices = Math.max(numIndices, 0);
     }
 
     @Override
     public int get(int i) {
-        if (meshMode == GlMesh.Mode.Triangles || meshMode == GlMesh.Mode.Lines || meshMode == GlMesh.Mode.Points) {
-            return i;
-        } else if (meshMode == GlMesh.Mode.LineStrip) {
-            return (i + 1) / 2;
-        } else if (meshMode == GlMesh.Mode.LineLoop) {
-            return (i == (numIndices - 1)) ? 0 : ((i + 1) / 2);
-        } else if (meshMode == GlMesh.Mode.TriangleStrip) {
-            int triIndex = i / 3;
-            int vertIndex = i % 3;
-            boolean isBack = (i / 3) % 2 == 1;
-            if (!isBack) {
-                return triIndex + vertIndex;
-            } else {
+        switch (topology) {
+            case TriangleList:
+            case LineList:
+            case PointList:
+                return i;
+            case LineStrip:
+                return (i + 1) / 2;
+            case LineLoop:
+                return (i == (numIndices - 1)) ? 0 : ((i + 1) / 2);
+            case TriangleStrip: {
+                int triIndex = i / 3;
+                int vertIndex = i % 3;
+                boolean isBack = (i / 3) % 2 == 1;
+                if (!isBack) {
+                    return triIndex + vertIndex;
+                }
                 switch (vertIndex) {
                     case 0:
                         return triIndex + 1;
@@ -132,15 +119,16 @@ public class VirtualIndexBuffer extends IndexBuffer {
                         throw new AssertionError();
                 }
             }
-        } else if (meshMode == GlMesh.Mode.TriangleFan) {
-            int vertIndex = i % 3;
-            if (vertIndex == 0) {
-                return 0;
-            } else {
-                return (i / 3) + vertIndex;
+            case TriangleFan: {
+                int vertIndex = i % 3;
+                if (vertIndex == 0) {
+                    return 0;
+                } else {
+                    return (i / 3) + vertIndex;
+                }
             }
-        } else {
-            throw new UnsupportedOperationException();
+            default:
+                throw new UnsupportedOperationException();
         }
     }
 
@@ -150,24 +138,20 @@ public class VirtualIndexBuffer extends IndexBuffer {
     }
 
     @Override
-    public int size() {
-        return numIndices;
-    }
-
-    @Override
-    public Buffer getBuffer() {
-        return null;
-    }
-
-    @Override
     public IndexBuffer put(int value) {
         throw new UnsupportedOperationException("Does not represent index buffer");
     }
 
     @Override
-    public Format getFormat() {
-        // return largest size
-        return Format.UnsignedInt;
+    public int size() {
+        return numIndices;
+    }
+
+    /**
+     * @return the topology the indices are generated for
+     */
+    public Topology getTopology() {
+        return topology;
     }
 
 }

@@ -51,10 +51,33 @@ public class ShaderLogic {
             glsl.append("#extension ").append(e).append(" : require\n");
         }
         glsl.append(head, afterVersion, head.length()).append('\n');
+        appendVaryings(glsl, inputVaryings, "in");
+        appendVaryings(glsl, outputVaryings, "out");
         blocks.values().stream().sorted().forEach(b -> {
             glsl.append(b.code).append('\n');
         });
         return glsl.toString();
+    }
+
+    /**
+     * Declares the entry point's inputs or outputs at their locations, in location order.
+     */
+    private void appendVaryings(StringBuilder glsl, Map<Integer, Var> varyings, String direction) {
+        new TreeMap<>(varyings).forEach((location, var) -> {
+            glsl.append("layout(location=").append(location).append(") ");
+            // integers passed between stages cannot be interpolated; vertex attributes are not
+            // interpolated, so they need no qualifier
+            boolean betweenStages = !(stage == ShaderStage.Vertex && direction.equals("in"));
+            if (betweenStages && isIntegerType(var.getType())) {
+                glsl.append("flat ");
+            }
+            glsl.append(direction).append(' ').append(var.getType()).append(' ').append(var).append(";\n");
+        });
+    }
+
+    private static boolean isIntegerType(String type) {
+        return type.startsWith("int") || type.startsWith("uint")
+                || type.startsWith("ivec") || type.startsWith("uvec");
     }
 
     public String generateUniqueName() {

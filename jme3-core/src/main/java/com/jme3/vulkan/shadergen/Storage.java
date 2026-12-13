@@ -17,7 +17,7 @@ public class Storage <T extends StructVar> extends DescriptorGlobal<T> {
     protected void compile(ShaderLogic logic, T value, T ref) {
         logic.add("layout(%s,set=%d,binding=%d) buffer %s_t{", getValue().getLayout().getIdentifier(),
                 getSet(), getBinding(), logic.generateUniqueName());
-        for (StructVar.Member f : value.getFields()) {
+        for (StructVar.Member f : value.getFields(StructVar.Member.class)) {
             logic.add("%s %s;", f.getType(), f.getName());
         }
         logic.add("}%s;", ref);

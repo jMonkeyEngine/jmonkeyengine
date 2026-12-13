@@ -36,20 +36,14 @@ import com.jme3.asset.plugins.FileLocator;
 import com.jme3.audio.AudioData;
 import com.jme3.audio.AudioKey;
 import com.jme3.font.BitmapFont;
-import com.jme3.material.Material;
 import com.jme3.post.FilterPostProcessor;
-import com.jme3.renderer.Caps;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.plugins.OBJLoader;
-import com.jme3.shader.ShaderGenerator;
-import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture;
 import com.jme3.texture.plugins.TGALoader;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
 
 /**
  * <code>AssetManager</code> provides an interface for managing the data assets
@@ -88,43 +82,6 @@ import java.util.List;
  * so that modifications to one instance do not leak onto others.
  */
 public interface AssetManager {
-    
-    /**
-     * Adds a {@link ClassLoader} that is used to load {@link Class classes}
-     * that are needed for finding and loading Assets. 
-     * This does <strong>not</strong> allow loading assets from that classpath, 
-     * use registerLocator for that.
-     * 
-     * @param loader A ClassLoader that Classes in asset files can be loaded from.
-     * @deprecated use {@link com.jme3.util.res.Resources}
-     */
-    @Deprecated
-    public default void addClassLoader(ClassLoader loader) {
-        
-    }
-
-    /**
-     * Remove a {@link ClassLoader} from the list of registered ClassLoaders
-     * 
-     * @param loader the ClassLoader to be removed
-     * @deprecated use {@link com.jme3.util.res.Resources}
-     */
-    @Deprecated
-    public default void removeClassLoader(ClassLoader loader) {
-        
-    }
-
-    /**
-     * Retrieve the list of registered ClassLoaders that are used for loading 
-     * {@link Class classes} from asset files.
-     * 
-     * @return an unmodifiable list
-    * @deprecated use {@link com.jme3.util.res.Resources}
-     */
-    @Deprecated
-    public default List<ClassLoader> getClassLoaders() {
-        return new ArrayList<>();
-    }
     
     /**
      * Register an {@link AssetLoader} by using a class object.
@@ -252,17 +209,6 @@ public interface AssetManager {
     public <T> T loadAsset(AssetKey<T> key);
 
     /**
-     * Load an asset by name, calling this method is the same as calling
-     * <code>loadAsset(new AssetKey(name))</code>.
-     *
-     * @param name The name of the asset to load.
-     * @return The loaded asset, or null if failed to be loaded.
-     *
-     * @see AssetManager#loadAsset(com.jme3.asset.AssetKey)
-     */
-    public Object loadAsset(String name);
-
-    /**
      * Loads texture file, supported types are BMP, JPG, PNG, GIF,
      * TGA, DDS, PFM, and HDR.
      *
@@ -284,7 +230,9 @@ public interface AssetManager {
      *
      * @see AssetManager#loadAsset(com.jme3.asset.AssetKey)
      */
-    public Texture loadTexture(String name);
+    default Texture loadTexture(String name) {
+        return loadTexture(new TextureKey(name));
+    }
 
     /**
      * Load audio file, supported types are WAV or OGG.
@@ -303,7 +251,9 @@ public interface AssetManager {
      *
      * @see AssetManager#loadAsset(com.jme3.asset.AssetKey)
      */
-    public AudioData loadAudio(String name);
+    default AudioData loadAudio(String name) {
+        return loadAudio(new AudioKey(name));
+    }
 
     /**
      * Loads a 3D model with a ModelKey. 
@@ -314,7 +264,7 @@ public interface AssetManager {
      *
      * @see AssetManager#loadAsset(com.jme3.asset.AssetKey)
      */
-    public Spatial loadModel(ModelKey key);
+    public Node loadModel(Scene scene, ModelKey key);
 
     /**
      * Loads a 3D model. Models can be jME3 object files (J3O),
@@ -325,16 +275,9 @@ public interface AssetManager {
      *
      * @see AssetManager#loadAsset(com.jme3.asset.AssetKey)
      */
-    public Spatial loadModel(String name);
-
-    /**
-     * Load a material instance (J3M) file.
-     * @param name Asset name of the material to load
-     * @return The material that was loaded
-     *
-     * @see AssetManager#loadAsset(com.jme3.asset.AssetKey)
-     */
-    public Material loadMaterial(String name);
+    default Node loadModel(Scene scene, String name) {
+        return loadModel(scene, new ModelKey(name));
+    }
 
     /**
      * Load a font file. Font files are in AngelCode text format,
@@ -363,21 +306,9 @@ public interface AssetManager {
      *
      * @see AssetManager#loadAsset(com.jme3.asset.AssetKey)
      */
-    public FilterPostProcessor loadFilter(String name);
-    
-    /**
-     * Sets the shaderGenerator to generate shaders based on shaderNodes.
-     * @param generator the shaderGenerator 
-     */    
-    public void setShaderGenerator(ShaderGenerator generator);
-    
-    /**
-     * Returns the shaderGenerator responsible for generating the shaders
-     *
-     * @param caps a set of required capabilities
-     * @return the shaderGenerator 
-     */
-    public ShaderGenerator getShaderGenerator(EnumSet<Caps> caps);
+    default FilterPostProcessor loadFilter(String name) {
+        return loadFilter(new FilterKey(name));
+    }
     
     /**
      * Retrieve an asset from the asset cache.
