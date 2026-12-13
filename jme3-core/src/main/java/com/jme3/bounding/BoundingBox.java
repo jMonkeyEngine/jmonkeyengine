@@ -1059,7 +1059,7 @@ public class BoundingBox extends BoundingVolume {
             // When we move it over to the other side we have to flip
             // the comparison.  Algebra for the win.
             float newT = numerator / denom;
-            if (newT < t[0] - clipTolerance(newT, t[0])) {
+            if (newT < t[0] && (t[0] == 0.0f || newT < t[0] - clipTolerance(newT, t[0]))) {
                 return false;
             }
             if (newT < t[1]) {

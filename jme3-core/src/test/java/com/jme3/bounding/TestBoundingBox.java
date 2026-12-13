@@ -97,6 +97,20 @@ public class TestBoundingBox {
     }
 
     /**
+     * Verify that clipping tolerance does not admit a ray that starts just
+     * outside a slab and travels away from the box (entire interval behind
+     * the ray origin).
+     */
+    @Test
+    public void testRayOutsideBoxTravellingAwayDoesNotCollide() {
+        BoundingBox box = new BoundingBox(Vector3f.ZERO, 1f, 1f, 1f);
+        // Exit distance is about -5e-7, within the 1e-6 relative tolerance.
+        Ray ray = new Ray(new Vector3f(1.0000005f, 0f, 0f), Vector3f.UNIT_X);
+
+        Assertions.assertEquals(0, box.collideWith(ray));
+    }
+
+    /**
      * Verify that equals() behaves as expected.
      */
     @Test
