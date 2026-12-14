@@ -10,6 +10,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.ViewPortArea;
 import com.jme3.renderer.camera.PerspectiveCamera;
+import com.jme3.scene.Mesh;
 import com.jme3.scene.shape.Box;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.FormatFeature;
@@ -89,11 +90,12 @@ public class Jme4Demo implements App {
         Scene scene = new Scene();
         scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 4));
 
+        Mesh mesh = new Box(engine, 1f, 1f, 1f);
         for (int i = 0; i < 4; i++) {
             Node box = scene.createNode();
             box.makeRoot();
             box.setTranslation(i * 4, 0, 0);
-            box.setMesh(new Box(engine, 1f, 1f, 1f));
+            box.setMesh(mesh);
             box.setTag(UnshadedTechnique.TAG);
             box.set(BaseColor.class, ColorRGBA.randomColor());
             box.set(RotationAxis.class, FastMath.randomUnitVector());
