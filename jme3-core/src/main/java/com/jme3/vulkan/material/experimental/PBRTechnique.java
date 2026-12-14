@@ -10,6 +10,7 @@ import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructLayout;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
+import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
@@ -31,7 +32,7 @@ import com.jme3.vulkan.shadergen.impl.PBR;
  * culled and sorted individually. Nodes only need to share a mesh to be instanced, e.g. by
  * {@link Scene#setMeshInheritMode pushing} it from a common parent.
  * <p>
- * Nodes draw the LOD of their mesh's index buffer selected, per viewport, by their
+ * Nodes draw the LOD of their mesh's index buffer selected, per viewport, bindToHostMemoryby their
  * {@link LodSelectorType LOD selector}, or else by their mesh's
  * {@link com.jme3.scene.Mesh#getLodSelector() default selector}; nodes with neither draw LOD 0. Nodes sharing a mesh but at different LODs are drawn
  * in separate runs, so LODs split instancing only where they differ.
@@ -46,7 +47,7 @@ public class PBRTechnique extends AbstractShadingTechnique<PBR> {
      */
     private static final Object DESCRIPTOR_KEY = new Object();
 
-    protected final PBR.DrawConstants constants = bindToHostMemory(new PBR.DrawConstants());
+    protected final PBR.DrawConstants constants = MemoryAllocator.malloc(new PBR.DrawConstants());
     private final MaterialPipe materials;
     private final InstanceBuffer<WorldMatrix> worldMatrices;
     private final InstanceBuffer<InstanceIndices> instanceIndices;

@@ -9,7 +9,7 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 public @interface Work {
 
-    int x();
+    int x() default 1;
 
     int y() default 1;
 

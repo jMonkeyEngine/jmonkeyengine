@@ -4,10 +4,7 @@ import com.jme3.backend.Engine;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Mesh;
-import com.jme3.util.destruction.Destructor;
-import com.jme3.util.struct.Struct;
 import com.jme3.vulkan.alloc.BufferType;
-import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.IdxBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
@@ -22,7 +19,6 @@ import com.jme3.vulkan.scene.properties.LodSelectorType;
 import com.jme3.vulkan.shadergen.Shader;
 import org.lwjgl.system.MemoryUtil;
 
-import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.IntConsumer;
@@ -255,21 +251,6 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
             draw(cmd, mesh, lod, end - start);
             key = next;
         }
-    }
-
-    /**
-     * Binds {@code struct} to host memory of its size, e.g. for push constant values, which is
-     * freed once the struct is no longer reachable.
-     *
-     * @param struct struct with its layout set up
-     * @return {@code struct}
-     * @param <T> struct type
-     */
-    protected static <T extends Struct> T bindToHostMemory(T struct) {
-        ByteBuffer data = MemoryUtil.memAlloc(struct.size());
-        struct.bind(new DataBuffer(data));
-        Destructor.run(data, () -> MemoryUtil.memFree(data));
-        return struct;
     }
 
     @Override

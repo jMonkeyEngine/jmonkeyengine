@@ -11,6 +11,6 @@ public @interface Attr {
 
     int loc();
 
-    String name();
+    String name() default "";
 
 }

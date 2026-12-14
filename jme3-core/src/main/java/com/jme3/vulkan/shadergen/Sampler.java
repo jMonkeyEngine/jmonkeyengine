@@ -10,17 +10,28 @@ import com.jme3.vulkan.shadergen.vars.Var;
  */
 public class Sampler <T extends Var> extends DescriptorGlobal<T> {
 
-    public Sampler(Location location, T value) {
-        super(DescriptorType.CombinedImageSampler, 1, location, value);
+    /**
+     * @param set descriptor set the sampler is bound in
+     * @param binding binding within the set, or {@link #AUTO_BINDING} to have one assigned
+     * @param value sampler type
+     */
+    public Sampler(int set, int binding, T value) {
+        super(DescriptorType.CombinedImageSampler, 1, set, binding, value);
     }
 
-    public Sampler(int set, int binding, T value) {
-        this(new Location(set, binding), value);
+    /**
+     * Creates a sampler replacing {@code original} in shaders declaring both.
+     *
+     * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Var)
+     */
+    public Sampler(DescriptorGlobal<T> original, int set, T value) {
+        super(DescriptorType.CombinedImageSampler, 1, original, set, value);
     }
+
 
     @Override
     protected void compile(ShaderLogic logic, T value, T ref) {
-        logic.add("layout(set=%d,binding=%d) uniform %s %s;", getSet(), getBinding(), value.getType(), ref);
+        logic.add("layout(set=%d,binding=%s) uniform %s %s;", getSet(), bindingReference(logic), value.getType(), ref);
     }
 
 }

@@ -20,23 +20,120 @@ import com.jme3.vulkan.util.Flag;
  */
 public interface Global <K, T extends Var> {
 
-    static <T extends StructVar> Uniform<T> uniform(int set, int binding, T value) {
-        return new Uniform<>(new Location(set, binding), value);
+    /**
+     * Declares a uniform buffer in {@code set}, at the binding the shader assigns.
+     *
+     * @see DescriptorGlobal
+     */
+    static <T extends StructVar> Uniform<T> uniform(int set, T value) {
+        return new Uniform<>(set, DescriptorGlobal.AUTO_BINDING, value);
     }
 
     /**
-     * Creates a read-only storage buffer (see {@link Storage#Storage(Location, StructVar, boolean)}).
+     * Declares a uniform buffer at a chosen binding of {@code set}.
+     */
+    static <T extends StructVar> Uniform<T> uniform(int set, int binding, T value) {
+        return new Uniform<>(set, binding, value);
+    }
+
+    /**
+     * Declares a uniform buffer replacing {@code original}, in the original's set and binding.
+     *
+     * @see DescriptorGlobal#DescriptorGlobal(com.jme3.vulkan.descriptors.DescriptorType, int, DescriptorGlobal, int, Var)
+     */
+    static <T extends StructVar> Uniform<T> uniform(DescriptorGlobal<T> original, T value) {
+        return new Uniform<>(original, original.getSet(), value);
+    }
+
+    /**
+     * Declares a uniform buffer replacing {@code original}, in {@code set}. Unless that is the
+     * original's set, the binding is assigned by the shader.
+     */
+    static <T extends StructVar> Uniform<T> uniform(DescriptorGlobal<T> original, int set, T value) {
+        return new Uniform<>(original, set, value);
+    }
+
+    /**
+     * Declares a read-only storage buffer in {@code set}, at the binding the shader assigns.
+     *
+     * @see Storage#Storage(int, int, StructVar, boolean)
+     */
+    static <T extends StructVar> Storage<T> storage(int set, T value) {
+        return new Storage<>(set, DescriptorGlobal.AUTO_BINDING, value);
+    }
+
+    /**
+     * Declares a storage buffer in {@code set}, at the binding the shader assigns.
+     */
+    static <T extends StructVar> Storage<T> storage(int set, T value, boolean writable) {
+        return new Storage<>(set, DescriptorGlobal.AUTO_BINDING, value, writable);
+    }
+
+    /**
+     * Declares a read-only storage buffer at a chosen binding of {@code set}.
      */
     static <T extends StructVar> Storage<T> storage(int set, int binding, T value) {
-        return new Storage<>(new Location(set, binding), value);
+        return new Storage<>(set, binding, value);
     }
 
+    /**
+     * Declares a storage buffer at a chosen binding of {@code set}.
+     */
     static <T extends StructVar> Storage<T> storage(int set, int binding, T value, boolean writable) {
-        return new Storage<>(new Location(set, binding), value, writable);
+        return new Storage<>(set, binding, value, writable);
     }
 
+    /**
+     * Declares a read-only storage buffer replacing {@code original}, in the original's set and binding.
+     */
+    static <T extends StructVar> Storage<T> storage(DescriptorGlobal<T> original, T value) {
+        return new Storage<>(original, original.getSet(), value, false);
+    }
+
+    /**
+     * Declares a storage buffer replacing {@code original}, in the original's set and binding.
+     */
+    static <T extends StructVar> Storage<T> storage(DescriptorGlobal<T> original, T value, boolean writable) {
+        return new Storage<>(original, original.getSet(), value, writable);
+    }
+
+    /**
+     * Declares a storage buffer replacing {@code original}, in {@code set}. Unless that is the
+     * original's set, the binding is assigned by the shader.
+     */
+    static <T extends StructVar> Storage<T> storage(DescriptorGlobal<T> original, int set, T value, boolean writable) {
+        return new Storage<>(original, set, value, writable);
+    }
+
+    /**
+     * Declares a combined image sampler in {@code set}, at the binding the shader assigns.
+     *
+     * @see DescriptorGlobal
+     */
+    static <T extends Var> Sampler<T> sampler(int set, T value) {
+        return new Sampler<>(set, DescriptorGlobal.AUTO_BINDING, value);
+    }
+
+    /**
+     * Declares a combined image sampler at a chosen binding of {@code set}.
+     */
     static <T extends Var> Sampler<T> sampler(int set, int binding, T value) {
-        return new Sampler<>(new Location(set, binding), value);
+        return new Sampler<>(set, binding, value);
+    }
+
+    /**
+     * Declares a combined image sampler replacing {@code original}, in the original's set and binding.
+     */
+    static <T extends Var> Sampler<T> sampler(DescriptorGlobal<T> original, T value) {
+        return new Sampler<>(original, original.getSet(), value);
+    }
+
+    /**
+     * Declares a combined image sampler replacing {@code original}, in {@code set}. Unless that is
+     * the original's set, the binding is assigned by the shader.
+     */
+    static <T extends Var> Sampler<T> sampler(DescriptorGlobal<T> original, int set, T value) {
+        return new Sampler<>(original, set, value);
     }
 
     /**
@@ -58,8 +155,29 @@ public interface Global <K, T extends Var> {
         return new PushConstants<>(glBinding, value);
     }
 
-    static <T extends Var> Specialization<T> specialization(int id, T value) {
-        return new Specialization<>(id, value);
+    /**
+     * Declares a specialization constant. Its {@code constant_id} is assigned by the shader using it.
+     *
+     * @param value default value of the constant
+     * @return the constant
+     * @see Specialization
+     */
+    static <T extends Var> Specialization<T> specialization(T value) {
+        return new Specialization<>(value);
+    }
+
+    /**
+     * Declares a specialization constant replacing {@code original} in shaders declaring both, for
+     * example to change the default of a constant declared by an imported library. The original
+     * must already be created, so a library field must be initialized before this is called.
+     *
+     * @param original constant to replace, whose key is taken over
+     * @param value default value of the constant, of the same type as the original's
+     * @return the constant
+     * @see Specialization#Specialization(Specialization, Var)
+     */
+    static <T extends Var> Specialization<T> specialization(Specialization<?> original, T value) {
+        return new Specialization<>(original, value);
     }
 
     /**

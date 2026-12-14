@@ -88,13 +88,13 @@ public class FrameScheduler {
      * Advances the cycle to the next slot and runs that slot's frame of every
      * factory, each with its own command buffer.
      *
-     * @param tpf time per frame, in seconds
+     * @param runner app runner managing the update loop
      */
     public void runFrame(AppRunner runner) {
         cycle.advance();
         int slot = cycle.current();
         for (FrameSet set : frameSets) {
-            set.frames[slot].run(engine, tpf);
+            set.frames[slot].run(engine, runner);
         }
     }
 

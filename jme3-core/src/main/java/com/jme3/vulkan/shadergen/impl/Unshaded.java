@@ -32,20 +32,20 @@ public class Unshaded extends Shader {
     }
 
     public final PushConstants<Transforms> transforms = Global.pushConstants(new Transforms());
-    public final Uniform<Material> material = Global.uniform(1, 0, new Material());
-    public final Storage<BoneMatrixBlock> boneMatrices = Global.storage(0, 0, new BoneMatrixBlock());
+    public final Uniform<Material> material = Global.uniform(1, new Material());
+    public final Storage<BoneMatrixBlock> boneMatrices = Global.storage(0, new BoneMatrixBlock());
 
-    public final Sampler<Sampler2D> colorMap = Global.sampler(1, 3, new Sampler2D());
-    public final Sampler<Sampler2D> glowMap = Global.sampler(1, 4, new Sampler2D());
+    public final Sampler<Sampler2D> colorMap = Global.sampler(1, new Sampler2D());
+    public final Sampler<Sampler2D> glowMap = Global.sampler(1, new Sampler2D());
 
-    public final Specialization<Bool> DISCARD_ALPHA = Global.specialization(0, False());
-    public final Specialization<Bool> SKINNING = Global.specialization(1, False());
-    public final Specialization<Bool> GLOWCOLOR = Global.specialization(3, False());
-    public final Specialization<Bool> GLOWMAP = Global.specialization(4, False());
-    public final Specialization<Bool> VERTEX_COLOR = Global.specialization(5, False());
-    public final Specialization<Bool> COLOR = Global.specialization(6, False());
-    public final Specialization<Bool> DESATURATE = Global.specialization(7, False());
-    public final Specialization<Bool> COLORMAP = Global.specialization(8, False());
+    public final Specialization<Bool> DISCARD_ALPHA = Global.specialization(False());
+    public final Specialization<Bool> SKINNING = Global.specialization(False());
+    public final Specialization<Bool> GLOWCOLOR = Global.specialization(False());
+    public final Specialization<Bool> GLOWMAP = Global.specialization(False());
+    public final Specialization<Bool> VERTEX_COLOR = Global.specialization(False());
+    public final Specialization<Bool> COLOR = Global.specialization(False());
+    public final Specialization<Bool> DESATURATE = Global.specialization(False());
+    public final Specialization<Bool> COLORMAP = Global.specialization(False());
 
     private final ShadowLibrary shadows = new ShadowLibrary();
 
@@ -58,11 +58,11 @@ public class Unshaded extends Shader {
     }
 
     @EntryPoint(stage = ShaderStage.Vertex)
-    public void vertex(@Attr(loc=0, name="position") Vec3 position,
-                       @Attr(loc=1, name="texCoord") Vec2 texCoord,
-                       @Attr(loc=2, name="boneIndex") IVec4 boneIndex,
-                       @Attr(loc=3, name="boneWeight") Vec4 boneWeight,
-                       @Attr(loc=4, name="color") Vec4 color,
+    public void vertex(@Attr(loc=0) Vec3 position,
+                       @Attr(loc=1) Vec2 texCoord,
+                       @Attr(loc=2) IVec4 boneIndex,
+                       @Attr(loc=3) Vec4 boneWeight,
+                       @Attr(loc=4) Vec4 color,
                        @Out(0) Vec2 outTexCoord,
                        @Out(1) Vec4 outColor) {
         transformVertex(position, boneIndex, boneWeight);
@@ -83,10 +83,10 @@ public class Unshaded extends Shader {
     }
 
     @EntryPoint(stage = ShaderStage.Vertex, tags = "glow")
-    public void glowVertex(@Attr(loc=0, name="position") Vec3 position,
-                           @Attr(loc=1, name="texCoord") Vec2 texCoord,
-                           @Attr(loc=2, name="boneIndex") IVec4 boneIndex,
-                           @Attr(loc=3, name="boneWeight") Vec4 boneWeight,
+    public void glowVertex(@Attr(loc=0) Vec3 position,
+                           @Attr(loc=1) Vec2 texCoord,
+                           @Attr(loc=2) IVec4 boneIndex,
+                           @Attr(loc=3) Vec4 boneWeight,
                            @Out(0) Vec2 outTexCoord) {
         transformVertex(position, boneIndex, boneWeight);
         outTexCoord.set(texCoord);

@@ -1,29 +1,23 @@
 package com.jme3.vulkan.shadergen;
 
-import java.util.Objects;
+import com.jme3.vulkan.shadergen.vars.Var;
 
-public class ConstantId {
+/**
+ * Key of a {@link Specialization specialization constant}. Keys are compared by identity: each
+ * {@link Global#specialization(Var) new constant} has its own, and a constant
+ * {@link Global#specialization(Specialization, Var) overriding} another shares the original's,
+ * which is how it hides the original within a shader.
+ *
+ * <p>The key carries no {@code constant_id}. A shader assigns one to each constant it uses when
+ * it is compiled; see {@link Shader#getSpecializationId(Specialization)}.</p>
+ */
+public final class ConstantId {
 
-    private final int id;
-
-    public ConstantId(int id) {
-        this.id = id;
-    }
-
-    public int getId() {
-        return id;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-        ConstantId that = (ConstantId) o;
-        return id == that.id;
-    }
+    ConstantId() {}
 
     @Override
-    public int hashCode() {
-        return Objects.hashCode(id);
+    public String toString() {
+        return "ConstantId@" + Integer.toHexString(System.identityHashCode(this));
     }
 
 }

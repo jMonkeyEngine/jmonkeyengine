@@ -19,8 +19,9 @@ import com.jme3.vulkan.shadergen.vars.*;
  * the light, and outputs {@link #getShadowColor} of {@link #computeShadow}. The index of the pass
  * being rendered, which every method takes, is usually a push constant.
  * <p>
- * The library's globals occupy descriptor set {@value #SHADOW_SET} and specialization constants 16
- * to 20, which shaders using it must leave free.
+ * The library's descriptors occupy descriptor set {@value #SHADOW_SET}, which shaders using it must
+ * leave free. Its specialization constants are numbered by the shader importing it, and can be
+ * given other defaults by declaring constants created from them.
  */
 @ShadingLangs(glsl = 460)
 public class ShadowLibrary extends Shader {
@@ -65,34 +66,34 @@ public class ShadowLibrary extends Shader {
         { setupLayout(StructLayout.std430); }
     }
 
-    private final Storage<PassBlock> shadowPasses = Global.storage(SHADOW_SET, 0, new PassBlock());
+    private final Storage<PassBlock> shadowPasses = Global.storage(SHADOW_SET, new PassBlock());
 
     // each shadow map is bound twice, to be sampled with or without hardware comparison
-    private final Sampler<Sampler2DShadow> shadowMap0 = Global.sampler(SHADOW_SET, 1, new Sampler2DShadow());
-    private final Sampler<Sampler2DShadow> shadowMap1 = Global.sampler(SHADOW_SET, 2, new Sampler2DShadow());
-    private final Sampler<Sampler2DShadow> shadowMap2 = Global.sampler(SHADOW_SET, 3, new Sampler2DShadow());
-    private final Sampler<Sampler2DShadow> shadowMap3 = Global.sampler(SHADOW_SET, 4, new Sampler2DShadow());
-    private final Sampler<Sampler2DShadow> shadowMap4 = Global.sampler(SHADOW_SET, 5, new Sampler2DShadow());
-    private final Sampler<Sampler2DShadow> shadowMap5 = Global.sampler(SHADOW_SET, 6, new Sampler2DShadow());
-    private final Sampler<Sampler2D> depthMap0 = Global.sampler(SHADOW_SET, 7, new Sampler2D());
-    private final Sampler<Sampler2D> depthMap1 = Global.sampler(SHADOW_SET, 8, new Sampler2D());
-    private final Sampler<Sampler2D> depthMap2 = Global.sampler(SHADOW_SET, 9, new Sampler2D());
-    private final Sampler<Sampler2D> depthMap3 = Global.sampler(SHADOW_SET, 10, new Sampler2D());
-    private final Sampler<Sampler2D> depthMap4 = Global.sampler(SHADOW_SET, 11, new Sampler2D());
-    private final Sampler<Sampler2D> depthMap5 = Global.sampler(SHADOW_SET, 12, new Sampler2D());
+    private final Sampler<Sampler2DShadow> shadowMap0 = Global.sampler(SHADOW_SET, new Sampler2DShadow());
+    private final Sampler<Sampler2DShadow> shadowMap1 = Global.sampler(SHADOW_SET, new Sampler2DShadow());
+    private final Sampler<Sampler2DShadow> shadowMap2 = Global.sampler(SHADOW_SET, new Sampler2DShadow());
+    private final Sampler<Sampler2DShadow> shadowMap3 = Global.sampler(SHADOW_SET, new Sampler2DShadow());
+    private final Sampler<Sampler2DShadow> shadowMap4 = Global.sampler(SHADOW_SET, new Sampler2DShadow());
+    private final Sampler<Sampler2DShadow> shadowMap5 = Global.sampler(SHADOW_SET, new Sampler2DShadow());
+    private final Sampler<Sampler2D> depthMap0 = Global.sampler(SHADOW_SET, new Sampler2D());
+    private final Sampler<Sampler2D> depthMap1 = Global.sampler(SHADOW_SET, new Sampler2D());
+    private final Sampler<Sampler2D> depthMap2 = Global.sampler(SHADOW_SET, new Sampler2D());
+    private final Sampler<Sampler2D> depthMap3 = Global.sampler(SHADOW_SET, new Sampler2D());
+    private final Sampler<Sampler2D> depthMap4 = Global.sampler(SHADOW_SET, new Sampler2D());
+    private final Sampler<Sampler2D> depthMap5 = Global.sampler(SHADOW_SET, new Sampler2D());
 
     /**
      * {@link Light.Type#getId() Id} of the type of the light casting the shadows: directional,
      * point or spot.
      */
-    public final Specialization<Int> LIGHT_TYPE = Global.specialization(16, Int(Light.Type.Directional.getId()));
-    public final Specialization<Bool> BACKFACE_SHADOWS = Global.specialization(17, True());
-    public final Specialization<Bool> FADE = Global.specialization(18, False());
-    public final Specialization<Bool> HARDWARE_SHADOWS = Global.specialization(19, True());
+    public final Specialization<Int> LIGHT_TYPE = Global.specialization(Int(Light.Type.Directional.getId()));
+    public final Specialization<Bool> BACKFACE_SHADOWS = Global.specialization(True());
+    public final Specialization<Bool> FADE = Global.specialization(False());
+    public final Specialization<Bool> HARDWARE_SHADOWS = Global.specialization(True());
     /**
      * {@link EdgeFilteringMode#getMaterialParamValue() Value} of the edge filtering mode.
      */
-    public final Specialization<Int> FILTER_MODE = Global.specialization(20, Int(EdgeFilteringMode.Bilinear.getMaterialParamValue()));
+    public final Specialization<Int> FILTER_MODE = Global.specialization(Int(EdgeFilteringMode.Bilinear.getMaterialParamValue()));
 
     // the shader the library was imported into
     private Shader host;

@@ -54,7 +54,6 @@ public class Jme4Demo implements App {
 
     private PerspectiveCamera cam;
     private ViewPort viewport;
-    private Scene scene;
     private Node box;
 
     public static void main(String[] args) {
@@ -87,7 +86,7 @@ public class Jme4Demo implements App {
         presenter = engine.createPresenter(scheduler, window);
         scheduler.add(i -> new Frame());
 
-        scene = new Scene();
+        Scene scene = new Scene();
         box = scene.createNode();
         box.makeRoot();
         box.setMesh(new Box(engine, 1f, 1f, 1f));

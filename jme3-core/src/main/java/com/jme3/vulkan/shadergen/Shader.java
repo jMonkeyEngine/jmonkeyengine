@@ -21,6 +21,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -30,7 +31,11 @@ public abstract class Shader {
     protected final String name;
     protected ShaderLogic logic;
     private final String namespace = getClass().getName().replace('.', '_');
-    private final Map<Integer, BitSet> bindings = new HashMap<>();
+    // descriptor globals in the order they are first generated, by key, and the placeholder index of each
+    private final Map<DescriptorId, DescriptorGlobal<?>> generatedDescriptors = new LinkedHashMap<>();
+    private final Map<DescriptorId, Integer> bindingPlaceholders = new HashMap<>();
+    // binding assigned to each descriptor global used, once every stage is generated
+    private final Map<DescriptorId, Integer> assignedBindings = new HashMap<>();
     private final int version = fetchSourceVersion();
     private final Map<Object, Global<?, ?>> availableGlobals = new HashMap<>();
     private final Map<Object, Global<?, ?>> usedGlobals = new HashMap<>();
@@ -40,6 +45,10 @@ public abstract class Shader {
     private final Map<Integer, Format> nullAttributeFormats = new HashMap<>();
     private final List<DescriptorSetCache<Object>> descriptors = new ArrayList<>();
     private final Map<Integer, Integer> specialization = new HashMap<>();
+    // constant_id of each specialization constant used, numbered in the order they are generated
+    private final Map<ConstantId, Integer> specializationIds = new HashMap<>();
+    // a shader's generation state is its own, so only one thread may compile it at a time
+    private final AtomicBoolean compiling = new AtomicBoolean(false);
     private List<DescriptorSetLayout> orderedSetLayouts;
     private DescriptorPool pool;
     protected BuiltIn gl;
@@ -71,13 +80,43 @@ public abstract class Shader {
         compile(engine, frames, descriptorKeyCount, false);
     }
 
+    /**
+     * Generates the code of each stage and creates the shader's resources from it.
+     *
+     * <p>Generating the code only touches this shader, so different shaders can be generated on
+     * different threads at once. Creating the resources is not yet safe to do concurrently,
+     * since they register with the engine's device lifecycle, which allows one thread at a time.
+     * This shader can only be compiled by one thread at a time.</p>
+     *
+     * @param engine engine to create the shader's resources with
+     * @param frames cycle of frames in flight; descriptor sets are kept per slot of it
+     * @param descriptorKeyCount number of descriptor keys to allocate sets for
+     * @param debug true to generate readable code that marks where each block comes from
+     * @throws IllegalStateException if this shader is compiled or being compiled already
+     */
     public void compile(Engine engine, FrameCycle frames, int descriptorKeyCount, boolean debug) {
+        if (!compiling.compareAndSet(false, true)) {
+            throw new IllegalStateException("Shader \"" + name + "\" is already being compiled by another thread.");
+        }
+        try {
+            compileExclusive(engine, frames, descriptorKeyCount, debug);
+        } finally {
+            compiling.set(false);
+        }
+    }
+
+    private void compileExclusive(Engine engine, FrameCycle frames, int descriptorKeyCount, boolean debug) {
         if (orderedSetLayouts != null) {
             throw new IllegalStateException("Shader \"" + name + "\" is already compiled.");
         }
-        // discard anything left over from a compile that failed partway
+        // discard anything left over from a compilation that failed partway
         availableGlobals.clear();
         usedGlobals.clear();
+        specializationIds.clear();
+        specialization.clear();
+        generatedDescriptors.clear();
+        bindingPlaceholders.clear();
+        assignedBindings.clear();
         sources.clear();
         vertexAttributeLocations.clear();
         nullAttributeFormats.clear();
@@ -89,6 +128,10 @@ public abstract class Shader {
         for (Map.Entry<ShaderStage, Method> e : entries.entrySet()) {
             sources.put(e.getKey(), compileStage(e.getKey(), e.getValue(), debug));
         }
+        // bindings are assigned once every stage is generated, so automatic bindings avoid
+        // bindings chosen by hand however late those are generated
+        assignBindings();
+        sources.replaceAll((stage, source) -> fillBindingPlaceholders(source));
         // modules are only created once every stage generated, so a bad stage creates none
         for (Map.Entry<ShaderStage, String> e : sources.entrySet()) {
             modules.put(e.getKey(), engine.createShaderModule(e.getKey(), e.getValue()));
@@ -97,8 +140,17 @@ public abstract class Shader {
     }
 
     private String compileStage(ShaderStage stage, Method entry, boolean debug) {
-        bindings.clear();
-        logic = ShaderLogic.init(this, target, stage, debug);
+        // the generator is only current on this thread while the stage is generated, so other
+        // threads can generate other shaders at the same time
+        try (ShaderLogic l = ShaderLogic.begin(this, target, stage, debug)) {
+            logic = l;
+            return generateStage(stage, entry);
+        } finally {
+            logic = null;
+        }
+    }
+
+    private String generateStage(ShaderStage stage, Method entry) {
         logic.addHeaderLine("#version %d", version);
         logic.addHeaderLine("#define %s 1", stage.getDirectiveName());
         gl = new BuiltIn();
@@ -120,7 +172,6 @@ public abstract class Shader {
         if (host.version < version) {
             throw new IllegalStateException("Library uses a newer source version than its host.");
         }
-        bindings.clear();
         logic = host.logic;
         gl = new BuiltIn();
         compileGlobals(host);
@@ -218,8 +269,12 @@ public abstract class Shader {
                 if (out != null) {
                     throw new IllegalStateException("Shader parameter cannot be both an attribute and an output.");
                 }
+                String name = attr.name();
+                if (name.isEmpty()) {
+                    name = p.getName();
+                }
                 logic.addInputVarying(attr.loc(), args[i]);
-                vertexAttributeLocations.put(attr.name(), attr.loc());
+                vertexAttributeLocations.put(name, attr.loc());
                 putNullAttributeFormats(attr.loc(), args[i].getType());
             } else if (in != null) {
                 if (stage == ShaderStage.Vertex) {
@@ -319,13 +374,61 @@ public abstract class Shader {
         }
     }
 
-    private int getBindingNum(int set, int binding) {
-        BitSet bits = bindings.computeIfAbsent(set, k -> new BitSet());
-        if (binding < 0 || bits.get(binding)) {
-            binding = bits.nextClearBit(Math.max(binding, 0));
+    /**
+     * Gets the placeholder to write in place of {@code g}'s binding number, which is not known
+     * until every stage is generated. Called while generating, by each stage declaring {@code g}.
+     *
+     * @param g descriptor global being declared
+     * @return placeholder, which no generated code otherwise contains
+     */
+    String bindingPlaceholder(DescriptorGlobal<?> g) {
+        generatedDescriptors.putIfAbsent(g.getKey(), g);
+        // '$' never appears in GLSL, and the closing '$' keeps $1$ from matching inside $10$
+        return "$binding" + bindingPlaceholders.computeIfAbsent(g.getKey(), k -> bindingPlaceholders.size()) + "$";
+    }
+
+    /**
+     * Assigns a binding to each descriptor global generated. Bindings chosen by hand are reserved
+     * first; then each automatic global, in the order it was first generated, is given the lowest
+     * binding left free in its set.
+     *
+     * @throws IllegalStateException if two globals choose the same binding in the same set
+     */
+    private void assignBindings() {
+        Map<Integer, BitSet> occupied = new HashMap<>();
+        Map<Long, DescriptorGlobal<?>> chosen = new HashMap<>();
+        for (DescriptorGlobal<?> g : generatedDescriptors.values()) {
+            int binding = g.getRequestedBinding();
+            if (binding == DescriptorGlobal.AUTO_BINDING) {
+                continue;
+            }
+            DescriptorGlobal<?> other = chosen.putIfAbsent(((long)g.getSet() << 32) | binding, g);
+            if (other != null) {
+                throw new IllegalStateException("Shader \"" + name + "\" uses two descriptors at set "
+                        + g.getSet() + ", binding " + binding + ": " + describe(other) + " and " + describe(g) + ".");
+            }
+            occupied.computeIfAbsent(g.getSet(), k -> new BitSet()).set(binding);
+            assignedBindings.put(g.getKey(), binding);
         }
-        bits.set(binding);
-        return binding;
+        for (DescriptorGlobal<?> g : generatedDescriptors.values()) {
+            if (g.getRequestedBinding() == DescriptorGlobal.AUTO_BINDING) {
+                BitSet bits = occupied.computeIfAbsent(g.getSet(), k -> new BitSet());
+                int binding = bits.nextClearBit(0);
+                bits.set(binding);
+                assignedBindings.put(g.getKey(), binding);
+            }
+        }
+    }
+
+    private static String describe(DescriptorGlobal<?> g) {
+        return g.getClass().getSimpleName() + " of " + g.getValue().getType();
+    }
+
+    private String fillBindingPlaceholders(String source) {
+        for (Map.Entry<DescriptorId, Integer> e : bindingPlaceholders.entrySet()) {
+            source = source.replace("$binding" + e.getValue() + "$", String.valueOf(assignedBindings.get(e.getKey())));
+        }
+        return source;
     }
 
     public Global useGlobalByLocation(Object location) {
@@ -338,13 +441,15 @@ public abstract class Shader {
     }
 
     /**
-     * Gets the binding {@code g} occupies within its descriptor set.
+     * Gets the binding {@code g} occupies within its descriptor set. Bindings are assigned when
+     * this shader is compiled, the same way each time its class is compiled with the same tag.
      *
      * @param g descriptor global
-     * @return binding slot of {@code g}, or -1 if {@code g} is not used by any compiled stage
+     * @return binding slot of {@code g}, or -1 if {@code g} is not used by any compiled stage,
+     *         for example because another global overrides it
      */
     public int getBinding(DescriptorGlobal<?> g) {
-        return usedGlobals.get(g.getKey()) == g ? g.getBinding() : -1;
+        return usedGlobals.get(g.getKey()) == g ? assignedBindings.getOrDefault(g.getKey(), -1) : -1;
     }
 
     /**
@@ -362,7 +467,7 @@ public abstract class Shader {
             if (used instanceof DescriptorGlobal) {
                 DescriptorGlobal<?> g = (DescriptorGlobal<?>)used;
                 builders.computeIfAbsent(g.getSet(), k -> engine.createDescriptorSetLayout())
-                        .addBinding(g.getType(), g.getBinding(), g.getDescriptorCount(), g.getStages(), g.getBindingLogic(engine.getDescriptorPlaceholders()));
+                        .addBinding(g.getType(), getBinding(g), g.getDescriptorCount(), g.getStages(), g.getBindingLogic(engine.getDescriptorPlaceholders()));
                 perKey.merge(g.getType(), g.getDescriptorCount(), Integer::sum);
                 usedSets.set(g.getSet());
             }
@@ -502,7 +607,7 @@ public abstract class Shader {
         if (usedGlobals.get(g.getKey()) != g) {
             throw new IllegalArgumentException("Global is not a descriptor used by shader \"" + name + "\": " + g.getKey());
         }
-        descriptors.get(g.getSet()).get(key).set(g.getBinding(), descriptor, resource);
+        descriptors.get(g.getSet()).get(key).set(getBinding(g), descriptor, resource);
     }
 
     /**
@@ -519,7 +624,30 @@ public abstract class Shader {
         if (usedGlobals.get(g.getKey()) != g) {
             throw new IllegalArgumentException("Global is not a specialization constant used by shader \"" + name + "\": " + g.getKey());
         }
-        specialization.put(g.getKey().getId(), SpecializationConstants.encode(g.getValue().getType(), value));
+        specialization.put(specializationIds.get(g.getKey()), SpecializationConstants.encode(g.getValue().getType(), value));
+    }
+
+    /**
+     * Gets the {@code constant_id} this shader assigned to the constant with {@code g}'s key.
+     * Ids are assigned from 0 in the order constants are first used while generating, so they
+     * are the same every time this shader's class is compiled with the same tag.
+     *
+     * @param g specialization constant, or a constant it overrides or is overridden by
+     * @return the constant's id, or -1 if no stage uses it
+     */
+    public int getSpecializationId(Specialization<?> g) {
+        return specializationIds.getOrDefault(g.getKey(), -1);
+    }
+
+    /**
+     * Assigns the next {@code constant_id} to the constant with {@code key}, unless it has one.
+     * Called while generating, by each stage declaring the constant.
+     *
+     * @param key key of the constant
+     * @return the constant's id
+     */
+    int assignSpecializationId(ConstantId key) {
+        return specializationIds.computeIfAbsent(key, k -> specializationIds.size());
     }
 
     /**

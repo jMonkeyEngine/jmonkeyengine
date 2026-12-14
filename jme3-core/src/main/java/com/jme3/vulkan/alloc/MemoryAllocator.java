@@ -1,9 +1,15 @@
 package com.jme3.vulkan.alloc;
 
+import com.jme3.util.destruction.Destructor;
+import com.jme3.vulkan.buffer.BufferDescription;
+import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
 import com.jme3.vulkan.util.Flag;
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.ByteBuffer;
 
 public interface MemoryAllocator {
 
@@ -35,5 +41,19 @@ public interface MemoryAllocator {
      * @return minimum storage buffer offset alignment in bytes (a power of 2)
      */
     int getMinStorageOffsetAlignment();
+
+    static <T extends BufferDescription> T malloc(T struct) {
+        ByteBuffer data = MemoryUtil.memAlloc(struct.size());
+        struct.bind(new DataBuffer(data));
+        Destructor.run(data, () -> MemoryUtil.memFree(data));
+        return struct;
+    }
+
+    static <T extends BufferDescription> T calloc(T struct) {
+        ByteBuffer data = MemoryUtil.memCalloc(struct.size());
+        struct.bind(new DataBuffer(data));
+        Destructor.run(data, () -> MemoryUtil.memFree(data));
+        return struct;
+    }
 
 }

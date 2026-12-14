@@ -68,15 +68,15 @@ public class PBR extends Shader {
     }
 
     private final PushConstants<DrawConstants> constants = Global.pushConstants(new DrawConstants());
-    private final Storage<WorldMatrixBlock> worldMatrices = Global.storage(0, 0, new WorldMatrixBlock());
-    private final Storage<InstanceIndexBlock> instanceIndices = Global.storage(0, 1, new InstanceIndexBlock());
-    private final Storage<MaterialBlock> materials = Global.storage(0, 2, new MaterialBlock());
-    private final Storage<BoneMatrixBlock> boneMatrices = Global.storage(0, 3, new BoneMatrixBlock());
+    private final Storage<WorldMatrixBlock> worldMatrices = Global.storage(0, new WorldMatrixBlock());
+    private final Storage<InstanceIndexBlock> instanceIndices = Global.storage(0, new InstanceIndexBlock());
+    private final Storage<MaterialBlock> materials = Global.storage(0, new MaterialBlock());
+    private final Storage<BoneMatrixBlock> boneMatrices = Global.storage(0, new BoneMatrixBlock());
 
-    private final Sampler<Sampler2D> colorMap = Global.sampler(1, 0, new Sampler2D());
-    private final Sampler<Sampler2D> normalMap = Global.sampler(1, 1, new Sampler2D());
+    private final Sampler<Sampler2D> colorMap = Global.sampler(1, new Sampler2D());
+    private final Sampler<Sampler2D> normalMap = Global.sampler(1, new Sampler2D());
 
-    private final Specialization<Bool> skinning = Global.specialization(0, False());
+    private final Specialization<Bool> skinning = Global.specialization(False());
 
     private final ShadowLibrary shadows = new ShadowLibrary();
 

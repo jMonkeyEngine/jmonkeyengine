@@ -7,35 +7,86 @@ import com.jme3.vulkan.scene.properties.Property;
 import com.jme3.vulkan.shadergen.vars.Var;
 
 /**
- * A {@link Global} read through descriptors: it occupies the binding of its
- * {@link #getKey() location} in a descriptor set, and resources are assigned to its
- * descriptors per key.
+ * A {@link Global} read through descriptors: it occupies a binding in a descriptor set, and
+ * resources are assigned to its descriptors per key.
+ *
+ * <p>The set is always chosen by the global. The binding can be chosen too, but is normally left
+ * {@link #AUTO_BINDING automatic}: when the shader is compiled, each automatic global used is
+ * given the lowest binding in its set that no other global used by the shader occupies, in the
+ * order the globals are first used. Bindings chosen by hand are reserved first, and two used
+ * globals choosing the same binding in the same set fail compilation.</p>
+ *
+ * <p>A descriptor global can replace another within a shader by being created from it, taking over
+ * the original's {@link DescriptorId key}, so that code using the original, such as a library's,
+ * reads the replacement instead. The replacement may be in another set than the original.</p>
  *
  * @param <T> type of the value
  */
-public abstract class DescriptorGlobal <T extends Var> extends BlockGlobal<Location, T> {
+public abstract class DescriptorGlobal <T extends Var> extends BlockGlobal<DescriptorId, T> {
+
+    /**
+     * Binding requested to have one assigned by the shader.
+     */
+    public static final int AUTO_BINDING = -1;
 
     private DescriptorType type;
     private final int descriptorCount;
+    private final int set;
+    private final int requestedBinding;
 
     /**
+     * Creates a new descriptor global.
+     *
      * @param type descriptor type
      * @param descriptorCount number of descriptors in the binding, at least 1
-     * @param location descriptor set and binding
+     * @param set descriptor set the global is bound in, at least 0
+     * @param binding binding within the set, or {@link #AUTO_BINDING} to have one assigned
      * @param value value declared by this global
-     * @throws IllegalArgumentException if {@code location} is not a descriptor location or
+     * @throws IllegalArgumentException if {@code set} or {@code binding} is invalid, or
      *                                  {@code descriptorCount} is less than 1
      */
-    public DescriptorGlobal(DescriptorType type, int descriptorCount, Location location, T value) {
-        super(location, value);
-        if (!location.isDescriptor()) {
-            throw new IllegalArgumentException("Descriptor global requires a descriptor location: " + location);
+    protected DescriptorGlobal(DescriptorType type, int descriptorCount, int set, int binding, T value) {
+        this(new DescriptorId(), type, descriptorCount, set, binding, value);
+    }
+
+    /**
+     * Creates a descriptor global replacing {@code original} in any shader that declares both. If
+     * it is in the original's set, it requests the same binding as the original; otherwise its
+     * binding is automatic.
+     *
+     * @param type descriptor type
+     * @param descriptorCount number of descriptors in the binding, at least 1
+     * @param original descriptor global to replace
+     * @param set descriptor set the global is bound in, at least 0
+     * @param value value declared by this global, of the original's value type
+     * @throws IllegalArgumentException if {@code set} is invalid, {@code descriptorCount} is less
+     *                                  than 1, or {@code value} is not of the original's value type
+     */
+    protected DescriptorGlobal(DescriptorType type, int descriptorCount, DescriptorGlobal<?> original, int set, T value) {
+        this(original.getKey(), type, descriptorCount, set,
+                set == original.getSet() ? original.getRequestedBinding() : AUTO_BINDING, value);
+        // code using the original reads this global's value as the original's type
+        if (!original.getValue().getClass().isInstance(value)) {
+            throw new IllegalArgumentException("Value of type " + value.getClass().getName()
+                    + " cannot override a value of type " + original.getValue().getClass().getName() + ".");
+        }
+    }
+
+    private DescriptorGlobal(DescriptorId key, DescriptorType type, int descriptorCount, int set, int binding, T value) {
+        super(key, value);
+        if (set < 0) {
+            throw new IllegalArgumentException("Descriptor set must be at least 0: " + set);
+        }
+        if (binding < AUTO_BINDING) {
+            throw new IllegalArgumentException("Binding must be at least 0, or AUTO_BINDING: " + binding);
         }
         if (descriptorCount < 1) {
             throw new IllegalArgumentException("Descriptor count must be at least 1: " + descriptorCount);
         }
         this.type = type;
         this.descriptorCount = descriptorCount;
+        this.set = set;
+        this.requestedBinding = binding;
     }
 
     public void set(int descriptor, Object resource) {
@@ -107,14 +158,35 @@ public abstract class DescriptorGlobal <T extends Var> extends BlockGlobal<Locat
      * @return descriptor set this global is bound in
      */
     public int getSet() {
-        return getKey().getSet();
+        return set;
     }
 
     /**
-     * @return binding this global occupies within its descriptor set
+     * @return binding this global occupies within its descriptor set in the shader it is
+     *         registered with, or -1 if that shader does not use it
+     * @throws IllegalStateException if this global is not registered with a shader
+     * @see Shader#getBinding(DescriptorGlobal)
      */
     public int getBinding() {
-        return getKey().getBinding();
+        return getShader().getBinding(this);
+    }
+
+    /**
+     * @return binding chosen for this global, or {@link #AUTO_BINDING} if the shader assigns one
+     */
+    public int getRequestedBinding() {
+        return requestedBinding;
+    }
+
+    /**
+     * Writes the binding of this global into generated code. The binding is only known once every
+     * stage is generated, so a placeholder is written that the shader replaces then.
+     *
+     * @param logic generator of the stage being generated
+     * @return text to write in place of the binding number
+     */
+    protected String bindingReference(ShaderLogic logic) {
+        return logic.getSource().bindingPlaceholder(this);
     }
 
 }

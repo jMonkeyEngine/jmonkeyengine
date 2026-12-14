@@ -5,7 +5,7 @@ import com.jme3.vulkan.shadergen.vars.*;
 
 public class Skinning extends Shader {
 
-    private final Storage<BoneMatrixBlock> bones = Global.storage(1, 2, new BoneMatrixBlock());
+    private final Storage<BoneMatrixBlock> bones = Global.storage(1, new BoneMatrixBlock());
 
     public void skinningCompute(@In @Out Vec4 modelSpacePos) {
         call("_skinningCompute", modelSpacePos);

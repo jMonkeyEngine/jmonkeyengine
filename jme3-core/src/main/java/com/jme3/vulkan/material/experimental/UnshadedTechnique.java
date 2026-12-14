@@ -8,6 +8,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Mesh;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
+import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
@@ -30,7 +31,7 @@ public class UnshadedTechnique extends AbstractShadingTechnique<Unshaded> {
 
     public static final String TAG = "unshaded";
 
-    private final Shader.Transforms transforms = bindToHostMemory(new Shader.Transforms());
+    private final Shader.Transforms transforms = MemoryAllocator.malloc(new Shader.Transforms());
     private final MaterialPipe materials;
 
     public UnshadedTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount) {
