@@ -109,7 +109,10 @@ public class Jme4Demo implements App {
 
     @Override
     public void update(AppRunner runner) {
-        scheduler.runFrame(runner.getTimer().getTimePerFrame());
+        float tpf = runner.getTimer().getTimePerFrame();
+        // dispatches the input events polled by the window to mappings such as the fly camera's
+        inputManager.update(tpf);
+        scheduler.runFrame(runner);
     }
 
     @Override
@@ -140,7 +143,7 @@ public class Jme4Demo implements App {
         logger.log(Level.SEVERE, "Error thrown in " + thread, error);
     }
 
-    private void update(float tpf) {
+    private void gameUpdate(float tpf) {
         box.rotate(new Quaternion().fromAngleAxis(FastMath.PI * 0.5f * tpf, Vector3f.UNIT_Y));
     }
 
@@ -167,28 +170,28 @@ public class Jme4Demo implements App {
 
         private final Fence frameInFlight = engine.createFence(true);
         private final Semaphore imageAcquired = engine.createSemaphore();
-        private final Semaphore renderComplete = engine.createSemaphore();
 
         private Frame() {
             fbo.addColorTarget(RenderTarget.createColorTarget(null));
         }
 
         @Override
-        public void run(Engine engine, float tpf) {
+        public void run(Engine engine, AppRunner runner) {
             if (!presenter.isAvailable()) {
                 return;
             }
             frameInFlight.block(TimeUnit.SECONDS.toMillis(5));
-            Optional<ImageView> acquired = presenter.acquireNextImage(imageAcquired, TimeUnit.SECONDS.toMillis(2));
+            Optional<PresentTarget> acquired = presenter.acquireNextImage(imageAcquired, TimeUnit.SECONDS.toMillis(2));
             if (acquired.isEmpty()) {
                 return;
             }
             frameInFlight.reset();
-            update(tpf);
-            fbo.getColorTargets().get(0).setView(acquired.get());
+            gameUpdate(runner.getTimer().getTimePerFrame());
+            PresentTarget target = acquired.get();
+            fbo.getColorTargets().get(0).setView(target.getView());
             updateDepthTarget();
             updateViewport();
-            EngineImage present = acquired.get().getImage();
+            EngineImage present = target.getView().getImage();
             cmd.reset();
             cmd.beginRecording();
             try (Commands.Session s = Commands.start(cmd)) {
@@ -197,11 +200,13 @@ public class Jme4Demo implements App {
                 viewport.render(cmd, UnshadedTechnique.class);
                 present.transitionLayout(cmd, EngineImage.Layout.PresentSrc);
                 cmd.await(imageAcquired, PipelineStage.ColorAttachmentOutput);
-                cmd.signal(renderComplete);
+                // one semaphore per swapchain image: the presentation engine may still be
+                // waiting on a semaphore of an earlier frame using a different image
+                cmd.signal(target.getRenderCompleteSync());
             }
             cmd.endRecording();
             cmd.submit(frameInFlight);
-            presenter.present(present, renderComplete);
+            presenter.present(target);
         }
 
         /**

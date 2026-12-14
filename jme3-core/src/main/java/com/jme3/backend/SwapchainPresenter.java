@@ -6,8 +6,6 @@ import com.jme3.vulkan.devices.GraphicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.devices.PresentDevice;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.surface.Swapchain;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
@@ -71,7 +69,7 @@ public class SwapchainPresenter implements Presenter, WindowListener {
     }
 
     @Override
-    public Optional<ImageView> acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
+    public Optional<PresentTarget> acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
         if (swapchain == null) {
             return Optional.empty();
         }
@@ -80,15 +78,15 @@ public class SwapchainPresenter implements Presenter, WindowListener {
     }
 
     @Override
-    public void present(EngineImage image, Semaphore... waits) {
+    public void present(PresentTarget target, Semaphore... waits) {
         if (swapchain == null) {
             throw new IllegalStateException("Presenter is not available.");
         }
-        if (!(image instanceof Swapchain.PresentImage)) {
-            throw new IllegalArgumentException("Image was not acquired from this presenter.");
+        if (!(target instanceof Swapchain.PresentImage)) {
+            throw new IllegalArgumentException("Target was not acquired from this presenter.");
         }
         // also rejects images of a swapchain this presenter has since replaced
-        swapchain.present(presentQueue, (Swapchain.PresentImage)image, waits);
+        swapchain.present(presentQueue, (Swapchain.PresentImage)target, waits);
     }
 
     /**

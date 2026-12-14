@@ -1,5 +1,6 @@
 package com.jme3.window;
 
+import com.jme3.window.input.InputType;
 import com.jme3.window.input.JoystickInput;
 import com.jme3.window.input.TouchInput;
 import com.jme3.window.input.glfw.GlfwJoystickInput;
@@ -146,17 +147,10 @@ public class GlfwDisplayWindow implements Window, GlfwWindow {
             });
             updateSizes();
             onCreate();
+            initializeInputs();
         } catch (RuntimeException ex) {
             destroy();
             throw ex;
-        }
-
-        // input callbacks are tied to the window handle, so they must be reset after a restart
-        if (keyInput != null && keyInput.isInitialized()) {
-            keyInput.resetContext();
-        }
-        if (mouseInput != null && mouseInput.isInitialized()) {
-            mouseInput.resetContext();
         }
 
         announced = true;
@@ -195,6 +189,8 @@ public class GlfwDisplayWindow implements Window, GlfwWindow {
             }
             onDestroy();
         } finally {
+            // input callbacks are set on the window handle, and joysticks need GLFW
+            destroyInputs();
             if (windowFocusCallback != null) {
                 windowFocusCallback.close();
                 windowFocusCallback = null;
@@ -246,28 +242,80 @@ public class GlfwDisplayWindow implements Window, GlfwWindow {
         listeners.add(listener);
     }
 
+    /**
+     * Returns the mouse input of this window. It is initialized while the
+     * window is created, and destroyed while the window is destroyed.
+     *
+     * @return the mouse input
+     */
     @Override
     public GlfwMouseInput getMouseInput() {
         if (mouseInput == null) {
             mouseInput = new GlfwMouseInput(this);
+            initializeInput(mouseInput);
         }
         return mouseInput;
     }
 
+    /**
+     * Returns the key input of this window. It is initialized while the
+     * window is created, and destroyed while the window is destroyed.
+     *
+     * @return the key input
+     */
     @Override
     public GlfwKeyInput getKeyInput() {
         if (keyInput == null) {
             keyInput = new GlfwKeyInput(this);
+            initializeInput(keyInput);
         }
         return keyInput;
     }
 
+    /**
+     * Returns the joystick input of this window. It is initialized while the
+     * window is created, and destroyed while the window is destroyed.
+     *
+     * @return the joystick input
+     */
     @Override
     public JoystickInput getJoyInput() {
         if (joyInput == null) {
             joyInput = new GlfwJoystickInput();
+            initializeInput(joyInput);
         }
         return joyInput;
+    }
+
+    /**
+     * Initializes every input requested so far. Inputs requested before the
+     * window is created, typically to construct an InputManager, are
+     * initialized here; inputs requested afterwards are initialized right away.
+     */
+    private void initializeInputs() {
+        initializeInput(keyInput);
+        initializeInput(mouseInput);
+        initializeInput(joyInput);
+    }
+
+    private void initializeInput(InputType input) {
+        // inputs set callbacks on the window handle, so they wait until it exists
+        if (input != null && window != NULL && !input.isInitialized()) {
+            input.initialize();
+        }
+    }
+
+    private void destroyInputs() {
+        for (InputType input : new InputType[] {keyInput, mouseInput, joyInput}) {
+            if (input == null || !input.isInitialized()) {
+                continue;
+            }
+            try {
+                input.destroy();
+            } catch (RuntimeException ex) {
+                LOGGER.log(Level.SEVERE, "Failed to destroy input " + input + ".", ex);
+            }
+        }
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.jme3.vulkan.surface;
 
+import com.jme3.backend.PresentTarget;
 import com.jme3.math.IntVector;
 import com.jme3.util.AbstractNativeBuilder;
 import com.jme3.util.destruction.Destructable;
@@ -15,6 +16,7 @@ import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.pipeline.PipelineStage;
+import com.jme3.vulkan.sync.BinarySemaphore;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.util.Extent2;
@@ -101,7 +103,12 @@ public class Swapchain implements Destructable {
         return handle.id;
     }
 
-    public ImageView acquireNextImage(MemoryStack stack, Semaphore signal, Fence fence, long timeoutMillis) {
+    /**
+     * Acquires the next image to render to.
+     *
+     * @return the acquired image, or null if the swapchain was rebuilt instead
+     */
+    public PresentImage acquireNextImage(MemoryStack stack, Semaphore signal, Fence fence, long timeoutMillis) {
         IntBuffer imageIndex = stack.mallocInt(1);
         int code = KHRSwapchain.vkAcquireNextImageKHR(device.getHandle(), handle.id,
                 TimeUnit.MILLISECONDS.toNanos(timeoutMillis), signal != null ? signal.getSemaphoreObject() : VK_NULL_HANDLE,
@@ -117,16 +124,24 @@ public class Swapchain implements Destructable {
         if (code != VK_SUCCESS) {
             throw new RuntimeException("Failed to acquire next swapchain image (exit code " + code + ")");
         }
-        return images.get(imageIndex.get(0)).getColorView();
+        return images.get(imageIndex.get(0));
     }
 
-    public ImageView acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
+    public PresentImage acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             return acquireNextImage(stack, signal, fence, timeoutMillis);
         }
     }
 
-    public void present(CommandQueue presentQueue, EngineImage image, Semaphore... waits) {
+    /**
+     * Presents an image of this swapchain once its {@link PresentImage#getRenderCompleteSync()
+     * render-complete semaphore} and any additional semaphores are signaled.
+     *
+     * @param presentQueue queue to present on
+     * @param image image acquired from this swapchain
+     * @param waits additional semaphores to wait on
+     */
+    public void present(CommandQueue presentQueue, PresentImage image, Semaphore... waits) {
         int imageIndex = images.indexOf(image);
         if (imageIndex < 0) {
             throw new IllegalArgumentException("Image does not belong to this swapchain.");
@@ -137,13 +152,12 @@ public class Swapchain implements Destructable {
                     .swapchainCount(1)
                     .pSwapchains(stack.longs(handle.id))
                     .pImageIndices(stack.ints(imageIndex));
-            if (waits.length > 0) {
-                LongBuffer waitBuf = stack.mallocLong(waits.length);
-                for (Semaphore w : waits) {
-                    waitBuf.put(w.getSemaphoreObject());
-                }
-                info.pWaitSemaphores(waitBuf.flip());
+            LongBuffer waitBuf = stack.mallocLong(waits.length + 1);
+            waitBuf.put(image.getRenderCompleteSync().getSemaphoreObject());
+            for (Semaphore w : waits) {
+                waitBuf.put(w.getSemaphoreObject());
             }
+            info.pWaitSemaphores(waitBuf.flip());
             check(KHRSwapchain.vkQueuePresentKHR(presentQueue.getQueue(), info));
         }
     }
@@ -207,14 +221,21 @@ public class Swapchain implements Destructable {
      * Image owned by the swapchain. Its {@link #getLifecycle() lifecycle} only destroys what
      * was created from it, such as its color view, since the swapchain itself frees the image.
      * Present images are destroyed when the swapchain is rebuilt.
+     *
+     * <p>Each image has its own render-complete semaphore, which the frame rendering to the
+     * image signals and presentation waits on. A binary semaphore waited on by a present can
+     * only be reused once the presentation engine is done with it, which is known only when
+     * the same image is acquired again; a semaphore per frame in flight would be signaled
+     * again too early whenever frames and images do not cycle in step.</p>
      */
-    public class PresentImage implements EngineImage {
+    public class PresentImage implements EngineImage, PresentTarget {
 
         private final LogicalDevice<?> device;
         private final long id;
         private final IntVector size;
         private final ResourceLifecycle lifecycle;
         private final ImageView colorView;
+        private final BinarySemaphore renderComplete;
         private EngineImage.Layout layout = EngineImage.Layout.Undefined;
 
         private PresentImage(LogicalDevice<?> device, long id) {
@@ -226,6 +247,8 @@ public class Swapchain implements Destructable {
             Swapchain.this.lifecycle.addDependent(lifecycle);
             colorView = new ImageView(this, imageLayers > 1
                     ? ImageView.Type.TwoDimensionalArray : ImageView.Type.TwoDimensional);
+            renderComplete = new BinarySemaphore(device);
+            lifecycle.addDependent(renderComplete.getLifecycle());
         }
 
         @Override
@@ -316,6 +339,20 @@ public class Swapchain implements Destructable {
 
         public ImageView getColorView() {
             return colorView;
+        }
+
+        @Override
+        public ImageView getView() {
+            return colorView;
+        }
+
+        /**
+         * @return semaphore that rendering to this image must signal, and which presenting
+         * the image waits on; destroyed along with the image
+         */
+        @Override
+        public Semaphore getRenderCompleteSync() {
+            return renderComplete;
         }
 
     }

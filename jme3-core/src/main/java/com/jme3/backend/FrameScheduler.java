@@ -1,6 +1,7 @@
 package com.jme3.backend;
 
 import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.window.AppRunner;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -89,7 +90,7 @@ public class FrameScheduler {
      *
      * @param tpf time per frame, in seconds
      */
-    public void runFrame(float tpf) {
+    public void runFrame(AppRunner runner) {
         cycle.advance();
         int slot = cycle.current();
         for (FrameSet set : frameSets) {

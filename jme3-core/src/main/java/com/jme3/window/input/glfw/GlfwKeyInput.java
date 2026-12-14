@@ -89,7 +89,6 @@ public class GlfwKeyInput implements KeyInput {
             return;
         }
         initCallbacks();
-
         initialized = true;
         logger.fine("Keyboard created.");
     }
@@ -107,8 +106,16 @@ public class GlfwKeyInput implements KeyInput {
     }
 
     private void closeCallbacks() {
-        keyCallback.close();
-        charCallback.close();
+        if (keyCallback != null) {
+            glfwSetKeyCallback(context.getWindowHandle(), null);
+            keyCallback.close();
+            keyCallback = null;
+        }
+        if (charCallback != null) {
+            glfwSetCharCallback(context.getWindowHandle(), null);
+            charCallback.close();
+            charCallback = null;
+        }
     }
 
     /**
@@ -188,6 +195,9 @@ public class GlfwKeyInput implements KeyInput {
         }
 
         closeCallbacks();
+        // events from the destroyed window must not leak into a recreated one
+        keyInputEvents.clear();
+        initialized = false;
         logger.fine("Keyboard destroyed.");
     }
 

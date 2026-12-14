@@ -162,6 +162,11 @@ public class GlfwJoystickInput extends GLFWJoystickCallback implements JoystickI
     public void initialize() {
         initialized = true;
         GLFW.glfwSetJoystickCallback(this);
+        // joysticks can only be queried once GLFW is initialized, which may be after
+        // the InputManager loaded them, so they are reloaded here
+        if (listener instanceof InputManager) {
+            reloadJoysticks();
+        }
     }
 
     @Override
@@ -203,6 +208,10 @@ public class GlfwJoystickInput extends GLFWJoystickCallback implements JoystickI
 
     @Override
     public void destroy() {
+        // the callback is global to GLFW and must not outlive this input
+        GLFW.glfwSetJoystickCallback(null);
+        joysticks.clear();
+        joyButtonPressed.clear();
         initialized = false;
     }
 

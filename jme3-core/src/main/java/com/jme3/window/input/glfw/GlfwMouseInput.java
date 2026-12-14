@@ -182,6 +182,9 @@ public class GlfwMouseInput implements MouseInput {
 
     @Override
     public void initialize() {
+        if (!context.isRenderable()) {
+            return;
+        }
         initCallbacks();
 
         if (listener != null) {
@@ -326,14 +329,34 @@ public class GlfwMouseInput implements MouseInput {
 
         jmeToGlfwCursorMap.clear();
 
+        // events from the destroyed window must not leak into a recreated one
+        mouseMotionEvents.clear();
+        mouseButtonEvents.clear();
+        initialized = false;
         logger.fine("Mouse destroyed.");
     }
 
     private void closeCallbacks() {
-        cursorPosCallback.close();
-        scrollCallback.close();
-        mouseButtonCallback.close();
-        context.removeWindowSizeListener(windowSizeListener);
+        long window = context.getWindowHandle();
+        if (cursorPosCallback != null) {
+            glfwSetCursorPosCallback(window, null);
+            cursorPosCallback.close();
+            cursorPosCallback = null;
+        }
+        if (scrollCallback != null) {
+            glfwSetScrollCallback(window, null);
+            scrollCallback.close();
+            scrollCallback = null;
+        }
+        if (mouseButtonCallback != null) {
+            glfwSetMouseButtonCallback(window, null);
+            mouseButtonCallback.close();
+            mouseButtonCallback = null;
+        }
+        if (windowSizeListener != null) {
+            context.removeWindowSizeListener(windowSizeListener);
+            windowSizeListener = null;
+        }
     }
 
     @Override
