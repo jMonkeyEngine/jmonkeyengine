@@ -10,6 +10,6 @@ import com.jme3.vulkan.scene.Scene;
 public class GlowColor extends Property<ColorRGBA> {
 
     public GlowColor(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 }

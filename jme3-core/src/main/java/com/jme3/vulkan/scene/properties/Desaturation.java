@@ -9,6 +9,6 @@ import com.jme3.vulkan.scene.Scene;
 public class Desaturation extends Property<Float> {
 
     public Desaturation(Scene scene) {
-        super(scene, () -> new DynamicFloatArray(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicFloatArray(scene.getNodeCapacity()));
     }
 }

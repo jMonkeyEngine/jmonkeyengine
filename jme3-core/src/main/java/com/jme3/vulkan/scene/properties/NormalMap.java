@@ -7,6 +7,6 @@ import com.jme3.vulkan.scene.Scene;
 public class NormalMap extends Property<Texture> {
 
     public NormalMap(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 }

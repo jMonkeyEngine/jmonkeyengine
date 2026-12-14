@@ -6,6 +6,6 @@ import com.jme3.vulkan.scene.Scene;
 public class Roughness extends Property<Float> {
 
     public Roughness(Scene scene) {
-        super(scene, () -> new DynamicFloatArray(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicFloatArray(scene.getNodeCapacity()));
     }
 }

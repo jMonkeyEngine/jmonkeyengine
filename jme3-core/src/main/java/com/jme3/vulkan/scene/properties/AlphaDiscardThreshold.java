@@ -9,6 +9,6 @@ import com.jme3.vulkan.scene.Scene;
 public class AlphaDiscardThreshold extends Property<Float> {
 
     public AlphaDiscardThreshold(Scene scene) {
-        super(scene, () -> new DynamicFloatArray(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicFloatArray(scene.getNodeCapacity()));
     }
 }

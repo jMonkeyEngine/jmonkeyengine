@@ -1235,4 +1235,8 @@ public final class FastMath {
         return n % p == 0;
     }
 
+    public static Vector3f randomUnitVector() {
+        return new Vector3f(rand.nextFloat() * 2 - 1, rand.nextFloat() * 2 - 1, rand.nextFloat() * 2 - 1).normalizeLocal();
+    }
+
 }

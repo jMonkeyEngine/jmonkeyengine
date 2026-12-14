@@ -10,6 +10,6 @@ import com.jme3.vulkan.scene.Scene;
 public class GlowMap extends Property<Texture> {
 
     public GlowMap(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 }

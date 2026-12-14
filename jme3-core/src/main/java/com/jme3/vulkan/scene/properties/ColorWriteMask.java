@@ -12,7 +12,7 @@ import com.jme3.vulkan.util.Flag;
 public class ColorWriteMask extends Property<Flag<ColorComponent>> {
 
     public ColorWriteMask(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 
 }

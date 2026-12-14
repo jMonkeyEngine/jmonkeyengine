@@ -18,7 +18,7 @@ import com.jme3.vulkan.scene.Scene;
 public class BoneMatrices extends Property<Vector2i> {
 
     public BoneMatrices(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 
 }

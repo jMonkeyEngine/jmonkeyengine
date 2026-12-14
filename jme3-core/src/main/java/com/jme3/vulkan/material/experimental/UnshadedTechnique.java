@@ -100,7 +100,6 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
     }
 
     public static class MaterialPipe extends StructPipe<Material> {
-
         private MaterialPipe(Scene scene, StructList<Material> array) {
             super(scene, array);
             map(BaseColor.class, p -> p.color);
@@ -108,7 +107,6 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
             map(AlphaDiscardThreshold.class, p -> p.alphaDiscard);
             map(Desaturation.class, p -> p.desaturation);
         }
-
     }
 
     /**

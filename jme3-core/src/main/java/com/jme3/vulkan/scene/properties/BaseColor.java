@@ -7,6 +7,6 @@ import com.jme3.vulkan.scene.Scene;
 public class BaseColor extends Property<ColorRGBA> {
 
     public BaseColor(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 }

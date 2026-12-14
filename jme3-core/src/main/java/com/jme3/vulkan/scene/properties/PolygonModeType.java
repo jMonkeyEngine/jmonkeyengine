@@ -12,7 +12,7 @@ import com.jme3.vulkan.scene.Scene;
 public class PolygonModeType extends Property<PolygonMode> {
 
     public PolygonModeType(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 
 }

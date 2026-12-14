@@ -7,6 +7,6 @@ import com.jme3.vulkan.scene.Scene;
 public class ColorMap extends Property<Texture> {
 
     public ColorMap(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 }

@@ -6,6 +6,6 @@ import com.jme3.vulkan.scene.Scene;
 public class Metallic extends Property<Float> {
 
     public Metallic(Scene scene) {
-        super(scene, () -> new DynamicFloatArray(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicFloatArray(scene.getNodeCapacity()));
     }
 }

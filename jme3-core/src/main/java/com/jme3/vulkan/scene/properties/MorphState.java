@@ -28,6 +28,6 @@ import com.jme3.vulkan.scene.Scene;
 public class MorphState extends Property<Vector4i> {
 
     public MorphState(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 }

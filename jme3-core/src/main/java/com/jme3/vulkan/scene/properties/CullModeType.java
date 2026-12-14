@@ -12,6 +12,6 @@ import com.jme3.vulkan.scene.Scene;
 public class CullModeType extends Property<CullMode> {
 
     public CullModeType(Scene scene) {
-        super(scene, () -> new DynamicObjectArray<>(scene.getAvailableNodeSlots()));
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
 }

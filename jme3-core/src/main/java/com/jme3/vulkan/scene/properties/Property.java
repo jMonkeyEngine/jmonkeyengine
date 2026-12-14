@@ -12,7 +12,6 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-// very descriptive and helpful name, I know
 public abstract class Property <T> implements Component {
 
     private static final int PUSH = 0;

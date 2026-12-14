@@ -953,6 +953,10 @@ public class Scene implements Collidable {
         return property == null || property.isNull(node) ? defaultValue : property.get(node);
     }
 
+    public <T> T getProperty(Class<? extends Property<T>> type, int node) {
+        return getProperty(type, node, null);
+    }
+
     public boolean hasProperty(Class<? extends Property> type, int node) {
         Property property = getComponent(type);
         return property != null && !property.isNull(node);
@@ -1371,7 +1375,7 @@ public class Scene implements Collidable {
         return new Group();
     }
 
-    public int getAvailableNodeSlots() {
+    public int getNodeCapacity() {
         return nodeInfo.length / INFO_SIZE;
     }
 

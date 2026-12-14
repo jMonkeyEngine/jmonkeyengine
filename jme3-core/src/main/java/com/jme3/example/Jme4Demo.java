@@ -29,6 +29,7 @@ import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.scene.Node;
 import com.jme3.vulkan.scene.Scene;
 import com.jme3.vulkan.scene.properties.BaseColor;
+import com.jme3.vulkan.scene.properties.ObjectProperty;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.window.*;
@@ -54,7 +55,6 @@ public class Jme4Demo implements App {
 
     private PerspectiveCamera cam;
     private ViewPort viewport;
-    private Node box;
 
     public static void main(String[] args) {
         VulkanInstance instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
@@ -87,12 +87,17 @@ public class Jme4Demo implements App {
         scheduler.add(i -> new Frame());
 
         Scene scene = new Scene();
-        box = scene.createNode();
-        box.makeRoot();
-        box.setMesh(new Box(engine, 1f, 1f, 1f));
-        box.setTag(UnshadedTechnique.TAG);
-        box.set(BaseColor.class, ColorRGBA.Blue);
-        scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 1));
+        scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 4));
+
+        for (int i = 0; i < 4; i++) {
+            Node box = scene.createNode();
+            box.makeRoot();
+            box.setTranslation(i * 4, 0, 0);
+            box.setMesh(new Box(engine, 1f, 1f, 1f));
+            box.setTag(UnshadedTechnique.TAG);
+            box.set(BaseColor.class, ColorRGBA.randomColor());
+            box.set(RotationAxis.class, FastMath.randomUnitVector());
+        }
 
         cam = new PerspectiveCamera();
         cam.setLocation(0f, 0f, -5f);
@@ -143,7 +148,11 @@ public class Jme4Demo implements App {
     }
 
     private void gameUpdate(float tpf) {
-        box.rotate(new Quaternion().fromAngleAxis(FastMath.PI * 0.5f * tpf, Vector3f.UNIT_Y));
+        Scene s = viewport.getScene();
+        for (int n : s.hierarchyOrdered()) {
+            s.rotate(n, new Quaternion().fromAngleAxis(FastMath.PI * 0.5f * tpf,
+                    s.getProperty(RotationAxis.class, n, Vector3f.UNIT_Y)));
+        }
     }
 
     /**
@@ -239,6 +248,12 @@ public class Jme4Demo implements App {
             }
         }
 
+    }
+
+    private static class RotationAxis extends ObjectProperty<Vector3f> {
+        public RotationAxis(Scene scene) {
+            super(scene);
+        }
     }
 
 }
