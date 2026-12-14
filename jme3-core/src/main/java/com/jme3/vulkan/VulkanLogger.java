@@ -1,6 +1,8 @@
 package com.jme3.vulkan;
 
 import com.jme3.util.destruction.Destructable;
+import java.util.logging.Logger;
+import java.util.logging.Level;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryStack;
@@ -74,6 +76,8 @@ public class VulkanLogger implements Destructable {
 
     }
 
+    private static final Logger LOGGER = Logger.getLogger(VulkanLogger.class.getName());
+
     private final VulkanInstance instance;
     // static, so the callback does not keep the logger reachable from the lifecycle's destroyer
     private final VkDebugUtilsMessengerCallbackEXT callback = VkDebugUtilsMessengerCallbackEXT.create(VulkanLogger::message);
@@ -110,7 +114,10 @@ public class VulkanLogger implements Destructable {
         VkDebugUtilsMessengerCallbackDataEXT data = VkDebugUtilsMessengerCallbackDataEXT.create(pCallbackData);
         Severity severity = Severity.getEnum(messageSeverity);
         if (severity == Severity.Error) {
-            throw new RuntimeException(data.pMessageString());
+            // never thrown: an exception escaping this native callback leaves its return value
+            // undefined, and a layer that reads it as VK_TRUE aborts the call being validated
+            // (e.g. vkCreateDevice fails with "Failed to create device chain")
+            LOGGER.log(Level.SEVERE, data.pMessageString(), new Throwable("Vulkan validation error"));
         } else {
             System.err.println(severity.name() + "  " + data.pMessageString());
         }

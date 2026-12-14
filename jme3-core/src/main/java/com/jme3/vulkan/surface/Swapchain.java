@@ -325,7 +325,7 @@ public class Swapchain implements Destructable {
         private final VkSurfaceCapabilitiesKHR caps;
         private final VkSurfaceFormatKHR.Buffer formats;
         private final IntBuffer modes;
-        private final Collection<CommandQueue> queues = new ArrayList<>();
+        private final Set<Integer> queues = new HashSet<>();
 
         private VkSurfaceFormatKHR selectedFormat;
         private VkExtent2D selectedExtent;
@@ -385,12 +385,11 @@ public class Swapchain implements Destructable {
             create.oldSwapchain(base != null ? base.getHandle() : old);
             if (queues.size() > 1) {
                 IntBuffer concurrent = stack.mallocInt(queues.size());
-                for (CommandQueue q : queues) {
-                    concurrent.put(q.getFamilyIndex());
+                for (int q : queues) {
+                    concurrent.put(q);
                 }
-                concurrent.flip();
                 create.imageSharingMode(SharingMode.Concurrent.getEnum())
-                        .queueFamilyIndexCount(queues.size())
+                        .queueFamilyIndexCount(concurrent.flip().remaining())
                         .pQueueFamilyIndices(concurrent);
             } else {
                 create.imageSharingMode(SharingMode.Exclusive.getEnum());
@@ -422,8 +421,8 @@ public class Swapchain implements Destructable {
             this.base = base;
         }
 
-        public void addSupportedQueue(CommandQueue queue) {
-            queues.add(queue);
+        public void addSupportedQueueFamily(CommandQueue queue) {
+            queues.add(queue.getFamilyIndex());
         }
 
         public VkSurfaceFormatKHR selectFormat(FormatColorSpace... preferredFormats) {

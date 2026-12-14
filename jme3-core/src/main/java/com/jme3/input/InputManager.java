@@ -299,6 +299,7 @@ public class InputManager implements RawInputListener {
      */
     @Override
     public void beginInput() {
+        System.out.println("beginning input");
     }
 
     /**

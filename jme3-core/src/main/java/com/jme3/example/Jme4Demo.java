@@ -1,6 +1,8 @@
 package com.jme3.example;
 
+import com.jme3.app.FlyCamAppState;
 import com.jme3.backend.*;
+import com.jme3.input.InputManager;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
@@ -42,6 +44,7 @@ public class Jme4Demo implements App {
 
     private final VulkanInstance instance;
     private final Window window;
+    private final InputManager inputManager;
 
     private Engine engine;
     private FrameScheduler scheduler;
@@ -70,6 +73,7 @@ public class Jme4Demo implements App {
     public Jme4Demo(VulkanInstance instance, Window window) {
         this.instance = instance;
         this.window = window;
+        this.inputManager = new InputManager(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
     }
 
     @Override
@@ -98,6 +102,8 @@ public class Jme4Demo implements App {
         viewport = new ViewPort(cam, scene, new ViewPortArea(1, 1));
         viewport.getLoadStorePolicy().setDepthStore(EngineImage.Store.DontCare);
         viewport.setBackgroundColor(new ColorRGBA(0.2f, 0.2f, 0.25f, 1f));
+
+        runner.addApp(new FlyCamAppState(cam, inputManager));
 
     }
 
@@ -132,6 +138,10 @@ public class Jme4Demo implements App {
     @Override
     public void handleAppError(AppRunner runner, Thread thread, Throwable error) {
         logger.log(Level.SEVERE, "Error thrown in " + thread, error);
+    }
+
+    private void update(float tpf) {
+        box.rotate(new Quaternion().fromAngleAxis(FastMath.PI * 0.5f * tpf, Vector3f.UNIT_Y));
     }
 
     /**
@@ -173,10 +183,8 @@ public class Jme4Demo implements App {
             if (acquired.isEmpty()) {
                 return;
             }
-
-            box.rotate(new Quaternion().fromAngleAxis(FastMath.PI * 0.5f * tpf, Vector3f.UNIT_Y));
-
             frameInFlight.reset();
+            update(tpf);
             fbo.getColorTargets().get(0).setView(acquired.get());
             updateDepthTarget();
             updateViewport();

@@ -5,18 +5,37 @@ import com.jme3.vulkan.shadergen.vars.StructVar;
 
 public class Storage <T extends StructVar> extends DescriptorGlobal<T> {
 
+    private final boolean writable;
+
+    /**
+     * Creates a read-only storage buffer.
+     */
     public Storage(Location location, T value) {
+        this(location, value, false);
+    }
+
+    /**
+     * @param writable true if shaders write to the buffer; a read-only buffer is declared
+     *                 {@code readonly}, which vertex, tessellation and geometry shaders need unless
+     *                 the {@code vertexPipelineStoresAndAtomics} feature is enabled
+     */
+    public Storage(Location location, T value, boolean writable) {
         super(DescriptorType.StorageBuffer, 1, location, value);
+        this.writable = writable;
     }
 
     public Storage(int set, int binding, T value) {
         this(new Location(set, binding), value);
     }
 
+    public boolean isWritable() {
+        return writable;
+    }
+
     @Override
     protected void compile(ShaderLogic logic, T value, T ref) {
-        logic.add("layout(%s,set=%d,binding=%d) buffer %s_t{", getValue().getLayout().getIdentifier(),
-                getSet(), getBinding(), logic.generateUniqueName());
+        logic.add("layout(%s,set=%d,binding=%d) %sbuffer %s_t{", getValue().getLayout().getIdentifier(),
+                getSet(), getBinding(), writable ? "" : "readonly ", logic.generateUniqueName());
         for (StructVar.Member f : value.getFields(StructVar.Member.class)) {
             logic.add("%s %s;", f.getType(), f.getName());
         }

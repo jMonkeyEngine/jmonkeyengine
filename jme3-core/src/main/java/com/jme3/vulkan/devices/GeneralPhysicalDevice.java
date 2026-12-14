@@ -17,7 +17,7 @@ public class GeneralPhysicalDevice extends AbstractPhysicalDevice implements Gra
 
     private final Surface surface;
     private final QueueInfo graphics = new QueueInfo(1f);
-    private final QueueInfo present = new QueueInfo(2f);
+    private final QueueInfo present = new QueueInfo(1f); // priorities must be within [0, 1]
 
     /**
      * Creates a device whose present queue can present to {@code surface}.

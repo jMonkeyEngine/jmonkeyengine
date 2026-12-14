@@ -150,7 +150,9 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                     enableSupportedFeatures();
                     featureChain.free();
                 }
-                create.pNext(enabledFeatures.get(VkPhysicalDeviceFeatures2.class));
+                // the raw address: LWJGL's pNext(VkPhysicalDeviceFeatures2) overload prepends the struct,
+                // setting its pNext to the create info's, which cut off every other feature struct
+                create.pNext(enabledFeatures.getHead().address());
             }
             // optional extensions the chosen device does not support must not be enabled
             Set<String> supportedExts = getExtensionNames(physical);
@@ -166,14 +168,8 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                 }
                 create.ppEnabledExtensionNames(exts.flip());
             }
-            Set<String> layers = physical.getInstance().getLayers();
-            if (!layers.isEmpty()) {
-                PointerBuffer lyrs = stack.mallocPointer(layers.size());
-                for (String l : layers) {
-                    lyrs.put(stack.UTF8(l));
-                }
-                create.ppEnabledLayerNames(lyrs.flip());
-            }
+            // device layers are deprecated: the instance's layers apply to the device, and the
+            // validation layer reports any enabled here as an error
             PointerBuffer ptr = stack.mallocPointer(1);
             int result = vkCreateDevice(physical.getHandle(), create, null, ptr);
             if (result != VK_SUCCESS) {

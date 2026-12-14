@@ -139,8 +139,8 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
 
         // swapchain
         swapchain = Swapchain.build(device, surface, s -> {
-            s.addSupportedQueue(physDevice.getGraphics());
-            s.addSupportedQueue(physDevice.getPresent());
+            s.addSupportedQueueFamily(physDevice.getGraphics());
+            s.addSupportedQueueFamily(physDevice.getPresent());
             s.selectFormat(Swapchain.format(Format.B8G8R8A8_SRGB, ColorSpace.SrgbNonlinear));
             s.selectMode(Swapchain.PresentMode.Mailbox);
             s.selectExtentByWindow();

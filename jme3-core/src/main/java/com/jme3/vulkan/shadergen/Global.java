@@ -24,8 +24,15 @@ public interface Global <K, T extends Var> {
         return new Uniform<>(new Location(set, binding), value);
     }
 
+    /**
+     * Creates a read-only storage buffer (see {@link Storage#Storage(Location, StructVar, boolean)}).
+     */
     static <T extends StructVar> Storage<T> storage(int set, int binding, T value) {
         return new Storage<>(new Location(set, binding), value);
+    }
+
+    static <T extends StructVar> Storage<T> storage(int set, int binding, T value, boolean writable) {
+        return new Storage<>(new Location(set, binding), value, writable);
     }
 
     static <T extends Var> Sampler<T> sampler(int set, int binding, T value) {

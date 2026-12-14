@@ -152,8 +152,8 @@ public class SwapchainPresenter implements Presenter, WindowListener {
 
     private void createSwapchain() {
         swapchain = Swapchain.build(device, window.getSurface(), s -> {
-            s.addSupportedQueue(graphicsQueue);
-            s.addSupportedQueue(presentQueue);
+            s.addSupportedQueueFamily(graphicsQueue);
+            s.addSupportedQueueFamily(presentQueue);
             configureSwapchain(s);
         });
         swapchain.setUpdater(Swapchain::update);
