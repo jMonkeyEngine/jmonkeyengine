@@ -21,7 +21,6 @@ import org.lwjgl.system.MemoryUtil;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.IntConsumer;
 
 /**
  * Base of {@link ShadingTechnique techniques} that render the nodes carrying a tag with a single
@@ -145,8 +144,7 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
     }
 
     /**
-     * Prepares {@link #selectLod LOD selection} for rendering {@code vp}. Called by
-     * {@link #drawInstanced}.
+     * Prepares {@link #selectLod LOD selection} for rendering {@code vp}.
      *
      * @param vp viewport about to be rendered
      */
@@ -179,80 +177,6 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
         return selector.select(indices, lodContext);
     }
 
-    /**
-     * Reserves an instance per node of {@code nodes} in every buffer of {@code buffers}, has
-     * {@code writer} write each node's instance, then flushes the buffers. Instances are reserved
-     * in the order of {@code nodes}, so the instance of the node at index {@code i} is the returned
-     * first instance plus {@code i}.
-     *
-     * @param nodes nodes to write instances of
-     * @param writer writes a node's elements of the instance buffers
-     * @param buffers instance buffers to reserve in; the same instance index refers to the same
-     *                node in every buffer
-     * @return index of the first instance reserved
-     */
-    protected int writeInstances(RenderList.Section nodes, InstanceWriter writer, InstanceBuffer<?>... buffers) {
-        int count = nodes.size();
-        int firstInstance = -1;
-        for (InstanceBuffer<?> b : buffers) {
-            int first = b.reserve(count);
-            if (firstInstance >= 0 && first != firstInstance) {
-                throw new IllegalStateException("Instance buffers are out of step.");
-            }
-            firstInstance = first;
-        }
-        for (int i = 0; i < count; i++) {
-            writer.write(nodes.get(i), firstInstance + i);
-        }
-        for (InstanceBuffer<?> b : buffers) {
-            b.flush();
-        }
-        return firstInstance;
-    }
-
-    /**
-     * Draws {@code nodes} instanced: each run of consecutive nodes that render the same mesh at
-     * the same {@link #selectLod LOD} with an equal {@link #createPipelineKey pipeline key} is
-     * drawn with one instanced draw call, which keeps the order of {@code nodes}. Before each draw, the run's pipeline is bound and
-     * {@code beforeDraw} is given the index of the run's first instance, e.g. to push it to the
-     * shader and bind descriptors.
-     *
-     * @param cmd command buffer to record to
-     * @param vp viewport rendering the nodes
-     * @param nodes nodes to draw, whose instances were {@link #writeInstances written} in this order
-     * @param firstInstance index of the instance of the first node in {@code nodes}
-     * @param beforeDraw called with the first instance of each run before the run is drawn
-     */
-    protected void drawInstanced(CommandBuffer cmd, ViewPort vp, RenderList.Section nodes, int firstInstance, IntConsumer beforeDraw) {
-        int count = nodes.size();
-        if (count == 0) {
-            return;
-        }
-        beginLodSelection(vp);
-        int first = nodes.get(0);
-        Mesh nextMesh = scene.getMesh(first);
-        int nextLod = selectLod(first, nextMesh);
-        PipelineKey key = createPipelineKey(vp, first);
-        for (int start = 0, end; start < count; start = end) {
-            Mesh mesh = nextMesh;
-            int lod = nextLod;
-            PipelineKey next = null;
-            for (end = start + 1; end < count; end++) {
-                int node = nodes.get(end);
-                nextMesh = scene.getMesh(node);
-                nextLod = selectLod(node, nextMesh);
-                next = createPipelineKey(vp, node);
-                if (nextMesh != mesh || nextLod != lod || !next.equals(key)) {
-                    break;
-                }
-            }
-            bindPipeline(cmd, key);
-            beforeDraw.accept(firstInstance + start);
-            draw(cmd, mesh, lod, end - start);
-            key = next;
-        }
-    }
-
     @Override
     public void tagAdded(Scene scene, int node, String tag) {}
 
@@ -278,20 +202,6 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
      */
     public String getTag() {
         return tag;
-    }
-
-    /**
-     * Writes a node's per-instance data.
-     */
-    @FunctionalInterface
-    protected interface InstanceWriter {
-
-        /**
-         * @param node node id
-         * @param instance index of the node's instance in the instance buffers
-         */
-        void write(int node, int instance);
-
     }
 
 }

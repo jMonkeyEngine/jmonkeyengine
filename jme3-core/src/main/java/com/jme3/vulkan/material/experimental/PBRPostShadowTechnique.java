@@ -51,13 +51,13 @@ public class PBRPostShadowTechnique extends PBRTechnique {
      * @return the shadow pass of {@code vp}, so each renderer has descriptor sets of its own
      */
     @Override
-    protected Object getDescriptorKey(ViewPort vp) {
+    protected Object getDescriptorKey(ViewPort vp, int node) {
         return ShadowViewPort.passOf(vp);
     }
 
     @Override
-    protected void setDescriptors(ViewPort vp, Object key) {
-        super.setDescriptors(vp, key);
+    protected void setDescriptors(ViewPort vp, Object key, int node) {
+        super.setDescriptors(vp, key, node);
         ShadowViewPort.passOf(vp).setReceiverDescriptors(shader.getShadows(), key);
     }
 
