@@ -1,6 +1,8 @@
 package com.jme3.vulkan.shadergen.impl;
 
+import com.jme3.math.ColorRGBA;
 import com.jme3.shadow.ShadowLibrary;
+import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.material.experimental.UnshadedTechnique;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
@@ -11,11 +13,10 @@ import com.jme3.vulkan.shadergen.vars.*;
  * material color and color map, each enabled by its own specialization constant, with optional
  * alpha discard and desaturation.
  * <p>
- * Meshes are drawn instanced, reading each instance's transform, material and bones as
- * {@link InstancedShader} describes. A material is {@value #MATERIAL_VECTORS} vec4: the color, the
- * glow color, then the alpha discard threshold, the desaturation and two unused components, which
- * is how {@link UnshadedTechnique.Material} is laid out in std430. The vertex stages pass the
- * material's index on to the fragment stages.
+ * Meshes are drawn instanced, reading each instance's transform and bones as
+ * {@link InstancedShader} describes, and its {@link Material} from the
+ * {@link #getMaterials() material buffer}, which {@link UnshadedTechnique} writes with the same
+ * struct. The vertex stages pass the material's index on to the fragment stages.
  * <p>
  * Nodes cast and receive shadows with the {@value ShadowLibrary#PRE_SHADOW} and
  * {@value ShadowLibrary#POST_SHADOW} entry points, computing shadows with the
@@ -28,14 +29,25 @@ import com.jme3.vulkan.shadergen.vars.*;
 public class Unshaded extends InstancedShader {
 
     /**
-     * Number of vec4 a material occupies.
+     * A node's material, both as declared in the shader and as written by the technique.
      */
-    public static final int MATERIAL_VECTORS = 3;
+    public static class Material extends StructVar {
+        public final Field<ColorRGBA, Vec4> color = add(new Field<>(new ColorRGBA(), Vec4::new));
+        public final Field<ColorRGBA, Vec4> glow = add(new Field<>(new ColorRGBA(), Vec4::new));
+        public final Field<Float, Flt> alphaDiscard = add(new Field<>(0f, Flt::new));
+        public final Field<Float, Flt> desaturation = add(new Field<>(0f, Flt::new));
+        { setupLayout(StructLayout.std430); }
+    }
 
-    private static final int COLOR_VECTOR = 0;
-    private static final int GLOW_VECTOR = 1;
-    // x is the alpha discard threshold, y the desaturation
-    private static final int PARAMS_VECTOR = 2;
+    /**
+     * Every material, indexed by {@link #materialIndex material index}.
+     */
+    public static class MaterialBlock extends StructVar {
+        public final RuntimeStructArray<Material> materials = add(new RuntimeStructArray<>(new Material()));
+        { setupLayout(StructLayout.std430); }
+    }
+
+    private final Storage<MaterialBlock> materials = Global.storage(INSTANCE_SET, new MaterialBlock());
 
     public final Sampler<Sampler2D> colorMap = Global.sampler(1, new Sampler2D());
     public final Sampler<Sampler2D> glowMap = Global.sampler(1, new Sampler2D());
@@ -58,7 +70,7 @@ public class Unshaded extends InstancedShader {
      * @param name tag of the entry points to compile
      */
     public Unshaded(String name) {
-        super(name, MATERIAL_VECTORS);
+        super(name);
     }
 
     @EntryPoint(stage = ShaderStage.Vertex)
@@ -85,7 +97,7 @@ public class Unshaded extends InstancedShader {
         Vec4 color = computeColor(texCoord, vertColor, material);
         If(DESATURATE.use(), () -> {
             Vec3 gray = new Vec3(new Vec3(0.2126f, 0.7152f, 0.0722f).dot(color.rgb()));
-            color.rgb().set(color.rgb().mix(gray, materialVector(material, PARAMS_VECTOR).y()));
+            color.rgb().set(color.rgb().mix(gray, material(material).desaturation.use()));
         });
         fragColor.set(color);
     }
@@ -107,7 +119,7 @@ public class Unshaded extends InstancedShader {
     public void glow(@In(0) Vec2 texCoord, @In(1) Int material, @Out(0) Vec4 fragColor) {
         Vec4 color = new Vec4(1f, 1f, 1f, 1f).declare();
         If(GLOWCOLOR.use(), () -> {
-            color.multLocal(materialVector(material, GLOW_VECTOR));
+            color.multLocal(material(material).glow.use());
         });
         If(GLOWMAP.use(), () -> {
             color.multLocal(glowMap.use().sample(texCoord));
@@ -175,6 +187,19 @@ public class Unshaded extends InstancedShader {
         fragColor.set(shadows.getShadowColor(shadows.computeShadow(shadowPass(), worldPosition)));
     }
 
+    @Override
+    public Storage<MaterialBlock> getMaterials() {
+        return materials;
+    }
+
+    /**
+     * @param index index of the material, passed on from the vertex stage
+     * @return the material at {@code index} of the material buffer
+     */
+    private Material material(Int index) {
+        return materials.use().materials.index(index);
+    }
+
     /**
      * @return the shadow library the post shadow entry points compute shadows with
      */
@@ -195,13 +220,13 @@ public class Unshaded extends InstancedShader {
             color.multLocal(vertColor);
         });
         If(COLOR.use(), () -> {
-            color.multLocal(materialVector(material, COLOR_VECTOR));
+            color.multLocal(material(material).color.use());
         });
         If(COLORMAP.use(), () -> {
             color.multLocal(colorMap.use().sample(texCoord));
         });
         If(DISCARD_ALPHA.use(), () -> {
-            If(color.a().lt(materialVector(material, PARAMS_VECTOR).x()), this::Discard);
+            If(color.a().lt(material(material).alphaDiscard.use()), this::Discard);
         });
         return color;
     }

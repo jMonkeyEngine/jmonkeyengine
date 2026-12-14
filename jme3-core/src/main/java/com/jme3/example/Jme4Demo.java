@@ -34,7 +34,9 @@ import com.jme3.vulkan.scene.properties.ObjectProperty;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.window.*;
+import com.jme3.window.Window;
 
+import java.awt.*;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -92,13 +94,15 @@ public class Jme4Demo implements App {
 
         Mesh mesh = new Box(engine, 1f, 1f, 1f);
         for (int i = 0; i < 4; i++) {
-            Node box = scene.createNode();
-            box.makeRoot();
-            box.setTranslation(i * 4, 0, 0);
-            box.setMesh(mesh);
-            box.setTag(UnshadedTechnique.TAG);
-            box.set(BaseColor.class, ColorRGBA.randomColor());
-            box.set(RotationAxis.class, FastMath.randomUnitVector());
+            for (int j = 0; j < 4; j++) {
+                Node box = scene.createNode();
+                box.makeRoot();
+                box.setTranslation(i * 4, j * 4, 0);
+                box.setMesh(mesh);
+                box.setTag(UnshadedTechnique.TAG);
+                box.set(BaseColor.class, ColorRGBA.randomColor());
+                box.set(RotationAxis.class, FastMath.randomUnitVector());
+            }
         }
 
         cam = new PerspectiveCamera();

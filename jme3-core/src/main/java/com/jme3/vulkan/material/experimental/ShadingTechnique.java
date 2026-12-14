@@ -9,12 +9,12 @@ import com.jme3.vulkan.scene.TagListener;
 public interface ShadingTechnique extends TagListener {
 
     /**
-     * Renders {@code nodes}, in the order given. The order matters: a
-     * {@link com.jme3.vulkan.render.RenderDispatcher} hands this a bucket's nodes already
-     * sorted by that bucket's {@link Bucket}, e.g.
-     * front-to-back for an opaque bucket or back-to-front for a transparent one - this
-     * method is expected to preserve that order (grouping by pipeline internally is fine,
-     * but should not reorder across pipeline groups in a way that defeats the sort).
+     * Renders the nodes it takes from {@code nodes}, which are one bucket's nodes, sorted by that
+     * bucket's {@link Bucket}. Unless the bucket {@link Bucket#preservesOrder(ViewPort, int)
+     * preserves order}, the technique should reorder the nodes it takes for efficient rendering,
+     * e.g. grouping nodes that share a pipeline and mesh, ideally keeping the bucket's order
+     * within each group. The order left in the section is kept by the viewport as the start of
+     * the next frame's sort.
      *
      * @param cmd command buffer to record into
      * @param nodes node ids to render

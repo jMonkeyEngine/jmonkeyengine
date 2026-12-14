@@ -13,7 +13,8 @@ import java.util.function.Function;
 
 public abstract class StructVar extends Struct implements Var {
 
-    private final String type = getClass().getName().replace('.', '_');
+    // nested classes' binary names contain '$', which GLSL identifiers cannot
+    private final String type = getClass().getName().replace('.', '_').replace('$', '_');
     protected String exp;
     private boolean isBlock = false;
 
@@ -261,6 +262,94 @@ public abstract class StructVar extends Struct implements Var {
         @SuppressWarnings("unchecked")
         public V index(UInt i) {
             return (V)Var.createVariable(component, StructVar.this.exp + '.' + name + '[' + i + ']');
+        }
+
+        public Int length() {
+            return new Int(StructVar.this.exp + '.' + name + ".length()");
+        }
+
+        @Override
+        public void setupLayout(StructLayout layout) {}
+
+        @Override
+        public int alignment() {
+            return 1;
+        }
+
+        @Override
+        public int size() {
+            return 0;
+        }
+
+        @Override
+        public void bind(GpuBuffer buffer, int offset) {}
+
+        @Override
+        public void unbind() {}
+
+        @Override
+        public DataBuffer cache() {
+            throw new UnsupportedOperationException("Runtime-sized arrays have no host-side storage.");
+        }
+
+        @Override
+        public GpuBuffer getBuffer() {
+            return null;
+        }
+
+        @Override
+        public int offset() {
+            return 0;
+        }
+
+    }
+
+    /**
+     * A runtime-sized array of structs, such as {@code Material name[]}, which must be the last
+     * member of a shader storage block. Like {@link RuntimeArray}, its length is determined by the
+     * bound buffer and it occupies no bytes in the struct's host-side layout. The element struct's
+     * type is declared the first time the array is.
+     * <p>
+     * Elements are laid out as the element struct is in the block's layout, so the element struct
+     * set up with that layout, e.g. std430, can also write the buffer's elements on the host.
+     *
+     * @param <T> element struct type
+     */
+    public class RuntimeStructArray <T extends StructVar> implements Member {
+
+        private final String name;
+        private final T element;
+
+        /**
+         * @param element element struct, used to declare the element type and create elements
+         */
+        public RuntimeStructArray(T element) {
+            this(nextMemberName(), element);
+        }
+
+        public RuntimeStructArray(String name, T element) {
+            this.name = name;
+            this.element = element;
+        }
+
+        @Override
+        public String getName() {
+            return name + "[]";
+        }
+
+        @Override
+        public String getType() {
+            return element.getType();
+        }
+
+        @SuppressWarnings("unchecked")
+        public T index(Int i) {
+            return (T)element.create(StructVar.this.exp + '.' + name + '[' + i + ']');
+        }
+
+        @SuppressWarnings("unchecked")
+        public T index(UInt i) {
+            return (T)element.create(StructVar.this.exp + '.' + name + '[' + i + ']');
         }
 
         public Int length() {

@@ -22,27 +22,32 @@ import com.jme3.vulkan.scene.properties.LodSelectorType;
 import com.jme3.vulkan.shadergen.DescriptorGlobal;
 import com.jme3.vulkan.shadergen.impl.InstancedShader;
 
-import java.util.Objects;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 
 /**
  * Base of techniques drawing their nodes instanced with an {@link InstancedShader}.
  * <p>
- * Each run of consecutive nodes, in the order the bucket sorted them, that render the same mesh
- * at the same LOD with an equal pipeline key, and that {@link #canInstance can be instanced}
- * together, is drawn with one instanced draw call. Each node's world matrix, material slot and
- * first bone are written to buffers the shader reads by instance, so instances keep their own
- * transform, material and skeleton, and are still culled and sorted individually. Nodes only need
- * to share a mesh to be instanced, e.g. by {@link Scene#setMeshInheritMode pushing} it from a
- * common parent.
+ * Nodes are grouped by pipeline key, then {@link #getDescriptorKey descriptor key}, then mesh,
+ * then LOD, and each group is drawn with one instanced draw call. Unless their bucket
+ * {@link com.jme3.vulkan.render.Bucket#preservesOrder(ViewPort, int) preserves order}, the nodes
+ * are first stably sorted into their groups, which are ordered by where their first node was in
+ * the bucket's order, and keep the bucket's order within each group; otherwise only consecutive
+ * nodes of a group are drawn together. Each node's world matrix, material slot and first bone are
+ * written to buffers the shader reads by instance, so instances keep their own transform, material
+ * and skeleton, and are still culled individually. Nodes only need to share a mesh to be
+ * instanced, e.g. by {@link Scene#setMeshInheritMode pushing} it from a common parent.
  * <p>
  * Nodes draw the LOD of their mesh's index buffer selected, per viewport, by their
  * {@link LodSelectorType LOD selector}, or else by their mesh's
  * {@link Mesh#getLodSelector() default selector}; nodes with neither draw LOD 0.
  * <p>
  * Subclasses give the material pipe their materials are written with, and may override the hooks:
- * {@link #specialize}, {@link #canInstance}, {@link #getDescriptorKey}, {@link #setDescriptors}
- * and {@link #prepareDraw}.
+ * {@link #specialize}, {@link #getDescriptorKey}, {@link #setDescriptors} and {@link #prepareDraw}.
  *
  * @param <S> shader type
  */
@@ -63,6 +68,19 @@ public abstract class InstancedTechnique <S extends InstancedShader> extends Abs
     private final InstanceBuffer<WorldMatrix> worldMatrices;
     private final InstanceBuffer<InstanceIndices> instanceIndices;
     private final Matrix4f tempWorld = new Matrix4f();
+
+    // the distinct values of each grouping key among the nodes being rendered, by group id; ids
+    // are assigned in the order values are first met, so groups keep the bucket's order of their
+    // first nodes
+    private final Map<PipelineKey, Integer> pipelineIds = new HashMap<>();
+    private final List<PipelineKey> pipelines = new ArrayList<>();
+    private final Map<Object, Integer> descriptorKeyIds = new HashMap<>();
+    private final List<Object> descriptorKeys = new ArrayList<>();
+    private final Map<Mesh, Integer> meshIds = new IdentityHashMap<>();
+    private final List<Mesh> meshes = new ArrayList<>();
+    // GROUP_KEYS ints per node id: pipeline, descriptor key and mesh ids, then the LOD
+    private static final int GROUP_KEYS = 4;
+    private int[] groupKeys = new int[0];
 
     /**
      * @param scene scene to render
@@ -112,12 +130,22 @@ public abstract class InstancedTechnique <S extends InstancedShader> extends Abs
         if (sect.isEmpty()) {
             return;
         }
-        // every instance is written before any draw, since a material slot acquired here may grow
-        // the material buffer, which replaces it
-        int firstInstance = writeInstances(sect);
-        materials.getArray().getBuffer().flushCache();
-        constants.viewProjection.set(vp.getCamera().getViewProjectionMatrix());
-        drawInstanced(cmd, vp, sect, firstInstance);
+        try {
+            computeGroupKeys(vp, sect);
+            if (canReorder(vp, sect)) {
+                // stable, so each group keeps the bucket's order
+                sect.sort(this::compareGroups);
+            }
+            // every instance is written before any draw, since a material slot acquired here may
+            // grow the material buffer, which replaces it
+            int firstInstance = writeInstances(sect);
+            materials.getArray().getBuffer().flushCache();
+            constants.viewProjection.set(vp.getCamera().getViewProjectionMatrix());
+            drawGroups(cmd, vp, sect, firstInstance);
+        } finally {
+            // keys are not kept past the frame, so meshes and textures are not held on to
+            clearGroups();
+        }
     }
 
     /**
@@ -131,39 +159,27 @@ public abstract class InstancedTechnique <S extends InstancedShader> extends Abs
     protected void specialize(ViewPort vp, int node) {}
 
     /**
-     * Returns true if {@code next} can be drawn in the same instanced draw as {@code node}, which
-     * already render the same mesh at the same LOD with an equal pipeline key. Override to keep
-     * apart nodes needing different descriptors, e.g. different textures.
-     *
-     * @param node node of the run being built
-     * @param next node following it
-     * @return true by default
-     */
-    protected boolean canInstance(int node, int next) {
-        return true;
-    }
-
-    /**
-     * Gets the key of the descriptor sets the run starting with {@code node} is drawn with. Runs
-     * that need different descriptors, such as different textures, need different keys.
+     * Gets the key of the descriptor sets {@code node} is drawn with. Nodes needing different
+     * descriptors, such as different textures, need different keys, which also keeps them out of
+     * each other's draws. Called for every node rendered, so it should be cheap.
      *
      * @param vp viewport being rendered
-     * @param node first node of the run
-     * @return descriptor key; {@link #DESCRIPTOR_KEY} unless overridden
+     * @param node node id
+     * @return descriptor key, compared with {@code equals}; {@link #DESCRIPTOR_KEY} unless overridden
      */
     protected Object getDescriptorKey(ViewPort vp, int node) {
         return DESCRIPTOR_KEY;
     }
 
     /**
-     * Assigns the resources of the descriptor sets of {@code key}. Called before a run is drawn
-     * whenever its key differs from the previous run's, so the resources may only depend on what
-     * the key tells apart. Resources the shader's entry points do not use are skipped by
+     * Assigns the resources of the descriptor sets of {@code key}. Called before a draw whenever
+     * its key differs from the previous draw's, so the resources may only depend on what the key
+     * tells apart. Resources the shader's entry points do not use are skipped by
      * {@link #setIfUsed}.
      *
      * @param vp viewport being rendered
      * @param key {@link #getDescriptorKey descriptor key} of the run
-     * @param node first node of the run
+     * @param node a node drawn with {@code key}
      */
     protected void setDescriptors(ViewPort vp, Object key, int node) {
         setIfUsed(shader.getWorldMatrices(), key, worldMatrices);
@@ -224,43 +240,91 @@ public abstract class InstancedTechnique <S extends InstancedShader> extends Abs
     }
 
     /**
-     * Draws {@code nodes} in runs, each with one instanced draw call, keeping their order.
+     * Computes the grouping keys of every node of {@code nodes}.
      */
-    private void drawInstanced(CommandBuffer cmd, ViewPort vp, RenderList.Section nodes, int firstInstance) {
+    private void computeGroupKeys(ViewPort vp, RenderList.Section nodes) {
         int count = nodes.size();
+        int maxNode = 0;
+        for (int i = 0; i < count; i++) {
+            maxNode = Math.max(maxNode, nodes.get(i));
+        }
+        int length = (maxNode + 1) * GROUP_KEYS;
+        if (groupKeys.length < length) {
+            groupKeys = new int[Math.max(length, groupKeys.length * 2)];
+        }
         beginLodSelection(vp);
-        int startNode = nodes.get(0);
-        Mesh nextMesh = scene.getMesh(startNode);
-        int nextLod = selectLod(startNode, nextMesh);
-        PipelineKey key = createPipelineKey(vp, startNode);
-        Object descriptorKey = null;
-        for (int start = 0, end; start < count; start = end) {
-            Mesh mesh = nextMesh;
-            int lod = nextLod;
-            int runNode = nodes.get(start);
-            PipelineKey next = null;
-            for (end = start + 1; end < count; end++) {
-                int node = nodes.get(end);
-                nextMesh = scene.getMesh(node);
-                nextLod = selectLod(node, nextMesh);
-                next = createPipelineKey(vp, node);
-                if (nextMesh != mesh || nextLod != lod || !next.equals(key) || !canInstance(runNode, node)) {
-                    break;
-                }
+        for (int i = 0; i < count; i++) {
+            int node = nodes.get(i);
+            Mesh mesh = scene.getMesh(node);
+            int k = node * GROUP_KEYS;
+            groupKeys[k] = groupId(pipelineIds, pipelines, createPipelineKey(vp, node));
+            groupKeys[k + 1] = groupId(descriptorKeyIds, descriptorKeys, getDescriptorKey(vp, node));
+            groupKeys[k + 2] = groupId(meshIds, meshes, mesh);
+            groupKeys[k + 3] = selectLod(node, mesh);
+        }
+    }
+
+    private static <T> int groupId(Map<T, Integer> ids, List<T> values, T value) {
+        Integer id = ids.get(value);
+        if (id == null) {
+            id = values.size();
+            ids.put(value, id);
+            values.add(value);
+        }
+        return id;
+    }
+
+    /**
+     * Orders nodes by pipeline, then descriptor key, then mesh, then LOD: the most expensive
+     * state to change first.
+     */
+    private int compareGroups(int a, int b) {
+        int ka = a * GROUP_KEYS, kb = b * GROUP_KEYS;
+        for (int i = 0; i < GROUP_KEYS; i++) {
+            int c = Integer.compare(groupKeys[ka + i], groupKeys[kb + i]);
+            if (c != 0) {
+                return c;
             }
-            bindPipeline(cmd, key);
-            Object runKey = getDescriptorKey(vp, runNode);
-            if (!Objects.equals(runKey, descriptorKey)) {
-                setDescriptors(vp, runKey, runNode);
-                descriptorKey = runKey;
+        }
+        return 0;
+    }
+
+    /**
+     * Draws each run of consecutive nodes of the same group with one instanced draw call, binding
+     * pipelines and assigning descriptors only when they change.
+     */
+    private void drawGroups(CommandBuffer cmd, ViewPort vp, RenderList.Section nodes, int firstInstance) {
+        int count = nodes.size();
+        int boundPipeline = -1;
+        int assignedDescriptors = -1;
+        for (int start = 0, end; start < count; start = end) {
+            int node = nodes.get(start);
+            for (end = start + 1; end < count && compareGroups(node, nodes.get(end)) == 0; end++);
+            int k = node * GROUP_KEYS;
+            if (groupKeys[k] != boundPipeline) {
+                boundPipeline = groupKeys[k];
+                bindPipeline(cmd, pipelines.get(boundPipeline));
+            }
+            Object descriptorKey = descriptorKeys.get(groupKeys[k + 1]);
+            if (groupKeys[k + 1] != assignedDescriptors) {
+                assignedDescriptors = groupKeys[k + 1];
+                setDescriptors(vp, descriptorKey, node);
             }
             prepareDraw(cmd, vp);
             constants.firstInstance.set(firstInstance + start);
             shader.getConstants().set(cmd, constants.cache().getBytes());
-            shader.bindDescriptors(cmd, runKey);
-            draw(cmd, mesh, lod, end - start);
-            key = next;
+            shader.bindDescriptors(cmd, descriptorKey);
+            draw(cmd, meshes.get(groupKeys[k + 2]), groupKeys[k + 3], end - start);
         }
+    }
+
+    private void clearGroups() {
+        pipelineIds.clear();
+        pipelines.clear();
+        descriptorKeyIds.clear();
+        descriptorKeys.clear();
+        meshIds.clear();
+        meshes.clear();
     }
 
     private static class WorldMatrix extends Struct {

@@ -1,10 +1,8 @@
 package com.jme3.vulkan.material.experimental;
 
 import com.jme3.backend.Engine;
-import com.jme3.math.ColorRGBA;
 import com.jme3.renderer.ViewPort;
 import com.jme3.texture.Texture;
-import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.mesh.CommonAttributes;
@@ -21,8 +19,9 @@ import com.jme3.vulkan.shadergen.impl.Unshaded;
  * blends the color toward gray.
  * <p>
  * Nodes are drawn instanced, as {@link InstancedTechnique} describes. Nodes with different color
- * maps are drawn in separate runs, each with descriptor sets of the color map's own, so the
- * technique renders at most as many different color maps as it has descriptor keys.
+ * maps have different descriptor keys, so they are drawn separately, each color map with
+ * descriptor sets of its own; the technique renders at most as many different color maps as it
+ * has descriptor keys.
  */
 public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
 
@@ -53,7 +52,7 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
      */
     protected UnshadedTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, String shaderTag, int descriptorKeyCount) {
         super(scene, engine, frames, new Unshaded(shaderTag), TAG, memberCount, descriptorKeyCount,
-                materialPipe(scene, engine, memberCount, MaterialPipe.class, new Material(), MaterialPipe::new));
+                materialPipe(scene, engine, memberCount, MaterialPipe.class, new Unshaded.Material(), MaterialPipe::new));
     }
 
     @Override
@@ -63,11 +62,6 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
         shader.COLORMAP.set(scene.hasProperty(ColorMap.class, node));
         shader.DISCARD_ALPHA.set(scene.hasProperty(AlphaDiscardThreshold.class, node));
         shader.DESATURATE.set(scene.hasProperty(Desaturation.class, node));
-    }
-
-    @Override
-    protected boolean canInstance(int node, int next) {
-        return colorMap(node) == colorMap(next);
     }
 
     /**
@@ -89,18 +83,10 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
     }
 
     /**
-     * A node's material. In std430 it is {@value Unshaded#MATERIAL_VECTORS} vec4, which is how
-     * the shader reads it.
+     * Writes each node's {@link Unshaded.Material} from its properties.
      */
-    public static class Material extends Struct {
-        public final Field<ColorRGBA> color = add(new Field<>(new ColorRGBA()));
-        public final Field<ColorRGBA> glow = add(new Field<>(new ColorRGBA()));
-        public final Field<Float> alphaDiscard = add(new Field<>(0f));
-        public final Field<Float> desaturation = add(new Field<>(0f));
-    }
-
-    public static class MaterialPipe extends StructPipe<Material> {
-        private MaterialPipe(Scene scene, StructList<Material> array) {
+    public static class MaterialPipe extends StructPipe<Unshaded.Material> {
+        private MaterialPipe(Scene scene, StructList<Unshaded.Material> array) {
             super(scene, array);
             map(BaseColor.class, p -> p.color);
             map(GlowColor.class, p -> p.glow);

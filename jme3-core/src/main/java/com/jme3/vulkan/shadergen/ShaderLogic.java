@@ -57,7 +57,8 @@ public class ShaderLogic implements AutoCloseable {
     private final boolean debug;
 
     private final Deque<Block> activeBlocks = new ArrayDeque<>();
-    private final Map<Object, Block> blocks = new HashMap<>();
+    // in the order blocks were started, which is kept between blocks that do not depend on each other
+    private final Map<Object, Block> blocks = new LinkedHashMap<>();
     private final Map<Integer, Var> inputVaryings = new HashMap<>();
     private final Map<Integer, Var> outputVaryings = new HashMap<>();
     private final Header header = new Header();
@@ -113,10 +114,26 @@ public class ShaderLogic implements AutoCloseable {
         glsl.append(head, afterVersion, head.length()).append('\n');
         appendVaryings(glsl, inputVaryings, "in");
         appendVaryings(glsl, outputVaryings, "out");
-        blocks.values().stream().sorted().forEach(b -> {
-            glsl.append(b.code).append('\n');
-        });
+        // every block after the blocks it references, e.g. a struct before the buffer block holding it
+        Set<Object> written = new HashSet<>();
+        for (Block b : blocks.values()) {
+            appendBlock(glsl, b, written);
+        }
         return glsl.toString();
+    }
+
+    private void appendBlock(StringBuilder glsl, Block block, Set<Object> written) {
+        // marked before its references are, so reference cycles end
+        if (!written.add(block.signiture)) {
+            return;
+        }
+        for (Object ref : block.references) {
+            Block r = blocks.get(ref);
+            if (r != null) {
+                appendBlock(glsl, r, written);
+            }
+        }
+        glsl.append(block.code).append('\n');
     }
 
     /**
@@ -237,11 +254,12 @@ public class ShaderLogic implements AutoCloseable {
         return debug;
     }
 
-    private class Block implements Comparable<Block> {
+    private class Block {
 
         private final Object signiture;
         private final StringBuilder code = new StringBuilder();
-        private final Set<Object> references = new HashSet<>();
+        // in the order referenced, so blocks referenced by one block keep that order
+        private final Set<Object> references = new LinkedHashSet<>();
         private int indent = 0;
 
         public Block(Object signiture) {
@@ -278,13 +296,6 @@ public class ShaderLogic implements AutoCloseable {
             references.add(signiture);
         }
 
-        @Override
-        public int compareTo(Block o) {
-            if (references.contains(o.signiture)) return 1;
-            else if (o.references.contains(signiture)) return -1;
-            else return 0;
-        }
-
     }
 
     private class Header extends Block {
@@ -299,10 +310,6 @@ public class ShaderLogic implements AutoCloseable {
             super.add("\n");
         }
 
-        @Override @SuppressWarnings("ComparatorMethodParameterNotUsed")
-        public int compareTo(Block o) {
-            return -1;
-        }
     }
 
     private static class DeclaredUniform {

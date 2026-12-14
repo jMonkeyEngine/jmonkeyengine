@@ -1,6 +1,8 @@
 package com.jme3.vulkan.shadergen.impl;
 
+import com.jme3.math.ColorRGBA;
 import com.jme3.shadow.ShadowLibrary;
+import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.material.experimental.PBRTechnique;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
@@ -10,10 +12,9 @@ import com.jme3.vulkan.shadergen.vars.*;
  * Shader implementation for {@link PBRTechnique}: flat base color, metallic, and roughness, with
  * an optional normal map. Lighting is not implemented yet, so fragments are given the base color.
  * <p>
- * Meshes are drawn instanced, reading each instance's transform, material and bones as
- * {@link InstancedShader} describes. A material is {@value #MATERIAL_VECTORS} vec4: the base color,
- * then metallic, roughness and two unused components, which is how {@link PBRTechnique.Material}
- * is laid out in std430.
+ * Meshes are drawn instanced, reading each instance's transform and bones as
+ * {@link InstancedShader} describes, and its {@link Material} from the
+ * {@link #getMaterials() material buffer}, which {@link PBRTechnique} writes with the same struct.
  * <p>
  * Nodes cast and receive shadows with the {@value ShadowLibrary#PRE_SHADOW} and
  * {@value ShadowLibrary#POST_SHADOW} entry points, which read instances the same way and compute
@@ -23,10 +24,24 @@ import com.jme3.vulkan.shadergen.vars.*;
 public class PBR extends InstancedShader {
 
     /**
-     * Number of vec4 a material occupies.
+     * A node's material, both as declared in the shader and as written by the technique.
      */
-    public static final int MATERIAL_VECTORS = 2;
+    public static class Material extends StructVar {
+        public final Field<ColorRGBA, Vec4> baseColor = add(new Field<>(new ColorRGBA(), Vec4::new));
+        public final Field<Float, Flt> metallic = add(new Field<>(0f, Flt::new));
+        public final Field<Float, Flt> roughness = add(new Field<>(0f, Flt::new));
+        { setupLayout(StructLayout.std430); }
+    }
 
+    /**
+     * Every material, indexed by {@link #materialIndex material index}.
+     */
+    public static class MaterialBlock extends StructVar {
+        public final RuntimeStructArray<Material> materials = add(new RuntimeStructArray<>(new Material()));
+        { setupLayout(StructLayout.std430); }
+    }
+
+    private final Storage<MaterialBlock> materials = Global.storage(INSTANCE_SET, new MaterialBlock());
     private final Sampler<Sampler2D> colorMap = Global.sampler(1, new Sampler2D());
     private final Sampler<Sampler2D> normalMap = Global.sampler(1, new Sampler2D());
 
@@ -40,7 +55,7 @@ public class PBR extends InstancedShader {
      * @param name tag of the entry points to compile
      */
     public PBR(String name) {
-        super(name, MATERIAL_VECTORS);
+        super(name);
     }
 
     /**
@@ -67,7 +82,7 @@ public class PBR extends InstancedShader {
         outNormal.set(model.mult(new Vec4(normal, 0f)).xyz());
         outTangent.set(new Vec4(model.mult(new Vec4(tangent.xyz(), 0f)).xyz(), tangent.w()));
         outWorldPosition.set(worldPosition.xyz());
-        outBaseColor.set(materialVector(materialIndex(instance), 0));
+        outBaseColor.set(materials.use().materials.index(materialIndex(instance)).baseColor.use());
     }
 
     @EntryPoint(stage = ShaderStage.Fragment)
@@ -128,6 +143,11 @@ public class PBR extends InstancedShader {
      */
     public ShadowLibrary getShadows() {
         return shadows;
+    }
+
+    @Override
+    public Storage<MaterialBlock> getMaterials() {
+        return materials;
     }
 
     public Sampler<Sampler2D> getColorMap() {

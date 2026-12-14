@@ -84,6 +84,19 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
     }
 
     /**
+     * Returns true if the nodes of {@code section}, which are all of one bucket, may be reordered.
+     *
+     * @param vp viewport rendering the nodes
+     * @param section nodes taken by this technique
+     * @return false if their bucket {@link com.jme3.vulkan.render.Bucket#preservesOrder(ViewPort, int)
+     *         preserves order}
+     */
+    protected boolean canReorder(ViewPort vp, RenderList.Section section) {
+        return section.isEmpty()
+                || !com.jme3.vulkan.render.Bucket.preservesOrder(vp, scene.getWorldBucketHint(section.get(0)));
+    }
+
+    /**
      * Creates the key of the pipeline {@code node} is rendered with in {@code vp}, using the
      * shader's current specialization values.
      *

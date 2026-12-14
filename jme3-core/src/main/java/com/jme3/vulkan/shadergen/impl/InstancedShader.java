@@ -13,14 +13,14 @@ import com.jme3.vulkan.shadergen.vars.*;
  * <ul>
  *     <li>the instance's {@link #getWorldMatrices() world matrix},</li>
  *     <li>the {@link #getInstanceIndices() indices} of its material and first bone matrix,</li>
- *     <li>its material, {@link #getMaterialVectors()} vec4 per material in the
- *     {@link #getMaterials() material buffer}, laid out as the technique's material struct is in
- *     std430,</li>
+ *     <li>its material, in the {@link #getMaterials() material buffer} of the implementation:
+ *     a storage buffer in set {@value #INSTANCE_SET} holding a runtime array of the
+ *     implementation's material struct, which it indexes with {@link #materialIndex},</li>
  *     <li>and, if the {@link #getSkinning() skinning} constant is true, its bone matrices in the
  *     {@link #getBoneMatrices() bone matrix buffer}.</li>
  * </ul>
  * Subclasses write their entry points with the protected helpers, e.g. {@link #instance()},
- * {@link #modelMatrix} and {@link #materialVector}.
+ * {@link #modelMatrix} and {@link #materialIndex}.
  */
 public abstract class InstancedShader extends Shader {
 
@@ -61,32 +61,17 @@ public abstract class InstancedShader extends Shader {
         { setupLayout(StructLayout.std430); }
     }
 
-    /**
-     * Every material, {@link #getMaterialVectors()} vec4 each.
-     */
-    public static class MaterialBlock extends StructVar {
-        public final RuntimeArray<Vec4> data = add(new RuntimeArray<>(Vec4.class));
-        { setupLayout(StructLayout.std430); }
-    }
-
     private final PushConstants<DrawConstants> constants = Global.pushConstants(new DrawConstants());
     private final Storage<WorldMatrixBlock> worldMatrices = Global.storage(INSTANCE_SET, new WorldMatrixBlock());
     private final Storage<InstanceIndexBlock> instanceIndices = Global.storage(INSTANCE_SET, new InstanceIndexBlock());
-    private final Storage<MaterialBlock> materials = Global.storage(INSTANCE_SET, new MaterialBlock());
     private final Storage<BoneMatrixBlock> boneMatrices = Global.storage(INSTANCE_SET, new BoneMatrixBlock());
     private final Specialization<Bool> skinning = Global.specialization(False());
-    private final int materialVectors;
 
     /**
      * @param name tag of the entry points to compile
-     * @param materialVectors number of vec4 a material occupies in the material buffer
      */
-    protected InstancedShader(String name, int materialVectors) {
+    protected InstancedShader(String name) {
         super(name);
-        if (materialVectors < 1) {
-            throw new IllegalArgumentException("A material must occupy at least one vector: " + materialVectors);
-        }
-        this.materialVectors = materialVectors;
     }
 
     /**
@@ -123,25 +108,14 @@ public abstract class InstancedShader extends Shader {
     }
 
     /**
+     * Gets the index of the instance's material in the {@link #getMaterials() material buffer},
+     * which is the slot the technique's material pipe gave the instance's node.
+     *
      * @param instance index of the instance
      * @return index of the instance's material
      */
     protected Int materialIndex(Int instance) {
         return instanceIndices.use().indices.index(instance).x();
-    }
-
-    /**
-     * Reads one vector of a material.
-     *
-     * @param material index of the material
-     * @param vector index of the vector within the material, less than {@link #getMaterialVectors()}
-     * @return the vector
-     */
-    protected Vec4 materialVector(Int material, int vector) {
-        if (vector < 0 || vector >= materialVectors) {
-            throw new IndexOutOfBoundsException("Material vector " + vector + " out of bounds for " + materialVectors + " vectors.");
-        }
-        return materials.use().data.index(material.mult(materialVectors).add(vector));
     }
 
     /**
@@ -170,9 +144,14 @@ public abstract class InstancedShader extends Shader {
         return instanceIndices;
     }
 
-    public Storage<MaterialBlock> getMaterials() {
-        return materials;
-    }
+    /**
+     * Gets the storage buffer of every material, declared by the implementation in set
+     * {@value #INSTANCE_SET}. Its block holds a runtime array of the implementation's material
+     * struct, laid out std430, which the technique writes with the same struct.
+     *
+     * @return the material buffer
+     */
+    public abstract Storage<?> getMaterials();
 
     public Storage<BoneMatrixBlock> getBoneMatrices() {
         return boneMatrices;
@@ -183,13 +162,6 @@ public abstract class InstancedShader extends Shader {
      */
     public Specialization<Bool> getSkinning() {
         return skinning;
-    }
-
-    /**
-     * @return number of vec4 a material occupies in the material buffer
-     */
-    public int getMaterialVectors() {
-        return materialVectors;
     }
 
 }
