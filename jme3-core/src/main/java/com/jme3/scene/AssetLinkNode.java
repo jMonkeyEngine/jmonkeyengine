@@ -37,7 +37,6 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
-import com.jme3.util.SafeArrayList;
 import com.jme3.util.clone.Cloner;
 
 import java.io.IOException;
@@ -189,12 +188,15 @@ public class AssetLinkNode extends Node {
     }
 
     @Override
+    ArrayList<Spatial> childrenForExport() {
+        // The model keys below recreate the linked children on load.
+        return new ArrayList<>(0);
+    }
+
+    @Override
     public void write(JmeExporter e) throws IOException {
-        SafeArrayList<Spatial> childList = children;
-        children = new SafeArrayList<>(Spatial.class);
         super.write(e);
         OutputCapsule capsule = e.getCapsule(this);
         capsule.writeSavableArrayList(assetLoaderKeys, "assetLoaderKeyList", null);
-        children = childList;
     }
 }
