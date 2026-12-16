@@ -10,7 +10,7 @@ import java.util.function.IntPredicate;
  * Ordered set of node ids to render, built to be kept from pass to pass without allocating.
  * <p>
  * Each node is in the list at most once. Membership is tracked with one bit per node id, so
- * {@link #contains(int)} is constant time and {@link #add(int)} skips nodes already present.
+ * contains(int) is constant time and {@link #add(int)} skips nodes already present.
  * Instead of being cleared and refilled each pass, which would lose the order the previous pass
  * sorted the nodes in, the list is meant to be updated: {@link #removeIf(IntPredicate)} drops the
  * nodes no longer to be rendered while keeping the order of the rest, and {@link #add(int)} appends
@@ -40,23 +40,14 @@ import java.util.function.IntPredicate;
  * }</pre>
  * A section, and every section taken from it, stays usable until the list is modified or another
  * section is opened; using it afterwards throws.
- * <p>
- * Memory: besides the node array, the list keeps one bit per node id up to the highest id added
- * for membership, and one scratch array, shared between sorting and partitioning, of roughly the
- * length of the largest section opened so far. Both only grow, and are reused every frame;
- * {@link #trimToSize()} releases them.
  */
 public final class RenderList {
 
     private static final int[] EMPTY = new int[0];
-    private static final long[] EMPTY_BITS = new long[0];
 
     private int[] nodes;
     private int size = 0;
     private int[] scratch = EMPTY;
-    private long[] members = EMPTY_BITS; // bit per node id
-    private final Section section = new Section(); // the section opened from the list, reused
-    private int generation = 0; // incremented by every modification and open, to invalidate sections
 
     public RenderList() {
         this(64);
@@ -73,68 +64,11 @@ public final class RenderList {
      * @return true if {@code node} was added
      */
     public boolean add(int node) {
-        generation++; // invalidates sections
-        if (!addMember(node)) {
-            return false;
-        }
         if (size == nodes.length) {
             nodes = Arrays.copyOf(nodes, Math.max(16, size << 1));
         }
         nodes[size++] = node;
         return true;
-    }
-
-    /**
-     * Replaces the node at {@code index} with {@code node}.
-     *
-     * @param index index to replace
-     * @param node node id, at least 0
-     * @throws IllegalArgumentException if {@code node} is already in the list at another index
-     */
-    public void set(int index, int node) {
-        generation++; // invalidates sections
-        checkIndex(index, size);
-        int old = nodes[index];
-        if (old == node) {
-            return;
-        }
-        if (!addMember(node)) {
-            throw new IllegalArgumentException("Node " + node + " is already in the list.");
-        }
-        removeMember(old);
-        nodes[index] = node;
-    }
-
-    /**
-     * @param node node id
-     * @return true if {@code node} is in the list
-     */
-    public boolean contains(int node) {
-        int word = node >>> 6; // negative ids land far out of range
-        return word < members.length && (members[word] & (1L << node)) != 0;
-    }
-
-    /**
-     * Removes {@code node}, keeping the order of the remaining nodes. Linear time; to remove many
-     * nodes, {@link #removeIf(IntPredicate)} is faster.
-     *
-     * @param node node id
-     * @return true if {@code node} was in the list
-     */
-    public boolean remove(int node) {
-        generation++; // invalidates sections
-        if (!contains(node)) {
-            return false;
-        }
-        for (int i = 0; i < size; i++) {
-            if (nodes[i] == node) {
-                System.arraycopy(nodes, i + 1, nodes, i, size - i - 1);
-                size--;
-                removeMember(node);
-                return true;
-            }
-        }
-        throw new AssertionError("Membership out of sync with nodes.");
     }
 
     /**
@@ -146,15 +80,12 @@ public final class RenderList {
      * @return number of nodes removed
      */
     public int removeIf(IntPredicate filter) {
-        generation++; // invalidates sections
         int[] a = nodes;
         int write = 0, read = 0;
         try {
             for (; read < size; read++) {
                 int node = a[read];
-                if (filter.test(node)) {
-                    removeMember(node);
-                } else {
+                if (!filter.test(node)) {
                     a[write++] = node;
                 }
             }
@@ -189,57 +120,7 @@ public final class RenderList {
      * instead.
      */
     public void clear() {
-        generation++; // invalidates sections
-        for (int i = 0; i < size; i++) {
-            removeMember(nodes[i]);
-        }
         size = 0;
-    }
-
-    /**
-     * Ensures {@code capacity} nodes fit without growing, e.g. before filling the list with a
-     * known number of nodes.
-     *
-     * @param capacity minimum capacity
-     */
-    public void ensureCapacity(int capacity) {
-        if (capacity > nodes.length) {
-            nodes = Arrays.copyOf(nodes, capacity);
-        }
-    }
-
-    /**
-     * Shrinks the node array to the current size and the membership bits to the highest node id
-     * present, and releases the scratch memory, e.g. after a spike in rendered nodes. Scratch is
-     * allocated again by the next section or sort that needs it.
-     */
-    public void trimToSize() {
-        generation++; // invalidates sections
-        if (nodes.length != size) {
-            nodes = size > 0 ? Arrays.copyOf(nodes, size) : EMPTY;
-        }
-        int words = members.length;
-        while (words > 0 && members[words - 1] == 0) {
-            words--;
-        }
-        if (words != members.length) {
-            members = words > 0 ? Arrays.copyOf(members, words) : EMPTY_BITS;
-        }
-        scratch = EMPTY;
-    }
-
-    /**
-     * Stably sorts {@code [fromIndex, toIndex)} with powersort.
-     *
-     * @param fromIndex index of the first node to sort
-     * @param toIndex index after the last node to sort
-     * @param comparator node order
-     */
-    public void sort(int fromIndex, int toIndex, IntComparator comparator) {
-        generation++; // invalidates sections
-        checkRange(fromIndex, toIndex);
-        ensureScratch(toIndex - fromIndex);
-        PowerSort.sort(nodes, fromIndex, toIndex, comparator, scratch);
     }
 
     /**
@@ -251,36 +132,13 @@ public final class RenderList {
      * @param toIndex index after the section's last node
      * @return the open section
      */
-    public Section open(int fromIndex, int toIndex) {
+    public Section section(int fromIndex, int toIndex) {
         checkRange(fromIndex, toIndex);
-        ensureScratch(toIndex - fromIndex);
-        section.reset(fromIndex, toIndex - fromIndex, ++generation);
-        return section;
+        return new Section(fromIndex, toIndex - fromIndex);
     }
 
-    /**
-     * Sets {@code node}'s membership bit.
-     *
-     * @return false if it was already set
-     */
-    private boolean addMember(int node) {
-        if (node < 0) {
-            throw new IllegalArgumentException("Node id must be at least 0: " + node);
-        }
-        int word = node >>> 6;
-        if (word >= members.length) {
-            members = Arrays.copyOf(members, Math.max(word + 1, members.length << 1));
-        }
-        long bit = 1L << node;
-        if ((members[word] & bit) != 0) {
-            return false;
-        }
-        members[word] |= bit;
-        return true;
-    }
-
-    private void removeMember(int node) {
-        members[node >>> 6] &= ~(1L << node);
+    public Section section() {
+        return new Section(0, size);
     }
 
     /**
@@ -322,18 +180,10 @@ public final class RenderList {
     public final class Section {
 
         private int from, length; // absolute list indices
-        private int generation; // opening of the list this section belongs to
 
-        private Section() {}
-
-        private Section(int from, int length, int generation) {
-            reset(from, length, generation);
-        }
-
-        private void reset(int from, int length, int generation) {
+        private Section(int from, int length) {
             this.from = from;
             this.length = length;
-            this.generation = generation;
         }
 
         /**
@@ -352,7 +202,6 @@ public final class RenderList {
          * @return node at {@code index}
          */
         public int get(int index) {
-            checkOpen();
             checkIndex(index, length);
             return nodes[from + index];
         }
@@ -375,10 +224,10 @@ public final class RenderList {
          * @param comparator node order
          */
         public void sort(int fromIndex, int toIndex, IntComparator comparator) {
-            checkOpen();
             if (fromIndex < 0 || toIndex > length || fromIndex > toIndex) {
                 throw new IndexOutOfBoundsException("from " + fromIndex + ", to " + toIndex + ", length " + length);
             }
+            ensureScratch(toIndex - fromIndex);
             PowerSort.sort(nodes, from + fromIndex, from + toIndex, comparator, scratch);
         }
 
@@ -386,7 +235,6 @@ public final class RenderList {
          * Swaps two nodes of this section.
          */
         public void swap(int i, int j) {
-            checkOpen();
             checkIndex(i, length);
             checkIndex(j, length);
             int t = nodes[from + i];
@@ -410,7 +258,6 @@ public final class RenderList {
          * @return section of the taken nodes, in the order they had
          */
         public Section partition(IntPredicate filter) {
-            checkOpen();
             int[] a = nodes;
             int end = from + length, read = from, write = from, rejected = 0;
             try {
@@ -428,16 +275,35 @@ public final class RenderList {
                 System.arraycopy(a, read, a, write, untested);
                 System.arraycopy(scratch, 0, a, write + untested, rejected);
             }
-            Section taken = new Section(from, write - from, generation);
+            Section taken = new Section(from, write - from);
             length -= write - from;
             from = write;
             return taken;
         }
 
-        private void checkOpen() {
-            if (generation != RenderList.this.generation) {
-                throw new IllegalStateException("Section is no longer valid: the list was modified or another section opened.");
+        public Section takeWhile(IntPredicate func) {
+            int split = 0;
+            while (func.test(nodes[from + split])) {
+                split++;
             }
+            Section s = new Section(from, split);
+            from += split;
+            length -= split;
+            return s;
+        }
+
+        public Section take(int nodes) {
+            Section s = new Section(from, nodes);
+            from += nodes;
+            length -= nodes;
+            return s;
+        }
+
+        public Section section(int fromIndex, int toIndex) {
+            if (fromIndex < 0 || fromIndex > toIndex || toIndex > length) {
+                throw new IndexOutOfBoundsException();
+            }
+            return new Section(from + fromIndex, toIndex - fromIndex);
         }
 
     }

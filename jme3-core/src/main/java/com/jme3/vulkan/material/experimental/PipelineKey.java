@@ -2,9 +2,9 @@ package com.jme3.vulkan.material.experimental;
 
 import com.jme3.scene.Mesh;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.VertexInput;
-import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.pipeline.*;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
@@ -12,21 +12,11 @@ import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.vulkan.pipeline.graphics.DepthTest;
 import com.jme3.vulkan.pipeline.graphics.StencilTest;
 import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.properties.Blend;
-import com.jme3.vulkan.scene.properties.ColorWriteMask;
-import com.jme3.vulkan.scene.properties.CullModeType;
-import com.jme3.vulkan.scene.properties.DepthTestType;
-import com.jme3.vulkan.scene.properties.PolygonModeType;
-import com.jme3.vulkan.scene.properties.Stencil;
+import com.jme3.vulkan.scene.properties.*;
+import com.jme3.vulkan.shadergen.Shader;
 import com.jme3.vulkan.util.Flag;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 /**
@@ -103,6 +93,15 @@ public class PipelineKey {
     public static PipelineKey create(Node node, Function<String, Integer> attributeLocation, Map<Integer, Format> nullFormats) {
         PipelineKey key = new PipelineKey();
         key.populate(node, attributeLocation, nullFormats);
+        return key;
+    }
+
+    public static PipelineKey create(Node node, Shader shader, PipelineLayout layout, FrameBuffer frameBuffer) {
+        PipelineKey key = new PipelineKey();
+        key.populate(node, shader.getVertexAttributeLocations()::get, shader.getNullAttributeFormats());
+        key.setPushConstants(layout.getPushConstantRanges());
+        key.setSpecialization(shader.getSpecializationConstants());
+        key.setAttachments(frameBuffer);
         return key;
     }
 

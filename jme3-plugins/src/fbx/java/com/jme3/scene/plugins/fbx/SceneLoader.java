@@ -87,7 +87,7 @@ public class SceneLoader implements AssetLoader {
         InputStream stream = assetInfo.openStream();
         final Node sceneNode = this.sceneNode = new Node(sceneName + "-scene");
         try {
-            sceneFilename = assetKey.getName();
+            sceneFilename = assetKey.getPath();
             sceneFolderName = assetKey.getFolder();
             String ext = assetKey.getExtension();
             sceneName = sceneFilename.substring(0, sceneFilename.length() - ext.length() - 1);

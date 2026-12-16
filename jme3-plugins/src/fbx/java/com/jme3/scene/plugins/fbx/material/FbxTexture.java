@@ -78,7 +78,7 @@ public class FbxTexture extends FbxObject<GlTexture> {
         Texture2D tex = new Texture2D(image);
         if (key != null) {
             tex.setKey(key);
-            tex.setName(key.getName());
+            tex.setName(key.getPath());
             tex.setAnisotropicFilter(key.getAnisotropy());
         }
         tex.setMinFilter(MinFilter.Trilinear);

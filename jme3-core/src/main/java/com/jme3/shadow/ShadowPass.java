@@ -5,9 +5,9 @@ import com.jme3.vulkan.material.experimental.PipelineKey;
 import com.jme3.vulkan.pipeline.CompareOp;
 import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.vulkan.pipeline.graphics.DepthTest;
-import com.jme3.vulkan.shadergen.DescriptorGlobal;
 import com.jme3.vulkan.shadergen.Shader;
 import com.jme3.vulkan.shadergen.Specialization;
+import com.jme3.vulkan.shadergen.SpecializationTarget;
 
 import java.util.*;
 
@@ -95,17 +95,31 @@ public final class ShadowPass {
     }
 
     /**
-     * Specializes the shadow constants of {@code shader} for this pass's receivers. Must be
-     * called before the receivers' pipeline keys are made.
+     * Specializes the shadow constants of {@code shader} for this pass's receivers, in the
+     * shader itself. Must be called before the receivers' pipeline keys are made.
      *
      * @param shader shadow library of the shader rendering the receivers, which is compiled
      */
     public void specializeReceivers(ShadowLibrary shader) {
-        setIfUsed(shader, shader.LIGHT_TYPE, renderer.lightType.getId());
-        setIfUsed(shader, shader.BACKFACE_SHADOWS, renderer.renderBackFacesShadows);
-        setIfUsed(shader, shader.FADE, renderer.fadeInfo != null);
-        setIfUsed(shader, shader.HARDWARE_SHADOWS, renderer.shadowCompareMode == CompareMode.Hardware);
-        setIfUsed(shader, shader.FILTER_MODE, renderer.edgeFilteringMode.getMaterialParamValue());
+        Shader host = shader.getHost();
+        if (host != null) {
+            specializeReceivers(shader, host);
+        }
+    }
+
+    /**
+     * Gives the shadow constants of {@code shader} the values for this pass's receivers, in
+     * {@code target}, such as a receiver's render key.
+     *
+     * @param shader shadow library of the shader rendering the receivers, which is compiled
+     * @param target takes the constants' values
+     */
+    public void specializeReceivers(ShadowLibrary shader, SpecializationTarget target) {
+        setIfUsed(shader, target, shader.LIGHT_TYPE, renderer.lightType.getId());
+        setIfUsed(shader, target, shader.BACKFACE_SHADOWS, renderer.renderBackFacesShadows);
+        setIfUsed(shader, target, shader.FADE, renderer.fadeInfo != null);
+        setIfUsed(shader, target, shader.HARDWARE_SHADOWS, renderer.shadowCompareMode == CompareMode.Hardware);
+        setIfUsed(shader, target, shader.FILTER_MODE, renderer.edgeFilteringMode.getMaterialParamValue());
     }
 
     /**
@@ -119,12 +133,11 @@ public final class ShadowPass {
     public void setReceiverDescriptors(ShadowLibrary shader, Object key) {
         AbstractShadowRenderer.ShadowMap[] maps = renderer.getShadowMaps();
         descriptorKeys.computeIfAbsent(shader, s -> new HashSet<>()).add(key);
-        setIfUsed(shader, shader.getShadowPasses(), key, renderer.getPassData());
+        shader.getShadowPasses().setIfUsed(key, renderer.getPassData());
         boolean linear = renderer.edgeFilteringMode == EdgeFilteringMode.Bilinear;
         for (int i = 0; i < maps.length; i++) {
-            setIfUsed(shader, shader.getHardwareShadowMap(i), key,
-                    linear ? maps[i].compareLinearTexture : maps[i].compareNearestTexture);
-            setIfUsed(shader, shader.getDepthMap(i), key, maps[i].depthTexture);
+            shader.getHardwareShadowMap(i).setIfUsed(key, linear ? maps[i].compareLinearTexture : maps[i].compareNearestTexture);
+            shader.getDepthMap(i).setIfUsed(key, maps[i].depthTexture);
         }
     }
 
@@ -141,17 +154,10 @@ public final class ShadowPass {
         descriptorKeys.clear();
     }
 
-    private static void setIfUsed(ShadowLibrary shader, DescriptorGlobal<?> g, Object key, Object resource) {
-        Shader host = shader.getHost();
-        if (host != null && host.getBinding(g) >= 0) {
-            g.set(key, resource);
-        }
-    }
-
-    private static void setIfUsed(ShadowLibrary shader, Specialization<?> g, Object value) {
+    private static void setIfUsed(ShadowLibrary shader, SpecializationTarget target, Specialization<?> g, Object value) {
         Shader host = shader.getHost();
         if (host != null && host.getUsedGlobals().get(g.getKey()) == g) {
-            g.set(value);
+            target.specialize(g, value);
         }
     }
 

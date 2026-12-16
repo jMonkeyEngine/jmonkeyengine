@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public abstract class Shader {
+public abstract class Shader implements SpecializationTarget {
 
     protected final GraphicsAPI target = GraphicsAPI.Vulkan;
     protected final String name;
@@ -625,6 +625,14 @@ public abstract class Shader {
             throw new IllegalArgumentException("Global is not a specialization constant used by shader \"" + name + "\": " + g.getKey());
         }
         specialization.put(specializationIds.get(g.getKey()), SpecializationConstants.encode(g.getValue().getType(), value));
+    }
+
+    /**
+     * Same as {@link #setSpecializationValue}.
+     */
+    @Override
+    public void specialize(Specialization<?> constant, Object value) {
+        setSpecializationValue(constant, value);
     }
 
     /**

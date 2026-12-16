@@ -173,11 +173,11 @@ public class GltfLoader implements AssetLoader {
             }
             // no name for the scene... let's set the file name.
             if (rootNode.getName() == null) {
-                rootNode.setName(assetInfo.getKey().getName());
+                rootNode.setName(assetInfo.getKey().getPath());
             }
             return rootNode;
         } catch (Exception e) {
-            throw new AssetLoadException("An error occurred loading " + assetInfo.getKey().getName(), e);
+            throw new AssetLoadException("An error occurred loading " + assetInfo.getKey().getPath(), e);
         } finally {
             stream.close();
         }
@@ -602,7 +602,7 @@ public class GltfLoader implements AssetLoader {
                 }
 
                 BinDataKey key = new BinDataKey(info.getKey().getFolder() + decoded);
-                InputStream input = (InputStream) info.getManager().loadAsset(key);
+                InputStream input = (InputStream) info.getManager().loadImmutableAsset(key);
                 data = new byte[bufferLength];
                 try (DataInputStream dataStream = new DataInputStream(input)) {
                     dataStream.readFully(data);

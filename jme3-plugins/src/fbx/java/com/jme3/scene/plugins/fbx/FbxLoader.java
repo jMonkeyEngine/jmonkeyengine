@@ -87,7 +87,7 @@ public class FbxLoader implements AssetLoader {
         
         InputStream stream = assetInfo.openStream();
         try {
-            sceneFilename = assetKey.getName();
+            sceneFilename = assetKey.getPath();
             sceneFolderName = assetKey.getFolder();
             String ext = assetKey.getExtension();
             

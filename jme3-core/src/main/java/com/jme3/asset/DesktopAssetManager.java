@@ -39,8 +39,6 @@ import com.jme3.post.FilterPostProcessor;
 import com.jme3.system.JmeSystem;
 import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.Scene;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,7 +47,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -64,9 +61,6 @@ public class DesktopAssetManager implements AssetManager {
     private static final Logger logger = Logger.getLogger(AssetManager.class.getName());
 
     private final ImplHandler handler = new ImplHandler(this);
-
-    final private CopyOnWriteArrayList<AssetEventListener> eventListeners =
-            new CopyOnWriteArrayList<>();
 
     @Deprecated
     final private List<ClassLoader> classLoaders = Collections.synchronizedList(new ArrayList<>());
@@ -92,31 +86,6 @@ public class DesktopAssetManager implements AssetManager {
         } catch (IOException ex) {
             logger.log(Level.SEVERE, "Failed to load asset config", ex);
         }
-    }
-
-    @Override
-    public Node loadModel(Scene scene, ModelKey key) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public void addAssetEventListener(AssetEventListener listener) {
-        eventListeners.add(listener);
-    }
-
-    @Override
-    public void removeAssetEventListener(AssetEventListener listener) {
-        eventListeners.remove(listener);
-    }
-
-    @Override
-    public void clearAssetEventListeners() {
-        eventListeners.clear();
-    }
-
-    public void setAssetEventListener(AssetEventListener listener) {
-        eventListeners.clear();
-        eventListeners.add(listener);
     }
 
     @Override
@@ -342,7 +311,7 @@ public class DesktopAssetManager implements AssetManager {
 
     @Override
     @SuppressWarnings("unchecked")
-    public <T> T loadAsset(AssetKey<T> key) {
+    public <T> T loadImmutableAsset(AssetKey<T> key) {
         if (key == null)
             throw new IllegalArgumentException("key cannot be null");
 
@@ -384,7 +353,7 @@ public class DesktopAssetManager implements AssetManager {
 
     @Override
     public GlTexture loadTexture(TextureKey key) {
-        return loadAsset(key);
+        return loadImmutableAsset(key);
     }
 
     @Override
@@ -396,7 +365,7 @@ public class DesktopAssetManager implements AssetManager {
 
     @Override
     public AudioData loadAudio(AudioKey key) {
-        return loadAsset(key);
+        return loadImmutableAsset(key);
     }
 
     @Override
@@ -406,12 +375,12 @@ public class DesktopAssetManager implements AssetManager {
 
     @Override
     public BitmapFont loadFont(String name) {
-        return loadAsset(new AssetKey<BitmapFont>(name));
+        return loadImmutableAsset(new AssetKey<BitmapFont>(name));
     }
 
     @Override
     public FilterPostProcessor loadFilter(FilterKey key) {
-        return loadAsset(key);
+        return loadImmutableAsset(key);
     }
 
     @Override

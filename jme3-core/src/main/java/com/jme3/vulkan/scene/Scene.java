@@ -1598,10 +1598,16 @@ public class Scene implements Collidable {
             return target;
         }
 
+        /**
+         * Removes the nodes {@code filter} accepts from this group.
+         *
+         * @param filter accepts the nodes to remove
+         * @return true if any node was removed
+         */
         public boolean removeIf(IntPredicate filter) {
             boolean changed = false;
             for (int i = members.nextSetBit(0); i >= 0; i = members.nextSetBit(i + 1)) {
-                if (!filter.test(i)) {
+                if (filter.test(i)) {
                     members.clear(i);
                     changed = true;
                 }

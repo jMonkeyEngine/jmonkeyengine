@@ -250,7 +250,7 @@ public class TestPBRTerrain extends ScreenshotTestBase {
             }
 
             private void setUpLights(SimpleApplication simpleApp, AssetManager assetManager) {
-                LightProbe probe = (LightProbe) assetManager.loadAsset("Scenes/LightProbes/quarry_Probe.j3o");
+                LightProbe probe = (LightProbe) assetManager.loadImmutableAsset("Scenes/LightProbes/quarry_Probe.j3o");
 
                 probe.setAreaType(LightProbe.AreaType.Spherical);
                 probe.getArea().setRadius(2000);

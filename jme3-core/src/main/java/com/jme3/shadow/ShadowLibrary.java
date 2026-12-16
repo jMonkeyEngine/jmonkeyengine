@@ -29,7 +29,7 @@ public class ShadowLibrary extends Shader {
     /**
      * Tag of the entry points rendering shadow casters into a shadow map.
      */
-    public static final String PRE_SHADOW = "preShadow";
+    public static final String PRE_SHADOW = "depth";
     /**
      * Tag of the entry points rendering shadows over shadow receivers.
      */

@@ -320,16 +320,16 @@ public class WaterFilter extends Filter implements JmeCloneable, Cloneable {
         final AssetKey normalTextureKey = normalTexture.getKey();
         final AssetKey foamTextureKey = foamTexture.getKey();
 
-        if (causticsTextureKey != null && !DEFAULT_CAUSTICS.equals(causticsTextureKey.getName())) {
+        if (causticsTextureKey != null && !DEFAULT_CAUSTICS.equals(causticsTextureKey.getPath())) {
             oc.write(causticsTextureKey, "causticsTexture", null);
         }
-        if (heightTextureKey != null && !DEFAULT_HEIGHT_MAP.equals(heightTextureKey.getName())) {
+        if (heightTextureKey != null && !DEFAULT_HEIGHT_MAP.equals(heightTextureKey.getPath())) {
             oc.write(heightTextureKey, "heightTexture", null);
         }
-        if (normalTextureKey != null && !DEFAULT_NORMAL_MAP.equals(normalTextureKey.getName())) {
+        if (normalTextureKey != null && !DEFAULT_NORMAL_MAP.equals(normalTextureKey.getPath())) {
             oc.write(normalTextureKey, "normalTexture", null);
         }
-        if (foamTextureKey != null && !DEFAULT_FOAM.equals(foamTextureKey.getName())) {
+        if (foamTextureKey != null && !DEFAULT_FOAM.equals(foamTextureKey.getPath())) {
             oc.write(foamTextureKey, "foamTexture", null);
         }
 

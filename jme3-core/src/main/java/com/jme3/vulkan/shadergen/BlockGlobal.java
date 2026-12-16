@@ -57,6 +57,16 @@ public abstract class BlockGlobal<K, T extends Var> implements Global<K, T> {
     }
 
     /**
+     * Returns true if this global is registered with a shader. A global is not if no shader
+     * declaring it has been compiled, or if it is hidden by another global at the same location.
+     *
+     * @return true if registered
+     */
+    protected boolean isRegistered() {
+        return shader != null;
+    }
+
+    /**
      * @return shader this global is registered with
      * @throws IllegalStateException if this global is not registered with a shader
      */

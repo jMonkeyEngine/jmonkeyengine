@@ -21,7 +21,6 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import static org.mockito.Matchers.any;
 import static org.mockito.Mockito.verify;
-import static org.junit.Assert.*;
 import static org.mockito.Mockito.when;
 
 /**
@@ -51,7 +50,7 @@ public class J3MLoaderTest {
         when(assetKey.getExtension()).thenReturn(".j3m");
         when(assetInfo.getManager()).thenReturn(assetManager);
         when(assetInfo.getKey()).thenReturn(assetKey);
-        when(assetManager.loadAsset(any(AssetKey.class))).thenReturn(materialDef);
+        when(assetManager.loadImmutableAsset(any(AssetKey.class))).thenReturn(materialDef);
 
         j3MLoader = new J3MLoader();
     }

@@ -15,6 +15,7 @@ import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.PipelineLayout;
 import com.jme3.vulkan.pipeline.PushConstantRange;
+import com.jme3.vulkan.shadergen.Shader;
 import com.jme3.vulkan.sync.BinarySemaphore;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.TimelineSemaphore;
@@ -90,6 +91,10 @@ public interface Engine extends MemoryAllocator {
     DescriptorPlaceholders getDescriptorPlaceholders();
 
     PipelineLayout createPipelineLayout(List<DescriptorSetLayout> descriptors, List<PushConstantRange> pushConstants);
+
+    default PipelineLayout createPipelineLayout(Shader shader) {
+        return createPipelineLayout(shader.getSetLayouts(), shader.getPushConstantRanges());
+    }
 
     /**
      * Compiles one shader stage for this engine's graphics API. The module is owned by the

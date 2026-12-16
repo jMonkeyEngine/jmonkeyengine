@@ -1,6 +1,8 @@
 package com.jme3.example;
 
 import com.jme3.app.FlyCamAppState;
+import com.jme3.asset.AssetManager;
+import com.jme3.asset.DesktopAssetManager;
 import com.jme3.backend.*;
 import com.jme3.input.InputManager;
 import com.jme3.math.ColorRGBA;
@@ -49,6 +51,7 @@ public class Jme4Demo implements App {
     private final VulkanInstance instance;
     private final Window window;
     private final InputManager inputManager;
+    private final AssetManager assetManager;
 
     private Engine engine;
     private FrameScheduler scheduler;
@@ -76,6 +79,7 @@ public class Jme4Demo implements App {
         this.instance = instance;
         this.window = window;
         this.inputManager = new InputManager(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
+        this.assetManager = new DesktopAssetManager();
     }
 
     @Override

@@ -1,44 +1,52 @@
 package com.jme3.vulkan.render;
 
+import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.material.experimental.ShadingTechnique;
+
+import java.util.List;
 
 public interface Bucket {
 
-    int Opaque = 0;
-    int Sky = 1;
-    int Transparent = 2;
-    int Gui = 3;
+    void render(CommandBuffer cmd, ViewPort vp, RenderList.Section available, List<ShadingTechnique> techniques);
 
-    int compare(ViewPort vp, int a, int b);
-
-    /**
-     * Returns true if techniques must render this bucket's nodes in the order it sorts them, e.g.
-     * back to front so blending composes correctly. Otherwise techniques may reorder the nodes
-     * they render, e.g. to group nodes sharing a pipeline and mesh into fewer draws, which
-     * keeps the bucket's order only within each group.
-     *
-     * @return false by default
-     */
-    default boolean preservesOrder() {
-        return false;
-    }
-
-    /**
-     * Returns true if techniques must render nodes with world bucket hint {@code hint} in the order
-     * {@code vp} sorted them: if the bucket registered for the hint
-     * {@link #preservesOrder() preserves order}, or, if none is registered, if the hint is
-     * {@link #Transparent} or {@link #Gui}, whose nodes are layered in the order they are given.
-     *
-     * @param vp viewport rendering the nodes
-     * @param hint world bucket hint of the nodes
-     * @return true if the nodes must not be reordered
-     */
-    static boolean preservesOrder(ViewPort vp, int hint) {
-        Bucket bucket = vp.getBuckets().get(hint);
-        if (bucket != null) {
-            return bucket.preservesOrder();
+    Bucket OPAQUE = (cmd, vp, available, techniques) -> {
+        Vector3f vec1 = new Vector3f();
+        Vector3f vec2 = new Vector3f();
+        available.sort((a, b) -> {
+            vp.getScene().getWorldTranslation(a, vec1);
+            vp.getScene().getWorldTranslation(b, vec2);
+            Vector3f camLoc = vp.getCamera().getLocation();
+            return Float.compare(camLoc.distanceSquared(vec1), camLoc.distanceSquared(vec2));
+        });
+        for (ShadingTechnique t : techniques) {
+            if (available.isEmpty()) {
+                break;
+            }
+            t.render(cmd, vp, available.partition(t::select));
         }
-        return hint == Transparent || hint == Gui;
-    }
+    };
+
+    Bucket TRANSPARENT = (cmd, vp, available, techniques) -> {
+        Vector3f vec1 = new Vector3f();
+        Vector3f vec2 = new Vector3f();
+        available.sort((a, b) -> {
+            vp.getScene().getWorldTranslation(a, vec1);
+            vp.getScene().getWorldTranslation(b, vec2);
+            Vector3f camLoc = vp.getCamera().getLocation();
+            return Float.compare(camLoc.distanceSquared(vec2), camLoc.distanceSquared(vec1));
+        });
+        nodeLoop: while (!available.isEmpty()) {
+            RenderList.Section s = available.take(1);
+            for (ShadingTechnique t : techniques) {
+                if (t.select(s.get(0))) {
+                    t.render(cmd, vp, s);
+                    continue nodeLoop;
+                }
+            }
+            break;
+        }
+    };
 
 }

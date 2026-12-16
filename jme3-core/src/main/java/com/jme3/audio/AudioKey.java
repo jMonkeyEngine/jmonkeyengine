@@ -89,7 +89,7 @@ public class AudioKey extends AssetKey<AudioData> {
 
     @Override
     public String toString() {
-        return name + (stream
+        return path + (stream
                 ? (streamCache ? " (Stream/Cache)" : " (Stream)")
                 : " (Buffer)");
     }

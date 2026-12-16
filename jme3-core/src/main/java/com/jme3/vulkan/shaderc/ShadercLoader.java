@@ -62,15 +62,15 @@ public class ShadercLoader implements AssetLoader {
     public static ByteBuffer compile(Key key, String code) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             long preprocessed = Shaderc.shaderc_compile_into_preprocessed_text(shaderc.getHandle(), code,
-                    key.getType().getEnum(ShadercEnums.instance), key.getName(), key.getEntryPoint(), NULL);
-            handleCompileCodes(preprocessed, key.getName(), code);
+                    key.getType().getEnum(ShadercEnums.instance), key.getPath(), key.getEntryPoint(), NULL);
+            handleCompileCodes(preprocessed, key.getPath(), code);
             ByteBuffer bytecode = Objects.requireNonNull(Shaderc.shaderc_result_get_bytes(preprocessed));
             long options = Shaderc.shaderc_compile_options_initialize();
             Shaderc.shaderc_compile_options_set_optimization_level(options, key.getOptimization().getEnum());
             long compiled = Shaderc.shaderc_compile_into_spv(shaderc.getHandle(), bytecode,
-                    key.getType().getEnum(ShadercEnums.instance), stack.UTF8(key.getName()), stack.UTF8(key.getName()), options);
+                    key.getType().getEnum(ShadercEnums.instance), stack.UTF8(key.getPath()), stack.UTF8(key.getPath()), options);
             Shaderc.shaderc_compile_options_release(options);
-            handleCompileCodes(compiled, key.getName(), code);
+            handleCompileCodes(compiled, key.getPath(), code);
             return Shaderc.shaderc_result_get_bytes(compiled);
         }
     }

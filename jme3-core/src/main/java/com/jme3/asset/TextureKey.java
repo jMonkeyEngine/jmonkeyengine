@@ -94,7 +94,7 @@ public class TextureKey extends AssetKey<GlTexture> {
                 type = " (" + textureTypeHint.toString() + ")";
                 break;
         }
-        return name + (flipY ? " (Flipped)" : "") + type + (generateMips ? " (Mipmapped)" : "");
+        return path + (flipY ? " (Flipped)" : "") + type + (generateMips ? " (Mipmapped)" : "");
     }
 
     @Override

@@ -58,7 +58,7 @@ public class ViewPort {
 
     private final ViewPortArea area;
     private final Vector4i scissor = new Vector4i(0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE);
-    private final Map<Integer, Bucket> buckets = new HashMap<>();
+    private final Map<String, Bucket> buckets = new LinkedHashMap<>();
     private final RenderList renderList = new RenderList();
 
     /**
@@ -142,27 +142,14 @@ public class ViewPort {
             scene.getWorldBounds(node, box);
             return cam.contains(box) != Camera.FrustumIntersect.Outside;
         });
+        visible.removeIf((int node) -> !scene.hasMesh(node));
         // IMPORTANT: removeIf() preserves the previous sorted node order, which could already be close
         // to the order we need, while clear() wipes that order out.
         renderList.removeIf(node -> !scene.nodeExists(node) || !visible.contains(node));
         visible.intStream().forEach(renderList::add);
-        renderList.sort(0, renderList.size(), this::compareNodes);
-        int end = renderList.size();
-        for (int bucketStart = 0; bucketStart < end;) {
-            int hint = scene.getWorldBucketHint(renderList.get(bucketStart));
-            int bucketEnd = bucketStart + 1;
-            while (bucketEnd < end && scene.getWorldBucketHint(renderList.get(bucketEnd)) == hint) {
-                bucketEnd++;
-            }
-            // each technique takes the nodes it renders out of the section, leaving the rest for the next
-            RenderList.Section section = renderList.open(bucketStart, bucketEnd);
-            for (ShadingTechnique t : techniques) {
-                if (section.isEmpty()) {
-                    break;
-                }
-                t.render(cmd, this, section);
-            }
-            bucketStart = bucketEnd;
+        RenderList.Section all = renderList.section();
+        for (Map.Entry<String, Bucket> e : buckets.entrySet()) {
+            e.getValue().render(cmd, this, all.partition(node -> scene.getWorldBucketHint(node) == 0), techniques);
         }
         out.end(cmd);
     }

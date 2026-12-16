@@ -487,7 +487,7 @@ public class SceneLoader extends DefaultHandler implements AssetLoader {
         try {
             key = info.getKey();
             assetManager = info.getManager();
-            sceneName = key.getName();
+            sceneName = key.getPath();
             String ext = key.getExtension();
             folderName = key.getFolder();
             sceneName = sceneName.substring(0, sceneName.length() - ext.length() - 1);
@@ -503,7 +503,7 @@ public class SceneLoader extends DefaultHandler implements AssetLoader {
                 // (Backward compatibility only!)
                 OgreMaterialKey materialKey = new OgreMaterialKey(sceneName + ".material");
                 try {
-                    materialList = assetManager.loadAsset(materialKey);
+                    materialList = assetManager.loadImmutableAsset(materialKey);
                 } catch (AssetNotFoundException ex) {
                     logger.log(Level.WARNING, "Cannot locate {0} for scene {1}", new Object[]{materialKey, key});
                     materialList = null;

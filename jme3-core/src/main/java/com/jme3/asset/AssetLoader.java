@@ -50,5 +50,10 @@ public interface AssetLoader {
      * @return An object representing the resource.
      * @throws java.io.IOException If an I/O error occurs while loading
      */
-    public Object load(AssetInfo assetInfo) throws IOException;
+    Object load(AssetInfo assetInfo) throws IOException;
+
+    AssetLoader ERROR_NO_LOADER = a -> {
+        throw new UnsupportedOperationException("No loader registered for extension: " + a.getKey().getExtension());
+    };
+
 }

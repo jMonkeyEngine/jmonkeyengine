@@ -99,7 +99,7 @@ public class PBR extends InstancedShader {
      * Transforms casters into the clip space of the shadow map's camera, which the
      * {@link DrawConstants#viewProjection view projection} is set to.
      */
-    @EntryPoint(stage = ShaderStage.Vertex, tags = ShadowLibrary.PRE_SHADOW)
+    @EntryPoint(stage = ShaderStage.Vertex, tags = "depth")
     public void preShadowVertex(@Attr(loc=0, name="position") Vec3 position,
                                 @Attr(loc=4, name="boneIndex") IVec4 boneIndex,
                                 @Attr(loc=5, name="boneWeight") Vec4 boneWeight) {
@@ -110,7 +110,7 @@ public class PBR extends InstancedShader {
     /**
      * Writes only depth.
      */
-    @EntryPoint(stage = ShaderStage.Fragment, tags = ShadowLibrary.PRE_SHADOW)
+    @EntryPoint(stage = ShaderStage.Fragment, tags = "depth")
     public void preShadowFragment() {}
 
     @EntryPoint(stage = ShaderStage.Vertex, tags = ShadowLibrary.POST_SHADOW)

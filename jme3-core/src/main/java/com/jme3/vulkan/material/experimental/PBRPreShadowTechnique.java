@@ -37,16 +37,14 @@ public class PBRPreShadowTechnique extends PBRTechnique {
     }
 
     @Override
-    protected RenderList.Section take(RenderList.Section nodes) {
-        return nodes.partition(n -> scene.hasTag(getTag(), n)
-                && scene.hasTag(AbstractShadowRenderer.CAST_TAG, n) && scene.hasMesh(n));
+    public boolean select(int node) {
+        return super.select(node) && scene.hasTag(AbstractShadowRenderer.CAST_TAG, node);
     }
 
     @Override
-    protected PipelineKey createPipelineKey(ViewPort vp, int node) {
-        PipelineKey key = super.createPipelineKey(vp, node);
-        ShadowViewPort.passOf(vp).setupCasterPipeline(key);
-        return key;
+    protected void configureKey(ViewPort vp, int node, RenderKey<Object> key) {
+        super.configureKey(vp, node, key);
+        ShadowViewPort.passOf(vp).setupCasterPipeline(key.getPipeline());
     }
 
     @Override

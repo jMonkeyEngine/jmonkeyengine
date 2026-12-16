@@ -37,35 +37,35 @@ public class PBRPostShadowTechnique extends PBRTechnique {
      */
     @Override
     public void render(CommandBuffer cmd, ViewPort vp, RenderList.Section nodes) {
-        ShadowViewPort.passOf(vp).specializeReceivers(shader.getShadows());
+        ShadowViewPort.passOf(vp);
         super.render(cmd, vp, nodes);
     }
 
     @Override
-    protected RenderList.Section take(RenderList.Section nodes) {
-        return nodes.partition(n -> scene.hasTag(getTag(), n)
-                && scene.hasTag(AbstractShadowRenderer.RECEIVE_TAG, n) && scene.hasMesh(n));
+    public boolean select(int node) {
+        return super.select(node) && scene.hasTag(AbstractShadowRenderer.RECEIVE_TAG, node);
     }
 
     /**
      * @return the shadow pass of {@code vp}, so each renderer has descriptor sets of its own
      */
     @Override
-    protected Object getDescriptorKey(ViewPort vp, int node) {
+    protected Object getDescriptor(ViewPort vp, int node) {
         return ShadowViewPort.passOf(vp);
     }
 
     @Override
-    protected void setDescriptors(ViewPort vp, Object key, int node) {
-        super.setDescriptors(vp, key, node);
-        ShadowViewPort.passOf(vp).setReceiverDescriptors(shader.getShadows(), key);
+    protected void setDescriptors(ViewPort vp, RenderKey<Object> key) {
+        super.setDescriptors(vp, key);
+        ShadowViewPort.passOf(vp).setReceiverDescriptors(shader.getShadows(), key.getDescriptor());
     }
 
     @Override
-    protected PipelineKey createPipelineKey(ViewPort vp, int node) {
-        PipelineKey key = super.createPipelineKey(vp, node);
-        ShadowViewPort.passOf(vp).setupReceiverPipeline(key);
-        return key;
+    protected void configureKey(ViewPort vp, int node, RenderKey<Object> key) {
+        super.configureKey(vp, node, key);
+        ShadowPass pass = ShadowViewPort.passOf(vp);
+        pass.specializeReceivers(shader.getShadows(), key);
+        pass.setupReceiverPipeline(key.getPipeline());
     }
 
     @Override

@@ -53,7 +53,7 @@ public class SceneWithAnimationLoader implements AssetLoader {
             scanner.close();
             stream.close();
         }
-        return assetInfo.getManager().loadAsset(new SceneKey(key.getFolder() + modelName, animList));
+        return assetInfo.getManager().loadImmutableAsset(new SceneKey(key.getFolder() + modelName, animList));
     }
 
     private String[] split(String src) {

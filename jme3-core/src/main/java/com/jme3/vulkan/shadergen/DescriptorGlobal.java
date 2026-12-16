@@ -97,6 +97,28 @@ public abstract class DescriptorGlobal <T extends Var> extends BlockGlobal<Descr
         getShader().setDescriptorResource(this, descriptor, key, resource);
     }
 
+    /**
+     * Assigns {@code resource} to this global for {@code key}, like {@link #set(Object, Object)},
+     * if the shader it is registered with uses it. Does nothing if no compiled stage uses it, if
+     * another global overrides it, or if it is not registered with a shader, e.g. because it
+     * belongs to a library no compiled shader includes.
+     *
+     * @param key key the resource belongs to, e.g. a descriptor key
+     * @param resource resource
+     * @return true if the resource was assigned
+     */
+    public boolean setIfUsed(Object key, Object resource) {
+        if (!isRegistered() || getBinding() < 0) {
+            return false;
+        }
+        set(key, resource);
+        return true;
+    }
+
+    public boolean isUsed() {
+        return isRegistered() && getBinding() >= 0;
+    }
+
     public void set(Object key, Object resource) {
         set(0, key, resource);
     }

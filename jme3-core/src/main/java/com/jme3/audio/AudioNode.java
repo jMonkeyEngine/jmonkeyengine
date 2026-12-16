@@ -168,7 +168,7 @@ public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
     @Deprecated
     public AudioNode(AssetManager assetManager, String name, boolean stream, boolean streamCache) {
         this.audioKey = new AudioKey(name, stream, streamCache);
-        this.data = assetManager.loadAsset(audioKey);
+        this.data = assetManager.loadImmutableAsset(audioKey);
     }
 
     /**
@@ -898,7 +898,7 @@ public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
 
         if (audioKey != null) {
             try {
-                data = im.getAssetManager().loadAsset(audioKey);
+                data = im.getAssetManager().loadImmutableAsset(audioKey);
             } catch (AssetNotFoundException ex) {
                 Logger.getLogger(AudioNode.class.getName())
                         .log(Level.FINE, "Cannot locate {0} for audio node {1}", new Object[]{audioKey, this});

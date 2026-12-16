@@ -19,7 +19,10 @@ import com.jme3.vulkan.scene.properties.LodSelectorType;
 import com.jme3.vulkan.shadergen.Shader;
 import org.lwjgl.system.MemoryUtil;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -28,16 +31,18 @@ import java.util.Map;
  * pipeline per {@link PipelineKey}. Meshes are drawn with a zero-filled null vertex buffer bound for
  * every vertex attribute they lack, so meshes with the same buffer layouts share a pipeline whatever
  * attributes they lack.
+ * <p>
+ * Rendering puts each node given in a {@link RenderBucket} by the {@link RenderKey}
+ * {@link #createRenderKey created} for it, so nodes with equal keys share one, and hands the
+ * buckets to {@link #renderBuckets}. Buckets are in the order of their first node, except that
+ * buckets with equal pipelines are put next to each other; the nodes of a bucket keep the order
+ * given. A {@link com.jme3.vulkan.render.Bucket} that needs its nodes drawn in a strict order hands
+ * them over one at a time.
  *
  * @param <S> shader type
+ * @param <K> render key type
  */
-public abstract class AbstractShadingTechnique <S extends Shader> implements ShadingTechnique {
-
-    /**
-     * Size of the zero buffer bound for missing vertex attributes: one 16-byte element, more than
-     * the 4 bytes each null attribute reads.
-     */
-    private static final int NULL_VERTEX_BUFFER_SIZE = 16;
+public abstract class AbstractShadingTechnique <S extends Shader, K extends RenderKey> implements ShadingTechnique {
 
     protected final Scene scene;
     protected final Engine engine;
@@ -49,6 +54,15 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
     private final Map<PipelineKey, GraphicsPipeline> pipelineCache = new HashMap<>();
     private final LodContext lodContext = new LodContext();
     private final BoundingBox tempBounds = new BoundingBox();
+
+    // the buckets being rendered, and every bucket created, to reuse
+    private final List<RenderBucket<K>> buckets = new ArrayList<>();
+    private final List<RenderBucket<K>> bucketPool = new ArrayList<>();
+    private final Map<K, RenderBucket<K>> bucketsByKey = new HashMap<>();
+    // index of the first bucket with each pipeline, which orders the buckets with that pipeline
+    private final Map<PipelineKey, Integer> pipelineOrder = new HashMap<>();
+    private final Comparator<RenderBucket<K>> byPipeline =
+            Comparator.comparingInt(b -> pipelineOrder.get(b.getKey().getPipeline()));
 
     /**
      * Compiles {@code shader} and listens for {@code tag} in {@code scene}.
@@ -66,51 +80,101 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
         this.shader = shader;
         this.tag = tag;
         shader.compile(engine, frames, descriptorKeyCount);
-        layout = engine.createPipelineLayout(shader.getSetLayouts(), shader.getPushConstantRanges());
-        nullVertexBuffer = engine.createBuffer(BufferType.Streaming, NULL_VERTEX_BUFFER_SIZE, GpuBuffer.Role.Vertex);
-        MemoryUtil.memSet(nullVertexBuffer.cache().getAddress(), 0, NULL_VERTEX_BUFFER_SIZE);
+        layout = engine.createPipelineLayout(shader);
+        nullVertexBuffer = engine.createBuffer(BufferType.Local, 16, GpuBuffer.Role.Vertex);
+        MemoryUtil.memSet(nullVertexBuffer.cache().getAddress(), 0, nullVertexBuffer.capacity());
         nullVertexBuffer.flushCache();
         scene.addTagListener(tag, this);
     }
 
-    /**
-     * Takes the nodes this technique renders out of {@code nodes}: those carrying its tag and a mesh.
-     *
-     * @param nodes nodes to take from
-     * @return section of the nodes taken, in their original order
-     */
-    protected RenderList.Section take(RenderList.Section nodes) {
-        return nodes.partition(n -> scene.hasTag(tag, n) && scene.hasMesh(n));
+    @Override
+    public void render(CommandBuffer cmd, ViewPort vp, RenderList.Section nodes) {
+        if (nodes.isEmpty()) {
+            return;
+        }
+        try {
+            lodContext.setViewPort(vp);
+            for (int i = 0, n = nodes.size(); i < n; i++) {
+                int node = nodes.get(i);
+                K key = createRenderKey(vp, node);
+                configureKey(vp, node, key);
+                key.seal();
+                bucketOf(key).add(node);
+            }
+            // stable, so buckets with the same pipeline keep the order they were created in
+            buckets.sort(byPipeline);
+            renderBuckets(cmd, vp, buckets);
+        } finally {
+            // keys are not held past the frame, so neither are their meshes and textures
+            for (RenderBucket<K> b : buckets) {
+                b.reset(null);
+            }
+            buckets.clear();
+            bucketsByKey.clear();
+            pipelineOrder.clear();
+        }
     }
 
     /**
-     * Returns true if the nodes of {@code section}, which are all of one bucket, may be reordered.
-     *
-     * @param vp viewport rendering the nodes
-     * @param section nodes taken by this technique
-     * @return false if their bucket {@link com.jme3.vulkan.render.Bucket#preservesOrder(ViewPort, int)
-     *         preserves order}
+     * Gets the bucket of the nodes with {@code key}, creating it if needed.
      */
-    protected boolean canReorder(ViewPort vp, RenderList.Section section) {
-        return section.isEmpty()
-                || !com.jme3.vulkan.render.Bucket.preservesOrder(vp, scene.getWorldBucketHint(section.get(0)));
+    private RenderBucket<K> bucketOf(K key) {
+        RenderBucket<K> bucket = bucketsByKey.get(key);
+        if (bucket == null) {
+            if (bucketPool.size() == buckets.size()) {
+                bucketPool.add(new RenderBucket<>());
+            }
+            bucket = bucketPool.get(buckets.size());
+            bucket.reset(key);
+            pipelineOrder.putIfAbsent(key.getPipeline(), buckets.size());
+            buckets.add(bucket);
+            bucketsByKey.put(key, bucket);
+        }
+        return bucket;
     }
 
     /**
-     * Creates the key of the pipeline {@code node} is rendered with in {@code vp}, using the
-     * shader's current specialization values.
+     * Creates the key {@code node} is drawn with, from its pipeline key, e.g.
+     * {@link PipelineKey#create(com.jme3.vulkan.scene.Node, Shader, PipelineLayout,
+     * com.jme3.vulkan.pipeline.framebuffer.FrameBuffer) created} for it, its mesh, the LOD
+     * {@link #selectLod selected} for it and whatever else its draw depends on, such as textures.
+     * The key is then {@link #configureKey configured} and sealed. Nodes with equal keys are drawn
+     * together.
      *
      * @param vp viewport rendering the node
-     * @param node node id
-     * @return pipeline key
+     * @param node node id, of a node {@link #select selected} by this technique
+     * @return render key
      */
-    protected PipelineKey createPipelineKey(ViewPort vp, int node) {
-        PipelineKey key = PipelineKey.create(scene.getNode(node), shader.getVertexAttributeLocations()::get,
-                shader.getNullAttributeFormats());
-        key.setPushConstants(layout.getPushConstantRanges());
-        key.setSpecialization(shader.getSpecializationConstants());
-        key.setAttachments(vp.getOutputFrameBuffer());
-        return key;
+    protected abstract K createRenderKey(ViewPort vp, int node);
+
+    /**
+     * Configures {@code node}'s render key while it is open, before it is sealed and bucketed:
+     * {@link RenderKey#specialize sets the specialization constants} the node's pipeline
+     * needs, and changes the key's {@link RenderKey#getPipeline() pipeline key}, e.g. for a pass's
+     * render state. Constants not set keep the default their shader declared. Overrides should
+     * call this method of their superclass.
+     *
+     * @param vp viewport rendering the node
+     * @param node node id, of a node {@link #select selected} by this technique
+     * @param key open render key {@link #createRenderKey created} for the node
+     */
+    protected void configureKey(ViewPort vp, int node, K key) {}
+
+    /**
+     * Draws {@code buckets}, in the order given.
+     *
+     * @param cmd command buffer to record to
+     * @param vp viewport being rendered
+     * @param buckets non-empty buckets of the nodes given, valid only during this call
+     */
+    protected abstract void renderBuckets(CommandBuffer cmd, ViewPort vp, List<RenderBucket<K>> buckets);
+
+    /**
+     * Selects the nodes carrying this technique's tag and a mesh.
+     */
+    @Override
+    public boolean select(int node) {
+        return scene.hasTag(tag, node) && scene.hasMesh(node);
     }
 
     /**
@@ -124,53 +188,23 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
     }
 
     /**
-     * Draws {@code mesh} with the bound pipeline.
+     * Draws {@code instanceCount} instances of the mesh of {@code key}, at its LOD, with the
+     * bound pipeline.
      *
      * @param cmd command buffer to record to
-     * @param mesh mesh to draw
-     */
-    protected void draw(CommandBuffer cmd, Mesh mesh) {
-        shader.draw(cmd, mesh, nullVertexBuffer);
-    }
-
-    /**
-     * Draws {@code instanceCount} instances of {@code mesh} with the bound pipeline.
-     *
-     * @param cmd command buffer to record to
-     * @param mesh mesh to draw
+     * @param key key of the draw
      * @param instanceCount number of instances to draw
      */
-    protected void draw(CommandBuffer cmd, Mesh mesh, int instanceCount) {
-        shader.draw(cmd, mesh, nullVertexBuffer, instanceCount);
-    }
-
-    /**
-     * Draws {@code instanceCount} instances of {@code lod} of {@code mesh} with the bound pipeline.
-     *
-     * @param cmd command buffer to record to
-     * @param mesh mesh to draw
-     * @param lod LOD of the mesh's index buffer to draw; ignored if it has none
-     * @param instanceCount number of instances to draw
-     */
-    protected void draw(CommandBuffer cmd, Mesh mesh, int lod, int instanceCount) {
-        shader.draw(cmd, mesh, nullVertexBuffer, lod, instanceCount);
-    }
-
-    /**
-     * Prepares {@link #selectLod LOD selection} for rendering {@code vp}.
-     *
-     * @param vp viewport about to be rendered
-     */
-    protected void beginLodSelection(ViewPort vp) {
-        lodContext.setViewPort(vp);
+    protected void draw(CommandBuffer cmd, RenderKey key, int instanceCount) {
+        shader.draw(cmd, key.getMesh(), nullVertexBuffer, key.getLod(), instanceCount);
     }
 
     /**
      * Selects the LOD of its mesh {@code node} is drawn with, using the node's
      * {@link LodSelectorType LOD selector}, or the mesh's {@link Mesh#getLodSelector() default
      * selector} if the node has none, and the node's world bounds. Nodes with neither selector,
-     * and meshes without an index buffer, draw LOD 0. {@link #beginLodSelection} must have been called for
-     * the viewport being rendered.
+     * and meshes without an index buffer, draw LOD 0. Only valid while {@link #createRenderKey
+     * creating render keys}.
      *
      * @param node node id
      * @param mesh mesh of the node

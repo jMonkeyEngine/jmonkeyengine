@@ -179,7 +179,7 @@ public class J3MOutputCapsule implements OutputCapsule {
                 ret.append("Mag").append(tex.getMagFilter().name()).append(" ");
             }
 
-            ret.append("\"").append(key.getName()).append("\"");
+            ret.append("\"").append(key.getPath()).append("\"");
         }
 
         return ret.toString();

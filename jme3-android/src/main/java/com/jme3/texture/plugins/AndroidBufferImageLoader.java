@@ -96,7 +96,7 @@ public class AndroidBufferImageLoader implements AssetLoader {
         try (final BufferedInputStream bin = new BufferedInputStream(assetInfo.openStream())) {
             bitmap = BitmapFactory.decodeStream(bin, null, options);
             if (bitmap == null) {
-                throw new IOException("Failed to load image: " + assetInfo.getKey().getName());
+                throw new IOException("Failed to load image: " + assetInfo.getKey().getPath());
             }
         }
 

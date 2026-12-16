@@ -1,6 +1,8 @@
 package com.jme3.vulkan.material.experimental;
 
 import com.jme3.backend.Engine;
+import com.jme3.renderer.ViewPort;
+import com.jme3.scene.Mesh;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.scene.Scene;
@@ -13,7 +15,7 @@ import com.jme3.vulkan.shadergen.impl.PBR;
  * {@link BaseColor}, {@link Metallic} and {@link Roughness}. Nodes are drawn instanced, as
  * {@link InstancedTechnique} describes.
  */
-public class PBRTechnique extends InstancedTechnique<PBR> {
+public class PBRTechnique extends InstancedTechnique<PBR, RenderKey<Object>> {
 
     public static final String TAG = "pbr";
 
@@ -36,12 +38,31 @@ public class PBRTechnique extends InstancedTechnique<PBR> {
      * @param frames cycle of frames in flight
      * @param memberCount number of nodes the material and instance buffers initially have room for
      * @param shaderTag tag of the shader's entry points to render with
-     * @param descriptorKeyCount number of {@link #getDescriptorKey descriptor keys} to allocate
+     * @param descriptorKeyCount number of different {@link #getDescriptor descriptors} to allocate
      *                           descriptor sets for
      */
     protected PBRTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, String shaderTag, int descriptorKeyCount) {
         super(scene, engine, frames, new PBR(shaderTag), TAG, memberCount, descriptorKeyCount,
                 materialPipe(scene, engine, memberCount, MaterialPipe.class, new PBR.Material(), MaterialPipe::new));
+    }
+
+    @Override
+    protected RenderKey<Object> createRenderKey(ViewPort vp, int node) {
+        Mesh mesh = scene.getMesh(node);
+        PipelineKey pipeline = PipelineKey.create(scene.getNode(node), shader, layout, vp.getOutputFrameBuffer());
+        return new RenderKey<>(shader, pipeline, getDescriptor(vp, node), mesh, selectLod(node, mesh));
+    }
+
+    /**
+     * Gets the {@link RenderKey#getDescriptor() descriptor} {@code node} is drawn with, which keys
+     * the descriptor sets drawn with.
+     *
+     * @param vp viewport rendering the node
+     * @param node node id
+     * @return null unless overridden, since materials need no resources of their own
+     */
+    protected Object getDescriptor(ViewPort vp, int node) {
+        return null;
     }
 
     /**

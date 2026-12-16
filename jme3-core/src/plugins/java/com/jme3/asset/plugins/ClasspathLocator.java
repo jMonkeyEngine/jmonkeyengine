@@ -39,7 +39,6 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.util.List;
 import java.util.logging.Logger;
 
 /**
@@ -80,7 +79,7 @@ public class ClasspathLocator implements AssetLocator {
     @Override
     public AssetInfo locate(AssetManager manager, AssetKey key) {
         URL url;
-        String name = key.getName();
+        String name = key.getPath();
         if (name.startsWith("/"))
             name = name.substring(1);
 
