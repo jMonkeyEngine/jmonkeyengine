@@ -16,9 +16,6 @@ plugins {
     id 'io.github.gradle-nexus.publish-plugin' version '2.0.0'
     id 'org.jmonkeyengine.nativeimage' apply false
 }
-
-import org.gradle.api.file.RelativePath
-
 // Set the license for IDEs that understand this
 ext.license = file("$rootDir/source-file-header-template.txt")
 
@@ -223,7 +220,6 @@ def mergedJavadocSubprojects = [
         ":jme3-lwjgl",
         ":jme3-lwjgl3",
         ":jme3-networking",
-        ":jme3-niftygui",
         ":jme3-plugins",
         ":jme3-terrain",
 ]
