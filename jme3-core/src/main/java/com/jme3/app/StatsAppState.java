@@ -31,6 +31,7 @@
  */
 package com.jme3.app;
 
+import com.jme3.asset.Asset;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
@@ -71,7 +72,7 @@ public class StatsAppState implements App {
     private final MemoryAllocator allocator;
     private final AssetManager assetManager;
     private final Statistics statistics;
-    protected BitmapFont guiFont;
+    protected Asset<BitmapFont> guiFont;
 
     private boolean enabled = true;
     protected boolean showSettings = true;
@@ -114,7 +115,7 @@ public class StatsAppState implements App {
         this.allocator = allocator;
         this.assetManager = assetManager;
         this.statistics = statistics;
-        this.guiFont = guiFont;
+        this.guiFont = assetManager.loadImmutableAsset(new AssetKey<>("Interface/Fonts/Default.j3o"));
     }
 
     /**
@@ -175,26 +176,23 @@ public class StatsAppState implements App {
 
     @Override
     public void initialize(AppRunner runner) {
-        if (guiFont == null) {
-            guiFont = assetManager.loadImmutableAsset(
-                    new AssetKey<BitmapFont>("Interface/Fonts/Default.j3o")).get();
-        }
         root = guiScene.createNode();
         root.makeRoot();
 
-        loadFpsText();
-        loadStatsView();
-        loadDarken();
+        guiFont.accept(f -> {
+            loadFpsText(f);
+            loadStatsView();
+            loadDarken();
+            refreshVisibility();
+        });
 
-        // apply any state set before initialization
-        refreshVisibility();
     }
 
     /**
      * Attaches the frame rate text to the statistics' root.
      */
-    protected void loadFpsText() {
-        fpsText = guiScene.createNode(new BitmapText(guiFont, allocator));
+    protected void loadFpsText(BitmapFont f) {
+        fpsText = guiScene.createNode(new BitmapText(f, allocator));
         fpsText.setText("Frames per second");
         fpsText.getNode().setTranslation(0, fpsText.getLineHeight(), 0);
         root.attachChild(fpsText.getNode());
@@ -255,7 +253,7 @@ public class StatsAppState implements App {
 
     @Override
     public void update(AppRunner runner) {
-        if (enabled && showFps) {
+        if (enabled && showFps && guiFont.isAvailable()) {
             secondCounter += runner.getTimer().getTimePerFrame();
             frameCounter++;
             if (secondCounter >= 1.0f) {
@@ -272,6 +270,7 @@ public class StatsAppState implements App {
 
     @Override
     public void destroy(AppRunner runner) {
+        guiFont.get(); // wait for asset loading to complete
         // destroying the tree also destroys the text pages' buffers
         guiScene.destroyTree(root.getId());
         darkenMesh.getVertexBuffers().forEach(b -> b.getBuffer().destroy());

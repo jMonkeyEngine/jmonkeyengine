@@ -21,4 +21,9 @@ public class LoadedAsset <T> implements Asset<T> {
         return this;
     }
 
+    @Override
+    public boolean isAvailable() {
+        return true;
+    }
+
 }

@@ -12,4 +12,6 @@ public interface Asset <T> {
 
     Asset<T> accept(Consumer<T> action);
 
+    boolean isAvailable();
+
 }
