@@ -48,6 +48,13 @@ import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.shape.Box;
 
+/**
+ * Example demonstrating Ogre model animation.
+ *
+ * @deprecated as of jMonkeyEngine 3.10, for removal in a future version.
+ * Consider using glTF.
+ */
+@Deprecated
 public class TestOgreAnim extends SimpleApplication implements ActionListener {
 
     private AnimComposer animComposer;

@@ -184,8 +184,8 @@ public class AWTComponentRenderer {
       this.frameBuffer = frameBuffer;
     } else {
       this.frameBuffer = new FrameBuffer(width, height, 1);
-      this.frameBuffer.setDepthBuffer(GlImage.Format.Depth);
-      this.frameBuffer.setColorBuffer(GlImage.Format.RGBA8);
+      this.frameBuffer.setDepthTarget(FrameBuffer.FrameBufferTarget.newTarget(GlImage.Format.Depth));
+      this.frameBuffer.addColorTarget(FrameBuffer.FrameBufferTarget.newTarget(GlImage.Format.RGBA8));
       this.frameBuffer.setSrgb(true);
     }
 

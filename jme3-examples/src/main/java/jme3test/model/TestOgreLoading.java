@@ -36,6 +36,13 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.shape.Sphere;
 
+/**
+ * Example demonstrating Ogre model loading.
+ *
+ * @deprecated as of jMonkeyEngine 3.10, for removal in a future version.
+ * Consider using glTF.
+ */
+@Deprecated
 public class TestOgreLoading extends SimpleApplication {
 
     private float angle1;

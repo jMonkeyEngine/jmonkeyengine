@@ -33,7 +33,7 @@ package com.jme3.light;
 
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Mesh;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Test light sorting (in the scene graph) for various light types.

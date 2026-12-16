@@ -32,7 +32,6 @@
 package com.jme3.bullet.debug;
 
 import com.jme3.app.Application;
-import com.jme3.app.VRAppState;
 import com.jme3.app.state.AbstractAppState;
 import com.jme3.app.state.AppStateManager;
 import com.jme3.asset.AssetManager;
@@ -171,17 +170,11 @@ public class BulletDebugAppState extends AbstractAppState {
         setupMaterials(app);
         physicsDebugRootNode.setCullHint(Spatial.CullHint.Never);
 
-        if (isVr()) {
-            /* This is a less good solution than the non-vr version (as the debug shapes can be obscured by the regular
-            * geometry), however it is the best possible as VR does not currently support multiple viewports per eye */
-            VRAppState vrAppState = stateManager.getState(VRAppState.ID, VRAppState.class);
-            vrAppState.getLeftViewPort().attachScene(physicsDebugRootNode);
-            vrAppState.getRightViewPort().attachScene(physicsDebugRootNode);
-        } else {
-            viewPort = rm.createMainView("Physics Debug Overlay", app.getCamera());
-            viewPort.setClearFlags(false, true, false);
-            viewPort.attachScene(physicsDebugRootNode);
-        }
+
+        viewPort = rm.createMainView("Physics Debug Overlay", app.getCamera());
+        viewPort.setClearFlags(false, true, false);
+        viewPort.attachScene(physicsDebugRootNode);
+        
     }
 
     /**
@@ -191,15 +184,8 @@ public class BulletDebugAppState extends AbstractAppState {
      * is invoked.
      */
     @Override
-    public void cleanup() {
-        if (isVr()) {
-            VRAppState vrAppState = app.getStateManager().getState(VRAppState.ID, VRAppState.class);
-            vrAppState.getLeftViewPort().detachScene(physicsDebugRootNode);
-            vrAppState.getRightViewPort().detachScene(physicsDebugRootNode);
-        } else {
-            rm.removeMainView(viewPort);
-        }
-
+    public void cleanup() {        
+        rm.removeMainView(viewPort);        
         super.cleanup();
     }
 
@@ -246,24 +232,18 @@ public class BulletDebugAppState extends AbstractAppState {
      */
     private void setupMaterials(Application app) {
         AssetManager manager = app.getAssetManager();
-        DEBUG_BLUE = new Material(manager, "Common/MatDefs/Misc/Unshaded.j3md");
-        DEBUG_BLUE.getAdditionalRenderState().setWireframe(true);
-        DEBUG_BLUE.setColor("Color", ColorRGBA.Blue);
-        DEBUG_GREEN = new Material(manager, "Common/MatDefs/Misc/Unshaded.j3md");
-        DEBUG_GREEN.getAdditionalRenderState().setWireframe(true);
-        DEBUG_GREEN.setColor("Color", ColorRGBA.Green);
-        DEBUG_RED = new Material(manager, "Common/MatDefs/Misc/Unshaded.j3md");
-        DEBUG_RED.getAdditionalRenderState().setWireframe(true);
-        DEBUG_RED.setColor("Color", ColorRGBA.Red);
-        DEBUG_YELLOW = new Material(manager, "Common/MatDefs/Misc/Unshaded.j3md");
-        DEBUG_YELLOW.getAdditionalRenderState().setWireframe(true);
-        DEBUG_YELLOW.setColor("Color", ColorRGBA.Yellow);
-        DEBUG_MAGENTA = new Material(manager, "Common/MatDefs/Misc/Unshaded.j3md");
-        DEBUG_MAGENTA.getAdditionalRenderState().setWireframe(true);
-        DEBUG_MAGENTA.setColor("Color", ColorRGBA.Magenta);
-        DEBUG_PINK = new Material(manager, "Common/MatDefs/Misc/Unshaded.j3md");
-        DEBUG_PINK.getAdditionalRenderState().setWireframe(true);
-        DEBUG_PINK.setColor("Color", ColorRGBA.Pink);
+        DEBUG_BLUE = createDebugMaterial(manager, ColorRGBA.Blue);
+        DEBUG_GREEN = createDebugMaterial(manager, ColorRGBA.Green);
+        DEBUG_RED = createDebugMaterial(manager, ColorRGBA.Red);
+        DEBUG_YELLOW = createDebugMaterial(manager, ColorRGBA.Yellow);
+        DEBUG_MAGENTA = createDebugMaterial(manager, ColorRGBA.Magenta);
+        DEBUG_PINK = createDebugMaterial(manager, ColorRGBA.Pink);
+    }
+
+    private static Material createDebugMaterial(AssetManager manager, ColorRGBA color) {
+        Material material = new Material(manager, "Common/MatDefs/Misc/Unshaded.j3md");
+        material.setColor("Color", color);
+        return material;
     }
 
     private void updateRigidBodies() {
@@ -433,18 +413,5 @@ public class BulletDebugAppState extends AbstractAppState {
          * @return return true if the object should be displayed, false if not
          */
         public boolean displayObject(Object obj);
-    }
-
-    private boolean isVr() {
-        if (isVr == null) {
-            try {
-                VRAppState vrAppState = app.getStateManager().getState(VRAppState.ID, VRAppState.class);
-                isVr = vrAppState != null && !vrAppState.DISABLE_VR;
-            } catch (NoClassDefFoundError e) {
-                //Vr isn't even on the classpath
-                isVr = false;
-            }
-        }
-        return isVr;
     }
 }

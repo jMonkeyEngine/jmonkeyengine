@@ -42,6 +42,7 @@ import com.jme3.scene.control.CameraControl.ControlDirection;
 import com.jme3.scene.plugins.ogre.matext.OgreMaterialKey;
 import com.jme3.util.PlaceholderAssets;
 import com.jme3.util.xml.SAXUtil;
+import com.jme3.util.xml.SecureXmlFactory;
 import static com.jme3.util.xml.SAXUtil.*;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -49,13 +50,19 @@ import java.util.Stack;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParserFactory;
 import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.XMLReader;
 import org.xml.sax.helpers.DefaultHandler;
 
+/**
+ * Loads Ogre3D .scene files.
+ *
+ * @deprecated as of jMonkeyEngine 3.10, for removal in a future version.
+ * Consider using glTF.
+ */
+@Deprecated
 public class SceneLoader extends DefaultHandler implements AssetLoader {
 
     private static final int DEFAULT_CAM_WIDTH = 640;
@@ -517,9 +524,7 @@ public class SceneLoader extends DefaultHandler implements AssetLoader {
             // Kirill 30.06.2011
             // Now, hack is applied for both desktop and android to avoid
             // checking with JmeSystem.
-            SAXParserFactory factory = SAXParserFactory.newInstance();
-            factory.setNamespaceAware(true);
-            XMLReader xr = factory.newSAXParser().getXMLReader();
+            XMLReader xr = SecureXmlFactory.createXmlReader();
 
             xr.setContentHandler(this);
             xr.setErrorHandler(this);

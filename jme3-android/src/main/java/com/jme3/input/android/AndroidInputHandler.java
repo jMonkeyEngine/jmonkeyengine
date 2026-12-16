@@ -40,7 +40,9 @@ import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
 import com.jme3.window.input.JoystickInput;
+import com.jme3.input.MouseInput;
 import com.jme3.window.input.TouchInput;
+import com.jme3.input.dummy.DummyMouseInput;
 import com.jme3.system.AppSettings;
 import java.util.logging.Logger;
 
@@ -56,15 +58,18 @@ public class AndroidInputHandler implements View.OnTouchListener,
                                             View.OnKeyListener {
 
     private static final Logger logger = Logger.getLogger(AndroidInputHandler.class.getName());
+    // in API level 11.
+    private static final int VIRTUAL_KEYBOARD_DEVICE_ID = -1;
 
     protected GLSurfaceView view;
     protected AndroidTouchInput touchInput;
     protected AndroidJoystickInput joyInput;
-
+    protected MouseInput mouseInput;
 
     public AndroidInputHandler() {
         touchInput = new AndroidTouchInput(this);
         joyInput = new AndroidJoystickInput(this);
+        mouseInput = new DummyMouseInput();
     }
 
     public void setView(View view) {
@@ -108,6 +113,7 @@ public class AndroidInputHandler implements View.OnTouchListener,
 
     public void loadSettings(AppSettings settings) {
         touchInput.loadSettings(settings);
+        joyInput.loadSettings(settings);
     }
 
     public TouchInput getTouchInput() {
@@ -116,6 +122,10 @@ public class AndroidInputHandler implements View.OnTouchListener,
 
     public JoystickInput getJoyInput() {
         return joyInput;
+    }
+
+    public MouseInput getMouseInput() {
+        return mouseInput;
     }
 
     /*
@@ -200,12 +210,42 @@ public class AndroidInputHandler implements View.OnTouchListener,
 //        logger.log(Level.INFO, "onTouch source: {0}, isTouch: {1}",
 //                new Object[]{source, isTouch});
 
+        boolean joyConsumed = false;
+        long joystickPointerMask = 0L;
+        if (isTouch && joyInput != null) {
+            // The union of the captures before and after the event, so that the pointer a
+            // DOWN captures (only in the "after" set) and the pointer an UP releases (only
+            // in the "before" set) are both hidden from touchInput below.
+            long capturedBefore = joyInput.getCapturedPointerMask();
+            joyConsumed = joyInput.onTouch(event);
+            joystickPointerMask = capturedBefore | joyInput.getCapturedPointerMask();
+            if (joyConsumed) {
+                int action = event.getAction() & MotionEvent.ACTION_MASK;
+                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN
+                        || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+                    int pointerIndex = (event.getAction() & MotionEvent.ACTION_POINTER_INDEX_MASK)
+                            >> MotionEvent.ACTION_POINTER_INDEX_SHIFT;
+                    int pointerId = event.getPointerId(pointerIndex);
+                    if (pointerId >= 0 && pointerId < Long.SIZE) {
+                        joystickPointerMask |= (1L << pointerId);
+                    }
+                }
+            }
+        }
+
         if (isTouch && touchInput != null) {
-            // send the event to the touch processor
+            // The virtual joystick doesn't get to swallow the whole MotionEvent: it only owns
+            // the pointers it has captured, and touchInput skips exactly those. Dropping the
+            // event outright would mean a finger resting on the on-screen stick blocked every
+            // other finger from being reported at all - so no looking around while moving, and
+            // a jump in accumulated drag as soon as the stick was released.
+            // The mask is passed explicitly: touchInput must not observe handler state that
+            // is only valid for the duration of this nested dispatch.
+            touchInput.setJoystickPointerMask(joystickPointerMask);
             consumed = touchInput.onTouch(event);
         }
 
-        return consumed;
+        return consumed || joyConsumed;
 
     }
 
@@ -226,12 +266,29 @@ public class AndroidInputHandler implements View.OnTouchListener,
 //        logger.log(Level.INFO, "onKey source: {0}, isTouch: {1}",
 //                new Object[]{source, isTouch});
 
+        if ((source & InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD
+                && joyInput != null
+                && !isVirtualKeyboardEvent(event)) {
+            joyInput.onKeyboardInput();
+        }
+
         if (touchInput != null) {
             consumed = touchInput.onKey(event);
         }
 
         return consumed;
 
+    }
+
+    /**
+     * Tests whether a key event identifies a software or on-screen keyboard.
+     *
+     * @param event the key event to test
+     * @return true if the event came from a virtual keyboard
+     */
+    protected boolean isVirtualKeyboardEvent(KeyEvent event) {
+        int virtualFlags = KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_VIRTUAL_HARD_KEY;
+        return (event.getFlags() & virtualFlags) != 0 || event.getDeviceId() == VIRTUAL_KEYBOARD_DEVICE_ID;
     }
 
 }

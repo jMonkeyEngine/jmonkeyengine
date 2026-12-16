@@ -7,6 +7,13 @@ import java.util.Map;
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetKey;
 
+/**
+ * Caching mesh loader for Ogre scene files.
+ *
+ * @deprecated as of jMonkeyEngine 3.10, for removal in a future version.
+ * Consider using glTF.
+ */
+@Deprecated
 public class SceneMeshLoader extends MeshLoader{
     private Map<AssetKey,Spatial> cache=new HashMap<>();
     @Override

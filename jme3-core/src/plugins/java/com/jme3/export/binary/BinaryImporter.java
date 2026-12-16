@@ -35,6 +35,7 @@ import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetManager;
 import com.jme3.export.*;
 import com.jme3.math.FastMath;
+import com.jme3.util.IntMap;
 import java.io.*;
 import java.net.URL;
 import java.nio.ByteOrder;
@@ -52,10 +53,10 @@ public final class BinaryImporter implements JmeImporter {
             .getName());
 
     private AssetManager assetManager;
+    private SavableClassFilter classFilter = SavableClassFilter.ACCEPT_ALL;
 
     //Key - alias, object - bco
-    private final HashMap<String, BinaryClassObject> classes
-             = new HashMap<>();
+    private final IntMap<BinaryClassObject> classes = new IntMap<>();
     //Key - id, object - the savable
     private final HashMap<Integer, Savable> contentTable
             = new HashMap<>();
@@ -97,6 +98,27 @@ public final class BinaryImporter implements JmeImporter {
     @Override
     public AssetManager getAssetManager(){
         return assetManager;
+    }
+
+    /**
+     * Sets the policy used before this importer instantiates classes named by
+     * a J3O file. The default accepts all classes for backward compatibility.
+     * Use a restrictive filter when loading assets from untrusted sources.
+     *
+     * @param classFilter the filter to apply
+     */
+    public void setClassFilter(SavableClassFilter classFilter) {
+        if (classFilter == null) {
+            throw new NullPointerException("classFilter");
+        }
+        this.classFilter = classFilter;
+    }
+
+    /**
+     * @return the current class filter
+     */
+    public SavableClassFilter getClassFilter() {
+        return classFilter;
     }
 
     @Override
@@ -145,6 +167,9 @@ public final class BinaryImporter implements JmeImporter {
             formatVersion = ByteUtils.readInt(bis);
             numClasses = ByteUtils.readInt(bis);
             
+            if (formatVersion < 0) {
+                throw new IOException("Invalid J3O format version: " + formatVersion);
+            }
             // check if this binary is from the future
             if (formatVersion > FormatVersion.VERSION){
                 throw new IOException("The binary file is of newer version than expected! " + 
@@ -161,16 +186,19 @@ public final class BinaryImporter implements JmeImporter {
         }
         
         int bytes = 4;
+        if (numClasses <= 0) {
+            throw new IOException("Invalid J3O class count: " + numClasses);
+        }
         aliasWidth = ((int)FastMath.log(numClasses, 256) + 1);
 
         classes.clear();
         for(int i = 0; i < numClasses; i++) {
-            String alias = readString(bis, aliasWidth);
+            int alias = readClassAlias(bis);
             
             // jME3 NEW: Read class version number
             int[] classHierarchyVersions;
             if (formatVersion >= 1){
-                int classHierarchySize = bis.read();
+                int classHierarchySize = readUnsignedByte(bis, "class hierarchy size");
                 classHierarchyVersions = new int[classHierarchySize];
                 for (int j = 0; j < classHierarchySize; j++){
                     classHierarchyVersions[j] = ByteUtils.readInt(bis);
@@ -181,23 +209,28 @@ public final class BinaryImporter implements JmeImporter {
             
             // read classname and classname size
             int classLength = ByteUtils.readInt(bis);
+            checkLength(classLength);
             String className = readString(bis, classLength);
-            
+            if (!classFilter.isAllowed(SavableClassUtil.remapClass(className))) {
+                throw new IOException("J3O class rejected by filter: " + className);
+            }
+
             BinaryClassObject bco = new BinaryClassObject();
-            bco.alias = alias.getBytes();
             bco.className = className;
             bco.classHierarchyVersions = classHierarchyVersions;
             
             int fields = ByteUtils.readInt(bis);
+            checkLength(fields);
             bytes += (8 + aliasWidth + classLength);
 
             bco.nameFields = new HashMap<String, BinaryClassField>(fields);
             bco.aliasFields = new HashMap<Byte, BinaryClassField>(fields);
             for (int x = 0; x < fields; x++) {
-                byte fieldAlias = (byte)bis.read();
-                byte fieldType = (byte)bis.read();
+                byte fieldAlias = (byte) readUnsignedByte(bis, "field alias");
+                byte fieldType = (byte) readUnsignedByte(bis, "field type");
 
                 int fieldNameLength = ByteUtils.readInt(bis);
+                checkLength(fieldNameLength);
                 String fieldName = readString(bis, fieldNameLength);
                 BinaryClassField bcf = new BinaryClassField(fieldName, fieldAlias, fieldType);
                 bco.nameFields.put(fieldName, bcf);
@@ -209,6 +242,7 @@ public final class BinaryImporter implements JmeImporter {
         if (listener != null) listener.readBytes(bytes);
 
         int numLocs = ByteUtils.readInt(bis);
+        checkLength(numLocs);
         bytes = 4;
 
         capsuleTable.clear();
@@ -216,6 +250,9 @@ public final class BinaryImporter implements JmeImporter {
         for(int i = 0; i < numLocs; i++) {
             int id = ByteUtils.readInt(bis);
             int loc = ByteUtils.readInt(bis);
+            if (loc < 0) {
+                throw new IOException("Invalid negative J3O object location: " + loc);
+            }
             locationTable.put(id, loc);
             bytes += 8;
         }
@@ -290,21 +327,66 @@ public final class BinaryImporter implements JmeImporter {
     }
 
     protected String readString(InputStream f, int length) throws IOException {
+        checkLength(length);
         byte[] data = new byte[length];
         for(int j = 0; j < length; j++) {
-            data[j] = (byte)f.read();
+            data[j] = (byte) readUnsignedByte(f, "string");
         }
 
         return new String(data);
     }
 
     protected String readString(int length, int offset) throws IOException {
+        checkLength(length);
+        if (offset < 0 || offset + length < offset || offset + length > dataArray.length) {
+            throw new IOException("String outside J3O payload: offset=" + offset + ", length=" + length);
+        }
         byte[] data = new byte[length];
         for(int j = 0; j < length; j++) {
             data[j] = dataArray[j+offset];
         }
 
         return new String(data);
+    }
+
+    /**
+     * Reads a raw numeric class ID in the exporter's big-endian byte order.
+     * Class IDs are not text and must not be decoded through a charset.
+     */
+    private int readClassAlias(InputStream input) throws IOException {
+        int alias = 0;
+        for (int i = 0; i < aliasWidth; i++) {
+            alias = (alias << 8) | readUnsignedByte(input, "class alias");
+        }
+        return alias;
+    }
+
+    /**
+     * Uses the same numeric decoding as the class table when looking up an object.
+     */
+    private int readClassAlias(int offset) throws IOException {
+        if (offset < 0 || offset > dataArray.length - aliasWidth) {
+            throw new IOException("Class alias outside J3O payload: offset=" + offset + ", width=" + aliasWidth);
+        }
+        int alias = 0;
+        for (int i = 0; i < aliasWidth; i++) {
+            alias = (alias << 8) | (dataArray[offset + i] & 0xff);
+        }
+        return alias;
+    }
+
+    private void checkLength(int length) throws IOException {
+        if (length < 0) {
+            throw new IOException("Invalid negative J3O length/count: " + length);
+        }
+    }
+
+    private int readUnsignedByte(InputStream input, String label) throws IOException {
+        int value = input.read();
+        if (value < 0) {
+            throw new EOFException("Unexpected end of J3O while reading " + label);
+        }
+        return value;
     }
 
     public Savable readObject(int id) {
@@ -314,9 +396,16 @@ public final class BinaryImporter implements JmeImporter {
         }
 
         try {
-            int loc = locationTable.get(id);
+            Integer objectLocation = locationTable.get(id);
+            if (objectLocation == null) {
+                throw new IOException("Missing J3O object location for id: " + id);
+            }
+            int loc = objectLocation;
+            if (loc < 0 || loc >= dataArray.length) {
+                throw new IOException("J3O object location outside payload: " + loc);
+            }
 
-            String alias = readString(aliasWidth, loc);
+            int alias = readClassAlias(loc);
             loc+=aliasWidth;
 
             BinaryClassObject bco = classes.get(alias);
@@ -326,10 +415,16 @@ public final class BinaryImporter implements JmeImporter {
                 return null;
             }
 
+            if (loc + 4 > dataArray.length) {
+                throw new IOException("Truncated J3O object length at payload offset: " + loc);
+            }
             int dataLength = ByteUtils.convertIntFromBytes(dataArray, loc);
             loc+=4;
+            if (dataLength < 0 || loc + dataLength < loc || loc + dataLength > dataArray.length) {
+                throw new IOException("Invalid J3O object data length: " + dataLength);
+            }
 
-            Class savableType = Class.forName(SavableClassUtil.remapClass(bco.className));
+            Class savableType = Class.forName(SavableClassUtil.remapClass(bco.className, classFilter, assetManager == null ? null : assetManager.getClassLoaders()));
             BinaryInputCapsule cap = new BinaryInputCapsule(this, savableType, bco);
             cap.setContent(dataArray, loc, loc+dataLength);
 

@@ -37,8 +37,8 @@ import com.jme3.math.Vector3f;
 import com.jme3.renderer.camera.Camera;
 import com.jme3.scene.shape.Box;
 import com.jme3.util.TempVars;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Test light filtering for various light types.
@@ -60,7 +60,7 @@ public class LightFilterTest {
         assert list.size() == expected;
     }
     
-    @Before
+    @BeforeEach
     public void setUp() {
         filter = new DefaultLightFilter();
         

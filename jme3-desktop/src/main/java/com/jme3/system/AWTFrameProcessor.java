@@ -617,8 +617,8 @@ public class AWTFrameProcessor implements SceneProcessor, PropertyChangeListener
         if (found) {
 
             FrameBuffer frameBuffer = new FrameBuffer(width, height, 1);
-            frameBuffer.setDepthBuffer(GlImage.Format.Depth);
-            frameBuffer.setColorBuffer(GlImage.Format.RGBA8);
+            frameBuffer.setDepthTarget(FrameBuffer.FrameBufferTarget.newTarget(GlImage.Format.Depth));
+            frameBuffer.addColorTarget(FrameBuffer.FrameBufferTarget.newTarget(GlImage.Format.RGBA8));
             frameBuffer.setSrgb(true);
 
             viewPort.setOutputFrameBuffer(frameBuffer);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2012 jMonkeyEngine
+ * Copyright (c) 2009-2025 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -80,4 +80,19 @@ public class CompactQuaternionArray extends CompactArray<Quaternion> {
         store.set(array[j], array[j + 1], array[j + 2], array[j + 3]);
         return store;
     }
+
+    @Override
+    public Type getType() {
+        return Type.Ambient;
+    }
+
+    @Override
+    public String toString() {
+        return getClass().getSimpleName()
+                + "[name=" + name
+                + ", color=" + color
+                + ", enabled=" + enabled
+                + "]";
+    }
+
 }

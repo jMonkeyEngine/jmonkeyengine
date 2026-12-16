@@ -36,8 +36,8 @@ import com.jme3.asset.DesktopAssetManager;
 import com.jme3.export.binary.BinaryExporter;
 import com.jme3.math.Vector3f;
 import com.jme3.util.clone.Cloner;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 /**
  * Test cloning/saving/loading debug meshes of various types.
@@ -56,13 +56,13 @@ public class TestCloneMesh {
         Arrow arrow = new Arrow(new Vector3f(1f, 1f, 1f));
 
         Arrow deepClone = Cloner.deepClone(arrow);
-        Assert.assertNotNull(deepClone);
-        Assert.assertNotEquals(deepClone, arrow);
+        Assertions.assertNotNull(deepClone);
+        Assertions.assertNotEquals(deepClone, arrow);
 
         AssetManager assetManager = new DesktopAssetManager();
         Arrow saveAndLoad = BinaryExporter.saveAndLoad(assetManager, arrow);
-        Assert.assertNotNull(saveAndLoad);
-        Assert.assertNotEquals(deepClone, saveAndLoad);
+        Assertions.assertNotNull(saveAndLoad);
+        Assertions.assertNotEquals(deepClone, saveAndLoad);
     }
 
     /**
@@ -73,13 +73,13 @@ public class TestCloneMesh {
         Grid grid = new Grid(5, 5, 1f);
 
         Grid deepClone = Cloner.deepClone(grid);
-        Assert.assertNotNull(deepClone);
-        Assert.assertNotEquals(deepClone, grid);
+        Assertions.assertNotNull(deepClone);
+        Assertions.assertNotEquals(deepClone, grid);
 
         AssetManager assetManager = new DesktopAssetManager();
         Grid saveAndLoad = BinaryExporter.saveAndLoad(assetManager, grid);
-        Assert.assertNotNull(saveAndLoad);
-        Assert.assertNotEquals(deepClone, saveAndLoad);
+        Assertions.assertNotNull(saveAndLoad);
+        Assertions.assertNotEquals(deepClone, saveAndLoad);
     }
 
     /**
@@ -90,13 +90,13 @@ public class TestCloneMesh {
         WireBox box = new WireBox(0.5f, 0.5f, 0.5f);
 
         WireBox deepClone = Cloner.deepClone(box);
-        Assert.assertNotNull(deepClone);
-        Assert.assertNotEquals(deepClone, box);
+        Assertions.assertNotNull(deepClone);
+        Assertions.assertNotEquals(deepClone, box);
 
         AssetManager assetManager = new DesktopAssetManager();
         WireBox saveAndLoad = BinaryExporter.saveAndLoad(assetManager, box);
-        Assert.assertNotNull(saveAndLoad);
-        Assert.assertNotEquals(deepClone, saveAndLoad);
+        Assertions.assertNotNull(saveAndLoad);
+        Assertions.assertNotEquals(deepClone, saveAndLoad);
     }
 
     /**
@@ -107,14 +107,14 @@ public class TestCloneMesh {
         WireSphere sphere = new WireSphere(1f);
 
         WireSphere deepClone = Cloner.deepClone(sphere);
-        Assert.assertNotNull(deepClone);
-        Assert.assertNotEquals(deepClone, sphere);
+        Assertions.assertNotNull(deepClone);
+        Assertions.assertNotEquals(deepClone, sphere);
 
         AssetManager assetManager = new DesktopAssetManager();
         WireSphere saveAndLoad
                 = BinaryExporter.saveAndLoad(assetManager, sphere);
-        Assert.assertNotNull(saveAndLoad);
-        Assert.assertNotEquals(deepClone, saveAndLoad);
+        Assertions.assertNotNull(saveAndLoad);
+        Assertions.assertNotEquals(deepClone, saveAndLoad);
     }
 
     /**
@@ -128,13 +128,13 @@ public class TestCloneMesh {
         }
         WireFrustum wireFrustum = new WireFrustum(vertices);
         WireFrustum deepClone = Cloner.deepClone(wireFrustum);
-        Assert.assertNotNull(deepClone);
-        Assert.assertNotEquals(deepClone, wireFrustum);
+        Assertions.assertNotNull(deepClone);
+        Assertions.assertNotEquals(deepClone, wireFrustum);
 
         AssetManager assetManager = new DesktopAssetManager();
         WireFrustum saveAndLoad
                 = BinaryExporter.saveAndLoad(assetManager, wireFrustum);
-        Assert.assertNotNull(saveAndLoad);
-        Assert.assertNotEquals(deepClone, saveAndLoad);
+        Assertions.assertNotNull(saveAndLoad);
+        Assertions.assertNotEquals(deepClone, saveAndLoad);
     }
 }

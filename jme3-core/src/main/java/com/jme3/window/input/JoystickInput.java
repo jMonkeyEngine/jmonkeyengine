@@ -52,11 +52,36 @@ public interface JoystickInput extends InputType {
     /**
      * Causes the joystick at <code>joyId</code> index to rumble with
      * the given amount.
+     * <p>
+     * The rumble continues until this method is called with 0 or
+     * {@link #stopJoyRumble(int)} is called.
      * 
      * @param joyId The joystick index
      * @param amount Rumble amount. Should be between 0 and 1.
      */
-    void setJoyRumble(int joyId, float amount);
+    default void setJoyRumble(int joyId, float amount) {
+        setJoyRumble(joyId, amount, amount, Float.POSITIVE_INFINITY);
+    }
+
+    /**
+     * Causes the joystick at <code>joyId</code> index to rumble with
+     * separate high and low frequency amounts for the given duration.
+     *
+     * @param joyId The joystick index
+     * @param amountHigh High frequency rumble amount. Should be between 0 and 1.
+     * @param amountLow Low frequency rumble amount. Should be between 0 and 1.
+     * @param duration Rumble duration in seconds.
+     */
+    void setJoyRumble(int joyId, float amountHigh, float amountLow, float duration);
+
+    /**
+     * Stops any rumble currently playing on the joystick at <code>joyId</code>.
+     *
+     * @param joyId the joystick index
+     */
+    default void stopJoyRumble(int joyId) {
+        setJoyRumble(joyId, 0f);
+    }
     
     /**
      * Loads a list of joysticks from the system.

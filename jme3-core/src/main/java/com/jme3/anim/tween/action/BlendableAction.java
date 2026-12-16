@@ -135,6 +135,38 @@ public abstract class BlendableAction extends Action {
         return maxTransitionWeight;
     }
 
+    /**
+     * Create a shallow clone for the JME cloner.
+     *
+     * @return a new action (not null)
+     */
+    @Override
+    public BlendableAction jmeClone() {
+        try {
+            BlendableAction clone = (BlendableAction) super.clone();
+            return clone;
+        } catch (CloneNotSupportedException exception) {
+            throw new RuntimeException(exception);
+        }
+    }
+
+    /**
+     * Callback from {@link com.jme3.util.clone.Cloner} to convert this
+     * shallow-cloned action into a deep-cloned one, using the specified cloner
+     * and original to resolve copied fields.
+     *
+     * @param cloner the cloner that's cloning this action (not null)
+     * @param original the action from which this action was shallow-cloned
+     * (unused)
+     */
+    @Override
+    public void cloneFields(Cloner cloner, Object original) {
+        super.cloneFields(cloner, original);
+        collectTransformDelegate = cloner.clone(collectTransformDelegate);
+        // Rebind the inner tween to this action instead of retaining its original owner.
+        transition = new TransitionTween(transition.getLength());
+    }
+
     private class TransitionTween extends AbstractTween {
 
         public TransitionTween(double length) {

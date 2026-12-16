@@ -52,16 +52,75 @@ import java.util.Objects;
  */
 public class GltfModelKey extends ModelKey {
 
+    /**
+     * Enables or disables the legacy material adapter system.
+     * This should only be used in older projects for backward compatibility.
+     */
+    private boolean materialAdaptersEnabled = false;
+
+    @Deprecated
     private Map<String, MaterialAdapter> materialAdapters = new HashMap<>();
+
     private static Map<String, ExtensionLoader> extensionLoaders = new HashMap<>();
     private boolean keepSkeletonPose = false;
     private ExtrasLoader extrasLoader;
+
+    /**
+     * The flag indicating whether the loader should perform stricter consistency checks of the supported glTF
+     * extensions.
+     * 
+     * When this is <code>true</code>, then the loader will cause an <code>AssetLoadException</code> when it
+     * encounters an asset that contains an extension in its <code>extensionsRequired</code> declaration that
+     * is not supported.
+     */
+    private boolean strictExtensionCheck = true;
 
     public GltfModelKey(String name) {
         super(name);
     }
 
     public GltfModelKey() {
+    }
+    
+    /**
+     * Set whether the loader should perform stricter consistency checks of the supported glTF extensions.
+     * 
+     * When this is <code>true</code> (the default), the loader will cause an <code>AssetLoadException</code> when it
+     * encounters an asset that contains an extension in its <code>extensionsRequired</code> declaration that
+     * is not supported. When <code>false</code>, it will only log a SEVERE message.
+     * 
+     * @param strict
+     *            The flag
+     */
+    public void setStrict(boolean strict) {
+        this.strictExtensionCheck = strict;
+    }
+
+    /**
+     * Returns whether the loader should perform stricter consistency checks of the supported glTF extensions.
+     * 
+     * When this is <code>true</code> (the default), the loader will cause an <code>AssetLoadException</code> when it
+     * encounters an asset that contains an extension in its <code>extensionsRequired</code> declaration that
+     * is not supported. When <code>false</code>, it will only log a SEVERE message.
+     * 
+     * @return The flag
+     */
+    public boolean isStrict() {
+        return strictExtensionCheck;
+    }
+
+    public boolean isMaterialAdaptersEnabled() {
+        return materialAdaptersEnabled;
+    }
+
+    /**
+     * Enables or disables the legacy material adapter system.
+     * This should only be used in older projects for backward compatibility.
+     *
+     * @param materialAdaptersEnabled The value to set.
+     */
+    public void setMaterialAdaptersEnabled(boolean materialAdaptersEnabled) {
+        this.materialAdaptersEnabled = materialAdaptersEnabled;
     }
 
     /**
@@ -70,7 +129,11 @@ public class GltfModelKey extends ModelKey {
      *
      * @param gltfMaterialName the name of the gltf material
      * @param adapter          the material adapter
+     *
+     * @deprecated This will be removed in a future version of the engine. To migrate,
+     * create a custom {@link GltfMaterialFactory} and register it with the {@link GltfLoader}.
      */
+    @Deprecated
     public void registerMaterialAdapter(String gltfMaterialName, MaterialAdapter adapter) {
         materialAdapters.put(gltfMaterialName, adapter);
     }
@@ -87,6 +150,7 @@ public class GltfModelKey extends ModelKey {
         extensionLoaders.put(extensionName, loader);
     }
 
+    @Deprecated
     public MaterialAdapter getAdapterForMaterial(String gltfMaterialName) {
         return materialAdapters.get(gltfMaterialName);
     }
@@ -132,15 +196,17 @@ public class GltfModelKey extends ModelKey {
                 || !Objects.equals(extrasLoader, other.extrasLoader)) {
             return false;
         }
-        return keepSkeletonPose == other.keepSkeletonPose;
+        return keepSkeletonPose == other.keepSkeletonPose
+                && materialAdaptersEnabled == other.materialAdaptersEnabled;
     }
 
     @Override
     public int hashCode() {
         int hash = 5;
         hash = 37 * hash + materialAdapters.hashCode();
-        hash = 37 * hash + Objects.hashCode(this.extrasLoader);
-        hash = 37 * hash + (this.keepSkeletonPose ? 1 : 0);
+        hash = 37 * hash + Objects.hashCode(extrasLoader);
+        hash = 37 * hash + (keepSkeletonPose ? 1 : 0);
+        hash = 37 * hash + (materialAdaptersEnabled ? 1 : 0);
         return hash;
     }
     

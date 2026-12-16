@@ -37,15 +37,22 @@ import com.jme3.asset.AssetLoader;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.util.xml.SAXUtil;
+import com.jme3.util.xml.SecureXmlFactory;
 import org.xml.sax.*;
 import org.xml.sax.helpers.DefaultHandler;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParserFactory;
 import java.io.*;
 import java.util.*;
 import java.util.logging.Logger;
 
+/**
+ * Loads Ogre3D skeleton.xml files.
+ *
+ * @deprecated as of jMonkeyEngine 3.10, for removal in a future version.
+ * Consider using glTF.
+ */
+@Deprecated
 public class SkeletonLoader extends DefaultHandler implements AssetLoader {
 
     private static final Logger logger = Logger.getLogger(SceneLoader.class.getName());
@@ -260,9 +267,7 @@ public class SkeletonLoader extends DefaultHandler implements AssetLoader {
             // Kirill 30.06.2011
             // Now, hack is applied for both desktop and android to avoid
             // checking with JmeSystem.
-            SAXParserFactory factory = SAXParserFactory.newInstance();
-            factory.setNamespaceAware(true);
-            XMLReader xr = factory.newSAXParser().getXMLReader();  
+            XMLReader xr = SecureXmlFactory.createXmlReader();
                          
             xr.setContentHandler(this);
             xr.setErrorHandler(this);

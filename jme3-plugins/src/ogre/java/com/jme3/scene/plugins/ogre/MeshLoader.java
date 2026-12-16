@@ -40,11 +40,11 @@ import com.jme3.scene.plugins.ogre.matext.OgreMaterialKey;
 import com.jme3.util.*;
 import com.jme3.util.collections.IntMap;
 import com.jme3.util.collections.IntMap.Entry;
+import com.jme3.util.xml.SecureXmlFactory;
 import org.xml.sax.*;
 import org.xml.sax.helpers.DefaultHandler;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParserFactory;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.*;
@@ -56,7 +56,11 @@ import static com.jme3.util.xml.SAXUtil.*;
 
 /**
  * Loads Ogre3D mesh.xml files.
+ *
+ * @deprecated as of jMonkeyEngine 3.10, for removal in a future version.
+ * Consider using glTF.
  */
+@Deprecated
 public class MeshLoader extends DefaultHandler implements AssetLoader {
 
     private static final Logger logger = Logger.getLogger(MeshLoader.class.getName());
@@ -866,10 +870,7 @@ public class MeshLoader extends DefaultHandler implements AssetLoader {
             // Kirill 30.06.2011
             // Now, hack is applied for both desktop and android to avoid
             // checking with JmeSystem.
-            SAXParserFactory factory = SAXParserFactory.newInstance();
-            factory.setNamespaceAware(true);
-
-            XMLReader xr = factory.newSAXParser().getXMLReader();
+            XMLReader xr = SecureXmlFactory.createXmlReader();
             xr.setContentHandler(this);
             xr.setErrorHandler(this);
 

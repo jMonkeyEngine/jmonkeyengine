@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2023 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -29,44 +29,66 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package com.jme3.system.lwjgl;
 
-import com.jme3.window.input.glfw.GlfwJoystickInput;
-import com.jme3.window.input.glfw.GlfwKeyInput;
-import com.jme3.window.input.glfw.GlfwMouseInput;
+import com.jme3.input.JoyInput;
+import com.jme3.input.KeyInput;
+import com.jme3.input.MouseInput;
 import com.jme3.lwjgl3.utils.APIUtil;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
 import com.jme3.system.SystemListener;
 import com.jme3.system.SystemTimer;
 import com.jme3.util.BufferAllocatorFactory;
+import com.jme3.util.BufferUtils;
 import com.jme3.util.LWJGLBufferAllocator;
-import com.jme3.util.LWJGLBufferAllocator.ConcurrentLWJGLBufferAllocator;
-import org.lwjgl.Version;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.ARBFramebufferObject;
-import org.lwjgl.opengl.EXTFramebufferMultisample;
+import com.jme3.util.LWJGLSaferAllocMemoryAllocator;
 
+import java.nio.IntBuffer;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static com.jme3.util.LWJGLBufferAllocator.PROPERTY_CONCURRENT_BUFFER_ALLOCATOR;
+import org.lwjgl.Version;
+import org.lwjgl.opengl.ARBDebugOutput;
+import org.lwjgl.opengl.ARBFramebufferObject;
+import org.lwjgl.opengl.EXTFramebufferMultisample;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLCapabilities;
+import org.lwjgl.opengles.GLES;
+import org.lwjgl.opengles.GLES30;
+import org.lwjgl.opengles.GLESCapabilities;
+import org.lwjgl.system.Configuration;
+
+import static org.lwjgl.opengl.GL.createCapabilities;
 import static org.lwjgl.opengl.GL11.glGetInteger;
+import static com.jme3.util.LWJGLBufferAllocator.PROPERTY_CONCURRENT_BUFFER_ALLOCATOR;
 
 /**
  * A LWJGL implementation of a graphics context.
  */
 public abstract class LwjglContext implements JmeContext {
+    protected boolean useAngle = false;
 
     private static final Logger logger = Logger.getLogger(LwjglContext.class.getName());
+    private static final String CONCURRENT_LWJGL_BUFFER_ALLOCATOR_CLASS =
+            "com.jme3.util.LWJGLBufferAllocator$ConcurrentLWJGLBufferAllocator";
 
     static {
         final String implementation = BufferAllocatorFactory.PROPERTY_BUFFER_ALLOCATOR_IMPLEMENTATION;
-        if (System.getProperty(implementation) == null) {
-            if (Boolean.parseBoolean(System.getProperty(PROPERTY_CONCURRENT_BUFFER_ALLOCATOR, "true"))) {
-                System.setProperty(implementation, ConcurrentLWJGLBufferAllocator.class.getName());
+final String configuredImplementation = System.getProperty(implementation);
+
+        if (LWJGLSaferAllocMemoryAllocator.isAvailable()) {
+            Configuration.MEMORY_ALLOCATOR.set(new LWJGLSaferAllocMemoryAllocator());
+            if (configuredImplementation == null) {
+                System.setProperty(implementation,
+                        LWJGLSaferAllocMemoryAllocator.SAFER_BUFFER_ALLOCATOR_CLASS);
+            }
+        } else if (configuredImplementation == null) {
+            if (Boolean.parseBoolean(System.getProperty(PROPERTY_CONCURRENT_BUFFER_ALLOCATOR, "false"))) {
+                System.setProperty(implementation, CONCURRENT_LWJGL_BUFFER_ALLOCATOR_CLASS);
             } else {
                 System.setProperty(implementation, LWJGLBufferAllocator.class.getName());
             }
@@ -78,9 +100,9 @@ public abstract class LwjglContext implements JmeContext {
     protected final AtomicBoolean renderable = new AtomicBoolean(false);
     protected final AppSettings settings = new AppSettings(true);
 
-    protected GlfwKeyInput keyInput;
-    protected GlfwMouseInput mouseInput;
-    protected GlfwJoystickInput joyInput;
+    protected KeyInput keyInput;
+    protected MouseInput mouseInput;
+    protected JoyInput joyInput;
 
     protected SystemTimer timer;
     protected SystemListener listener;
@@ -102,17 +124,18 @@ public abstract class LwjglContext implements JmeContext {
 
     protected void printContextInitInfo() {
         if (logger.isLoggable(Level.INFO)) {
-            logger.log(Level.INFO, "LWJGL {0} context running on thread {1}\n * Graphics Adapter: GLFW {2}",
-                    APIUtil.toArray(Version.getVersion(), Thread.currentThread().getName(), GLFW.glfwGetVersionString()));
+            logger.log(Level.INFO, "LWJGL {0} context running on thread {1}\n * Video backend: {2}",
+                    APIUtil.toArray(Version.getVersion(), Thread.currentThread().getName(), getCurrentVideoDriver()));
         }
     }
 
-    protected int determineMaxSamples() {
+    protected abstract String getCurrentVideoDriver();
 
-        // If we already have a valid context, determine samples using current context.
-        if (GLFW.glfwExtensionSupported("GL_ARB_framebuffer_object")) {
+    protected int determineMaxSamples() {
+        final GLCapabilities capabilities = org.lwjgl.opengl.GL.getCapabilities();
+        if (capabilities.GL_ARB_framebuffer_object) {
             return glGetInteger(ARBFramebufferObject.GL_MAX_SAMPLES);
-        } else if (GLFW.glfwExtensionSupported("GL_EXT_framebuffer_multisample")) {
+        } else if (capabilities.GL_EXT_framebuffer_multisample) {
             return glGetInteger(EXTFramebufferMultisample.GL_MAX_SAMPLES_EXT);
         }
 
@@ -177,6 +200,21 @@ public abstract class LwjglContext implements JmeContext {
         renderable.set(true);
     }
 
+    protected boolean isDefaultFramebufferSrgb() {
+        if (this.renderer.getCaps().contains(Caps.OpenGL30)) {
+            int[] value = new int[1];
+            GL30.glGetFramebufferAttachmentParameteriv(GL30.GL_FRAMEBUFFER, GL11.GL_BACK_LEFT,
+                    GL30.GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING, value);
+            return value[0] == GL30.GL_SRGB;
+        } else if (this.renderer.getCaps().contains(Caps.OpenGLES30)) {
+            IntBuffer value = BufferUtils.createIntBuffer(1);
+            GLES30.glGetFramebufferAttachmentParameteriv(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0,
+                    GLES30.GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING, value);
+            return value.get(0) == GLES30.GL_SRGB;
+        }
+        return false;
+    }
+
     public void internalDestroy() {
         timer = null;
         renderable.set(false);
@@ -221,6 +259,7 @@ public abstract class LwjglContext implements JmeContext {
     @Override
     public void setSettings(AppSettings settings) {
         this.settings.copyFrom(settings);
+        useAngle = settings.getRenderer().equals(AppSettings.ANGLE_GLES3);
     }
 
     @Override

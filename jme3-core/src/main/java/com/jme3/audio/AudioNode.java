@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2021 jMonkeyEngine
+ * Copyright (c) 2009-2025 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -321,6 +321,10 @@ public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
 
         data = audioData;
         this.audioKey = audioKey;
+    }
+    
+    public AudioKey getAudioKey() {
+        return audioKey;
     }
 
     /**

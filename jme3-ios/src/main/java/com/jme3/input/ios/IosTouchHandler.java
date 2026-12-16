@@ -36,11 +36,10 @@ import com.jme3.input.event.InputEvent;
 import com.jme3.input.event.MouseButtonEvent;
 import com.jme3.input.event.MouseMotionEvent;
 import com.jme3.input.event.TouchEvent;
-import static com.jme3.input.event.TouchEvent.Type.DOWN;
-import static com.jme3.input.event.TouchEvent.Type.MOVE;
-import static com.jme3.input.event.TouchEvent.Type.UP;
 import com.jme3.math.Vector2f;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -54,8 +53,10 @@ public class IosTouchHandler {
     private static final Logger logger = Logger.getLogger(IosTouchHandler.class.getName());
     
     final private HashMap<Integer, Vector2f> lastPositions = new HashMap<>();
+    final private Set<Integer> activePointers = new HashSet<>();
+    private int mousePointerId = -1;
 
-    protected int numPointers = 1;
+    protected int numPointers = 0;
     
     protected IosInputHandler iosInput;
 
@@ -67,6 +68,10 @@ public class IosTouchHandler {
     }
     
     public void destroy() {
+        activePointers.clear();
+        lastPositions.clear();
+        mousePointerId = -1;
+        numPointers = 0;
     }
     
     public void actionDown(int pointerId, long time, float x, float y) {
@@ -76,6 +81,11 @@ public class IosTouchHandler {
         }
         float jmeX = iosInput.getJmeX(x);
         float jmeY = iosInput.invertY(iosInput.getJmeY(y));
+        if (activePointers.isEmpty()) {
+            mousePointerId = pointerId;
+        }
+        activePointers.add(pointerId);
+        numPointers = activePointers.size();
         TouchEvent touch = iosInput.getFreeTouchEvent();
         touch.set(TouchEvent.Type.DOWN, jmeX, jmeY, 0, 0);
         touch.setPointerId(pointerId);//TODO: pointer ID
@@ -89,6 +99,9 @@ public class IosTouchHandler {
     }
     
     public void actionUp(int pointerId, long time, float x, float y) {
+        if (!activePointers.contains(pointerId)) {
+            return;
+        }
         float jmeX = iosInput.getJmeX(x);
         float jmeY = iosInput.invertY(iosInput.getJmeY(y));
         TouchEvent touch = iosInput.getFreeTouchEvent();
@@ -100,9 +113,17 @@ public class IosTouchHandler {
         lastPositions.remove(pointerId);
 
         processEvent(touch);
+        activePointers.remove(pointerId);
+        numPointers = activePointers.size();
+        if (pointerId == mousePointerId) {
+            mousePointerId = -1;
+        }
     }
     
     public void actionMove(int pointerId, long time, float x, float y) {
+        if (!activePointers.contains(pointerId)) {
+            return;
+        }
         float jmeX = iosInput.getJmeX(x);
         float jmeY = iosInput.invertY(iosInput.getJmeY(y));
         Vector2f lastPos = lastPositions.get(pointerId);
@@ -130,7 +151,7 @@ public class IosTouchHandler {
         // Add the touch event
         iosInput.addEvent(event);
         // MouseEvents do not support multi-touch, so only evaluate 1 finger pointer events
-        if (iosInput.isSimulateMouse() && numPointers == 1) {
+        if (iosInput.isSimulateMouse() && event.getPointerId() == mousePointerId) {
             InputEvent mouseEvent = generateMouseEvent(event);
             if (mouseEvent != null) {
                 // Add the mouse event
@@ -143,26 +164,11 @@ public class IosTouchHandler {
     // TODO: Ring Buffer for mouse events?
     protected InputEvent generateMouseEvent(TouchEvent event) {
         InputEvent inputEvent = null;
-        int newX;
-        int newY;
-        int newDX;
-        int newDY;
 
-        if (iosInput.isMouseEventsInvertX()) {
-            newX = (int) (iosInput.invertX(event.getX()));
-            newDX = (int)event.getDeltaX() * -1;
-        } else {
-            newX = (int) event.getX();
-            newDX = (int)event.getDeltaX();
-        }
-
-        if (iosInput.isMouseEventsInvertY()) {
-            newY = (int) (iosInput.invertY(event.getY()));
-            newDY = (int)event.getDeltaY() * -1;
-        } else {
-            newY = (int) event.getY();
-            newDY = (int)event.getDeltaY();
-        }
+        boolean flipX = iosInput.isMouseEventsInvertX();
+        boolean flipY = iosInput.isMouseEventsInvertY();
+        int newX = (int) (flipX ? iosInput.invertX(event.getX()) : event.getX());
+        int newY = (int) (flipY ? iosInput.invertY(event.getY()) : event.getY());
 
         switch (event.getType()) {
             case DOWN:
@@ -179,7 +185,13 @@ public class IosTouchHandler {
 
             case HOVER_MOVE:
             case MOVE:
-                inputEvent = new MouseMotionEvent(newX, newY, newDX, newDY, (int)event.getScaleSpan(), (int)event.getDeltaScaleSpan());
+                // Derive deltas from quantized positions so subpixel moves build up across events.
+                float previousX = event.getX() - event.getDeltaX();
+                float previousY = event.getY() - event.getDeltaY();
+                int oldX = (int) (flipX ? iosInput.invertX(previousX) : previousX);
+                int oldY = (int) (flipY ? iosInput.invertY(previousY) : previousY);
+                inputEvent = new MouseMotionEvent(newX, newY, newX - oldX, newY - oldY,
+                        (int) event.getScaleSpan(), (int) event.getDeltaScaleSpan());
                 inputEvent.setTime(event.getTime());
                 break;
         }

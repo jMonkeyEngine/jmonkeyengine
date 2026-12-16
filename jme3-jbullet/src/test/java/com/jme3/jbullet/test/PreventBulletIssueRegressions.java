@@ -40,17 +40,23 @@ import com.jme3.bullet.collision.shapes.BoxCollisionShape;
 import com.jme3.bullet.collision.shapes.CollisionShape;
 import com.jme3.bullet.collision.shapes.SphereCollisionShape;
 import com.jme3.bullet.control.BetterCharacterControl;
+import com.jme3.bullet.control.KinematicRagdollControl;
 import com.jme3.bullet.control.GhostControl;
 import com.jme3.bullet.control.RigidBodyControl;
 import com.jme3.bullet.objects.PhysicsRigidBody;
+import com.jme3.bullet.util.DebugShapeFactory;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.binary.BinaryExporter;
 import com.jme3.export.binary.BinaryImporter;
 import com.jme3.math.Vector3f;
+import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import org.junit.Assert;
-import org.junit.Test;
+import com.jme3.scene.Node;
+import com.jme3.scene.Spatial;
+import com.jme3.scene.VertexBuffer;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -107,10 +113,10 @@ public class PreventBulletIssueRegressions {
         gc.setPhysicsSpace(space);
         rootNode.addControl(gc);
 
-        Assert.assertFalse(space.getRigidBodyList().contains(rbc));
-        Assert.assertFalse(tickListeners.contains(bcc));
-        Assert.assertFalse(space.getRigidBodyList().contains(bcc_rb));
-        Assert.assertFalse(space.getGhostObjectList().contains(gc));
+        Assertions.assertFalse(space.getRigidBodyList().contains(rbc));
+        Assertions.assertFalse(tickListeners.contains(bcc));
+        Assertions.assertFalse(space.getRigidBodyList().contains(bcc_rb));
+        Assertions.assertFalse(space.getGhostObjectList().contains(gc));
     }
 
     /**
@@ -144,8 +150,8 @@ public class PreventBulletIssueRegressions {
         rbc.setAngularVelocity(new Vector3f(0.04f, 0.05f, 0.06f));
         rbc.setLinearVelocity(new Vector3f(0.26f, 0.27f, 0.28f));
 
-        Assert.assertEquals(new Vector3f(0.04f, 0.05f, 0.06f), rbc.getAngularVelocity());
-        Assert.assertEquals(new Vector3f(0.26f, 0.27f, 0.28f), rbc.getLinearVelocity());
+        Assertions.assertEquals(new Vector3f(0.04f, 0.05f, 0.06f), rbc.getAngularVelocity());
+        Assertions.assertEquals(new Vector3f(0.26f, 0.27f, 0.28f), rbc.getLinearVelocity());
 
         // Write/Serialize the RBC
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -161,9 +167,24 @@ public class PreventBulletIssueRegressions {
             }
         });
 
-        Assert.assertNotNull(rbcCopy);
-        Assert.assertEquals(new Vector3f(0.04f, 0.05f, 0.06f), rbcCopy.getAngularVelocity());
-        Assert.assertEquals(new Vector3f(0.26f, 0.27f, 0.28f), rbcCopy.getLinearVelocity());
+        Assertions.assertNotNull(rbcCopy);
+        Assertions.assertEquals(new Vector3f(0.04f, 0.05f, 0.06f), rbcCopy.getAngularVelocity());
+        Assertions.assertEquals(new Vector3f(0.26f, 0.27f, 0.28f), rbcCopy.getLinearVelocity());
+    }
+
+    /**
+     * Debug collision meshes should render as line primitives instead of
+     * relying on OpenGL polygon wireframe mode, which is unavailable in GLES.
+     */
+    @Test
+    public void testDebugMeshesUseLines() {
+        CollisionShape shape = new BoxCollisionShape(Vector3f.UNIT_XYZ);
+        Mesh mesh = DebugShapeFactory.getDebugMesh(shape);
+
+        Assertions.assertNotNull(mesh);
+        Assertions.assertEquals(Mesh.Mode.Lines, mesh.getMode());
+        Assertions.assertTrue(mesh.getVertexCount() > 0);
+        Assertions.assertEquals(0, mesh.getVertexCount() % 6);
     }
 
     /**
@@ -175,8 +196,8 @@ public class PreventBulletIssueRegressions {
 
         Geometry geometry = (Geometry) sinbad.getChild(0);
         Mesh mesh = geometry.getMesh();
-        GlVertexBuffer.Type bufferType = GlVertexBuffer.Type.BoneIndex;
-        GlVertexBuffer vertexBuffer = mesh.getBuffer(bufferType);
+        VertexBuffer.Type bufferType = VertexBuffer.Type.BoneIndex;
+        VertexBuffer vertexBuffer = mesh.getBuffer(bufferType);
 
         // Remove the existing bone-index buffer.
         mesh.getBufferList().remove(vertexBuffer);

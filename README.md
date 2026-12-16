@@ -4,7 +4,7 @@ jMonkeyEngine
 [![Build Status](https://github.com/jMonkeyEngine/jmonkeyengine/workflows/Build%20jMonkeyEngine/badge.svg)](https://github.com/jMonkeyEngine/jmonkeyengine/actions)
 
 jMonkeyEngine is a 3-D game engine for adventurous Java developers. It’s open-source, cross-platform, and cutting-edge.
-v3.7.0 is the latest stable version of the engine.
+v3.8.0 is the latest stable version of the engine.
 
 The engine is used by several commercial game studios and computer-science courses. Here's a taste:
 
@@ -51,7 +51,16 @@ Note: The master branch on GitHub is a development version of the engine and is 
  - libraries for GUI, networking, physics, SFX, terrain, importing assets, etc.
  - platform-neutral core library for scene graph, animation, rendering, math, etc.
  - LWJGL v2/v3 (to access GLFW, OpenAL, OpenGL, and OpenVR) or Android or iOS
- - Java Virtual Machine (v8 or higher)
+ - Java Virtual Machine (v11 or higher)
+
+Android applications must use a toolchain that supports Java 11 class files
+and configure their module's Java source/target compatibility accordingly. The
+Android examples already target Java 11 and require API 30 or newer. Java 11
+bytecode does not make every Java 11 library API available on Android: check
+[Android's Java API support](https://developer.android.com/build/jdks) and enable
+[core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring)
+when using supported APIs that are absent from the application's minimum API
+level. This change does not add uses of newer Java library APIs.
 
 ### Documentation
 
@@ -67,7 +76,13 @@ Read our [contribution guide](https://github.com/jMonkeyEngine/jmonkeyengine/blo
 
 ### How to Build the Engine from Source
 
-1. Install a Java Development Kit (JDK),
+The engine artifacts require Java 11 or newer at runtime. Building this branch
+requires JDK 17 or newer to run Gradle; the build uses an Eclipse Temurin JDK 25
+toolchain (downloaded automatically when needed) to compile engine code with
+`--release 11`. Tests and screenshot-test framework code target Java 17.
+These build requirements are separate from the engine's Java 11 runtime minimum.
+
+1. Install JDK 17 or newer (Eclipse Temurin JDK 25 is recommended for this branch),
    if you don't already have one.
 2. Point the `JAVA_HOME` environment variable to your JDK installation:
    (In other words, location it to the path of a directory/folder
@@ -109,3 +124,46 @@ You can run the "jme3-examples" app:
 You can restore the project to a pristine state:
 + using Bash or Fish or PowerShell or Zsh: `./gradlew clean`
 + using Windows Command Prompt: `.\gradlew clean`
+
+
+## Running examples
+
+The engine comes with some examples that you can run with:
+
+```bash
+./gradlew runExamples
+```
+
+You can optionally use the `-Pexample` property to specify an example to start without the need to navigate the test chooser, e.g.:
+
+```bash
+./gradlew runExamples -Pexample=jme3test.light.pbr.TestPBRSimple
+```
+
+### Android examples
+
+You can run the Android examples on a local android emulator with:
+
+```bash
+./gradlew runAndroidExamples
+# or for a specific example:
+# ./gradlew runAndroidExamples -Pexample=jme3test.post.TestBloom
+```
+
+*Make sure to have the SDK installed and configured properly, and the emulator running before executing the command.*
+
+
+## Running Tests 
+
+To run all tests and generate a JaCoCo code coverage report, run the `testCodeCoverageReport` Gradle task. To avoid the generation of the report, use the `test` task instead.
+
+This runs all subproject tests and produces two sets of HTML reports:
+
+- **Aggregated report** (all modules combined):
+  `build/reports/jacoco/testCodeCoverageReport/html/index.html`
+- **Per-module reports**:
+  `<module>/build/reports/jacoco/test/html/index.html`
+
+A summary index linking to every per-module report is also generated at:
+`build/reports/jacoco/index.html`
+ 

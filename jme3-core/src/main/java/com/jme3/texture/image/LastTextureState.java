@@ -44,6 +44,7 @@ public final class LastTextureState {
     public GlTexture.WrapMode sWrap, tWrap, rWrap;
     public GlTexture.MagFilter magFilter;
     public GlTexture.MinFilter minFilter;
+    public boolean minFilterMipmapsAvailable;
     public int anisoFilter;
     public GlTexture.ShadowCompareMode shadowCompareMode;
     
@@ -57,6 +58,7 @@ public final class LastTextureState {
         rWrap = null;
         magFilter = null;
         minFilter = null;
+        minFilterMipmapsAvailable = false;
         anisoFilter = 1;
         
         // The default in OpenGL is OFF, so we avoid setting this per texture

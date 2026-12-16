@@ -89,7 +89,7 @@ import java.util.logging.Logger;
  *      lODGenerator.bakeLods(allocator, reductionMethod, reductionValue);
  * </pre> reductionMethod type is VertexReductionMethod described here
  * {@link TriangleReductionMethod} reduction value depends on the
- * reductionMethod<p>
+ * reductionMethod.
  *
  * <p>The mesh must be an indexed {@link Topology#TriangleList triangle list}. Its triangles are
  * read from the most detailed LOD of its index buffer, and its vertices from its

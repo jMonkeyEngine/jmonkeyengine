@@ -43,7 +43,7 @@ public class TestManyLights extends SimpleApplication {
     public void simpleInitApp() {
         flyCam.setMoveSpeed(10);
 
-        Node scene = (Node) assetManager.loadModel("Scenes/ManyLights/Main.scene");
+        Node scene = (Node) assetManager.loadModel("Scenes/ManyLights/Main.j3o");
         rootNode.attachChild(scene);
 //        guiNode.setCullHint(CullHint.Always);
     }

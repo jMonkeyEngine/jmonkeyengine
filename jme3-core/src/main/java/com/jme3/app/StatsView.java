@@ -77,7 +77,7 @@ public class StatsView extends AbstractNodeType {
         statLabels = statistics.getLabels();
         statData = new int[statLabels.length];
 
-        BitmapFont font = assetManager.loadFont("Interface/Fonts/Console.fnt");
+        BitmapFont font = assetManager.loadFont("Interface/Fonts/Console.j3o");
         statText = node.getScene().createNode(new BitmapText(font, allocator));
         statText.getNode().setTranslation(0, statText.getLineHeight() * statLabels.length, 0);
         node.attachChild(statText.getNode());

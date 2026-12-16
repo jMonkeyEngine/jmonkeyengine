@@ -2,9 +2,7 @@
 # JME CI/CD
 ######################################################################################
 # Quick overview of what is going on in this script:
-#   - Build natives for android
-#   - Merge the natives, build the engine, create the zip release, maven artifacts, javadoc and native snapshot
-#   - (only when native code changes) Deploy the natives snapshot to the MinIO instance
+#   - Build the engine, create the zip release, maven artifacts and javadoc
 #   - (only when building a release) Deploy everything else to github releases and Sonatype
 #   - (only when building a release) Update javadoc.jmonkeyengine.org
 # Note:
@@ -13,11 +11,9 @@
 #   running workflow, we use it to store the result of each job since the filesystem
 #   is not maintained between jobs.
 ################# CONFIGURATIONS #####################################################
-# >> Configure MINIO NATIVES SNAPSHOT
-#     OBJECTS_KEY=XXXXXX
 # >> Configure SONATYPE RELEASE
-#     OSSRH_PASSWORD=XXXXXX
-#     OSSRH_USERNAME=XXXXXX
+#     CENTRAL_PASSWORD=XXXXXX
+#     CENTRAL_USERNAME=XXXXXX
 # >> Configure SIGNING
 #     SIGNING_KEY=XXXXXX
 #     SIGNING_PASSWORD=XXXXXX
@@ -51,89 +47,121 @@ on:
       - v3.5
       - v3.4
       - v3.3
+      - ios
   pull_request:
   release:
     types: [published]
 
 jobs:
-  ScreenshotTests:
-    name: Run Screenshot Tests
+  Checkstyle:
+    name: Run Checkstyle
     runs-on: ubuntu-latest
+    continue-on-error: true
     permissions:
       contents: read
     steps:
-    - uses: actions/checkout@v4
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-    - name: Install Mesa3D
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y mesa-utils libgl1-mesa-dri libgl1 libglx-mesa0 xvfb
-    - name: Set environment variables for Mesa3D
-      run: |
-        echo "LIBGL_ALWAYS_SOFTWARE=1" >> $GITHUB_ENV
-        echo "MESA_LOADER_DRIVER_OVERRIDE=llvmpipe" >> $GITHUB_ENV
-    - name: Start xvfb
-      run: |
-        sudo Xvfb :99 -ac -screen 0 1024x768x16 &
-        export DISPLAY=:99
-        echo "DISPLAY=:99" >> $GITHUB_ENV
-    - name: Verify Mesa3D Installation
-      run: |
-        glxinfo | grep "OpenGL"
-    - name: Validate the Gradle wrapper
-      uses: gradle/actions/wrapper-validation@v3
-    - name: Test with Gradle Wrapper
-      run: |
-        ./gradlew :jme3-screenshot-test:screenshotTest
-    - name: Upload Test Reports
-      uses: actions/upload-artifact@master
-      if: always()
-      with:
-        name: screenshot-test-report
-        retention-days: 30
-        path: |
-          **/build/reports/**
-          **/build/changed-images/**
-          **/build/test-results/**
-  # Build the natives on android
-  BuildAndroidNatives:
-    name: Build natives for android
-    runs-on: ubuntu-latest
-    container:
-      image: jmonkeyengine/buildenv-jme3:android
+      - uses: actions/checkout@v7.0.1
+      - name: Setup the java environment
+        uses: actions/setup-java@v6.2.0
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6.4.1
+      - name: Run Checkstyle
+        run: |
+          ./gradlew checkstyleMain checkstyleTest --console=plain --stacktrace
+      - name: Upload Checkstyle Reports
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: checkstyle-report
+          retention-days: 30
+          path: |
+            **/build/reports/checkstyle/**
 
+  SpotBugs:
+    name: Run SpotBugs
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Setup the java environment
+        uses: actions/setup-java@v6.2.0
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6.4.1
+      - name: Run SpotBugs
+        run: |
+          ./gradlew -PenableSpotBugs=true spotbugsMain spotbugsTest --console=plain --stacktrace
+      - name: Upload SpotBugs Reports
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: spotbugs-report
+          retention-days: 30
+          path: |
+            **/build/reports/spotbugs/**
+
+  JavadocDoclint:
+    name: Run Javadoc Doclint
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Setup the java environment
+        uses: actions/setup-java@v6.2.0
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6.4.1
+      - name: Run Javadoc doclint
+        run: |
+          ./gradlew -PenableJavadocError=true javadoc mergedJavadoc --console=plain --stacktrace
+      - name: Report Javadoc doclint failure
+        if: failure()
+        run: |
+          echo "::notice title=Javadoc doclint failed::Javadoc warnings were found. Run ./gradlew -PenableJavadocError=true javadoc mergedJavadoc locally to reproduce."
+
+  TestIOSBuild:
+    name: Test iOS build
+    runs-on: macos-latest
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
-      - name: Validate the Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v3
-      - name: Build
-        run: |
-          ./gradlew -PuseCommitHashAsVersionName=true --no-daemon -PbuildNativeProjects=true \
-          :jme3-android-native:assemble
 
-      - name: Upload natives
-        uses: actions/upload-artifact@master
+      - name: Setup the java environment
+        uses: actions/setup-java@v6.2.0
         with:
-          name: android-natives
-          path: build/native
-
-  # Build the engine, we only deploy from ubuntu-latest jdk21
+          distribution: 'temurin'
+          java-version: 25
+          
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6.4.1
+    
+      - name: Build iOS examples
+        shell: bash
+        run: |
+         ./gradlew :jme3-ios-examples:buildIosSimulatorApp
+         
+  # Build the engine, we only deploy from ubuntu-latest jdk25
   BuildJMonkey:
-    needs: [BuildAndroidNatives]
     name: Build on ${{ matrix.osName }} jdk${{ matrix.jdk }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest,windows-latest,macOS-latest]
-        jdk: [11, 17, 21]
+        os: [ubuntu-latest, windows-latest, macOS-latest]
+        jdk: [25]
         include:
           - os: ubuntu-latest
             osName: linux
@@ -144,36 +172,27 @@ jobs:
           - os: macOS-latest
             osName: mac
             deploy: false
-          - jdk: 11
-            deploy: false
-          - jdk: 17
-            deploy: false
 
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
 
       - name: Setup the java environment
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.2.0
         with:
           distribution: 'temurin'
           java-version: ${{ matrix.jdk }}
 
-      - name: Download natives for android
-        uses: actions/download-artifact@master
-        with:
-          name: android-natives
-          path: build/native
-
       - name: Validate the Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v3
+        uses: gradle/actions/wrapper-validation@v6.4.1
       - name: Build Engine
         shell: bash
         run: |
           # Normal build plus ZIP distribution and merged javadoc
-          ./gradlew -PuseCommitHashAsVersionName=true -PskipPrebuildLibraries=true \
+          ./gradlew -PuseCommitHashAsVersionName=true \
+          -x checkstyleMain -x checkstyleTest \
           build createZipDistribution mergedJavadoc
 
           if [ "${{ matrix.deploy }}" = "true" ];
@@ -193,44 +212,29 @@ jobs:
               echo "SIGNING_KEY, SIGNING_PASSWORD"
 
               ./gradlew publishMavenPublicationToDistRepository \
-              -PskipPrebuildLibraries=true -PuseCommitHashAsVersionName=true \
+              -PuseCommitHashAsVersionName=true \
               --console=plain --stacktrace
             else
               ./gradlew publishMavenPublicationToDistRepository \
               -PsigningKey='${{ secrets.SIGNING_KEY }}' \
               -PsigningPassword='${{ secrets.SIGNING_PASSWORD }}' \
-              -PskipPrebuildLibraries=true -PuseCommitHashAsVersionName=true \
+              -PuseCommitHashAsVersionName=true \
               --console=plain --stacktrace
             fi
 
-            # Zip the natives into a single archive (we are going to use this to deploy native snapshots)
-            echo "Create native zip"
-            cdir="$PWD"
-            cd "build/native"
-            zip -r "$cdir/dist/jme3-natives.zip" *
-            cd "$cdir"
-            echo "Done"
           fi
-
-      # Used later by DeploySnapshot
-      - name: Upload merged natives
-        if: matrix.deploy==true
-        uses: actions/upload-artifact@master
-        with:
-          name: natives
-          path: dist/jme3-natives.zip
 
       # Upload maven artifacts to be used later by the deploy job
       - name: Upload maven artifacts
         if: matrix.deploy==true
-        uses: actions/upload-artifact@master
+        uses: actions/upload-artifact@v7
         with:
           name: maven
           path: dist/maven
 
       - name: Upload javadoc
         if:  matrix.deploy==true
-        uses: actions/upload-artifact@master
+        uses: actions/upload-artifact@v7
         with:
           name: javadoc
           path: dist/javadoc
@@ -238,99 +242,10 @@ jobs:
       # Upload release archive to be used later by the deploy job
       - name: Upload release
         if: github.event_name == 'release' && matrix.deploy==true
-        uses: actions/upload-artifact@master
+        uses: actions/upload-artifact@v7
         with:
           name: release
           path: dist/release
-
-  # This job deploys the native snapshot.
-  # The snapshot is downloaded when people build the engine without setting buildNativeProject
-  # this is useful for people that want to build only the java part and don't have
-  # all the stuff needed to compile natives.
-  DeployNativeSnapshot:
-    needs: [BuildJMonkey]
-    name: "Deploy native snapshot"
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push'
-    steps:
-
-      # We clone the repo manually, since we are going to push back a reference to the snapshot
-      - name: Clone the repo
-        run: |
-          branch="${GITHUB_REF//refs\/heads\//}"
-          if [ "$branch" != "" ];
-          then
-            git clone --single-branch --branch "$branch" https://github.com/${GITHUB_REPOSITORY}.git .
-          fi
-
-      - name: Download merged natives
-        uses: actions/download-artifact@master
-        with:
-          name: natives
-          path: dist/
-
-      - name: Deploy natives snapshot
-        run: |
-          source .github/actions/tools/minio.sh
-          NATIVE_CHANGES="yes"
-          branch="${GITHUB_REF//refs\/heads\//}"
-          if [ "$branch" != "" ];
-          then
-            if [ -f "natives-snapshot.properties" ];
-            then
-              nativeSnapshot=`cat "natives-snapshot.properties"`
-              nativeSnapshot="${nativeSnapshot#*=}"
-
-              # We deploy ONLY if GITHUB_SHA (the current commit hash) is newer than $nativeSnapshot
-              if [ "`git rev-list --count $nativeSnapshot..$GITHUB_SHA`" = "0" ];
-              then
-                NATIVE_CHANGES=""
-              else
-                # We check if the native code changed.
-                echo "Detect changes"
-                NATIVE_CHANGES="$(git diff-tree --name-only "$GITHUB_SHA" "$nativeSnapshot"  --  jme3-android-native/)"
-              fi
-            fi
-
-            # We do nothing if there is no change
-            if [ "$NATIVE_CHANGES" = "" ];
-            then
-              echo "No changes, skip."
-            else
-              if [ "${{ secrets.OBJECTS_KEY }}" = "" ];
-              then
-                echo "Configure the OBJECTS_KEY secret to enable natives snapshot deployment to MinIO"
-              else
-                # Deploy natives snapshot to a MinIO instance using function in minio.sh
-                minio_uploadFile dist/jme3-natives.zip \
-                  native-snapshots/$GITHUB_SHA/jme3-natives.zip \
-                  https://objects.jmonkeyengine.org \
-                  jmonkeyengine \
-                  ${{ secrets.OBJECTS_KEY }}
-
-                # We reference the snapshot by writing its commit hash in  natives-snapshot.properties
-                echo "natives.snapshot=$GITHUB_SHA" > natives-snapshot.properties
-
-                # We commit the updated  natives-snapshot.properties
-                git config --global user.name "Github Actions"
-                git config --global user.email "actions@users.noreply.github.com"
-
-                git add natives-snapshot.properties
-
-                git commit -m "[skip ci] update natives snapshot"
-
-                # Pull rebase from the remote repo, just in case there was a push in the meantime
-                git pull -q --rebase
-
-                # We need to calculate the header for git authentication
-                header=$(echo -n "ad-m:${{ secrets.GITHUB_TOKEN }}" | base64)
-
-                # Push
-                (git -c http.extraheader="AUTHORIZATION: basic $header" push origin "$branch" || true)
-
-              fi
-            fi
-          fi
 
   # This job deploys snapshots on the master branch
   DeployJavaSnapshot:
@@ -338,41 +253,51 @@ jobs:
     name: Deploy Java Snapshot
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref_name == 'master'
+    permissions:
+      contents: read
     steps:
 
-      # We need to clone everything again for uploadToMaven.sh ...
+      # We need to clone everything again for publishing ...
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
 
-      # Setup jdk 21 used for building Maven-style artifacts
+      # Setup jdk 25 used for building Maven-style artifacts
       - name: Setup the java environment
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
 
-      - name: Download natives for android
-        uses: actions/download-artifact@master
-        with:
-          name: android-natives
-          path: build/native
-
-      - name: Rebuild the maven artifacts and deploy them to the Sonatype repository
+      - name: Rebuild the maven artifacts and upload them to Sonatype's maven-snapshots repo
+        env:
+          ORG_GRADLE_PROJECT_centralUsername: ${{ secrets.CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_centralPassword: ${{ secrets.CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          if [ "${{ secrets.OSSRH_PASSWORD }}" = "" ];
+          if [ "${ORG_GRADLE_PROJECT_centralUsername}" = "" ] || \
+             [ "${ORG_GRADLE_PROJECT_centralPassword}" = "" ] || \
+             [ "${ORG_GRADLE_PROJECT_signingKey}" = "" ] || \
+             [ "${ORG_GRADLE_PROJECT_signingPassword}" = "" ];
           then
-            echo "Configure the following secrets to enable deployment to Sonatype:"
-            echo "OSSRH_PASSWORD, OSSRH_USERNAME, SIGNING_KEY, SIGNING_PASSWORD"
+            echo "Configure the following secrets to enable uploading to Sonatype:"
+            echo "CENTRAL_PASSWORD, CENTRAL_USERNAME, SIGNING_KEY, SIGNING_PASSWORD"
           else
-            ./gradlew publishMavenPublicationToSNAPSHOTRepository \
-            -PossrhPassword=${{ secrets.OSSRH_PASSWORD }} \
-            -PossrhUsername=${{ secrets.OSSRH_USERNAME }} \
-            -PsigningKey='${{ secrets.SIGNING_KEY }}' \
-            -PsigningPassword='${{ secrets.SIGNING_PASSWORD }}' \
-            -PuseCommitHashAsVersionName=true \
-            --console=plain --stacktrace
+            # Retry with backoff to absorb transient Maven Central failures
+            # (e.g. HTTP 429 Too Many Requests during dependency resolution).
+            for attempt in 1 2 3; do
+              echo "publishToSonatype attempt $attempt of 3"
+              if ./gradlew publishToSonatype --console=plain --stacktrace; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "publishToSonatype failed after 3 attempts."
+                exit 1
+              fi
+              sleep $((attempt * 30))
+            done
           fi
 
 
@@ -384,52 +309,50 @@ jobs:
     if: github.event_name == 'release'
     steps:
 
-      # We need to clone everything again for uploadToMaven.sh ...
+      # We need to clone everything again for publishing ...
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
 
-      # Setup jdk 21 used for building Sonatype OSSRH artifacts
+      # Setup jdk 25 used for building Sonatype artifacts
       - name: Setup the java environment
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.2.0
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
 
       # Download all the stuff...
       - name: Download maven artifacts
-        uses: actions/download-artifact@master
+        uses: actions/download-artifact@v8.0.1
         with:
           name: maven
           path: dist/maven
 
       - name: Download release
-        uses: actions/download-artifact@master
+        uses: actions/download-artifact@v8.0.1
         with:
           name: release
           path: dist/release
 
-      - name: Download natives for android
-        uses: actions/download-artifact@master
-        with:
-          name: android-natives
-          path: build/native
-
-      - name: Rebuild the maven artifacts and deploy them to Sonatype OSSRH
+      - name: Rebuild the maven artifacts and close the Sonatype staging repository
+        env:
+          ORG_GRADLE_PROJECT_centralUsername: ${{ secrets.CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_centralPassword: ${{ secrets.CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
         run: |
-          if [ "${{ secrets.OSSRH_PASSWORD }}" = "" ];
+          if [ "${ORG_GRADLE_PROJECT_centralUsername}" = "" ] || \
+             [ "${ORG_GRADLE_PROJECT_centralPassword}" = "" ] || \
+             [ "${ORG_GRADLE_PROJECT_signingKey}" = "" ] || \
+             [ "${ORG_GRADLE_PROJECT_signingPassword}" = "" ];
           then
-            echo "Configure the following secrets to enable deployment to Sonatype:"
-            echo "OSSRH_PASSWORD, OSSRH_USERNAME, SIGNING_KEY, SIGNING_PASSWORD"
+            echo "Configure the following secrets to enable uploading to Sonatype:"
+            echo "CENTRAL_PASSWORD, CENTRAL_USERNAME, SIGNING_KEY, SIGNING_PASSWORD"
           else
-            ./gradlew publishMavenPublicationToOSSRHRepository \
-            -PossrhPassword=${{ secrets.OSSRH_PASSWORD }} \
-            -PossrhUsername=${{ secrets.OSSRH_USERNAME }} \
-            -PsigningKey='${{ secrets.SIGNING_KEY }}' \
-            -PsigningPassword='${{ secrets.SIGNING_PASSWORD }}' \
-            -PuseCommitHashAsVersionName=true \
-            --console=plain --stacktrace
+            ./gradlew publishToSonatype closeSonatypeStagingRepository \
+              -PuseCommitHashAsVersionName=true \
+              --console=plain --stacktrace
           fi
 
       - name: Deploy to GitHub Releases
@@ -482,7 +405,7 @@ jobs:
 
       # Download the javadoc in the new directory "newdoc"
       - name: Download javadoc
-        uses: actions/download-artifact@master
+        uses: actions/download-artifact@v8.0.1
         with:
           name: javadoc
           path: newdoc

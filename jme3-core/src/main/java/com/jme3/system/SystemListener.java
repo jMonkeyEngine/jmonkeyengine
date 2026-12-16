@@ -45,18 +45,15 @@ public interface SystemListener {
     void initialize();
 
     /**
-     * Called to notify the application that the resolution has changed.
-     * @param width the new width of the display (in pixels, &ge;0)
-     * @param height the new height of the display (in pixels, &ge;0)
+     * Called to notify the application that logical application size and
+     * physical framebuffer size changed independently.
+     *
+     * @param logicalWidth the width used by cameras, GUI, picking, and input
+     * @param logicalHeight the height used by cameras, GUI, picking, and input
+     * @param framebufferWidth the physical framebuffer width in pixels
+     * @param framebufferHeight the physical framebuffer height in pixels
      */
-    void reshape(int width, int height);
-
-    /**
-     * Called to notify the application that the scale has changed.
-     * @param x the new horizontal scale of the display 
-     * @param y the new vertical scale of the display
-     */
-    default void rescale(float x, float y) {}
+    void reshape(int logicalWidth, int logicalHeight, int framebufferWidth, int framebufferHeight);
 
 
     /**

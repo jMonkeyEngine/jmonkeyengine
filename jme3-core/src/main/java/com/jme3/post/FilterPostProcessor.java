@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2021 jMonkeyEngine
+ * Copyright (c) 2009-2025 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -31,69 +31,129 @@
  */
 package com.jme3.post;
 
-import com.jme3.app.DetailedProfiler;
-import com.jme3.backend.Engine;
-import com.jme3.renderer.ViewPortArea;
+import com.jme3.asset.AssetManager;
+import com.jme3.export.InputCapsule;
+import com.jme3.export.JmeExporter;
+import com.jme3.export.JmeImporter;
+import com.jme3.export.OutputCapsule;
+import com.jme3.export.Savable;
+import com.jme3.material.Material;
+import com.jme3.profile.AppProfiler;
+import com.jme3.profile.SpStep;
+import com.jme3.renderer.Camera;
+import com.jme3.renderer.Caps;
+import com.jme3.renderer.RenderManager;
+import com.jme3.renderer.Renderer;
+import com.jme3.renderer.ViewPort;
+import com.jme3.renderer.queue.RenderQueue;
+import com.jme3.scene.Geometry;
+import com.jme3.scene.shape.FullscreenTriangle;
+import com.jme3.texture.FrameBuffer;
+import com.jme3.texture.FrameBuffer.FrameBufferTarget;
+import com.jme3.texture.Image.Format;
 import com.jme3.texture.Texture;
-import com.jme3.util.collections.SafeArrayList;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.images.FilterMode;
-import com.jme3.vulkan.images.newimage.*;
-import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
-import com.jme3.vulkan.shadergen.EntryPoint;
-import com.jme3.vulkan.shadergen.In;
-import com.jme3.vulkan.shadergen.Out;
-import com.jme3.vulkan.shadergen.vars.Vec2;
-import com.jme3.vulkan.shadergen.vars.Vec4;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.texture.Texture2D;
+import com.jme3.ui.Picture;
+import com.jme3.util.SafeArrayList;
 
-import java.util.*;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 
 /**
+ * A `FilterPostProcessor` is a {@link SceneProcessor} that can apply several
+ * {@link Filter}s to a rendered scene. It manages a list of filters that will be
+ * applied in the order in which they have been added. This processor handles
+ * rendering the main scene to an offscreen framebuffer, then applying each enabled
+ * filter sequentially, optionally with anti-aliasing (multisampling) and depth texture
+ * support.
  *
- * @author Rémy Bouquet aka Nehon
+ * @author Nehon
  */
-public class FilterPostProcessor {
-
-    public static final String FPP = FilterPostProcessor.class.getSimpleName();
-
-    // filters cover their whole target, so intermediate targets need not be loaded
-    private static final LoadStorePolicy PASS_LOAD_STORE = new LoadStorePolicy(
-            EngineImage.Load.DontCare, EngineImage.Load.DontCare, EngineImage.Store.Store, EngineImage.Store.DontCare);
-    // the output may hold more than the filtered area, so it is loaded
-    private static final LoadStorePolicy OUTPUT_LOAD_STORE = new LoadStorePolicy(
-            EngineImage.Load.Load, EngineImage.Load.Load, EngineImage.Store.Store, EngineImage.Store.Store);
-
-    private Engine engine;
-    private FrameCycle frames;
-    // copies the scene to the output while no filter is enabled
-    private final CopyFilter copyFilter = new CopyFilter();
-    private Filter.Pass copyPass;
-    private Sampler nearestSampler, bilinearSampler;
-    // the scene color's view paired with each sampler, kept while the same view is given
-    private ImageView sceneView;
-    private Texture sceneTexture, sceneTextureBilinear;
-    private final SafeArrayList<Filter> filters = new SafeArrayList<>(Filter.class);
-    private int width;
-    private int height;
-    private int lastFilterIndex = -1;
-    private DetailedProfiler prof;
-
-    private Format fbFormat = Format.RGBA16_SFloat;
+public class FilterPostProcessor implements SceneProcessor, Savable {
 
     /**
-     * Create a FilterProcessor
+     * The simple name of this class, used for profiling.
      */
-    public FilterPostProcessor() {
+    public static final String FPP = FilterPostProcessor.class.getSimpleName();
+
+    private RenderManager renderManager;
+    private Renderer renderer;
+    private ViewPort viewPort;
+    private FrameBuffer renderFrameBufferMS;
+    private int numSamples = 1;
+    private FrameBuffer renderFrameBuffer;
+    private Texture2D filterTexture;
+    private Texture2D depthTexture;
+    private SafeArrayList<Filter> filters = new SafeArrayList<>(Filter.class);
+    private AssetManager assetManager;
+    private boolean useFullscreenTriangle = false;
+    private Geometry fsQuad;
+    private boolean computeDepth = false;
+    private FrameBuffer outputBuffer;
+    private int width;
+    private int height;
+    private Camera sceneCamera;
+    private final Camera multiViewRenderCamera = new Camera(1, 1);
+    private final Camera processingCamera = new Camera(1, 1);
+    private float bottom;
+    private float left;
+    private float right;
+    private float top;
+    private int originalWidth;
+    private int originalHeight;
+    private int cameraWidth;
+    private int cameraHeight;
+    private int logicalViewWidth;
+    private int logicalViewHeight;
+    private boolean multiViewRenderCameraInstalled;
+    private boolean resizeWithDefaultFramebuffer;
+    private int lastFilterIndex = -1;
+    private boolean cameraInit = false;
+    private boolean multiView = false;
+    private AppProfiler prof;
+
+    private Format fbFormat = null;
+    private Format depthFormat = Format.Depth;
+
+    /**
+     * Creates a new `FilterPostProcessor`.
+     *
+     * @param assetManager The asset manager to be used by filters for loading assets.
+     */
+    public FilterPostProcessor(AssetManager assetManager) {
+        this.assetManager = assetManager;
     }
 
     /**
-     * Adds a filter to the filters list<br>
-     * @param filter the filter to add
+     * Constructs a new instance of FilterPostProcessor.
+     *
+     * @param assetManager The asset manager used to load resources needed by the processor.
+     * @param useFullscreenTriangle If true, a fullscreen triangle will be used for rendering;
+     *                              otherwise, a quad will be used.
+     */
+    public FilterPostProcessor(AssetManager assetManager, boolean useFullscreenTriangle) {
+        this(assetManager);
+        this.useFullscreenTriangle = useFullscreenTriangle;
+    }
+
+    /**
+     * Serialization-only constructor. Do not use this constructor directly;
+     * use {@link #FilterPostProcessor(AssetManager)}.
+     */
+    protected FilterPostProcessor() {
+    }
+
+    /**
+     * Adds a filter to the list of filters to be applied. Filters are applied
+     * in the order they are added. If the processor is already initialized,
+     * the filter is immediately initialized as well.
+     *
+     * @param filter The filter to add (not null).
+     * @throws IllegalArgumentException If the provided filter is null.
      */
     public void addFilter(Filter filter) {
         if (filter == null) {
@@ -102,223 +162,340 @@ public class FilterPostProcessor {
         filters.add(filter);
 
         if (isInitialized()) {
-            initFilter(filter);
+            initFilter(filter, viewPort);
         }
 
         setFilterState(filter, filter.isEnabled());
-
     }
 
     /**
-     * removes this filters from the filters list
+     * Removes a specific filter from the list. The filter's `cleanup` method
+     * is called upon removal.
      *
-     * @param filter the Filter to remove (not null)
+     * @param filter The filter to remove (not null).
+     * @throws IllegalArgumentException If the provided filter is null.
      */
     public void removeFilter(Filter filter) {
         if (filter == null) {
             throw new IllegalArgumentException("Filter cannot be null.");
         }
-        if (filters.remove(filter)) {
-            filter.cleanup();
-            updateLastFilterIndex();
-        }
+        filters.remove(filter);
+        filter.cleanup(renderer);
+        updateLastFilterIndex();
     }
 
+    /**
+     * Returns an iterator over the filters currently managed by this processor.
+     *
+     * @return An `Iterator` of {@link Filter} objects.
+     */
     public Iterator<Filter> getFilterIterator() {
         return filters.iterator();
     }
 
     /**
-     * Initializes this processor, and every filter added so far, to filter scenes of
-     * {@code width} by {@code height} pixels.
+     * Initializes the `FilterPostProcessor`. This method is called by the
+     * `RenderManager` when the processor is added to a viewport.
      *
-     * @param engine engine to create resources with
-     * @param frames cycle of frames in flight, which filters keep per-frame resources for
-     * @param width width of the scene textures, in pixels
-     * @param height height of the scene textures, in pixels
-     * @throws IllegalStateException if this processor is already initialized
+     * @param rm The `RenderManager` instance.
+     * @param vp The `ViewPort` this processor is attached to.
      */
-    public void initialize(Engine engine, FrameCycle frames, int width, int height) {
-        if (isInitialized()) {
-            throw new IllegalStateException("Processor is already initialized.");
+    @Override
+    public void initialize(RenderManager rm, ViewPort vp) {
+        renderManager = rm;
+        renderer = rm.getRenderer();
+        viewPort = vp;
+        if(useFullscreenTriangle) {
+            fsQuad = new Geometry("FsQuad", new FullscreenTriangle());
+        }else{
+            Picture fullscreenQuad = new Picture("filter full screen quad");
+            fullscreenQuad.setWidth(1);
+            fullscreenQuad.setHeight(1);
+            fsQuad = fullscreenQuad;
         }
-        this.engine = engine;
-        this.frames = frames;
-        nearestSampler = engine.createSampler(new SamplerInfo()
-                .setMinFilter(FilterMode.Nearest)
-                .setMagFilter(FilterMode.Nearest));
-        bilinearSampler = engine.createSampler(new SamplerInfo()
-                .setMinFilter(FilterMode.Linear)
-                .setMagFilter(FilterMode.Linear));
-        copyFilter.setProcessor(this);
-        if (copyPass == null) {
-            copyPass = copyFilter.new Pass("Copy", new CopyShader());
+
+        // Determine optimal framebuffer format based on renderer capabilities
+        if (fbFormat == null) {
+            fbFormat = renderer.getBestColorTargetFormat(true, false, false);
         }
-        copyPass.init(engine);
-        reshape(width, height);
+
+        Camera cam = vp.getCamera();
+
+        // Save original viewport dimensions
+        left = cam.getViewPortLeft();
+        right = cam.getViewPortRight();
+        top = cam.getViewPortTop();
+        bottom = cam.getViewPortBottom();
+        originalWidth = vp.getRenderTargetWidth();
+        originalHeight = vp.getRenderTargetHeight();
+
+        // First call to reshape to set up internal framebuffers and textures
+        reshape(vp, originalWidth, originalHeight);
     }
 
     /**
-     * @return the cycle of frames in flight, or null if this processor is not initialized
+     * Returns the default color buffer format used for the internal rendering passes of the filters. This
+     * format is determined during initialization based on the renderer's capabilities.
+     *
+     * @return The default `Format` for the filter pass textures or null if set to be determined
+     *         automatically.
      */
-    public FrameCycle getFrameCycle() {
-        return frames;
-    }
-
     public Format getDefaultPassTextureFormat() {
         return fbFormat;
     }
 
     /**
-     * Gets a sampler for filter textures, which clamps to the edge and does not use mipmaps.
+     * Initializes a single filter. This method is called when a filter is added
+     * or when the post-processor is initialized/reshaped. It sets the processor
+     * for the filter, handles depth texture requirements, and calls the filter's
+     * `init` method.
      *
-     * @param bilinear true for bilinear filtering, false for nearest filtering
-     * @return sampler, or null if this processor is not initialized
+     * @param filter The {@link Filter} to initialize.
+     * @param vp The `ViewPort` associated with this processor.
      */
-    public Sampler getSampler(boolean bilinear) {
-        return bilinear ? bilinearSampler : nearestSampler;
-    }
-
-    /**
-     * init the given filter
-     * @param filter
-     */
-    private void initFilter(Filter filter) {
+    private void initFilter(Filter filter, ViewPort vp) {
         filter.setProcessor(this);
-        filter.init(engine, width, height);
-    }
-
-    static EngineImage createTargetImage(Engine engine, int width, int height, Format format, int samples, Flag<EngineImage.Role> roles) {
-        return engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
-                .setSize(width, height, 1)
-                .setFormat(format)
-                .setSamples(samples)
-                .setTiling(EngineImage.Tiling.Optimal)
-                .setRoles(roles));
+        if (filter.isRequiresDepthTexture()) {
+            if (!computeDepth && renderFrameBuffer != null) {
+                // If depth texture is required and not yet created, create it
+                depthTexture = new Texture2D(width, height, depthFormat);
+                renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthTexture));
+            }
+            computeDepth = true; // Mark that depth texture is needed
+            filter.init(assetManager, renderManager, vp, width, height);
+            filter.setDepthTexture(depthTexture);
+        } else {
+            filter.init(assetManager, renderManager, vp, width, height);
+        }
     }
 
     /**
-     * @return true if {@link #initialize(Engine, FrameCycle, int, int)} has been called and
-     * {@link #cleanup()} has not since
+     * Renders a filter's material onto a full-screen quad. This method
+     * handles setting up the rendering context (framebuffer, camera, material)
+     * for a filter pass. It copies the scene camera into a dedicated processing
+     * camera, then adjusts only that copy for the target framebuffer.
+     *
+     * @param r The `Renderer` instance.
+     * @param buff The `FrameBuffer` to render to.
+     * @param mat The `Material` to use for rendering the filter.
      */
+    private void renderProcessing(Renderer r, FrameBuffer buff, Material mat) {
+        // Adjust camera and viewport based on target framebuffer
+        if (buff == outputBuffer) {
+            Camera camera = prepareProcessingCamera(cameraWidth, cameraHeight, left, right, bottom, top);
+            renderManager.setCamera(camera, false, originalWidth, originalHeight);
+            // Disable depth test/write for final pass to prevent artifacts
+            if (mat.getAdditionalRenderState().isDepthWrite()) {
+                mat.getAdditionalRenderState().setDepthTest(false);
+                mat.getAdditionalRenderState().setDepthWrite(false);
+            }
+        } else {
+            // Rendering to an intermediate framebuffer for a filter pass
+            Camera camera = prepareProcessingCamera(logicalViewWidth, logicalViewHeight, 0f, 1f, 0f, 1f);
+            renderManager.setCamera(camera, false, buff.getWidth(), buff.getHeight());
+            // Enable depth test/write for intermediate passes if material needs it
+            mat.getAdditionalRenderState().setDepthTest(true);
+            mat.getAdditionalRenderState().setDepthWrite(true);
+        }
+
+        fsQuad.setMaterial(mat);
+        fsQuad.updateGeometricState();
+
+        r.setFrameBuffer(buff);
+        r.clearBuffers(true, true, true); // Clear color, depth, and stencil buffers
+        renderManager.renderGeometry(fsQuad);
+    }
+
+    /**
+     * Checks if the `FilterPostProcessor` has been initialized.
+     *
+     * @return True if initialized, false otherwise.
+     */
+    @Override
     public boolean isInitialized() {
-        return engine != null;
+        return viewPort != null;
     }
 
-    /**
-     * iterate through the filter list and renders filters
-     * @param cmd
-     * @param depth depth texture of the scene, or null
-     * @param output frame buffer the last filter renders to
-     * @param area area of the output the last filter renders to, or null for all of it
-     */
-    private void renderFilterChain(CommandBuffer cmd, Texture depth, FrameBuffer output, ViewPortArea area) {
-        Texture tex = sceneTexture;
-        Texture texBilinear = sceneTextureBilinear;
-        FrameBuffer buff = null;
-        for (int i = 0; i < filters.size(); i++) {
-            Filter filter = filters.get(i);
+    @Override
+    public void postQueue(RenderQueue rq) {
+        for (Filter filter : filters.getArray()) {
             if (filter.isEnabled()) {
-                startProfiling(filter.getName());
-                Texture input = filter.isRequiresBilinear() ? texBilinear : tex;
-                for (Filter.Pass pass : filter.getPostRenderPasses()) {
-                    startProfiling(pass.toString());
-                    pass.render(cmd, pass.getRenderFrameBuffer(), null, PASS_LOAD_STORE, input, depth);
-                    endProfiling();
+                if (prof != null) {
+                    prof.spStep(SpStep.ProcPostQueue, FPP, filter.getName());
                 }
-                filter.postFrame(cmd, buff);
-
-                if (i == lastFilterIndex) {
-                    filter.getDefaultPass().render(cmd, output, area, OUTPUT_LOAD_STORE, input, depth);
-                    buff = output;
-                } else {
-                    buff = filter.getRenderFrameBuffer();
-                    filter.getDefaultPass().render(cmd, buff, null, PASS_LOAD_STORE, input, depth);
-                    tex = filter.getRenderedTexture(false);
-                    texBilinear = filter.getRenderedTexture(true);
-                }
-                filter.postFilter(cmd, buff);
-                endProfiling();
+                filter.postQueue(rq);
             }
         }
     }
 
     /**
-     * Filters a scene into {@code output}. Each enabled filter is first
-     * {@link Filter#preFrame(float) updated}, then the filters are rendered one after another,
-     * the first reading {@code color} and {@code depth}, and the last rendering to
-     * {@code output}. If no filter is enabled, {@code color} is copied to {@code output}
-     * unchanged.
-     * <p>
-     * Must be recorded with no frame buffer being rendered to. The scene textures' images are
-     * transitioned to {@link EngineImage.Layout#ShaderReadOnlyOptimal} here, so the scene must
-     * have been rendered to them, and rendering to them ended, before this is recorded. Filters
-     * sample {@code color}'s view with the processor's own {@link #getSampler(boolean) samplers},
-     * and {@code depth} with its own sampler.
+     * Renders the chain of filters. This method is the core of the post-processing.
+     * It iterates through each enabled filter, handling pre-filter passes,
+     * setting up textures (scene, depth), performing the main filter rendering,
+     * and managing intermediate framebuffers.
      *
-     * @param cmd command buffer to record into
-     * @param color color texture of the scene, single-sampled
-     * @param depth depth texture of the scene, viewing only the depth aspect, or null if no
-     *              filter reads depth
-     * @param output frame buffer to render the filtered scene to
-     * @param area area of {@code output} to render to, or null to cover all of it; the
-     *             output's contents outside it are kept
-     * @param tpf time per frame, passed to the filters
-     * @throws IllegalStateException if this processor is not initialized, or a filter reads
-     *                               depth and {@code depth} is null
+     * @param r The `Renderer` instance.
+     * @param sceneFb The framebuffer containing the rendered scene (either MS or single-sample).
      */
-    public void render(CommandBuffer cmd, Texture color, Texture depth, FrameBuffer output,
-                       ViewPortArea area, float tpf) {
-        if (!isInitialized()) {
-            throw new IllegalStateException("Processor is not initialized.");
+    private void renderFilterChain(Renderer r, FrameBuffer sceneFb) {
+        Texture2D tex = filterTexture;
+        FrameBuffer buff = sceneFb;
+        boolean msDepth = depthTexture != null && depthTexture.getImage().getMultiSamples() > 1;
+
+        for (int i = 0; i < filters.size(); i++) {
+            Filter filter = filters.get(i);
+            if (prof != null) {
+                prof.spStep(SpStep.ProcPostFrame, FPP, filter.getName());
+            }
+
+            if (filter.isEnabled()) {
+                // Handle additional passes a filter might have (e.g., blur passes)
+                if (filter.getPostRenderPasses() != null) {
+                    for (Filter.Pass pass : filter.getPostRenderPasses()) {
+                        if (prof != null) {
+                            prof.spStep(SpStep.ProcPostFrame, FPP, filter.getName(), pass.toString());
+                        }
+                        pass.beforeRender();
+
+                        // Set scene texture if required by the pass
+                        if (pass.requiresSceneAsTexture()) {
+                            pass.getPassMaterial().setTexture("Texture", tex);
+                            if (tex.getImage().getMultiSamples() > 1) {
+                                pass.getPassMaterial().setInt("NumSamples", tex.getImage().getMultiSamples());
+                            } else {
+                                pass.getPassMaterial().clearParam("NumSamples");
+
+                            }
+                        }
+
+                        // Set depth texture if required by the pass
+                        if (pass.requiresDepthAsTexture()) {
+                            pass.getPassMaterial().setTexture("DepthTexture", depthTexture);
+                            if (msDepth) {
+                                pass.getPassMaterial().setInt("NumSamplesDepth", depthTexture.getImage().getMultiSamples());
+                            } else {
+                                pass.getPassMaterial().clearParam("NumSamplesDepth");
+                            }
+                        }
+                        renderProcessing(r, pass.getRenderFrameBuffer(), pass.getPassMaterial());
+                    }
+                }
+                if (prof != null) {
+                    prof.spStep(SpStep.ProcPostFrame, FPP, filter.getName(), "postFrame");
+                }
+                filter.postFrame(renderManager, viewPort, buff, sceneFb);
+
+                Material mat = filter.getMaterial();
+                if (msDepth && filter.isRequiresDepthTexture()) {
+                    mat.setInt("NumSamplesDepth", depthTexture.getImage().getMultiSamples());
+                }
+                
+                if (filter.isRequiresSceneTexture()) {
+                    mat.setTexture("Texture", tex);
+                    if (tex.getImage().getMultiSamples() > 1) {
+                        mat.setInt("NumSamples", tex.getImage().getMultiSamples());
+                    } else {
+                        mat.clearParam("NumSamples");
+                    }
+                }
+
+                // Apply bilinear filtering if requested by the filter
+                boolean wantsBilinear = filter.isRequiresBilinear();
+                if (wantsBilinear) {
+                    tex.setMagFilter(Texture.MagFilter.Bilinear);
+                    tex.setMinFilter(Texture.MinFilter.BilinearNoMipMaps);
+                }
+
+                // Determine target framebuffer and source texture for the next pass
+                buff = outputBuffer;
+                if (i != lastFilterIndex) {
+                    buff = filter.getRenderFrameBuffer();
+                    tex = filter.getRenderedTexture();
+                }
+                if (prof != null) {
+                    prof.spStep(SpStep.ProcPostFrame, FPP, filter.getName(), "render");
+                }
+                // Render the main filter pass
+                renderProcessing(r, buff, mat);
+                if (prof != null) {
+                    prof.spStep(SpStep.ProcPostFrame, FPP, filter.getName(), "postFilter");
+                }
+                // Call filter's postFilter for final adjustments
+                filter.postFilter(r, buff);
+
+                // Revert texture filtering if it was changed
+                if (wantsBilinear) {
+                    tex.setMagFilter(Texture.MagFilter.Nearest);
+                    tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
+                }
+            }
         }
-        startProfiling(FPP);
+    }
+
+    @Override
+    public void postFrame(FrameBuffer out) {
+        try {
+            FrameBuffer sceneBuffer = renderFrameBuffer;
+            if (renderFrameBufferMS != null && !renderer.getCaps().contains(Caps.OpenGL32)) {
+                renderer.copyFrameBuffer(renderFrameBufferMS, renderFrameBuffer, true, true);
+            } else if (renderFrameBufferMS != null) {
+                sceneBuffer = renderFrameBufferMS;
+            }
+
+            // Execute the filter chain
+            renderFilterChain(renderer, sceneBuffer);
+        } finally {
+            // Later processors and the translucent bucket render to the original
+            // physical target with the untouched logical scene camera.
+            renderer.setFrameBuffer(outputBuffer);
+            restoreSceneCamera();
+            if (viewPort != null) {
+                renderManager.setCamera(viewPort.getCamera(), false,
+                        originalWidth, originalHeight);
+            }
+        }
+    }
+
+    @Override
+    public void preFrame(float tpf) {
+        if (filters.isEmpty() || lastFilterIndex == -1) {
+            // If no filters are enabled, restore the output framebuffer and
+            // bypass the post-processor.
+            if (cameraInit) {
+                restoreSceneCamera();
+                viewPort.setOutputFrameBuffer(outputBuffer);
+                cameraInit = false;
+            }
+        } else {
+            setupViewPortFrameBuffer();
+            // A multi-view FPP owns a cropped physical framebuffer. Render the
+            // scene through a logical-sized camera whose viewport covers that
+            // whole framebuffer, without modifying the original camera object.
+            if (multiView) {
+                installMultiViewRenderCamera();
+            } else {
+                restoreSceneCamera();
+            }
+        }
+
+        // Call preFrame on all enabled filters
         for (Filter filter : filters.getArray()) {
             if (filter.isEnabled()) {
+                if (prof != null) {
+                    prof.spStep(SpStep.ProcPreFrame, FPP, filter.getName());
+                }
                 filter.preFrame(tpf);
             }
         }
-        setSceneView(color.getView());
-        color.getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
-        if (lastFilterIndex == -1) {
-            copyPass.render(cmd, output, area, OUTPUT_LOAD_STORE, sceneTexture, null);
-        } else {
-            if (depth != null) {
-                depth.getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
-            }
-            renderFilterChain(cmd, depth, output, area);
-        }
-        endProfiling();
     }
 
     /**
-     * Pairs {@code view} with the processor's samplers, unless it was already.
-     */
-    private void setSceneView(ImageView view) {
-        if (view != sceneView) {
-            sceneView = view;
-            sceneTexture = new BasicTexture(view, nearestSampler);
-            sceneTextureBilinear = new BasicTexture(view, bilinearSampler);
-        }
-    }
-
-    private void startProfiling(String section) {
-        if (prof != null) {
-            prof.start(section);
-        }
-    }
-
-    private void endProfiling() {
-        if (prof != null) {
-            prof.end();
-        }
-    }
-
-    /**
-     * sets the filter to enabled or disabled
+     * Sets the enabled state of a specific filter. If the filter is part of
+     * this processor's list, its `enabled` flag is updated, and the
+     * `lastFilterIndex` is recomputed.
      *
-     * @param filter the Filter to modify (not null)
-     * @param enabled true to enable, false to disable
+     * @param filter The {@link Filter} to modify (not null).
+     * @param enabled True to enable the filter, false to disable it.
      */
     protected void setFilterState(Filter filter, boolean enabled) {
         if (filters.contains(filter)) {
@@ -328,154 +505,358 @@ public class FilterPostProcessor {
     }
 
     /**
-     * compute the index of the last filter to render
+     * Computes the index of the last enabled filter in the list. This is used
+     * to determine which filter should render to the final output framebuffer
+     * and which should render to intermediate framebuffers. If no filters are
+     * enabled, the viewport's output framebuffer is restored to its original.
      */
     private void updateLastFilterIndex() {
         lastFilterIndex = -1;
-        for (int i = filters.size() - 1; i >= 0; i--) {
+        for (int i = filters.size() - 1; i >= 0 && lastFilterIndex == -1; i--) {
             if (filters.get(i).isEnabled()) {
                 lastFilterIndex = i;
+                // If the FPP is initialized but the viewport framebuffer is the
+                // original output framebuffer (meaning no filter was enabled
+                // previously), then redirect it to the FPP's internal framebuffer.
+                if (isInitialized() && viewPort.getOutputFrameBuffer() == outputBuffer) {
+                    setupViewPortFrameBuffer();
+                }
                 return;
             }
+        }
+        // If no filters are enabled, restore the original framebuffer to the viewport.
+        if (isInitialized() && lastFilterIndex == -1) {
+            viewPort.setOutputFrameBuffer(outputBuffer);
+        }
+    }
+
+    @Override
+    public void cleanup() {
+        if (viewPort != null) {
+            // Reset FPP render state and restore the original framebuffer.
+            restoreSceneCamera();
+            viewPort.setOutputFrameBuffer(outputBuffer);
+            viewPort = null;
+
+            cleanupFilterResources();
+            cleanupFrameBuffers();
         }
     }
 
     /**
-     * Destroys this processor's resources and those of its filters. The processor may be
-     * initialized again.
+     * Sets the profiler instance for this processor.
+     *
+     * @param profiler The `AppProfiler` instance to use for performance monitoring.
      */
-    public void cleanup() {
-        if (isInitialized()) {
-            for (Filter filter : filters.getArray()) {
-                filter.cleanup();
-            }
-            // keeps the compiled shader, like a filter's passes
-            copyPass.cleanup();
-            sceneView = null;
-            sceneTexture = sceneTextureBilinear = null;
-            nearestSampler.destroy();
-            bilinearSampler.destroy();
-            nearestSampler = null;
-            bilinearSampler = null;
-            engine = null;
-            frames = null;
-        }
-    }
-
-    public void setProfiler(DetailedProfiler profiler) {
+    @Override
+    public void setProfiler(AppProfiler profiler) {
         this.prof = profiler;
     }
 
     /**
-     * Recreates the filters' targets at a new size, e.g. after the scene textures are resized.
+     * Reshapes the `FilterPostProcessor` when the viewport or canvas size changes.
+     * This method recalculates internal framebuffer dimensions, creates new
+     * framebuffers and textures if necessary (e.g., for anti-aliasing), and
+     * reinitializes all filters with the new dimensions. It also detects
+     * multi-view scenarios.
      *
-     * @param w new width of the scene textures (in pixels)
-     * @param h new height of the scene textures (in pixels)
-     * @throws IllegalStateException if this processor is not initialized
+     * @param vp The `ViewPort` being reshaped.
+     * @param w The new width of the viewport's canvas.
+     * @param h The new height of the viewport's canvas.
      */
-    public void reshape(int w, int h) {
-        if (!isInitialized()) {
-            throw new IllegalStateException("Processor is not initialized.");
+    @Override
+    public void reshape(ViewPort vp, int w, int h) {
+        restoreSceneCamera();
+        Camera cam = vp.getCamera();
+        cameraWidth = cam.getWidth();
+        cameraHeight = cam.getHeight();
+        left = cam.getViewPortLeft();
+        right = cam.getViewPortRight();
+        top = cam.getViewPortTop();
+        bottom = cam.getViewPortBottom();
+        originalWidth = w;
+        originalHeight = h;
+
+        // Computing real dimension of the viewport based on its relative size within the canvas
+        width = (int) (w * (Math.abs(right - left)));
+        height = (int) (h * (Math.abs(bottom - top)));
+        width = Math.max(1, width);
+        height = Math.max(1, height);
+        logicalViewWidth = Math.max(1, (int) (cameraWidth * Math.abs(right - left)));
+        logicalViewHeight = Math.max(1, (int) (cameraHeight * Math.abs(top - bottom)));
+
+        // Test if original dimensions differ from actual viewport dimensions.
+        // If they are different, we are in a multiview situation, and the
+        // camera must be handled differently (e.g., resized to the sub-viewport).
+        multiView = originalWidth != width || originalHeight != height;
+
+        cameraInit = true;
+        computeDepth = false;
+
+        boolean initialized = renderFrameBuffer != null || renderFrameBufferMS != null;
+        if (!initialized) {
+            outputBuffer = viewPort.getOutputFrameBuffer();
+            resizeWithDefaultFramebuffer = outputBuffer == null;
+        } else {
+            viewPort.setOutputFrameBuffer(outputBuffer);
+            cleanupFilterResources();
+            cleanupFrameBuffers();
         }
-        width = Math.max(1, w);
-        height = Math.max(1, h);
+
+        Collection<Caps> caps = renderer.getCaps();
+
+        // antialiasing on filters only supported in opengl 3 due to depth read problem
+        if (numSamples > 1 && caps.contains(Caps.FrameBufferMultisample)) {
+            renderFrameBufferMS = new FrameBuffer(width, height, numSamples);
+
+            // If OpenGL 3.2+ is supported, multisampled textures can be attached directly
+            if (caps.contains(Caps.OpenGL32)) {
+                Texture2D msColor = new Texture2D(width, height, numSamples, fbFormat);
+                Texture2D msDepth = new Texture2D(width, height, numSamples, depthFormat);
+                renderFrameBufferMS.setDepthTarget(FrameBufferTarget.newTarget(msDepth));
+                renderFrameBufferMS.addColorTarget(FrameBufferTarget.newTarget(msColor));
+                filterTexture = msColor;
+                depthTexture = msDepth;
+            } else {
+                // Otherwise, multisampled framebuffer must use internal texture, which cannot be directly read
+                renderFrameBufferMS.setDepthTarget(FrameBufferTarget.newTarget(depthFormat));
+                renderFrameBufferMS.addColorTarget(FrameBufferTarget.newTarget(fbFormat));
+            }
+        }
+
+        // Setup single-sampled framebuffer if no multisampling, or if OpenGL 3.2+ is not supported
+        // (because for non-GL32, a single-sampled buffer is still needed to copy MS content into).
+        if (numSamples <= 1 || !caps.contains(Caps.OpenGL32) || !caps.contains(Caps.FrameBufferMultisample)) {
+            renderFrameBuffer = new FrameBuffer(width, height, 1);
+            renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthFormat));
+            filterTexture = new Texture2D(width, height, fbFormat);
+            renderFrameBuffer.addColorTarget(FrameBufferTarget.newTarget(filterTexture));
+        }
+
+        // Set names for debugging
+        if (renderFrameBufferMS != null) {
+            renderFrameBufferMS.setName("FilterPostProcessor MS");
+        }
+
+        if (renderFrameBuffer != null) {
+            renderFrameBuffer.setName("FilterPostProcessor");
+        }
+
+        // Initialize all existing filters with the new dimensions
         for (Filter filter : filters.getArray()) {
-            initFilter(filter);
+            initFilter(filter, vp);
         }
+        setupViewPortFrameBuffer();
+        // Flags may change before filters receive their processor during init.
         updateLastFilterIndex();
     }
 
-    /**
-     * @return width of the scene textures this processor filters, in pixels
-     */
-    public int getWidth() {
-        return width;
+    private void installMultiViewRenderCamera() {
+        restoreSceneCamera();
+        sceneCamera = viewPort.getCamera();
+        multiViewRenderCamera.copyFrom(sceneCamera);
+        multiViewRenderCamera.resize(logicalViewWidth, logicalViewHeight, false);
+        multiViewRenderCamera.setViewPort(0f, 1f, 0f, 1f);
+        viewPort.setCamera(multiViewRenderCamera);
+        multiViewRenderCameraInstalled = true;
+    }
+
+    Camera prepareProcessingCamera(int logicalWidth, int logicalHeight,
+            float viewportLeft, float viewportRight, float viewportBottom, float viewportTop) {
+        Camera sourceCamera = multiViewRenderCameraInstalled ? sceneCamera : viewPort.getCamera();
+        processingCamera.copyFrom(sourceCamera);
+        processingCamera.resize(Math.max(logicalWidth, 1), Math.max(logicalHeight, 1), false);
+        processingCamera.setViewPort(viewportLeft, viewportRight, viewportBottom, viewportTop);
+        return processingCamera;
+    }
+
+    private void restoreSceneCamera() {
+        if (!multiViewRenderCameraInstalled) {
+            return;
+        }
+        if (viewPort != null && viewPort.getCamera() == multiViewRenderCamera) {
+            viewPort.setCamera(sceneCamera);
+        }
+        multiViewRenderCameraInstalled = false;
+    }
+
+    private void cleanupFilterResources() {
+        for (Filter filter : filters.getArray()) {
+            filter.cleanup(renderer);
+        }
+    }
+
+    private void cleanupFrameBuffers() {
+        if (renderFrameBuffer != null) {
+            renderFrameBuffer.dispose();
+            renderFrameBuffer = null;
+        }
+        if (renderFrameBufferMS != null) {
+            renderFrameBufferMS.dispose();
+            renderFrameBufferMS = null;
+        }
+        if (filterTexture != null && filterTexture.getImage() != null) {
+            filterTexture.getImage().dispose();
+        }
+        filterTexture = null;
+        if (depthTexture != null && depthTexture.getImage() != null) {
+            depthTexture.getImage().dispose();
+        }
+        depthTexture = null;
     }
 
     /**
-     * @return height of the scene textures this processor filters, in pixels
-     */
-    public int getHeight() {
-        return height;
-    }
-
-    /**
+     * Returns the number of samples used for anti-aliasing.
      *
-     * Removes all the filters from this processor
+     * @return The number of samples.
+     */
+    public int getNumSamples() {
+        return numSamples;
+    }
+
+    /**
+     * Removes all filters currently added to this processor.
      */
     public void removeAllFilters() {
-        for (Filter filter : filters.getArray()) {
-            filter.cleanup();
-        }
         filters.clear();
         updateLastFilterIndex();
     }
 
     /**
-     * Sets the format of the textures filters render to before the last filter. Takes effect
-     * on the next {@link #reshape(int, int) reshape}.
+     * Sets the number of samples for anti-aliasing. A value of 1 means no
+     * anti-aliasing. This method should generally be called before the
+     * processor is initialized to have an effect.
      *
-     * @param fbFormat the format
+     * @param numSamples The number of samples. Must be greater than 0.
+     * @throws IllegalArgumentException If `numSamples` is less than or equal to 0.
+     */
+    public void setNumSamples(int numSamples) {
+        if (numSamples <= 0) {
+            throw new IllegalArgumentException("numSamples must be > 0");
+        }
+
+        this.numSamples = numSamples;
+    }
+
+    /**
+     * Sets the asset manager for this processor
+     *
+     * @param assetManager to load assets
+     */
+    public void setAssetManager(AssetManager assetManager) {
+        this.assetManager = assetManager;
+    }
+
+    /**
+     * Sets the preferred `Image.Format` to be used for the internal frame buffer's color buffer.
+     *
+     * @param fbFormat
+     *            The desired `Format` for the color buffer or null to let the processor determine the optimal
+     *            format based on renderer capabilities.
      */
     public void setFrameBufferFormat(Format fbFormat) {
         this.fbFormat = fbFormat;
     }
 
     /**
-     * returns the first filter in the list assignable from the given type
+     * Sets the preferred `Image.Format` to be used for the internal frame buffer's
+     * depth buffer.
      *
-     * @param <T> the filter type
-     * @param filterType the filter type
-     * @return a filter assignable from the given type
+     * @param depthFormat The desired `Format` for the depth buffer.
+     */
+    public void setFrameBufferDepthFormat(Format depthFormat) {
+        this.depthFormat = depthFormat;
+    }
+
+    /**
+     * Returns the `Image.Format` currently used for the internal frame buffer's
+     * depth buffer.
+     *
+     * @return The current depth `Format`.
+     */
+    public Format getFrameBufferDepthFormat() {
+        return depthFormat;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void write(JmeExporter ex) throws IOException {
+        OutputCapsule oc = ex.getCapsule(this);
+        oc.write(numSamples, "numSamples", 0);
+        oc.write(useFullscreenTriangle, "useFullscreenTriangle", false);
+        oc.writeSavableArrayList(new ArrayList(filters), "filters", null);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void read(JmeImporter im) throws IOException {
+        InputCapsule ic = im.getCapsule(this);
+        numSamples = ic.readInt("numSamples", 0);
+        useFullscreenTriangle = ic.readBoolean("useFullscreenTriangle", false);
+        filters = new SafeArrayList<>(Filter.class, ic.readSavableArrayList("filters", null));
+        for (Filter filter : filters.getArray()) {
+            filter.setProcessor(this);
+            setFilterState(filter, filter.isEnabled());
+        }
+        assetManager = im.getAssetManager();
+    }
+
+    /**
+     * For internal use only.
+     * Returns the depth texture generated from the scene's depth buffer.
+     * This texture is available if any filter requires a depth texture.
+     *
+     * @return The `Texture2D` containing the scene's depth information, or null if not computed.
+     */
+    public Texture2D getDepthTexture() {
+        return depthTexture;
+    }
+
+    /**
+     * For internal use only.
+     * Returns the color texture that contains the rendered scene or the output
+     * of the previous filter in the chain. This texture serves as input for subsequent filters.
+     *
+     * @return The `Texture2D` containing the scene's color information or the intermediate filter output.
+     */
+    public Texture2D getFilterTexture() {
+        return filterTexture;
+    }
+
+    /**
+     * Returns the first filter in the managed list that is assignable from the
+     * given filter type. Useful for retrieving specific filters to modify their properties.
+     *
+     * @param <T> The type of the filter to retrieve.
+     * @param filterType The `Class` object representing the filter type.
+     * @return A filter instance assignable from `filterType`, or null if no such filter is found.
      */
     @SuppressWarnings("unchecked")
     public <T extends Filter> T getFilter(Class<T> filterType) {
-        for (Filter c : filters.getArray()) {
-            if (filterType.isAssignableFrom(c.getClass())) {
-                return (T) c;
+        for (Filter f : filters.getArray()) {
+            if (filterType.isAssignableFrom(f.getClass())) {
+                return (T) f;
             }
         }
         return null;
     }
 
     /**
-     * returns an unmodifiable version of the filter list.
-     * @return the filters list
+     * Returns an unmodifiable version of the list of filters currently
+     * managed by this processor.
+     *
+     * @return An unmodifiable `List` of {@link Filter} objects.
      */
     public List<Filter> getFilterList(){
         return Collections.unmodifiableList(filters);
     }
 
-    /**
-     * Hosts the pass that copies the scene to the output while no filter is enabled. The
-     * filter itself is never initialized or rendered.
-     */
-    private static final class CopyFilter extends Filter {
-
-        CopyFilter() {
-            super("Copy");
+    private void setupViewPortFrameBuffer() {
+        if (renderFrameBufferMS != null) {
+            viewPort.setOutputFrameBuffer(renderFrameBufferMS);
+        } else {
+            viewPort.setOutputFrameBuffer(renderFrameBuffer);
         }
-
-        @Override
-        protected FilterShader createShader() {
-            return new CopyShader();
-        }
-
-    }
-
-    /**
-     * Outputs the scene texture unchanged.
-     */
-    private static final class CopyShader extends FilterShader {
-
-        CopyShader() {
-            super("FilterCopy");
-        }
-
-        @EntryPoint(stage = ShaderStage.Fragment)
-        public void fragment(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
-            fragColor.set(getSceneTexture().use().sample(texCoord));
-        }
-
+        viewPort.setResizeWithDefaultFramebuffer(resizeWithDefaultFramebuffer);
     }
 }

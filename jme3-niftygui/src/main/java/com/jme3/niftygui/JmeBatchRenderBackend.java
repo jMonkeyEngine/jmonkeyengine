@@ -214,30 +214,26 @@ public class JmeBatchRenderBackend implements BatchRenderBackend {
         key.setGenerateMips(false);
 
         Texture2D texture = (Texture2D) display.getAssetManager().loadTexture(key);
-        // Fix GLES format incompatibility issue with glTexSubImage
-        Renderer renderer = display.getRenderer();
-        if (renderer == null || renderer.getCaps().contains(Caps.OpenGLES20)) {
-            if (texture.getImage().getGlFormat() != Format.RGBA8) {
-                GlImage sourceImage = texture.getImage();
-                int size = sourceImage.getWidth() * sourceImage.getHeight() * 4;
-                ByteBuffer buffer = BufferUtils.createByteBuffer(size);
-                GlImage rgba8Image = new GlImage(Format.RGBA8,
-                        sourceImage.getWidth(),
-                        sourceImage.getHeight(),
-                        buffer,
-                        sourceImage.getColorSpace());
+        if (texture.getImage().getGlFormat() != Format.RGBA8 && ImageRaster.isSupported(texture.getImage().getFormat())) {
+            GlImage sourceImage = texture.getImage();
+            int size = sourceImage.getWidth() * sourceImage.getHeight() * 4;
+            ByteBuffer buffer = BufferUtils.createByteBuffer(size);
+            GlImage rgba8Image = new GlImage(Format.RGBA8,
+                    sourceImage.getWidth(),
+                    sourceImage.getHeight(),
+                    buffer,
+                    sourceImage.getColorSpace());
 
-                ImageRaster input = ImageRaster.create(sourceImage, 0, 0, false);
-                ImageRaster output = ImageRaster.create(rgba8Image, 0, 0, false);
-                ColorRGBA color = new ColorRGBA();
+            ImageRaster input = ImageRaster.create(sourceImage, 0, 0, false);
+            ImageRaster output = ImageRaster.create(rgba8Image, 0, 0, false);
+            ColorRGBA color = new ColorRGBA();
 
-                for (int y = 0; y < sourceImage.getHeight(); y++) {
-                    for (int x = 0; x < sourceImage.getWidth(); x++) {
-                        output.setPixel(x, y, input.getPixel(x, y, color));
-                    }
+            for (int y = 0; y < sourceImage.getHeight(); y++) {
+                for (int x = 0; x < sourceImage.getWidth(); x++) {
+                    output.setPixel(x, y, input.getPixel(x, y, color));
                 }
-                return new ImageImpl(rgba8Image);
             }
+            return new ImageImpl(rgba8Image);
         }
         return new ImageImpl(texture.getImage());
     }

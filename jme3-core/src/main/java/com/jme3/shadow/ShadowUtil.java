@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2021 jMonkeyEngine
+ * Copyright (c) 2009-2025 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -36,12 +36,18 @@ import com.jme3.bounding.BoundingVolume;
 import com.jme3.math.FastMath;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Transform;
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.renderer.camera.ParallelCamera;
+import com.jme3.renderer.Camera;
+import com.jme3.renderer.ViewPort;
+import com.jme3.renderer.queue.GeometryList;
+import com.jme3.renderer.queue.RenderQueue;
+import com.jme3.scene.Geometry;
+import com.jme3.scene.Node;
+import com.jme3.scene.Spatial;
 import com.jme3.util.TempVars;
-import com.jme3.vulkan.scene.Scene;
-
+import static java.lang.Math.max;
+import static java.lang.Math.min;
 import java.util.List;
 
 /**
@@ -55,18 +61,6 @@ import java.util.List;
  */
 public class ShadowUtil {
 
-    // corners of the view volume in normalized device coordinates, bottom left first and
-    // counterclockwise seen from the camera, near then far (Vulkan depth goes from 0 to 1)
-    private static final float[][] NDC_CORNERS = {
-            {-1, -1, 0}, {-1, 1, 0}, {1, 1, 0}, {1, -1, 0},
-            {-1, -1, 1}, {-1, 1, 1}, {1, 1, 1}, {1, -1, 1}};
-
-    /**
-     * Margin in world units added around the shadow camera's crop, to keep casters lying on its
-     * edges from being clipped.
-     */
-    private static final float CROP_MARGIN = 1f;
-
     /**
      * A private constructor to inhibit instantiation of this class.
      */
@@ -78,16 +72,25 @@ public class ShadowUtil {
      *
      * @param viewCam the viewing Camera (not null, unaffected)
      * @param points storage for the corner coordinates (not null, length&ge;8,
-     * modified): the near corners, then the far corners
+     * modified)
      */
     public static void updateFrustumPoints2(Camera viewCam, Vector3f[] points) {
-        Matrix4f inverse = viewCam.getViewProjectionMatrix().invert();
+        int w = viewCam.getWidth();
+        int h = viewCam.getHeight();
+
         TempVars vars = TempVars.get();
-        for (int i = 0; i < 8; i++) {
-            float[] c = NDC_CORNERS[i];
-            float w = inverse.multProj(vars.vect1.set(c[0], c[1], c[2]), points[i]);
-            points[i].divideLocal(w);
-        }
+        Vector2f tempVec2 = vars.vect2d;
+
+        viewCam.getWorldCoordinates(tempVec2.set(0, 0), 0, points[0]);
+        viewCam.getWorldCoordinates(tempVec2.set(0, h), 0, points[1]);
+        viewCam.getWorldCoordinates(tempVec2.set(w, h), 0, points[2]);
+        viewCam.getWorldCoordinates(tempVec2.set(w, 0), 0, points[3]);
+
+        viewCam.getWorldCoordinates(tempVec2.set(0, 0), 1, points[4]);
+        viewCam.getWorldCoordinates(tempVec2.set(0, h), 1, points[5]);
+        viewCam.getWorldCoordinates(tempVec2.set(w, h), 1, points[6]);
+        viewCam.getWorldCoordinates(tempVec2.set(w, 0), 1, points[7]);
+
         vars.release();
     }
 
@@ -95,6 +98,8 @@ public class ShadowUtil {
      * Updates the points array to contain the frustum corners of the given
      * camera. The nearOverride and farOverride variables can be used to
      * override the camera's near/far values with own values.
+     *
+     * TODO: Reduce creation of new vectors
      *
      * @param viewCam the viewing Camera (not null, unaffected)
      * @param nearOverride distance to the near plane (in world units)
@@ -108,36 +113,68 @@ public class ShadowUtil {
             float farOverride,
             float scale,
             Vector3f[] points) {
-
-        updateFrustumPoints2(viewCam, points);
-
-        // slide each corner along its edge of the frustum, from the near corner to the far one,
-        // to the given distances along the camera's direction
         TempVars vars = TempVars.get();
-        Vector3f location = viewCam.getLocation();
+
+        Vector3f pos = viewCam.getLocation();
         Vector3f dir = viewCam.getDirection(vars.vect1);
-        Vector3f edge = vars.vect2;
-        Vector3f near = vars.vect3;
-        for (int i = 0; i < 4; i++) {
-            Vector3f n = points[i];
-            Vector3f f = points[i + 4];
-            float nearDepth = n.subtract(location, near).dot(dir);
-            float farDepth = f.subtract(location, near).dot(dir);
-            edge.set(f).subtractLocal(n).divideLocal(farDepth - nearDepth);
-            near.set(n);
-            n.set(edge).multLocal(nearOverride - nearDepth).addLocal(near);
-            f.set(edge).multLocal(farOverride - nearDepth).addLocal(near);
+        Vector3f up = viewCam.getUp(vars.vect2);
+
+        float depthHeightRatio = viewCam.getFrustumTop() / viewCam.getFrustumNear();
+        float near = nearOverride;
+        float far = farOverride;
+        float ftop = viewCam.getFrustumTop();
+        float fright = viewCam.getFrustumRight();
+        float ratio = fright / ftop;
+
+        float near_height;
+        float near_width;
+        float far_height;
+        float far_width;
+
+        if (viewCam.isParallelProjection()) {
+            near_height = ftop;
+            near_width = near_height * ratio;
+            far_height = ftop;
+            far_width = far_height * ratio;
+        } else {
+            near_height = depthHeightRatio * near;
+            near_width = near_height * ratio;
+            far_height = depthHeightRatio * far;
+            far_width = far_height * ratio;
         }
+
+        Vector3f right = vars.vect3.set(dir).crossLocal(up).normalizeLocal();
+
+        Vector3f temp = vars.vect4;
+        temp.set(dir).multLocal(far).addLocal(pos);
+        Vector3f farCenter = vars.vect5.set(temp);
+        temp.set(dir).multLocal(near).addLocal(pos);
+        Vector3f nearCenter = vars.vect6.set(temp);
+
+        Vector3f nearUp = vars.vect7.set(up).multLocal(near_height);
+        Vector3f farUp = vars.vect8.set(up).multLocal(far_height);
+        Vector3f nearRight = vars.vect9.set(right).multLocal(near_width);
+        Vector3f farRight = vars.vect10.set(right).multLocal(far_width);
+
+        points[0].set(nearCenter).subtractLocal(nearUp).subtractLocal(nearRight);
+        points[1].set(nearCenter).addLocal(nearUp).subtractLocal(nearRight);
+        points[2].set(nearCenter).addLocal(nearUp).addLocal(nearRight);
+        points[3].set(nearCenter).subtractLocal(nearUp).addLocal(nearRight);
+
+        points[4].set(farCenter).subtractLocal(farUp).subtractLocal(farRight);
+        points[5].set(farCenter).addLocal(farUp).subtractLocal(farRight);
+        points[6].set(farCenter).addLocal(farUp).addLocal(farRight);
+        points[7].set(farCenter).subtractLocal(farUp).addLocal(farRight);
 
         if (scale != 1.0f) {
             // find center of frustum
-            Vector3f center = vars.vect4.zero();
+            Vector3f center = new Vector3f();
             for (int i = 0; i < 8; i++) {
                 center.addLocal(points[i]);
             }
             center.divideLocal(8f);
 
-            Vector3f cDir = vars.vect5;
+            Vector3f cDir = temp;
             for (int i = 0; i < 8; i++) {
                 cDir.set(points[i]).subtractLocal(center);
                 cDir.multLocal(scale - 1.0f);
@@ -148,45 +185,47 @@ public class ShadowUtil {
     }
 
     /**
-     * Computes the bounds of the nodes of {@code scene} carrying {@code tag} and a mesh,
-     * transformed by {@code mat}.
+     * Compute bounds of a geomList
      *
-     * @param scene the scene, whose states are up to date
-     * @param tag tag of the nodes to bound, e.g. {@value AbstractShadowRenderer#CAST_TAG}
-     * @param mat a coordinate-transform matrix (not null, unaffected)
+     * @param list a list of geometries (not null)
+     * @param transform a coordinate transform
      * @return a new instance
      */
-    public static BoundingBox computeUnionBound(Scene scene, String tag, Matrix4f mat) {
+    public static BoundingBox computeUnionBound(GeometryList list, Transform transform) {
         BoundingBox bbox = new BoundingBox();
-        BoundingBox world = new BoundingBox();
-        TempVars vars = TempVars.get();
-        for (int n : scene.hierarchyOrdered()) {
-            if (!scene.hasTag(tag, n) || !scene.hasMesh(n)) {
-                continue;
+        TempVars tempVars = TempVars.get();
+        for (int i = 0; i < list.size(); i++) {
+            BoundingVolume vol = list.get(i).getWorldBound();
+            BoundingVolume newVol = vol.transform(transform, tempVars.bbox);
+            //Nehon : prevent NaN and infinity values to screw the final bounding box
+            if (!Float.isNaN(newVol.getCenter().x) && !Float.isInfinite(newVol.getCenter().x)) {
+                bbox.mergeLocal(newVol);
             }
-            BoundingBox store = scene.getWorldBounds(n, world).transform(mat, vars.bbox);
+        }
+        tempVars.release();
+        return bbox;
+    }
+
+    /**
+     * Compute bounds of a geomList
+     *
+     * @param list a list of geometries (not null)
+     * @param mat a coordinate-transform matrix
+     * @return a new instance
+     */
+    public static BoundingBox computeUnionBound(GeometryList list, Matrix4f mat) {
+        BoundingBox bbox = new BoundingBox();
+        TempVars tempv = TempVars.get();
+        for (int i = 0; i < list.size(); i++) {
+            BoundingVolume vol = list.get(i).getWorldBound();
+            BoundingVolume store = vol.transform(mat, tempv.bbox);
             //Nehon : prevent NaN and infinity values to screw the final bounding box
             if (!Float.isNaN(store.getCenter().x) && !Float.isInfinite(store.getCenter().x)) {
                 bbox.mergeLocal(store);
             }
         }
-        vars.release();
+        tempv.release();
         return bbox;
-    }
-
-    /**
-     * Turns {@code cam} to look along {@code direction}, keeping its up vector as close to the
-     * world's Y axis as it can, or to its Z axis if {@code direction} is close to the Y axis.
-     *
-     * @param cam the camera (not null, modified)
-     * @param direction the direction to look along (not null, not zero, unaffected)
-     */
-    public static void lookAlong(Camera cam, Vector3f direction) {
-        TempVars vars = TempVars.get();
-        Vector3f dir = vars.vect1.set(direction).normalizeLocal();
-        Vector3f up = FastMath.abs(dir.y) > 0.99f ? Vector3f.UNIT_Z : Vector3f.UNIT_Y;
-        cam.lookAtDirection(dir, up);
-        vars.release();
     }
 
     /**
@@ -212,18 +251,21 @@ public class ShadowUtil {
      * @return a new instance
      */
     public static BoundingBox computeBoundForPoints(Vector3f[] pts, Transform transform) {
-        Vector3f min = new Vector3f(Vector3f.POSITIVE_INFINITY);
-        Vector3f max = new Vector3f(Vector3f.NEGATIVE_INFINITY);
-        Vector3f temp = new Vector3f();
+        TempVars vars = TempVars.get();
+        Vector3f min = vars.vect1.set(Vector3f.POSITIVE_INFINITY);
+        Vector3f max = vars.vect2.set(Vector3f.NEGATIVE_INFINITY);
+        Vector3f temp = vars.vect3;
         for (int i = 0; i < pts.length; i++) {
             transform.transformVector(pts[i], temp);
 
             min.minLocal(temp);
             max.maxLocal(temp);
         }
-        Vector3f center = min.add(max).multLocal(0.5f);
-        Vector3f extent = max.subtract(min).multLocal(0.5f);
-        return new BoundingBox(center, extent.x, extent.y, extent.z);
+        Vector3f center = vars.vect4.set(min).addLocal(max).multLocal(0.5f);
+        Vector3f extent = vars.vect5.set(max).subtractLocal(min).multLocal(0.5f);
+        BoundingBox bbox = new BoundingBox(center, extent.x, extent.y, extent.z);
+        vars.release();
+        return bbox;
     }
 
     /**
@@ -234,161 +276,531 @@ public class ShadowUtil {
      * @return a new BoundingBox
      */
     public static BoundingBox computeBoundForPoints(Vector3f[] pts, Matrix4f mat) {
-        Vector3f min = new Vector3f(Vector3f.POSITIVE_INFINITY);
-        Vector3f max = new Vector3f(Vector3f.NEGATIVE_INFINITY);
         TempVars vars = TempVars.get();
-        Vector3f temp = vars.vect1;
+        Vector3f min = vars.vect1.set(Vector3f.POSITIVE_INFINITY);
+        Vector3f max = vars.vect2.set(Vector3f.NEGATIVE_INFINITY);
+        Vector3f temp = vars.vect3;
 
         for (int i = 0; i < pts.length; i++) {
             float w = mat.multProj(pts[i], temp);
 
             temp.x /= w;
             temp.y /= w;
+            // Why was this commented out?
             temp.z /= w;
 
             min.minLocal(temp);
             max.maxLocal(temp);
         }
+        Vector3f center = vars.vect4.set(min).addLocal(max).multLocal(0.5f);
+        Vector3f extent = vars.vect5.set(max).subtractLocal(min).multLocal(0.5f);
+        // Nehon 08/18/2010 : Added an offset to the extend, to avoid banding artifacts when the frustums are
+        // aligned.
+        BoundingBox bbox = new BoundingBox(center, extent.x + 2.0f, extent.y + 2.0f, extent.z + 2.5f);
         vars.release();
-        Vector3f center = min.add(max).multLocal(0.5f);
-        Vector3f extent = max.subtract(min).multLocal(0.5f);
-        //Nehon 08/18/2010 : Added an offset to the extend, to avoid banding artifacts when the frustums are aligned.
-        return new BoundingBox(center, extent.x + 2.0f, extent.y + 2.0f, extent.z + 2.5f);
+        return bbox;
     }
 
     /**
-     * Updates a parallel shadow camera, already turned toward the direction its light shines in,
-     * to crop the part of the view frustum given by {@code points} that shadow casters may
-     * shadow: the part covering both receivers and casters, from the casters nearest the light to
-     * the receivers farthest from it. Casters are the nodes of {@code scene} tagged
-     * {@value AbstractShadowRenderer#CAST_TAG} and receivers those tagged
-     * {@value AbstractShadowRenderer#RECEIVE_TAG}, having a mesh. Without casters or receivers in
-     * that part of the view, the whole part is cropped.
-     * <p>
-     * The camera keeps its rotation, is centered on the crop, and is given a symmetric frustum.
+     * Updates the shadow camera to properly contain the given points (which
+     * contain the eye camera frustum corners)
      *
-     * @param scene the scene the shadows are rendered for, whose states are up to date
      * @param shadowCam the shadow camera (not null, modified)
-     * @param points corners of the part of the view frustum to crop (not null, length&ge;8,
-     * unaffected)
-     * @param shadowMapSize the size of each edge of the shadow map (in pixels), to stabilize the
-     * crop with, keeping shadow edges from flickering as the camera moves, or 0 not to stabilize it
+     * @param points an array of location vectors (not null, unaffected)
      */
-    public static void updateShadowCamera(Scene scene, ParallelCamera shadowCam, Vector3f[] points,
-            float shadowMapSize) {
+    public static void updateShadowCamera(Camera shadowCam, Vector3f[] points) {
+        boolean ortho = shadowCam.isParallelProjection();
+        shadowCam.setProjectionMatrix(null);
+
+        if (ortho) {
+            shadowCam.setFrustum(-1, 1, -1, 1, 1, -1);
+        } else {
+            shadowCam.setFrustumPerspective(45, 1, 1, 150);
+        }
+
+        Matrix4f viewProjMatrix = shadowCam.getViewProjectionMatrix();
+        Matrix4f projMatrix = shadowCam.getProjectionMatrix();
+
+        BoundingBox splitBB = computeBoundForPoints(points, viewProjMatrix);
 
         TempVars vars = TempVars.get();
-        Vector3f[] axes = {shadowCam.getLeft(vars.vect1), shadowCam.getUp(vars.vect2),
-                shadowCam.getDirection(vars.vect3)};
 
-        // bounds along the camera's left, up and direction axes
-        float[] split = emptyBounds();
-        for (int i = 0; i < 8; i++) {
-            for (int a = 0; a < 3; a++) {
-                include(split, a, points[i].dot(axes[a]), 0);
-            }
-        }
-        float[] casters = emptyBounds();
-        float[] receivers = emptyBounds();
-        int casterCount = 0, receiverCount = 0;
-        float[] node = new float[6];
-        BoundingBox box = vars.bbox;
-        Vector3f center = vars.vect4;
-        Vector3f extent = vars.vect5;
+        Vector3f splitMin = splitBB.getMin(vars.vect1);
+        Vector3f splitMax = splitBB.getMax(vars.vect2);
 
-        for (int n : scene.hierarchyOrdered()) {
-            boolean cast = scene.hasTag(AbstractShadowRenderer.CAST_TAG, n);
-            boolean receive = scene.hasTag(AbstractShadowRenderer.RECEIVE_TAG, n);
-            if (!(cast || receive) || !scene.hasMesh(n)) {
-                continue;
-            }
-            scene.getWorldBounds(n, box);
-            box.getCenter(center);
-            box.getExtent(extent);
-            for (int a = 0; a < 3; a++) {
-                Vector3f axis = axes[a];
-                float c = center.dot(axis);
-                float e = FastMath.abs(extent.x * axis.x) + FastMath.abs(extent.y * axis.y)
-                        + FastMath.abs(extent.z * axis.z);
-                node[a * 2] = c - e;
-                node[a * 2 + 1] = c + e;
-            }
-            // nodes beside this part of the view neither shadow nor are shadowed in it
-            if (!overlaps(node, split, 0) || !overlaps(node, split, 1)) {
-                continue;
-            }
-            if (receive && overlaps(node, split, 2)) {
-                merge(receivers, node);
-                receiverCount++;
-            }
-            // casters anywhere between the light and the far end of this part may shadow it
-            if (cast && node[4] <= split[5]) {
-                merge(casters, node);
-                casterCount++;
-            }
-        }
+//        splitMin.z = 0;
 
-        float[] crop = split.clone();
-        if (casterCount > 0 && receiverCount > 0) {
-            //Nehon 08/18/2010 this is to avoid shadow bleeding when the ground is set to only receive shadows
-            float pad = casterCount != receiverCount ? 2.0f : 0f;
-            for (int a = 0; a < 2; a++) {
-                crop[a * 2] = Math.max(Math.max(casters[a * 2] - pad, receivers[a * 2]), split[a * 2]);
-                crop[a * 2 + 1] = Math.min(Math.min(casters[a * 2 + 1] + pad, receivers[a * 2 + 1]), split[a * 2 + 1]);
-            }
-            crop[4] = Math.min(casters[4] - pad, split[4]);
-            crop[5] = Math.min(receivers[5], split[5]);
-        }
+        // Create the crop matrix.
+        float scaleX, scaleY, scaleZ;
+        float offsetX, offsetY, offsetZ;
 
-        float halfWidth = Math.max((crop[1] - crop[0]) * 0.5f, 0f) + CROP_MARGIN;
-        float halfHeight = Math.max((crop[3] - crop[2]) * 0.5f, 0f) + CROP_MARGIN;
-        float centerX = (crop[0] + crop[1]) * 0.5f;
-        float centerY = (crop[2] + crop[3]) * 0.5f;
+        scaleX = 2.0f / (splitMax.x - splitMin.x);
+        scaleY = 2.0f / (splitMax.y - splitMin.y);
+        offsetX = -0.5f * (splitMax.x + splitMin.x) * scaleX;
+        offsetY = -0.5f * (splitMax.y + splitMin.y) * scaleY;
+        scaleZ = 1.0f / (splitMax.z - splitMin.z);
+        offsetZ = -splitMin.z * scaleZ;
 
-        //Shadow map stabilization approximation from shaderX 7
-        //from Practical Cascaded Shadow maps adapted to PSSM
-        if (shadowMapSize > 0) {
-            // scale stabilization: the crop only grows by steps
-            float scaleQuantizer = 0.1f;
-            halfWidth = FastMath.ceil(halfWidth * scaleQuantizer) / scaleQuantizer;
-            halfHeight = FastMath.ceil(halfHeight * scaleQuantizer) / scaleQuantizer;
-            // offset stabilization: the crop only moves by whole texels
-            float texelX = halfWidth * 2f / shadowMapSize;
-            float texelY = halfHeight * 2f / shadowMapSize;
-            centerX = FastMath.ceil(centerX / texelX) * texelX;
-            centerY = FastMath.ceil(centerY / texelY) * texelY;
-        }
+        Matrix4f cropMatrix = vars.tempMat4;
+        cropMatrix.set(scaleX, 0f, 0f, offsetX,
+                0f, scaleY, 0f, offsetY,
+                0f, 0f, scaleZ, offsetZ,
+                0f, 0f, 0f, 1f);
 
-        float near = crop[4] - CROP_MARGIN;
-        float far = Math.max(crop[5], crop[4]) + CROP_MARGIN;
-        shadowCam.setLocation(axes[0].mult(centerX).addLocal(axes[1].mult(centerY)).addLocal(axes[2].mult(near)));
-        ParallelCamera.Frustum frustum = shadowCam.getFrustum();
-        frustum.setHorizontal(halfWidth);
-        frustum.setVertical(halfHeight);
-        shadowCam.setNearDistance(0f);
-        shadowCam.setFarDistance(far - near);
+        Matrix4f result = vars.tempMat42;
+        result.set(cropMatrix);
+        result.multLocal(projMatrix);
+
+        shadowCam.setProjectionMatrix(result);
         vars.release();
     }
 
-    private static float[] emptyBounds() {
-        return new float[] {Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY,
-                Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY,
-                Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
+    /**
+     * OccludersExtractor is a helper class to collect splitOccluders from scene recursively.
+     * It utilizes the scene hierarchy, instead of making the huge flat geometries list first.
+     * Instead of adding all geometries from scene to the RenderQueue.shadowCast and checking
+     * all of them one by one against camera frustum the whole Node is checked first
+     * to hopefully avoid the check on its children.
+     */
+    public static class OccludersExtractor {
+        // global variables set in order not to have recursive process method with too many parameters
+        Matrix4f viewProjMatrix;
+        public Integer casterCount;
+        BoundingBox splitBB, casterBB;
+        GeometryList splitOccluders;
+        TempVars vars;
+
+        public OccludersExtractor() {}
+
+        // initialize the global OccludersExtractor variables
+        public OccludersExtractor(Matrix4f vpm, int cc, BoundingBox sBB, BoundingBox cBB,
+                GeometryList sOCC, TempVars v) {
+            viewProjMatrix = vpm;
+            casterCount = cc;
+            splitBB = sBB;
+            casterBB = cBB;
+            splitOccluders = sOCC;
+            vars = v;
+        }
+
+        /**
+         * Check the rootScene against camera frustum and if intersects process it recursively.
+         * The global OccludersExtractor variables need to be initialized first.
+         * Variables are updated and used in {@link ShadowUtil#updateShadowCamera} at last.
+         *
+         * @param scene the root of the scene to check (may be null)
+         * @return the number of shadow casters found
+         */
+        public int addOccluders(Spatial scene) {
+            if (scene != null) process(scene);
+            return casterCount;
+        }
+
+        private void process(Spatial scene) {
+            if (scene.getCullHint() == Spatial.CullHint.Always) return;
+
+            RenderQueue.ShadowMode shadowMode = scene.getShadowMode();
+            if (scene instanceof Geometry) {
+                // convert bounding box to light's viewproj space
+                Geometry occluder = (Geometry)scene;
+                if (shadowMode != RenderQueue.ShadowMode.Off && shadowMode != RenderQueue.ShadowMode.Receive
+                        && !occluder.isGrouped() && occluder.getWorldBound()!=null) {
+                    BoundingVolume bv = occluder.getWorldBound();
+                    BoundingVolume occBox = bv.transform(viewProjMatrix, vars.bbox);
+
+                    boolean intersects = splitBB.intersects(occBox);
+                    if (!intersects && occBox instanceof BoundingBox) {
+                        BoundingBox occBB = (BoundingBox) occBox;
+                        // Kirill 01/10/2011
+                        // Extend the occluder further into the frustum
+                        // This fixes shadow disappearing issues when
+                        // the caster itself is not in the view camera
+                        // but its shadow is in the camera
+                        //      The number is in world units
+                        occBB.setZExtent(occBB.getZExtent() + 50);
+                        occBB.setCenter(occBB.getCenter().addLocal(0, 0, 25));
+                        if (splitBB.intersects(occBB)) {
+                            //Nehon : prevent NaN and infinity values to screw the final bounding box
+                            if (!Float.isNaN(occBox.getCenter().x) && !Float.isInfinite(occBox.getCenter().x)) {
+                                // To prevent extending the depth range too much
+                                // We return the bound to its former shape
+                                // Before adding it
+                                occBB.setZExtent(occBB.getZExtent() - 50);
+                                occBB.setCenter(occBB.getCenter().subtractLocal(0, 0, 25));
+                                casterBB.mergeLocal(occBox);
+                                casterCount++;
+                            }
+                            if (splitOccluders != null) {
+                                splitOccluders.add(occluder);
+                            }
+                        }
+                    } else if (intersects) {
+                        casterBB.mergeLocal(occBox);
+                        casterCount++;
+                        if (splitOccluders != null) {
+                            splitOccluders.add(occluder);
+                        }
+                    }
+                }
+            } else if (scene instanceof Node && ((Node)scene).getWorldBound() != null) {
+                Node nodeOcc = (Node)scene;
+                boolean intersects = false;
+                // some
+                BoundingVolume bv = nodeOcc.getWorldBound();
+                BoundingVolume occBox = bv.transform(viewProjMatrix, vars.bbox);
+
+                intersects = splitBB.intersects(occBox);
+                if (!intersects && occBox instanceof BoundingBox) {
+                    BoundingBox occBB = (BoundingBox) occBox;
+                    //Kirill 01/10/2011
+                    // Extend the occluder further into the frustum
+                    // This fixes shadow disappearing issues when
+                    // the caster itself is not in the view camera
+                    // but its shadow is in the camera
+                    //      The number is in world units
+                    occBB.setZExtent(occBB.getZExtent() + 50);
+                    occBB.setCenter(occBB.getCenter().addLocal(0, 0, 25));
+                    intersects = splitBB.intersects(occBB);
+                }
+
+                if (intersects) {
+                    for (Spatial child : ((Node)scene).getChildren()) {
+                        process(child);
+                    }
+                }
+            }
+        }
     }
 
-    private static void include(float[] bounds, int axis, float value, float extent) {
-        bounds[axis * 2] = Math.min(bounds[axis * 2], value - extent);
-        bounds[axis * 2 + 1] = Math.max(bounds[axis * 2 + 1], value + extent);
+    /**
+     * Updates the shadow camera to properly contain the given points (which
+     * contain the eye camera frustum corners) and the shadow occluder objects
+     * collected through the traverse of the scene hierarchy
+     *
+     * @param viewPort the ViewPort
+     * @param receivers a list of receiving geometries
+     * @param shadowCam the shadow camera (not null, modified)
+     * @param points an array of location vectors (not null, unaffected)
+     * @param splitOccluders a list of occluding geometries
+     * @param shadowMapSize the size of each edge of the shadow map (in pixels)
+     */
+    public static void updateShadowCamera(ViewPort viewPort,
+            GeometryList receivers,
+            Camera shadowCam,
+            Vector3f[] points,
+            GeometryList splitOccluders,
+            float shadowMapSize) {
+
+        boolean ortho = shadowCam.isParallelProjection();
+
+        shadowCam.setProjectionMatrix(null);
+
+        if (ortho) {
+            shadowCam.setFrustum(-shadowCam.getFrustumFar(), shadowCam.getFrustumFar(), -1, 1, 1, -1);
+        }
+
+        // create transform to rotate points to viewspace
+        Matrix4f viewProjMatrix = shadowCam.getViewProjectionMatrix();
+
+        BoundingBox splitBB = computeBoundForPoints(points, viewProjMatrix);
+
+        TempVars vars = TempVars.get();
+
+        BoundingBox casterBB = new BoundingBox();
+        BoundingBox receiverBB = new BoundingBox();
+
+        int casterCount = 0, receiverCount = 0;
+
+        for (int i = 0; i < receivers.size(); i++) {
+            // convert bounding box to light's viewproj space
+            Geometry receiver = receivers.get(i);
+            BoundingVolume bv = receiver.getWorldBound();
+            BoundingVolume recvBox = bv.transform(viewProjMatrix, vars.bbox);
+
+            if (splitBB.intersects(recvBox)) {
+                //Nehon : prevent NaN and infinity values to screw the final bounding box
+                if (!Float.isNaN(recvBox.getCenter().x) && !Float.isInfinite(recvBox.getCenter().x)) {
+                    receiverBB.mergeLocal(recvBox);
+                    receiverCount++;
+                }
+            }
+        }
+
+        // collect splitOccluders through scene recursive traverse
+        OccludersExtractor occExt = new OccludersExtractor(viewProjMatrix, casterCount, splitBB, casterBB, splitOccluders, vars);
+        for (Spatial scene : viewPort.getScenes()) {
+            occExt.addOccluders(scene);
+        }
+        casterCount = occExt.casterCount;
+
+        if (casterCount == 0) {
+            vars.release();
+            return;
+        }
+
+        //Nehon 08/18/2010 this is to avoid shadow bleeding when the ground is set to only receive shadows
+        if (casterCount != receiverCount) {
+            casterBB.setXExtent(casterBB.getXExtent() + 2.0f);
+            casterBB.setYExtent(casterBB.getYExtent() + 2.0f);
+            casterBB.setZExtent(casterBB.getZExtent() + 2.0f);
+        }
+
+        Vector3f casterMin = casterBB.getMin(vars.vect1);
+        Vector3f casterMax = casterBB.getMax(vars.vect2);
+
+        Vector3f receiverMin = receiverBB.getMin(vars.vect3);
+        Vector3f receiverMax = receiverBB.getMax(vars.vect4);
+
+        Vector3f splitMin = splitBB.getMin(vars.vect5);
+        Vector3f splitMax = splitBB.getMax(vars.vect6);
+
+        splitMin.z = 0;
+
+//        if (!ortho) {
+//            shadowCam.setFrustumPerspective(45, 1, 1, splitMax.z);
+//        }
+
+        Matrix4f projMatrix = shadowCam.getProjectionMatrix();
+
+        Vector3f cropMin = vars.vect7;
+        Vector3f cropMax = vars.vect8;
+
+        // IMPORTANT: Special handling for Z values
+        cropMin.x = max(max(casterMin.x, receiverMin.x), splitMin.x);
+        cropMax.x = min(min(casterMax.x, receiverMax.x), splitMax.x);
+
+        cropMin.y = max(max(casterMin.y, receiverMin.y), splitMin.y);
+        cropMax.y = min(min(casterMax.y, receiverMax.y), splitMax.y);
+
+        cropMin.z = min(casterMin.z, splitMin.z);
+        cropMax.z = min(receiverMax.z, splitMax.z);
+
+
+        // Create the crop matrix.
+        float scaleX, scaleY, scaleZ;
+        float offsetX, offsetY, offsetZ;
+
+        float deltaCropX = cropMax.x - cropMin.x;
+        float deltaCropY = cropMax.y - cropMin.y;
+        scaleX = deltaCropX == 0 ? 0 : 2.0f / deltaCropX;
+        scaleY = deltaCropY == 0 ? 0 : 2.0f / deltaCropY;
+
+        //Shadow map stabilization approximation from shaderX 7
+        //from Practical Cascaded Shadow maps adapted to PSSM
+        //scale stabilization
+        float halfTextureSize = shadowMapSize * 0.5f;
+
+        if (halfTextureSize != 0 && scaleX >0 && scaleY>0) {
+            float scaleQuantizer = 0.1f;
+            scaleX = 1.0f / FastMath.ceil(1.0f / scaleX * scaleQuantizer) * scaleQuantizer;
+            scaleY = 1.0f / FastMath.ceil(1.0f / scaleY * scaleQuantizer) * scaleQuantizer;
+        }
+
+        offsetX = -0.5f * (cropMax.x + cropMin.x) * scaleX;
+        offsetY = -0.5f * (cropMax.y + cropMin.y) * scaleY;
+
+
+        //Shadow map stabilization approximation from shaderX 7
+        //from Practical Cascaded Shadow maps adapted to PSSM
+        //offset stabilization
+        if (halfTextureSize != 0  && scaleX >0 && scaleY>0) {
+            offsetX = FastMath.ceil(offsetX * halfTextureSize) / halfTextureSize;
+            offsetY = FastMath.ceil(offsetY * halfTextureSize) / halfTextureSize;
+        }
+
+        float deltaCropZ = cropMax.z - cropMin.z;
+        scaleZ = deltaCropZ == 0 ? 0 : 1.0f / deltaCropZ;
+        offsetZ = -cropMin.z * scaleZ;
+
+
+
+
+        Matrix4f cropMatrix = vars.tempMat4;
+        cropMatrix.set(scaleX, 0f, 0f, offsetX,
+                0f, scaleY, 0f, offsetY,
+                0f, 0f, scaleZ, offsetZ,
+                0f, 0f, 0f, 1f);
+
+        Matrix4f result = vars.tempMat42;
+        result.set(cropMatrix);
+        result.multLocal(projMatrix);
+
+        shadowCam.setProjectionMatrix(result);
+        vars.release();
     }
 
-    private static boolean overlaps(float[] a, float[] b, int axis) {
-        return a[axis * 2] <= b[axis * 2 + 1] && a[axis * 2 + 1] >= b[axis * 2];
+    /**
+     * Populates the outputGeometryList with the geometry of the
+     * inputGeometryList that are in the frustum of the given camera
+     *
+     * @param inputGeometryList The list containing all geometries to check
+     * against the camera frustum
+     * @param camera the camera to check geometries against
+     * @param outputGeometryList the list of all geometries that are in the
+     * camera frustum
+     */
+    public static void getGeometriesInCamFrustum(GeometryList inputGeometryList,
+            Camera camera,
+            GeometryList outputGeometryList) {
+        for (int i = 0; i < inputGeometryList.size(); i++) {
+            Geometry g = inputGeometryList.get(i);
+            int planeState = camera.getPlaneState();
+            camera.setPlaneState(0);
+            if (camera.contains(g.getWorldBound()) != Camera.FrustumIntersect.Outside) {
+                outputGeometryList.add(g);
+            }
+            camera.setPlaneState(planeState);
+        }
+
     }
 
-    private static void merge(float[] bounds, float[] other) {
-        for (int a = 0; a < 3; a++) {
-            include(bounds, a, other[a * 2], 0);
-            include(bounds, a, other[a * 2 + 1], 0);
+    /**
+     * Populates the outputGeometryList with the rootScene children geometries
+     * that are in the frustum of the given camera
+     *
+     * @param rootScene the rootNode of the scene to traverse
+     * @param camera the camera to check geometries against
+     * @param mode the ShadowMode to test for
+     * @param outputGeometryList the list of all geometries that are in the
+     * camera frustum
+     */
+    public static void getGeometriesInCamFrustum(Spatial rootScene, Camera camera, RenderQueue.ShadowMode mode, GeometryList outputGeometryList) {
+        if (rootScene != null && rootScene instanceof Node) {
+            int planeState = camera.getPlaneState();
+            addGeometriesInCamFrustumFromNode(camera, (Node)rootScene, mode, outputGeometryList);
+            camera.setPlaneState(planeState);
+        }
+    }
+
+    /**
+     * Helper function to distinguish between Occluders and Receivers
+     *
+     * @param shadowMode the ShadowMode tested
+     * @param desired the desired ShadowMode
+     * @return true if tested ShadowMode matches the desired one
+     */
+    static private boolean checkShadowMode(RenderQueue.ShadowMode shadowMode, RenderQueue.ShadowMode desired)
+    {
+        if (shadowMode != RenderQueue.ShadowMode.Off)
+        {
+            switch (desired) {
+                case Cast :
+                    return shadowMode==RenderQueue.ShadowMode.Cast || shadowMode==RenderQueue.ShadowMode.CastAndReceive;
+                case Receive:
+                    return shadowMode==RenderQueue.ShadowMode.Receive || shadowMode==RenderQueue.ShadowMode.CastAndReceive;
+                case CastAndReceive:
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Helper function used to recursively populate the outputGeometryList
+     * with geometry children of scene node
+     *
+     * @param camera
+     * @param scene the root of the scene to traverse (may be null)
+     * @param mode the ShadowMode to test for
+     * @param outputGeometryList
+     */
+    private static void addGeometriesInCamFrustumFromNode(Camera camera, Node scene, RenderQueue.ShadowMode mode, GeometryList outputGeometryList) {
+        if (scene.getCullHint() == Spatial.CullHint.Always) return;
+        camera.setPlaneState(0);
+        if (camera.contains(scene.getWorldBound()) != Camera.FrustumIntersect.Outside) {
+            for (Spatial child: scene.getChildren()) {
+                if (child instanceof Node) addGeometriesInCamFrustumFromNode(camera, (Node)child, mode, outputGeometryList);
+                else if (child instanceof Geometry && child.getCullHint() != Spatial.CullHint.Always) {
+                    camera.setPlaneState(0);
+                    if (checkShadowMode(child.getShadowMode(), mode) &&
+                            !((Geometry)child).isGrouped() &&
+                            camera.contains(child.getWorldBound()) != Camera.FrustumIntersect.Outside) {
+                      outputGeometryList.add((Geometry)child);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Populates the outputGeometryList with the geometry of the
+     * inputGeometryList that are in the radius of a light.
+     * The array must contain 6 cameras, initialized to represent the viewspace of a point light.
+     *
+     * @param inputGeometryList The list containing all geometries to check
+     * against the camera frustum
+     * @param cameras the camera array to check geometries against
+     * @param outputGeometryList the list of all geometries that are in the
+     * camera frustum
+     */
+    public static void getGeometriesInLightRadius(GeometryList inputGeometryList,
+            Camera[] cameras,
+            GeometryList outputGeometryList) {
+        for (int i = 0; i < inputGeometryList.size(); i++) {
+            Geometry g = inputGeometryList.get(i);
+            boolean inFrustum = false;
+            for (int j = 0; j < cameras.length && inFrustum == false; j++) {
+                Camera camera = cameras[j];
+                int planeState = camera.getPlaneState();
+                camera.setPlaneState(0);
+                inFrustum = camera.contains(g.getWorldBound()) != Camera.FrustumIntersect.Outside;
+                camera.setPlaneState(planeState);
+            }
+            if (inFrustum) {
+                outputGeometryList.add(g);
+            }
+        }
+
+    }
+
+    /**
+     * Populates the outputGeometryList with the geometries of the children
+     * of OccludersExtractor.rootScene node that are both in the frustum of the given vpCamera and some camera inside cameras array.
+     * The array of cameras must be initialized to represent the light viewspace of some light like pointLight or spotLight
+     *
+     * @param rootScene the root of the scene to traverse (may be null)
+     * @param vpCamera the viewPort camera
+     * @param cameras the camera array to check geometries against, representing the light viewspace
+     * @param mode the ShadowMode to test for
+     * @param outputGeometryList the output list of all geometries that are in the camera frustum
+     */
+    public static void getLitGeometriesInViewPort(Spatial rootScene, Camera vpCamera, Camera[] cameras, RenderQueue.ShadowMode mode, GeometryList outputGeometryList) {
+        if (rootScene != null && rootScene instanceof Node) {
+            addGeometriesInCamFrustumAndViewPortFromNode(vpCamera, cameras, rootScene, mode, outputGeometryList);
+        }
+    }
+    /**
+     * Helper function to recursively collect the geometries for getLitGeometriesInViewPort function.
+     *
+     * @param vpCamera the viewPort camera
+     * @param cameras the camera array to check geometries against, representing the light viewspace
+     * @param scene the Node to traverse or geometry to possibly add
+     * @param outputGeometryList the output list of all geometries that are in the camera frustum
+     */
+    private static void addGeometriesInCamFrustumAndViewPortFromNode(Camera vpCamera, Camera[] cameras, Spatial scene, RenderQueue.ShadowMode mode, GeometryList outputGeometryList) {
+        if (scene.getCullHint() == Spatial.CullHint.Always) return;
+
+        boolean inFrustum = false;
+        for (int j = 0; j < cameras.length && inFrustum == false; j++) {
+            Camera camera = cameras[j];
+            int planeState = camera.getPlaneState();
+            camera.setPlaneState(0);
+            inFrustum = camera.contains(scene.getWorldBound()) != Camera.FrustumIntersect.Outside && scene.checkCulling(vpCamera);
+            camera.setPlaneState(planeState);
+        }
+        if (inFrustum) {
+            if (scene instanceof Node)
+            {
+                Node node = (Node)scene;
+                for (Spatial child: node.getChildren()) {
+                    addGeometriesInCamFrustumAndViewPortFromNode(vpCamera, cameras, child, mode, outputGeometryList);
+                }
+            }
+            else if (scene instanceof Geometry) {
+                if (checkShadowMode(scene.getShadowMode(), mode) && !((Geometry)scene).isGrouped()) {
+                    outputGeometryList.add((Geometry)scene);
+                }
+            }
         }
     }
 

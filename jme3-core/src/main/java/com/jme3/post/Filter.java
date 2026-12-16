@@ -299,13 +299,17 @@ public abstract class Filter {
                 renderedImage.destroy(); // also destroys the view
                 renderedImage = null;
             }
-            renderFrameBuffer = null;
-            renderedTexture = null;
+            if (renderFrameBuffer != null) {renderFrameBuffer = null;
+                renderFrameBuffer = null;
+            }
+            if (renderedTexture != null && renderedTexture.getImage() != null) {renderedTexture = null;
             renderedTextureBilinear = null;
             targetPipelines.clear();
-            if (layout != null) {
-                shader.releaseDescriptors(this);
+                renderedTexture = null;
             }
+            if (layout != null&& depthTexture.getImage() != null) {
+                shader.releaseDescriptors(this);
+                depthTexture = null;}
         }
 
         @Override

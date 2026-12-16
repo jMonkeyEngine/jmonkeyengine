@@ -485,7 +485,9 @@ public class BoundingSphere implements BoundingVolume, Collidable {
      * @param volume
      *            the sphere to combine with this sphere.
      * @return a new sphere
+     * @deprecated Use {@link #mergeWith} instead.
      */
+    @Deprecated
     public BoundingVolume merge(BoundingVolume volume) {
         if (volume == null) {
             return this;
@@ -609,9 +611,9 @@ public class BoundingSphere implements BoundingVolume, Collidable {
         float length = (float) Math.sqrt(lengthSquared);
 
         Vector3f rCenter = rVal.center;
-        if (length > RADIUS_EPSILON && Float.isFinite(length)) {
+        if (length > 0f && Float.isFinite(length)) {
             float coeff = (length + radiusDiff) / (2.0f * length);
-            rCenter.set(center.addLocal(diff.multLocal(coeff)));
+            center.add(diff.multLocal(coeff), rCenter);
         } else {
             rCenter.set(center);
         }

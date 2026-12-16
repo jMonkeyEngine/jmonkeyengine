@@ -31,15 +31,12 @@
  */
 package com.jme3.math;
 
-import org.junit.Test;
-
-import static org.junit.Assert.*;
-import org.junit.Ignore;
-
 import java.lang.Math;
 
-import org.junit.Rule;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Verifies that algorithms in {@link FastMath} are working correctly.
@@ -47,8 +44,6 @@ import org.junit.rules.ExpectedException;
  * @author Kirill Vainer
  */
 public class FastMathTest {
-
-    @Rule public ExpectedException thrown = ExpectedException.none();
     
     private int nearestPowerOfTwoSlow(int number) {
         return (int) Math.pow(2, Math.ceil(Math.log(number) / Math.log(2)));
@@ -77,7 +72,7 @@ public class FastMathTest {
                             FastMath.nextRandomFloat());
     }
 
-    @Ignore
+    @Disabled
     @Test
     public void testCounterClockwise() {
         for (int i = 0; i < 100; i++) {
@@ -344,8 +339,7 @@ public class FastMathTest {
 
     @Test
     public void testConvertFloatToHalfUnsupportedOperationException() {
-        thrown.expect(UnsupportedOperationException.class);
-        FastMath.convertFloatToHalf(Float.NaN);
+        assertThrows(UnsupportedOperationException.class, () -> FastMath.convertFloatToHalf(Float.NaN));
     }
 
     @Test
@@ -353,8 +347,8 @@ public class FastMathTest {
         assertEquals((short)-1024, FastMath.convertFloatToHalf(Float.NEGATIVE_INFINITY));
         assertEquals((short)31744, FastMath.convertFloatToHalf(Float.POSITIVE_INFINITY));
         assertEquals((short)-1025, FastMath.convertFloatToHalf(-131328.0f));
-        assertEquals((short)-32767, FastMath.convertFloatToHalf(-0x1p-135f));
-        assertEquals((short)1, FastMath.convertFloatToHalf(0x1.008p-71f));
+        assertEquals((short)0x8000, FastMath.convertFloatToHalf(-0x1p-135f));
+        assertEquals((short)0, FastMath.convertFloatToHalf(0x1.008p-71f));
         assertEquals((short)31743, FastMath.convertFloatToHalf(0x1.008p+121f));
         assertEquals((short)0, FastMath.convertFloatToHalf(0.0f));
     }
@@ -364,7 +358,7 @@ public class FastMathTest {
         assertEquals(Float.POSITIVE_INFINITY, FastMath.convertHalfToFloat((short)31744), 0.0f);
         assertEquals(0.0f, FastMath.convertHalfToFloat((short)0), 0.0f);
         assertEquals(65504.0f, FastMath.convertHalfToFloat((short)31743), 0.0f);
-        assertEquals(-65536.0f, FastMath.convertHalfToFloat((short)-1024), 0.0f);
+        assertEquals(Float.NEGATIVE_INFINITY, FastMath.convertHalfToFloat((short)-1024), 0.0f);
         assertEquals(-65504.0f, FastMath.convertHalfToFloat((short)-1025), 0.0f);
     }
 
@@ -854,5 +848,79 @@ public class FastMathTest {
         assertEquals(4294969900f, retval.getX(), 0.0f);
         assertEquals(0.0f, retval.getY(), 0.0f);
         assertEquals(0.0f, retval.getZ(), 0.0f);
+    }
+
+    @Test
+    public void testAlignToPowerOfTwo() {
+        // Test with various power-of-two values
+        assertEquals(8, FastMath.alignToPowerOfTwo(5, 4));
+        assertEquals(8, FastMath.alignToPowerOfTwo(8, 4));
+        assertEquals(16, FastMath.alignToPowerOfTwo(15, 16));
+        assertEquals(16, FastMath.alignToPowerOfTwo(16, 16));
+        assertEquals(32, FastMath.alignToPowerOfTwo(17, 16));
+        assertEquals(1, FastMath.alignToPowerOfTwo(1, 1));
+        assertEquals(2, FastMath.alignToPowerOfTwo(2, 2));
+        assertEquals(4, FastMath.alignToPowerOfTwo(3, 4));
+        assertEquals(64, FastMath.alignToPowerOfTwo(50, 64));
+        assertEquals(128, FastMath.alignToPowerOfTwo(100, 128));
+        
+        // Test edge cases
+        assertEquals(256, FastMath.alignToPowerOfTwo(256, 256));
+        assertEquals(512, FastMath.alignToPowerOfTwo(257, 256));
+        
+        // Test that it throws for non-power-of-two values
+        try {
+            FastMath.alignToPowerOfTwo(10, 3);
+            fail("Expected IllegalArgumentException for non-power-of-two");
+        } catch (IllegalArgumentException e) {
+            // Expected
+        }
+        
+        try {
+            FastMath.alignToPowerOfTwo(10, 6);
+            fail("Expected IllegalArgumentException for non-power-of-two");
+        } catch (IllegalArgumentException e) {
+            // Expected
+        }
+    }
+
+    @Test
+    public void testToMultipleOf() {
+        // Test with various values including non-powers-of-two
+        assertEquals(6, FastMath.toMultipleOf(5, 3));
+        assertEquals(6, FastMath.toMultipleOf(6, 3));
+        assertEquals(9, FastMath.toMultipleOf(7, 3));
+        assertEquals(10, FastMath.toMultipleOf(10, 5));
+        assertEquals(15, FastMath.toMultipleOf(11, 5));
+        assertEquals(7, FastMath.toMultipleOf(5, 7));
+        assertEquals(7, FastMath.toMultipleOf(7, 7));
+        assertEquals(14, FastMath.toMultipleOf(8, 7));
+        
+        // Test with power-of-two values (should work too)
+        assertEquals(8, FastMath.toMultipleOf(5, 4));
+        assertEquals(8, FastMath.toMultipleOf(8, 4));
+        assertEquals(16, FastMath.toMultipleOf(15, 16));
+        assertEquals(16, FastMath.toMultipleOf(16, 16));
+        assertEquals(32, FastMath.toMultipleOf(17, 16));
+        
+        // Test edge cases
+        assertEquals(1, FastMath.toMultipleOf(1, 1));
+        assertEquals(100, FastMath.toMultipleOf(100, 100));
+        assertEquals(200, FastMath.toMultipleOf(101, 100));
+        
+        // Test that it throws for non-positive values
+        try {
+            FastMath.toMultipleOf(10, 0);
+            fail("Expected IllegalArgumentException for p=0");
+        } catch (IllegalArgumentException e) {
+            // Expected
+        }
+        
+        try {
+            FastMath.toMultipleOf(10, -5);
+            fail("Expected IllegalArgumentException for negative p");
+        } catch (IllegalArgumentException e) {
+            // Expected
+        }
     }
 }

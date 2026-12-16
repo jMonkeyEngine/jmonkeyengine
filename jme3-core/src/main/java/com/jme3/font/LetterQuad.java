@@ -47,7 +47,7 @@ class LetterQuad {
     private static final float LINE_DIR = -1;
 
     private final BitmapFont font;
-    private final char c;
+    private char c;
     private final int index;
     private int style;
 
@@ -100,6 +100,38 @@ class LetterQuad {
         this.eol = isLineFeed();
         setBitmapChar(c);
         prev.insert(this);
+    }
+
+    /**
+     * Copies the character and its explicit style/color, rebuilding its layout.
+     *
+     * @param original the character to copy
+     * @param previous the previous quad in the new chain
+     */
+    LetterQuad(LetterQuad original, LetterQuad previous) {
+        this.font = previous.font;
+        this.rightToLeft = previous.rightToLeft;
+        this.c = original.c;
+        this.index = previous.index + 1;
+        this.style = original.style;
+        this.colorInt = original.colorInt;
+        invalidate();
+        previous.insert(this);
+    }
+
+    /**
+     * Reinitializes a cached quad as a newly created character at the same index.
+     *
+     * @param c the new character at this quad's index
+     */
+    void reset(char c) {
+        this.c = c;
+        style = 0;
+        colorInt = 0xFFFFFFFF;
+        xAdvance = 0;
+        lineY = 0;
+        sizeScale = 1;
+        invalidate();
     }
 
     LetterQuad addNextCharacter(char c) {
@@ -270,12 +302,10 @@ class LetterQuad {
 
     void setColor(ColorRGBA color) {
         this.color.set(color);
-        invalidate();
     }
 
     void setAlpha(float alpha) {
         color.setAlpha(alpha);
-        invalidate();
     }
 
     void setBitmapChar(char c) {
