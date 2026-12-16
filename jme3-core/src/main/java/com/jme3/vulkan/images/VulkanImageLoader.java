@@ -178,7 +178,7 @@ public class VulkanImageLoader implements AssetLoader {
             image.transitionLayout(commands, EngineImage.Layout.ShaderReadOnlyOptimal);
             commands.endRecording();
             commands.submit();
-            transferPool.getQueue().waitIdle();
+            commands.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
             return image;
         } finally {
             staging.destroy();

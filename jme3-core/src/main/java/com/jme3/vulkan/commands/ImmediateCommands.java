@@ -2,6 +2,7 @@ package com.jme3.vulkan.commands;
 
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.sync.TimelineSemaphore;
+import com.jme3.vulkan.sync.VulkanTimelineSemaphore;
 
 import java.util.Deque;
 import java.util.LinkedList;
@@ -10,13 +11,13 @@ import java.util.concurrent.TimeUnit;
 @Deprecated // deprecated but keep for future reference
 public class ImmediateCommands {
 
-    private final CommandPool pool;
+    private final VulkanCommandPool pool;
     private final int maxAlloc;
     private final Deque<CachedCmdBuffer> buffers = new LinkedList<>();
     private final TimelineSemaphore completion;
     private int numAllocs = 0;
 
-    public ImmediateCommands(CommandPool pool) {
+    public ImmediateCommands(VulkanCommandPool pool) {
         this(pool, 64);
     }
 
@@ -25,11 +26,11 @@ public class ImmediateCommands {
      * @param pool allocating command pool
      * @param maxAlloc maximum number of buffers that may be allocated (unbounded if not positive)
      */
-    public ImmediateCommands(CommandPool pool, int maxAlloc) {
+    public ImmediateCommands(VulkanCommandPool pool, int maxAlloc) {
         assert pool.getFlags().contains(CommandPool.Create.ResetCommandBuffer) : "Command pool must allow buffers to be reset.";
         this.pool = pool;
         this.maxAlloc = maxAlloc;
-        this.completion = new TimelineSemaphore(pool.getDevice());
+        this.completion = new VulkanTimelineSemaphore(pool.getDevice());
     }
 
     /**

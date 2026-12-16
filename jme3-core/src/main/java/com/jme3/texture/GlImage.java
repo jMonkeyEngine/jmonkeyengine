@@ -45,6 +45,7 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.OpenGLEnums;
 import com.jme3.vulkan.util.Flag;
@@ -90,6 +91,7 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     protected LastTextureState lastTextureState = new LastTextureState();
     private boolean updateNeeded = true;
     private Handle handle;
+    private EngineImage.Layout layout = EngineImage.Layout.Undefined;
     private ResourceLifecycle lifecycle;
 
     /**
@@ -329,13 +331,14 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
 
     /**
-     * OpenGL has no image layouts.
+     * OpenGL has no image layouts, but the layout last {@link #transitionLayout transitioned to}
+     * is kept, so code written for any graphics API can track it.
      *
-     * @return {@link EngineImage.Layout#General}
+     * @return layout last transitioned to
      */
     @Override
     public EngineImage.Layout getLayout() {
-        return EngineImage.Layout.General;
+        return layout;
     }
 
     @Override
@@ -383,13 +386,41 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
 
     /**
-     * Not supported: OpenGL has no image layouts.
+     * Records the transition with {@code cmd}, which for OpenGL command buffers is at most a memory
+     * barrier, and keeps {@code layout} as this image's layout.
      *
-     * @throws UnsupportedOperationException always
+     * @param cmd command buffer
+     * @param layout layout to transition to
      */
     @Override
     public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
-        throw new UnsupportedOperationException("OpenGL images have no layouts.");
+        cmd.cmdTransitionLayout(this, this.layout, layout);
+        this.layout = layout;
+    }
+
+    /**
+     * Creates a view object that refers to this image's OpenGL texture. The texture is created
+     * lazily by {@link #update(int)}, so the view's handle is only nonzero once it has been.
+     * <p>
+     * The texture is allocated with mutable storage, which OpenGL cannot create texture views of,
+     * so a view always sees the whole texture, whatever range or format it was created with.
+     *
+     * @param view view of this image
+     * @return the native view
+     */
+    @Override
+    public ImageView.Native createNativeView(ImageView view) {
+        Handle h = handle;
+        return new ImageView.Native() {
+            @Override
+            public long getHandle() {
+                return h.id;
+            }
+            @Override
+            public void destroy() {
+                // the texture belongs to the image
+            }
+        };
     }
 
     /**
@@ -478,6 +509,7 @@ public class GlImage implements EngineImage, Savable, Cloneable {
             throw new AssertionError(e);
         }
         clone.initHandle();
+        clone.layout = EngineImage.Layout.Undefined;
         clone.mipMapSizes = mipMapSizes != null ? mipMapSizes.clone() : null;
         clone.data = data != null ? new ArrayList<>(data) : null;
         clone.lastTextureState = new LastTextureState();

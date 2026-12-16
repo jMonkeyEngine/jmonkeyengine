@@ -1,75 +1,42 @@
 package com.jme3.vulkan.descriptors;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.compile.Final;
-import com.jme3.vulkan.compile.FinalWriter;
-import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.util.Flag;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkDescriptorSetLayoutBinding;
-import org.lwjgl.vulkan.VkDescriptorSetLayoutCreateInfo;
-import org.lwjgl.vulkan.VkDevice;
 
-import java.nio.LongBuffer;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.jme3.vulkan.VulkanUtils.check;
-import static org.lwjgl.vulkan.VK10.vkCreateDescriptorSetLayout;
-import static org.lwjgl.vulkan.VK10.vkDestroyDescriptorSetLayout;
-
 /**
- * Layout of the bindings in a descriptor set, created by its {@link Builder}. The layout lives
- * until it or its device is destroyed.
+ * Layout of the bindings in a descriptor set, created by a {@link Builder} from
+ * {@link com.jme3.backend.Engine#createDescriptorSetLayout()}. The layout lives until it or its
+ * engine is destroyed.
+ *
+ * @see VulkanDescriptorSetLayout
  */
-public class DescriptorSetLayout implements Destructable {
-
-    private final Map<Integer, Binding> bindings = new HashMap<>();
-    @Final private long handle;
-    @Final private ResourceLifecycle lifecycle;
-
-    private DescriptorSetLayout() {}
+public interface DescriptorSetLayout extends Destructable {
 
     /**
-     * @return {@code VkDescriptorSetLayout} handle
+     * @return native layout handle, or 0 if the graphics API has no such object
      */
-    public long getHandle() {
-        return handle;
-    }
+    long getHandle();
 
-    @Override
-    public ResourceLifecycle getLifecycle() {
-        return lifecycle;
-    }
+    /**
+     * @return the bindings of this layout, by binding slot
+     */
+    Map<Integer, Binding> getBindings();
 
-    public Map<Integer, Binding> getBindings() {
-        return Collections.unmodifiableMap(bindings);
-    }
+    /**
+     * Collects the bindings of a {@link DescriptorSetLayout} and creates it.
+     */
+    interface Builder {
 
-    public static Builder build(LogicalDevice<?> device) {
-        return new Builder(device);
-    }
-
-    public static class Builder {
-
-        private final LogicalDevice<?> device;
-        private final DescriptorSetLayout layout = new DescriptorSetLayout();
-
-        private Builder(LogicalDevice<?> device) {
-            this.device = device;
-        }
-
-        public Builder addBinding(DescriptorType type, int bindingSlot, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
+        default Builder addBinding(DescriptorType type, int bindingSlot, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
             return addBinding(type, bindingSlot, 1, stages, logic);
         }
 
-        public Builder addBinding(DescriptorType type, int bindingSlot, int descriptors, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
-            layout.bindings.put(bindingSlot, new Binding(type, descriptors, stages, logic));
-            return this;
-        }
+        Builder addBinding(DescriptorType type, int bindingSlot, int descriptors, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic);
 
         /**
          * Creates the layout from the added bindings.
@@ -77,46 +44,54 @@ public class DescriptorSetLayout implements Destructable {
          * @return the layout
          * @throws IllegalStateException if this builder already built its layout
          */
-        @FinalWriter
-        public DescriptorSetLayout build() {
-            if (layout.lifecycle != null) {
-                throw new IllegalStateException("Layout is already built.");
-            }
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                VkDescriptorSetLayoutBinding.Buffer layoutBindings = VkDescriptorSetLayoutBinding.calloc(layout.bindings.size(), stack);
-                for (Map.Entry<Integer, Binding> e : layout.bindings.entrySet()) {
-                    layoutBindings.get()
-                            .binding(e.getKey())
-                            .descriptorType(e.getValue().getType().getEnum())
-                            .descriptorCount(e.getValue().getDescriptors())
-                            .stageFlags(e.getValue().getStages().bits());
-                }
-                VkDescriptorSetLayoutCreateInfo create = VkDescriptorSetLayoutCreateInfo.calloc(stack)
-                        .sType$Default()
-                        .pBindings(layoutBindings.flip());
-                LongBuffer idBuf = stack.mallocLong(1);
-                check(vkCreateDescriptorSetLayout(device.getHandle(), create, null, idBuf),
-                        "Failed to create descriptor set layout.");
-                layout.handle = idBuf.get(0);
-            }
-            // the destroyer must not reference the layout, or the leak backstop could never see it
-            VkDevice deviceHandle = device.getHandle();
-            long handle = layout.handle;
-            layout.lifecycle = new ResourceLifecycle(layout, () -> vkDestroyDescriptorSetLayout(deviceHandle, handle, null));
-            device.getLifecycle().addDependent(layout.lifecycle);
-            return layout;
-        }
+        DescriptorSetLayout build();
 
     }
 
-    public static class Binding {
+    /**
+     * {@link Builder} that collects the bindings, for backends to create their layout from.
+     */
+    abstract class AbstractBuilder implements Builder {
+
+        private final Map<Integer, Binding> bindings = new HashMap<>();
+        private boolean built = false;
+
+        @Override
+        public Builder addBinding(DescriptorType type, int bindingSlot, int descriptors, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
+            if (built) {
+                throw new IllegalStateException("Layout is already built.");
+            }
+            bindings.put(bindingSlot, new Binding(type, descriptors, stages, logic));
+            return this;
+        }
+
+        @Override
+        public DescriptorSetLayout build() {
+            if (built) {
+                throw new IllegalStateException("Layout is already built.");
+            }
+            built = true;
+            return create(Collections.unmodifiableMap(new HashMap<>(bindings)));
+        }
+
+        /**
+         * Creates the layout.
+         *
+         * @param bindings the added bindings, by binding slot (unmodifiable)
+         * @return the layout
+         */
+        protected abstract DescriptorSetLayout create(Map<Integer, Binding> bindings);
+
+    }
+
+    class Binding {
 
         private final DescriptorType type;
         private final int descriptors;
         private final Flag<ShaderStage> stages;
         private final BindingLogic<Object, Object> logic;
 
-        private Binding(DescriptorType type, int descriptors, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
+        public Binding(DescriptorType type, int descriptors, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
             this.type = type;
             this.descriptors = descriptors;
             this.stages = stages;

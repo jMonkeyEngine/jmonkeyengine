@@ -143,7 +143,7 @@ public class ImageTexture implements Texture, Destructable {
                 image.transitionLayout(commands, EngineImage.Layout.ShaderReadOnlyOptimal);
                 commands.endRecording();
                 commands.submit();
-                transferPool.getQueue().waitIdle();
+                commands.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
             } catch (RuntimeException e) {
                 image.destroy();
                 throw e;

@@ -12,7 +12,7 @@ import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.mesh.lod.LodContext;
 import com.jme3.vulkan.mesh.lod.LodSelector;
 import com.jme3.vulkan.pipeline.PipelineLayout;
-import com.jme3.vulkan.pipeline.graphics.GraphicsPipeline;
+import com.jme3.vulkan.pipeline.Pipeline;
 import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
 import com.jme3.vulkan.scene.properties.LodSelectorType;
@@ -51,7 +51,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
     private final String tag;
     // read by every vertex attribute a mesh lacks; null attributes read 4 bytes at offset zero
     private final GpuBuffer nullVertexBuffer;
-    private final Map<PipelineKey, GraphicsPipeline> pipelineCache = new HashMap<>();
+    private final Map<PipelineKey, Pipeline> pipelineCache = new HashMap<>();
     private final LodContext lodContext = new LodContext();
     private final BoundingBox tempBounds = new BoundingBox();
 
@@ -184,7 +184,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * @param key pipeline key
      */
     protected void bindPipeline(CommandBuffer cmd, PipelineKey key) {
-        cmd.cmdBindPipeline(pipelineCache.computeIfAbsent(key, k -> new GraphicsPipeline(layout, shader.getModules().values(), k)));
+        cmd.cmdBindPipeline(pipelineCache.computeIfAbsent(key, k -> layout.createGraphicsPipeline(shader.getModules().values(), k)));
     }
 
     /**

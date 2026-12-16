@@ -49,7 +49,7 @@ import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.pipeline.graphics.DepthTest;
-import com.jme3.vulkan.pipeline.graphics.GraphicsPipeline;
+import com.jme3.vulkan.pipeline.Pipeline;
 import com.jme3.vulkan.shadergen.Sampler;
 import com.jme3.vulkan.shadergen.vars.Sampler2D;
 import com.jme3.vulkan.util.Flag;
@@ -103,7 +103,7 @@ public abstract class Filter {
         private final String name;
         private final FilterShader shader;
         private Collection<ShaderModule> stages;
-        private final Map<PipelineKey, GraphicsPipeline> pipelines = new HashMap<>();
+        private final Map<PipelineKey, Pipeline> pipelines = new HashMap<>();
         // targets are few and live long, so pipelines are looked up by target without building a key,
         // unless the shader's specialization changed since the target's pipeline was made
         private final Map<FrameBuffer, TargetPipeline> targetPipelines = new IdentityHashMap<>();
@@ -249,7 +249,7 @@ public abstract class Filter {
             input.set(this, texture);
         }
 
-        private GraphicsPipeline getPipeline(FrameBuffer target) {
+        private Pipeline getPipeline(FrameBuffer target) {
             SpecializationConstants specialization = shader.getSpecializationConstants();
             TargetPipeline cached = targetPipelines.get(target);
             if (cached == null || !cached.specialization.equals(specialization)) {
@@ -261,7 +261,7 @@ public abstract class Filter {
                 key.setAttachments(target);
                 configurePipeline(key);
                 cached = new TargetPipeline(specialization,
-                        pipelines.computeIfAbsent(key, k -> new GraphicsPipeline(layout, stages, k)));
+                        pipelines.computeIfAbsent(key, k -> layout.createGraphicsPipeline(stages, k)));
                 targetPipelines.put(target, cached);
             }
             return cached.pipeline;
@@ -320,9 +320,9 @@ public abstract class Filter {
     private static final class TargetPipeline {
 
         private final SpecializationConstants specialization;
-        private final GraphicsPipeline pipeline;
+        private final Pipeline pipeline;
 
-        private TargetPipeline(SpecializationConstants specialization, GraphicsPipeline pipeline) {
+        private TargetPipeline(SpecializationConstants specialization, Pipeline pipeline) {
             this.specialization = specialization;
             this.pipeline = pipeline;
         }

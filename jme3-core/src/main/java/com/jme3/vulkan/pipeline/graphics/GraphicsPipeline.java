@@ -20,7 +20,7 @@ import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK13.*;
 
 /**
- * A graphics pipeline for dynamic rendering, created from a {@link PipelineLayout}, shader stages,
+ * A Vulkan graphics pipeline for dynamic rendering, created from a {@link PipelineLayout}, shader stages,
  * and a {@link PipelineKey} holding all of its fixed-function state and the formats of the
  * attachments it renders to. Immutable once created.
  * <p>
@@ -32,7 +32,7 @@ import static org.lwjgl.vulkan.VK13.*;
  */
 public class GraphicsPipeline implements Pipeline, Destructable {
 
-    private final PipelineLayout layout;
+    private final VulkanPipelineLayout layout;
     private final Set<DynamicState> dynamicStates;
     private final long handle;
     private final ResourceLifecycle lifecycle;
@@ -46,7 +46,7 @@ public class GraphicsPipeline implements Pipeline, Destructable {
      *                                  or {@code shaders} has no vertex stage, two of one stage, or
      *                                  a module that is not a Vulkan module
      */
-    public GraphicsPipeline(PipelineLayout layout, Collection<? extends ShaderModule> shaders, PipelineKey key) {
+    public GraphicsPipeline(VulkanPipelineLayout layout, Collection<? extends ShaderModule> shaders, PipelineKey key) {
         if (!key.getPushConstants().equals(layout.getPushConstantRanges())) {
             throw new IllegalArgumentException("Layout push constants " + layout.getPushConstantRanges()
                     + " do not match the key's " + key.getPushConstants() + ".");

@@ -27,6 +27,7 @@ import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.sync.TimelineSemaphore;
+import com.jme3.vulkan.sync.VulkanTimelineSemaphore;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
@@ -61,7 +62,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
         return t;
     });
 
-    private final CommandPool pool;
+    private final VulkanCommandPool pool;
     private final VkCommandBuffer buffer;
     private final Collection<Sync> signals = new ArrayList<>();
     private final Collection<WaitSync> waits = new ArrayList<>();
@@ -77,10 +78,10 @@ public class VulkanCommandBuffer implements CommandBuffer {
      */
     private boolean executing = false;
 
-    public VulkanCommandBuffer(CommandPool pool, VkCommandBuffer buffer) {
+    public VulkanCommandBuffer(VulkanCommandPool pool, VkCommandBuffer buffer) {
         this.pool = pool;
         this.buffer = buffer;
-        this.completionSignal = new TimelineSemaphore(pool.getDevice());
+        this.completionSignal = new VulkanTimelineSemaphore(pool.getDevice());
     }
 
     /*-----------------*\
@@ -617,7 +618,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
      *
      * @return command pool
      */
-    public CommandPool getPool() {
+    public VulkanCommandPool getPool() {
         return pool;
     }
 

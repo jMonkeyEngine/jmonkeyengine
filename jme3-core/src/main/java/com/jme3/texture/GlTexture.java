@@ -37,14 +37,17 @@ import com.jme3.asset.CloneableSmartAsset;
 import com.jme3.asset.TextureKey;
 import com.jme3.export.*;
 import com.jme3.util.PlaceholderAssets;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.AddressMode;
+import com.jme3.vulkan.images.BorderColor;
 import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.FilterMode;
 import com.jme3.vulkan.images.MipmapMode;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.Sampler;
+import com.jme3.vulkan.pipeline.CompareOp;
 import com.jme3.vulkan.util.Flag;
 import com.jme3.vulkan.util.IntEnum;
 
@@ -357,6 +360,7 @@ public abstract class GlTexture extends ImageView implements Texture, CloneableS
     private MagFilter magnificationFilter = MagFilter.Bilinear;
     private ShadowCompareMode shadowCompareMode = ShadowCompareMode.Off;
     private int anisotropicFilter;
+    private Sampler sampler = new StateSampler();
 
     /**
      * @return A cloned Texture object.
@@ -364,7 +368,10 @@ public abstract class GlTexture extends ImageView implements Texture, CloneableS
     @Override
     public GlTexture clone(){
         try {
-            return (GlTexture) super.clone();
+            GlTexture clone = (GlTexture) super.clone();
+            // the sampler reads the settings of the texture it was created by
+            clone.sampler = clone.new StateSampler();
+            return clone;
         } catch (CloneNotSupportedException ex) {
             throw new AssertionError();
         }
@@ -464,19 +471,35 @@ public abstract class GlTexture extends ImageView implements Texture, CloneableS
         return this.key;
     }
 
+    /**
+     * Gets a sampler that reports this texture's current filtering, wrapping, shadow compare and
+     * anisotropy settings. It has no graphics API object of its own (its handle is 0): OpenGL
+     * command buffers find a sampler object matching its settings when the texture is bound.
+     *
+     * @return sampler of this texture's settings
+     */
     @Override
     public Sampler getSampler() {
-        return null;
+        return sampler;
     }
 
     /**
-     * Not supported: OpenGL textures have no Vulkan image view.
+     * The view always refers to the texture of the {@link #getImage() current image}, which
+     * {@link #setImage(GlImage)} can replace after construction.
      *
-     * @return null
+     * @return OpenGL texture of the current image, or 0 if it has none or it was not created yet
+     */
+    @Override
+    public long getHandle() {
+        return image != null ? image.getHandle() : 0L;
+    }
+
+    /**
+     * @return this texture, which is a view of its image
      */
     @Override
     public ImageView getView() {
-        return null;
+        return this;
     }
 
     @Override
@@ -683,7 +706,7 @@ public abstract class GlTexture extends ImageView implements Texture, CloneableS
         if (key != null) {
             // key is available, so try the texture from there.
             try {
-                GlTexture loadedTex = (GlTexture)importer.getAssetManager().loadTexture(key);
+                GlTexture loadedTex = (GlTexture)importer.getAssetManager().loadImmutable(key);
                 image = loadedTex.getImage();
             } catch (AssetNotFoundException ex){
                 Logger.getLogger(GlTexture.class.getName()).log(Level.SEVERE, "Cannot locate texture {0}", key);
@@ -707,4 +730,109 @@ public abstract class GlTexture extends ImageView implements Texture, CloneableS
         setMagFilter(capsule.readEnum("magnificationFilter",
                 MagFilter.class, MagFilter.Bilinear));
     }
+    /**
+     * {@link Sampler} reading the settings of the enclosing texture each time it is asked.
+     */
+    private class StateSampler implements Sampler {
+
+        @Override
+        public long getHandle() {
+            return 0;
+        }
+
+        @Override
+        public MipmapMode getMipmapMode() {
+            switch (minificationFilter) {
+                case NearestLinearMipMap:
+                case Trilinear: return MipmapMode.Linear;
+                default: return MipmapMode.Nearest;
+            }
+        }
+
+        @Override
+        public FilterMode getMinFilter() {
+            switch (minificationFilter) {
+                case BilinearNoMipMaps:
+                case BilinearNearestMipMap:
+                case Trilinear: return FilterMode.Linear;
+                default: return FilterMode.Nearest;
+            }
+        }
+
+        @Override
+        public FilterMode getMagFilter() {
+            return magnificationFilter == MagFilter.Bilinear ? FilterMode.Linear : FilterMode.Nearest;
+        }
+
+        @Override
+        public AddressMode[] getEdgeModes() {
+            return new AddressMode[] {edgeMode(WrapAxis.S), edgeMode(WrapAxis.T), edgeMode(WrapAxis.R)};
+        }
+
+        private AddressMode edgeMode(WrapAxis axis) {
+            WrapMode mode;
+            try {
+                mode = getWrap(axis);
+            } catch (IllegalArgumentException e) {
+                return AddressMode.ClampToEdge; // the texture type has no such axis
+            }
+            if (mode == null) {
+                return AddressMode.ClampToEdge;
+            }
+            switch (mode) {
+                case Repeat: return AddressMode.Repeat;
+                case MirroredRepeat: return AddressMode.MirroredRepeat;
+                case BorderClamp:
+                case MirrorBorderClamp: return AddressMode.ClampToBorder;
+                default: return AddressMode.ClampToEdge;
+            }
+        }
+
+        @Override
+        public float getAnisotropy() {
+            return anisotropicFilter > 1 ? anisotropicFilter : Float.NaN;
+        }
+
+        @Override
+        public BorderColor getBorderColor() {
+            return BorderColor.FloatTransparentBlack;
+        }
+
+        @Override
+        public CompareOp getCompare() {
+            switch (shadowCompareMode) {
+                case LessOrEqual: return CompareOp.LessOrEqual;
+                case GreaterOrEqual: return CompareOp.GreaterOrEqual;
+                default: return CompareOp.Always;
+            }
+        }
+
+        @Override
+        public float getLodBias() {
+            return 0f;
+        }
+
+        @Override
+        public float getMinLod() {
+            return 0f;
+        }
+
+        @Override
+        public float getMaxLod() {
+            return minificationFilter.usesMipMapLevels() ? 1000f : 0.25f;
+        }
+
+        @Override
+        public boolean isUnnormalizedCoords() {
+            return false;
+        }
+
+        @Override
+        public ResourceLifecycle getLifecycle() {
+            // has no object of its own, so it lives as long as the texture
+            return GlTexture.this.getLifecycle();
+        }
+
+    }
+
 }

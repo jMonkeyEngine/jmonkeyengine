@@ -45,6 +45,7 @@ import com.jme3.vulkan.surface.Surface;
 import com.jme3.vulkan.surface.Swapchain;
 import com.jme3.vulkan.surface.SwapchainUpdater;
 import com.jme3.vulkan.sync.Fence;
+import com.jme3.vulkan.sync.VulkanFence;
 import com.jme3.vulkan.update.BasicCommandBatch;
 import com.jme3.vulkan.update.CommandBatch;
 import com.jme3.vulkan.update.CommandRunner;
@@ -148,7 +149,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         });
 
         allocator = new VmaMemoryAllocator(device);
-        DescriptorPool descriptorPool = new DescriptorPool(device, 10,
+        DescriptorPool descriptorPool = new VulkanDescriptorPool(device, 10,
                 new PoolSize(DescriptorType.UniformBuffer, 3),
                 new PoolSize(DescriptorType.StorageBuffer, 4),
                 new PoolSize(DescriptorType.CombinedImageSampler, 2));
@@ -208,7 +209,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         }
 
         TestMaterial material = new TestMaterial(descriptorPool);
-        PipelineLayout pipelineLayout = new PipelineLayout(device);
+        PipelineLayout pipelineLayout = new VulkanPipelineLayout(device);
         try (PipelineLayout.Builder p = pipelineLayout.build()) {
             p.supportMaterial(material);
         }
@@ -239,7 +240,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         graphics = new BasicCommandBatch();
         perFrameData = new BasicCommandBatch();
         sharedData = new BasicCommandBatch();
-        sharedDataFence = new Fence(device, true);
+        sharedDataFence = new VulkanFence(device, true);
 
         // set material parameters
         material.getBaseColorMap().set(texture);
@@ -325,7 +326,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         private final Semaphore perFrameDataFinished = new Semaphore(device, PipelineStage.TopOfPipe);
         private final Semaphore sharedDataFinished = new Semaphore(device, PipelineStage.TopOfPipe);
         private final Semaphore renderFinished = new Semaphore(device);
-        private final Fence inFlight = new Fence(device, true);
+        private final Fence inFlight = new VulkanFence(device, true);
 
         public Frame(int frame) {
             perFrameDataCommands = new CommandRunner(frame, graphicsPool.allocateCommandBuffer(), perFrameData);

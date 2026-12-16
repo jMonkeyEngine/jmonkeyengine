@@ -77,7 +77,15 @@ public class VulkanShaderModule implements ShaderModule {
      *
      * @return SPIR-V code, allocated with {@link MemoryUtil#memAlloc(int)}
      */
-    private static ByteBuffer compile(ShaderStage stage, String source, String name) {
+    /**
+     * Compiles Vulkan GLSL {@code source} to SPIR-V with shaderc.
+     *
+     * @param stage stage the source is for
+     * @param source Vulkan GLSL source
+     * @param name name of the source, for messages
+     * @return SPIR-V code, allocated with {@link MemoryUtil#memAlloc(int)}; the caller frees it
+     */
+    public static ByteBuffer compile(ShaderStage stage, String source, String name) {
         long options = Shaderc.shaderc_compile_options_initialize();
         try {
             if (stage == ShaderStage.Task || stage == ShaderStage.Mesh) {

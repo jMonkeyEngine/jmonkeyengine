@@ -2,23 +2,17 @@ package com.jme3.vulkan.images.newimage;
 
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.formats.EnumInterpreter;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.util.Flag;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkDevice;
-import org.lwjgl.vulkan.VkImageViewCreateInfo;
-
-import java.nio.LongBuffer;
-
-import static com.jme3.vulkan.VulkanUtils.check;
-import static org.lwjgl.vulkan.VK10.*;
 
 /**
  * A view of a range of an {@link EngineImage}'s mip levels, array layers and aspects. A view is
  * a dependent of its image, so destroying the image also destroys the view.
+ * <p>
+ * The graphics API object behind the view is created by its image, through
+ * {@link EngineImage#createNativeView(ImageView)}, so the same class serves every graphics backend.
  */
 public class ImageView implements Destructable {
 
@@ -65,7 +59,7 @@ public class ImageView implements Destructable {
 
     private final EngineImage image;
     private final Type type;
-    private final long handle;
+    private final Native nativeView;
     private final Format format;
     private final ColorSwizzle swizzle;
     private final Flag<EngineImage.Aspect> aspects;
@@ -131,30 +125,10 @@ public class ImageView implements Destructable {
         this.mipLevels = mipLevels;
         this.baseArrayLayer = baseArrayLayer;
         this.arrayLayers = arrayLayers;
-        VkDevice device = image.getDevice().getHandle();
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            VkImageViewCreateInfo create = VkImageViewCreateInfo.calloc(stack)
-                    .sType$Default()
-                    .image(image.getHandle())
-                    .viewType(type.getEnum(VulkanEnums.instance))
-                    .format(format.getEnum(VulkanEnums.instance));
-            create.components()
-                    .r(swizzle.getR().getEnum(VulkanEnums.instance))
-                    .g(swizzle.getG().getEnum(VulkanEnums.instance))
-                    .b(swizzle.getB().getEnum(VulkanEnums.instance))
-                    .a(swizzle.getA().getEnum(VulkanEnums.instance));
-            create.subresourceRange()
-                    .aspectMask(aspects.bits())
-                    .baseMipLevel(baseMipLevel)
-                    .levelCount(mipLevels)
-                    .baseArrayLayer(baseArrayLayer)
-                    .layerCount(arrayLayers);
-            LongBuffer ptr = stack.mallocLong(1);
-            check(vkCreateImageView(device, create, null, ptr), "Failed to create image view.");
-            handle = ptr.get(0);
-        }
-        long h = handle;
-        lifecycle = new ResourceLifecycle(this, () -> vkDestroyImageView(device, h, null));
+        nativeView = image.createNativeView(this);
+        // the destroyer must not reference this, or the leak backstop could never see it
+        Native n = nativeView;
+        lifecycle = new ResourceLifecycle(this, n::destroy);
         image.getLifecycle().addDependent(lifecycle);
     }
 
@@ -171,8 +145,18 @@ public class ImageView implements Destructable {
         return type;
     }
 
+    /**
+     * @return graphics API handle of this view
+     */
     public long getHandle() {
-        return handle;
+        return nativeView.getHandle();
+    }
+
+    /**
+     * @return graphics API object behind this view, as created by its image
+     */
+    public Native getNative() {
+        return nativeView;
     }
 
     public Format getFormat() {
@@ -201,6 +185,27 @@ public class ImageView implements Destructable {
 
     public int getArrayLayers() {
         return arrayLayers;
+    }
+
+    /**
+     * The graphics API object behind an {@link ImageView}, created by its image through
+     * {@link EngineImage#createNativeView(ImageView)}. It must not reference the view, which
+     * would keep the view's leak backstop from ever seeing it.
+     */
+    public interface Native {
+
+        /**
+         * @return graphics API handle of the view, which may only be available once the
+         * image's own object exists
+         */
+        long getHandle();
+
+        /**
+         * Destroys the graphics API object. Called once, when the view's lifecycle runs its
+         * destroyer.
+         */
+        void destroy();
+
     }
 
 }

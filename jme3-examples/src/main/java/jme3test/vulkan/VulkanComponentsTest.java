@@ -29,7 +29,9 @@ import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.render.batching.GeometryBatch;
 import com.jme3.vulkan.render.batching.VulkanGeometryBatch;
 import com.jme3.vulkan.sync.BinarySemaphore;
+import com.jme3.vulkan.sync.VulkanBinarySemaphore;
 import com.jme3.vulkan.sync.TimelineSemaphore;
+import com.jme3.vulkan.sync.VulkanTimelineSemaphore;
 
 public class VulkanComponentsTest {
 
@@ -104,8 +106,8 @@ public class VulkanComponentsTest {
         stream.upload(cmd);
 
         cmd.resetAndBegin();
-        cmd.await(new BinarySemaphore(null), PipelineStage.TopOfPipe);
-        cmd.signal(new TimelineSemaphore(null, 0L), 15L);
+        cmd.await(new VulkanBinarySemaphore(null), PipelineStage.TopOfPipe);
+        cmd.signal(new VulkanTimelineSemaphore(null, 0L), 15L);
         cmd.endAndSubmit();
 
         NewMaterial mat = new NewMaterial();

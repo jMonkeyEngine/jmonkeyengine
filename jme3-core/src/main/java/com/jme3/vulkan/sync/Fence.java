@@ -1,68 +1,48 @@
 package com.jme3.vulkan.sync;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.devices.LogicalDevice;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkFenceCreateInfo;
 
-import java.util.concurrent.TimeUnit;
+/**
+ * Lets the host wait for submitted work to complete on the device. A fence is signaled by the
+ * submission it is passed to, and stays signaled until it is {@link #reset() reset}. Created by a
+ * graphics backend through {@link com.jme3.backend.Engine#createFence(boolean)}.
+ *
+ * @see VulkanFence
+ */
+public interface Fence extends Destructable {
 
-import static com.jme3.vulkan.VulkanUtils.*;
-import static org.lwjgl.vulkan.VK10.*;
+    /**
+     * Blocks until this fence is signaled.
+     *
+     * @param timeoutMillis maximum time to wait, in milliseconds
+     * @throws RuntimeException if the fence is not signaled within the time
+     */
+    void block(long timeoutMillis);
 
-public class Fence implements Destructable {
-
-    private final LogicalDevice<?> device;
-    private final long object;
-    private ResourceLifecycle lifecycle;
-
-    public Fence(LogicalDevice<?> device) {
-        this(device, false);
-    }
-
-    public Fence(LogicalDevice<?> device, boolean signal) {
-        this.device = device;
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            VkFenceCreateInfo create = VkFenceCreateInfo.calloc(stack)
-                    .sType(VK_STRUCTURE_TYPE_FENCE_CREATE_INFO)
-                    .flags(signal ? VK_FENCE_CREATE_SIGNALED_BIT : 0);
-            object = getLong(stack, ptr -> check(vkCreateFence(device.getHandle(), create, null, ptr),
-                    "Failed to create fence."));
-            lifecycle = new ResourceLifecycle(this, () -> vkDestroyFence(device.getHandle(), nonNull(object), null));
-            device.getLifecycle().addDependent(lifecycle);
-        }
-    }
-
-    @Override
-    public ResourceLifecycle getLifecycle() {
-        return lifecycle;
-    }
-
-    public String toString() {
-        return "Fence[" + !isBlocking() + "]";
-    }
-
-    public void block(long timeoutMillis) {
-        check(vkWaitForFences(device.getHandle(), object, true, TimeUnit.MILLISECONDS.toNanos(timeoutMillis)),
-                "Fence wait expired.");
-    }
-
-    public void blockThenReset(long timeoutMillis) {
+    /**
+     * Blocks until this fence is signaled, then {@link #reset() resets} it.
+     *
+     * @param timeoutMillis maximum time to wait, in milliseconds
+     * @throws RuntimeException if the fence is not signaled within the time
+     */
+    default void blockThenReset(long timeoutMillis) {
         block(timeoutMillis);
         reset();
     }
 
-    public void reset() {
-        vkResetFences(device.getHandle(), object);
-    }
+    /**
+     * Returns this fence to the unsignaled state.
+     */
+    void reset();
 
-    public boolean isBlocking() {
-        return vkGetFenceStatus(device.getHandle(), object) != VK_SUCCESS;
-    }
+    /**
+     * @return true if this fence is not signaled, so {@link #block(long)} would wait
+     */
+    boolean isBlocking();
 
-    public long getId() {
-        return object;
-    }
+    /**
+     * @return native fence handle
+     */
+    long getId();
 
 }

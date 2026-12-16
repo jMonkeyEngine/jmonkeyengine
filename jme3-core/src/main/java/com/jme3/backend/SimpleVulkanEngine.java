@@ -6,10 +6,13 @@ import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.VmaMemoryAllocator;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandPool;
+import com.jme3.vulkan.commands.VulkanCommandPool;
 import com.jme3.vulkan.descriptors.DescriptorPlaceholders;
 import com.jme3.vulkan.descriptors.DescriptorPool;
 import com.jme3.vulkan.descriptors.DescriptorSetLayout;
 import com.jme3.vulkan.descriptors.PoolSize;
+import com.jme3.vulkan.descriptors.VulkanDescriptorPool;
+import com.jme3.vulkan.descriptors.VulkanDescriptorSetLayout;
 import com.jme3.vulkan.devices.DeviceFeature;
 import com.jme3.vulkan.devices.GeneralPhysicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
@@ -19,11 +22,12 @@ import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.material.shader.VulkanShaderModule;
 import com.jme3.vulkan.pipeline.PipelineLayout;
+import com.jme3.vulkan.pipeline.VulkanPipelineLayout;
 import com.jme3.vulkan.pipeline.PushConstantRange;
 import com.jme3.vulkan.surface.Swapchain;
-import com.jme3.vulkan.sync.BinarySemaphore;
-import com.jme3.vulkan.sync.Fence;
-import com.jme3.vulkan.sync.TimelineSemaphore;
+import com.jme3.vulkan.sync.*;
+
+
 import com.jme3.vulkan.util.Flag;
 import com.jme3.window.SdlVulkanWindow;
 import com.jme3.window.VulkanWindow;
@@ -124,24 +128,24 @@ public class SimpleVulkanEngine implements Engine {
 
     @Override
     public BinarySemaphore createSemaphore() {
-        return new BinarySemaphore(device);
+        return new VulkanBinarySemaphore(device);
     }
 
     @Override
     public TimelineSemaphore createTimelineSemaphore(long initialPayload) {
-        return new TimelineSemaphore(device, initialPayload);
+        return new VulkanTimelineSemaphore(device, initialPayload);
     }
 
     @Override
     public Fence createFence(boolean signaled) {
-        return new Fence(device, signaled);
+        return new VulkanFence(device, signaled);
     }
 
     @Override
     public CommandPool createCommandPool(Queue queue, Flag<CommandPool.Create> flags) {
         switch (queue) {
-            case Graphics: return new CommandPool(device.getPhysicalDevice().getGraphics(), flags);
-            case Compute: return new CommandPool(device.getPhysicalDevice().getCompute(), flags);
+            case Graphics: return new VulkanCommandPool(device.getPhysicalDevice().getGraphics(), flags);
+            case Compute: return new VulkanCommandPool(device.getPhysicalDevice().getCompute(), flags);
             default: throw new UnsupportedOperationException("Unsupported queue: " + queue);
         }
     }
@@ -158,12 +162,12 @@ public class SimpleVulkanEngine implements Engine {
 
     @Override
     public DescriptorSetLayout.Builder createDescriptorSetLayout() {
-        return DescriptorSetLayout.build(device);
+        return VulkanDescriptorSetLayout.build(device);
     }
 
     @Override
     public DescriptorPool createDescriptorPool(int sets, Flag<DescriptorPool.Create> flags, PoolSize... sizes) {
-        return new DescriptorPool(device, sets, flags, sizes);
+        return new VulkanDescriptorPool(device, sets, flags, sizes);
     }
 
     @Override
@@ -173,7 +177,7 @@ public class SimpleVulkanEngine implements Engine {
 
     @Override
     public PipelineLayout createPipelineLayout(List<DescriptorSetLayout> descriptors, List<PushConstantRange> pushConstants) {
-        return new PipelineLayout(device, descriptors, pushConstants);
+        return new VulkanPipelineLayout(device, descriptors, pushConstants);
     }
 
     @Override

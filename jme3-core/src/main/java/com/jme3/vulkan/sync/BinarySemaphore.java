@@ -1,55 +1,21 @@
 package com.jme3.vulkan.sync;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.devices.LogicalDevice;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkDevice;
-import org.lwjgl.vulkan.VkSemaphoreCreateInfo;
-
-import static com.jme3.vulkan.VulkanUtils.*;
-import static org.lwjgl.vulkan.VK10.*;
 
 /**
- * Binary semaphore, destroyed along with its device.
+ * Binary semaphore: signaled by one submission and waited on by one later submission. Created by a
+ * graphics backend through {@link com.jme3.backend.Engine#createSemaphore()}.
+ * <p>
+ * Binary semaphores have no payload, so their {@link #getTargetPayload() target payload} is always
+ * zero.
+ *
+ * @see VulkanBinarySemaphore
  */
-public class BinarySemaphore implements Semaphore, Destructable {
-
-    private final LogicalDevice<?> device;
-    private final long handle;
-    private final ResourceLifecycle lifecycle;
-
-    public BinarySemaphore(LogicalDevice<?> device) {
-        this.device = device;
-        VkDevice vkDevice = device.getHandle();
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            // semaphores are binary by default, which works without Vulkan 1.2
-            VkSemaphoreCreateInfo create = VkSemaphoreCreateInfo.calloc(stack).sType$Default();
-            handle = getLong(stack, ptr -> check(vkCreateSemaphore(vkDevice, create, null, ptr),
-                    "Failed to create semaphore."));
-        }
-        long h = handle;
-        lifecycle = new ResourceLifecycle(this, () -> vkDestroySemaphore(vkDevice, h, null));
-        device.getLifecycle().addDependent(lifecycle);
-    }
+public interface BinarySemaphore extends Semaphore, Destructable {
 
     @Override
-    public ResourceLifecycle getLifecycle() {
-        return lifecycle;
-    }
-
-    @Override
-    public long getSemaphoreObject() {
-        return handle;
-    }
-
-    @Override
-    public long getTargetPayload() {
+    default long getTargetPayload() {
         return 0;
-    }
-
-    public LogicalDevice<?> getDevice() {
-        return device;
     }
 
 }
