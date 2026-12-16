@@ -31,60 +31,122 @@
  */
 package com.jme3.asset;
 
-import com.jme3.asset.plugins.ClasspathLocator;
-import com.jme3.asset.plugins.FileLocator;
-import com.jme3.texture.plugins.TGALoader;
-
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * <code>AssetManager</code> provides an interface for managing the data assets
- * of a jME3 application.
+ * Locates, loads and caches assets.
  * <p>
- * The asset manager provides a means to register {@link AssetLocator}s,
- * which are used to find asset data on disk, network, or other file system.
- * The asset locators are invoked in order of addition to find the asset data.
- * Use the {@link #registerLocator(java.lang.String, java.lang.Class) } method
- * to add new {@link AssetLocator}s. 
- * Some examples of locators:
+ * An asset is identified by an {@link AssetKey}. To load it, the manager asks its registered
+ * {@link AssetLocator}s to find the asset's data, then passes that data to the
+ * {@link AssetLoader} registered for the key's {@link AssetKey#getExtension() extension}.
+ * <p>
+ * Assets are requested in one of two ways, and the method chosen fully states whether the
+ * caller intends to modify the result:
  * <ul>
- * <li>{@link FileLocator} - Used to find assets on the local file system.</li>
- * <li>{@link ClasspathLocator} - Used to find assets in the Java classpath</li>
+ *     <li>{@link #loadImmutableAsset(AssetKey)} returns a shared instance that the caller must
+ *     not modify.</li>
+ *     <li>{@link #loadMutableAsset(AssetKey, boolean)} returns an instance that belongs to the
+ *     caller alone and may be freely modified.</li>
  * </ul>
+ * Loading is asynchronous: both methods return an {@link Asset} immediately, which provides the
+ * loaded object once it is ready. A failure to locate or load the asset is reported when the
+ * object is retrieved from the {@code Asset}.
  * <p>
- * The asset data is represented by the {@link AssetInfo} class, this
- * data is passed into the registered {@link AssetLoader}s in order to 
- * convert the data into a usable object. Use the
- * {@link #registerLoader(java.lang.Class, java.lang.String[]) } method
- * to add loaders.
- * Some examples of loaders:
- * <ul>
- * <li>{@link OBJLoader} - Used to load Wavefront .OBJ model files</li>
- * <li>{@link TGALoader} - Used to load Targa image files</li>
- * </ul>
- * <p>
- * Once the asset has been loaded, it will be 
- * {@link AssetProcessor#postProcess(com.jme3.asset.AssetKey, java.lang.Object) 
- * post-processed} by the {@link AssetKey#getProcessorType() key's processor}.
- * If the key specifies a {@link AssetKey#getCacheType() cache type}, the asset
- * will be cached in the specified cache. Next, the {@link AssetProcessor}
- * will be requested to {@link AssetProcessor#createClone(java.lang.Object) } 
- * generate a clone for the asset. Some assets do not require cloning,
- * such as immutable or shared assets. Others, like models, must be cloned
- * so that modifications to one instance do not leak onto others.
+ * Cached assets stay cached until removed with {@link #forgetAsset(AssetKey)}.
  */
 public interface AssetManager {
 
+    /**
+     * Registers a loader for the given file extensions. If a loader is already registered for
+     * an extension, it is replaced.
+     * <p>
+     * The supplier may be called more than once, for example once per loading thread, so it
+     * should return a new loader each time. A loader instance is not used by more than one
+     * thread at a time, so it does not need to be thread-safe.
+     *
+     * @param supplier creates instances of the loader
+     * @param extensions the extensions the loader handles, without the leading dot (e.g.
+     * {@code "png"}), matched exactly against {@link AssetKey#getExtension()}
+     */
     void registerLoader(Supplier<AssetLoader> supplier, String... extensions);
 
+    /**
+     * Registers a locator. Locators are asked to find an asset in the order they were
+     * registered, and the first one that finds it is used.
+     * <p>
+     * The supplier may be called more than once, for example once per loading thread, so it
+     * should return a new locator each time. A locator instance is not used by more than one
+     * thread at a time, so it does not need to be thread-safe.
+     *
+     * @param supplier creates instances of the locator
+     */
     void registerLocator(Supplier<AssetLocator> supplier);
 
+    /**
+     * Loads an asset for read-only use.
+     * <p>
+     * All immutable requests for the same key share a single instance, which is cached. The
+     * asset is read from its source only if it is not already cached or being loaded. The
+     * caller must not modify the returned object, since any change would be seen by every other
+     * user of the asset and by later loads of the same key.
+     *
+     * @param key the key of the asset to load
+     * @return an {@code Asset} that provides the shared instance once it is loaded
+     * @param <T> the asset type
+     * @see #loadMutableAsset(AssetKey, boolean)
+     */
     <T> Asset<T> loadImmutableAsset(AssetKey<T> key);
 
+    /**
+     * Loads an asset that the caller may modify.
+     * <p>
+     * Every call returns a separate instance that is never given to any other request, so
+     * changes to it do not affect any other user of the asset. If the asset is cached (or
+     * {@code cacheLoadedResult} is true), the instance is a copy of the cached asset, made with
+     * {@link com.jme3.util.clone.JmeCloneable#jmeClone()}. If the asset cannot be copied, it is
+     * read from its source again instead.
+     *
+     * @param key the key of the asset to load
+     * @param cacheLoadedResult if the asset is not already cached, whether to cache it, so later
+     * requests can copy it instead of reading it again. The cached instance is the one shared
+     * by {@link #loadImmutableAsset(AssetKey)}; the caller receives a copy of it.
+     * @return an {@code Asset} that provides the caller's own instance once it is loaded
+     * @param <T> the asset type
+     * @see #loadImmutableAsset(AssetKey)
+     */
     <T> Asset<T> loadMutableAsset(AssetKey<T> key, boolean cacheLoadedResult);
 
+    /**
+     * Loads an asset that the caller may modify, caching it if it is not already cached.
+     * Equivalent to {@code loadMutableAsset(key, true)}.
+     *
+     * @param key the key of the asset to load
+     * @return an {@code Asset} that provides the caller's own instance once it is loaded
+     * @param <T> the asset type
+     * @see #loadMutableAsset(AssetKey, boolean)
+     */
     default <T> Asset<T> loadMutableAsset(AssetKey<T> key) {
         return loadMutableAsset(key, true);
     }
+
+    /**
+     * Removes the cached asset for {@code key}, so the next load of that key reads it from
+     * its source again.
+     * <p>
+     * If a load of {@code key} is in progress when this is called, its result is not cached.
+     * Requests already waiting on that load still receive the asset.
+     * <p>
+     * The returned object is the shared instance given out by {@link #loadImmutableAsset(AssetKey)},
+     * and it may still be in use by anything that loaded it that way. Do not modify it, or release
+     * its native or GPU resources, unless you know nothing else still references it. Objects
+     * returned by {@link #loadMutableAsset(AssetKey, boolean)} are separate copies and are
+     * unaffected by this method.
+     *
+     * @param key the key of the asset to forget
+     * @return the asset that was cached for {@code key}, or an empty {@code Optional} if none was
+     * @param <T> the asset type
+     */
+    <T> Optional<T> forgetAsset(AssetKey<T> key);
 
 }
