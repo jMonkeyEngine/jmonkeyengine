@@ -97,7 +97,7 @@ public class DesktopAssetManager implements AssetManager {
 
     @SuppressWarnings("unchecked")
     @Override
-    public <T> Optional<T> forgetAsset(AssetKey<T> key) {
+    public <T> Optional<T> forget(AssetKey<T> key) {
         Object[] removed = new Object[1];
         // Locks the key's entry in inProgress, making this atomic with respect to a shared load
         // publishing its result (see loadShared). Removing the in-progress future tells that load

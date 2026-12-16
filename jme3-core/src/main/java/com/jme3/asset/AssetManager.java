@@ -54,7 +54,7 @@ import java.util.function.Supplier;
  * loaded object once it is ready. A failure to locate or load the asset is reported when the
  * object is retrieved from the {@code Asset}.
  * <p>
- * Cached assets stay cached until removed with {@link #forgetAsset(AssetKey)}.
+ * Cached assets stay cached until removed with {@link #forget(AssetKey)}.
  */
 public interface AssetManager {
 
@@ -160,6 +160,6 @@ public interface AssetManager {
      * @return the asset that was cached for {@code key}, or an empty {@code Optional} if none was
      * @param <T> the asset type
      */
-    <T> Optional<T> forgetAsset(AssetKey<T> key);
+    <T> Optional<T> forget(AssetKey<T> key);
 
 }
