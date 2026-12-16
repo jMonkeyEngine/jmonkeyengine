@@ -31,16 +31,16 @@
  */
 package com.jme3.asset;
 
-import com.jme3.texture.GlTexture.Type;
-import com.jme3.asset.cache.AssetCache;
-import com.jme3.asset.cache.WeakRefCloneAssetCache;
 import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.GlTexture;
+import com.jme3.texture.GlTexture.Type;
+import com.jme3.texture.Texture;
 import com.jme3.texture.TextureProcessor;
+
 import java.io.IOException;
 
 /**
@@ -54,12 +54,13 @@ import java.io.IOException;
  *
  * @author Kirill Vainer
  */
-public class TextureKey extends AssetKey<GlTexture> {
+public class TextureKey extends AssetKey<Texture> {
+
+    public static TextureKey mipmapped(String )
 
     private boolean generateMips;
     private boolean flipY;
     private int anisotropy;
-    private GlTexture.Type textureTypeHint = GlTexture.Type.TwoDimensional;
 
     public TextureKey(String name, boolean flipY) {
         super(name);
@@ -76,35 +77,7 @@ public class TextureKey extends AssetKey<GlTexture> {
 
     @Override
     public String toString() {
-        String type;
-        switch (textureTypeHint) {
-            case CubeMap:
-                type = " (Cube)";
-                break;
-            case ThreeDimensional:
-                type = " (3D)";
-                break;
-            case TwoDimensionalArray:
-                type = " (Array)";
-                break;
-            case TwoDimensional:
-                type = "";
-                break;
-            default:
-                type = " (" + textureTypeHint.toString() + ")";
-                break;
-        }
-        return path + (flipY ? " (Flipped)" : "") + type + (generateMips ? " (Mipmapped)" : "");
-    }
-
-    @Override
-    public Class<? extends AssetCache> getCacheType() {
-        return WeakRefCloneAssetCache.class;
-    }
-
-    @Override
-    public Class<? extends AssetProcessor> getProcessorType() {
-        return TextureProcessor.class;
+        return getPath() + (flipY ? " (Flipped)" : "") + (generateMips ? " (Mipmapped)" : "");
     }
 
     public boolean isFlipY() {
@@ -121,32 +94,6 @@ public class TextureKey extends AssetKey<GlTexture> {
 
     public void setAnisotropy(int anisotropy) {
         this.anisotropy = anisotropy;
-    }
-
-    public boolean isGenerateMips() {
-        return generateMips;
-    }
-
-    public void setGenerateMips(boolean generateMips) {
-        this.generateMips = generateMips;
-    }
-
-    /**
-     * The type of texture expected to be returned.
-     *
-     * @return type of texture expected to be returned.
-     */
-    public Type getTextureTypeHint() {
-        return textureTypeHint;
-    }
-
-    /**
-     * Hints the loader as to which type of texture is expected.
-     *
-     * @param textureTypeHint The type of texture expected to be loaded.
-     */
-    public void setTextureTypeHint(Type textureTypeHint) {
-        this.textureTypeHint = textureTypeHint;
     }
 
     @Override

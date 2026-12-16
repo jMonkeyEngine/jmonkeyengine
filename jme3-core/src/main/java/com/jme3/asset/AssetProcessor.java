@@ -40,6 +40,7 @@ package com.jme3.asset;
  * 
  * @author Kirill Vainer
  */
+@Deprecated
 public interface AssetProcessor {
     /**
      * Applies post-processing to an asset.
