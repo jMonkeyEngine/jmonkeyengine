@@ -43,7 +43,6 @@ import com.jme3.export.binary.BinaryExporter;
 import com.jme3.light.DefaultLightFilter;
 import com.jme3.light.Light;
 import com.jme3.light.LightList;
-import com.jme3.light.PointLight;
 import com.jme3.renderer.Camera;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;

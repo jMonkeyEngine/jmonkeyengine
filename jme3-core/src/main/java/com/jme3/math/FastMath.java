@@ -1220,6 +1220,13 @@ public final class FastMath {
         return ((n - 1) | (p - 1)) + 1;
     }
 
+    /**
+     *
+     * @param n
+     * @param p
+     * @return
+     * @deprecated use {@link #alignToPowerOfTwo(int, int)}
+     */
     @Deprecated
     public static int toMultipleOfPow2(int n, int p) {
         return ((n - 1) | (p - 1)) + 1;
@@ -1234,7 +1241,7 @@ public final class FastMath {
      * @return the smallest value greater than or equal to n that is a multiple of p
      * @throws IllegalArgumentException if p is not positive
      */
-    public static int toMultipleOfPow2(int n, int p) {
+    public static int toMultipleOf(int n, int p) {
         if (p <= 0) {
             throw new IllegalArgumentException("p must be positive, got: " + p);
         }
