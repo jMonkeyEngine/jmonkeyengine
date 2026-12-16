@@ -73,7 +73,6 @@ public class StatsAppState implements App {
     private final MemoryAllocator allocator;
     private final AssetManager assetManager;
     private final Statistics statistics;
-    protected CompletableFuture<BitmapFont> guiFont;
     protected CompletableFuture<Void> loadingComplete;
 
     private boolean enabled = true;
@@ -117,7 +116,6 @@ public class StatsAppState implements App {
         this.allocator = allocator;
         this.assetManager = assetManager;
         this.statistics = statistics;
-        this.guiFont = assetManager.loadImmutableAsync(new AssetKey<>("Interface/Fonts/Default.j3o"));
     }
 
     /**
@@ -181,7 +179,7 @@ public class StatsAppState implements App {
         root = guiScene.createNode();
         root.makeRoot();
 
-        loadingComplete = guiFont.thenAccept(f -> {
+        loadingComplete = assetManager.loadImmutableAsync(new AssetKey<BitmapFont>("Interface/Fonts/Default.j3o")).thenAccept(f -> {
             loadFpsText(f);
             loadStatsView();
             loadDarken();

@@ -42,7 +42,6 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
-import com.jme3.renderer.Renderer;
 import com.jme3.renderer.opengl.GL4;
 import com.jme3.renderer.opengl.GLRenderer;
 import com.jme3.renderer.queue.GeometryList;

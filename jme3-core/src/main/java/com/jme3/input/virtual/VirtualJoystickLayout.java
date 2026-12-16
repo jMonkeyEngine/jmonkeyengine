@@ -41,8 +41,9 @@ import com.jme3.input.virtual.VirtualJoystickTheme.TextureKey;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
-import com.jme3.scene.Node;
 import com.jme3.ui.Picture;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.properties.BaseColor;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -479,7 +480,7 @@ public abstract class VirtualJoystickLayout implements Savable {
                 if (!textGeometrySynced || lastTextSize != textSize) {
                     text.setSize(textSize);
                     lastTextSize = textSize;
-                    text.setLocalTranslation(-text.getLineWidth() * 0.5f,
+                    text.getNode().setTranslation(-text.getLineWidth() * 0.5f,
                             text.getLineHeight() * 0.48f, 1f);
                     textGeometrySynced = true;
                 }
@@ -490,7 +491,7 @@ public abstract class VirtualJoystickLayout implements Savable {
             }
 
             if (!nodePositionSynced || lastNodeX != pixelX || lastNodeY != pixelY) {
-                node.setLocalTranslation(pixelX, pixelY, 0f);
+                node.setTranslation(pixelX, pixelY, 0f);
                 lastNodeX = pixelX;
                 lastNodeY = pixelY;
                 nodePositionSynced = true;
@@ -502,9 +503,14 @@ public abstract class VirtualJoystickLayout implements Savable {
             }
         }
 
+        /**
+         * Destroys this element's nodes, if it has any. Must be called on the thread that
+         * owns their scene.
+         */
         synchronized void clearVisuals() {
             if (node != null) {
-                node.removeFromParent();
+                // also destroys the pictures and text attached to it
+                node.getScene().destroyTree(node.getId());
             }
             node = null;
             base = null;
@@ -516,8 +522,8 @@ public abstract class VirtualJoystickLayout implements Savable {
         }
 
         private void setColor(Picture picture, ColorRGBA color) {
-            if (picture.getMaterial() != null) {
-                picture.getMaterial().setColor("Color", color);
+            if (picture.getNode() != null) {
+                picture.getNode().set(BaseColor.class, color);
             }
         }
 

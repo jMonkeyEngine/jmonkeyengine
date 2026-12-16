@@ -52,6 +52,7 @@ import java.util.prefs.Preferences;
  *
  * @author Kirill Vainer
  */
+@Deprecated
 public final class AppSettings extends HashMap<String, Object> {
 
     private static final long serialVersionUID = 1L;
@@ -66,6 +67,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL2 = "LWJGL-OpenGL2";
 
     /**
@@ -95,6 +97,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL30 = "LWJGL-OpenGL30";
 
     /**
@@ -108,6 +111,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL31 = "LWJGL-OpenGL31";
 
     /**
@@ -122,6 +126,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL32 = LWJGL_OPENGL3;
 
     /**
@@ -132,6 +137,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL33 = "LWJGL-OpenGL33";
 
     /**
@@ -154,6 +160,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL40 = LWJGL_OPENGL4;
 
     /**
@@ -164,6 +171,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL41 = "LWJGL-OpenGL41";
 
     /**
@@ -174,6 +182,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL42 = "LWJGL-OpenGL42";
 
     /**
@@ -184,6 +193,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL43 = "LWJGL-OpenGL43";
 
     /**
@@ -194,6 +204,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL44 = "LWJGL-OpenGL44";
 
     /**
@@ -204,6 +215,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENGL45 = "LWJGL-OpenGL45";
 
     /**
@@ -211,6 +223,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setAudioRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String LWJGL_OPENAL = "LWJGL";
 
     /**
@@ -233,6 +246,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setAudioRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String ANDROID_OPENAL_SOFT = "OpenAL_SOFT";
 
     /**
@@ -242,6 +256,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String JOGL_OPENGL_FORWARD_COMPATIBLE = "JOGL_OPENGL_FORWARD_COMPATIBLE";
 
     /**
@@ -251,6 +266,7 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String JOGL_OPENGL_BACKWARD_COMPATIBLE = "JOGL_OPENGL_BACKWARD_COMPATIBLE";
 
     /**
@@ -260,7 +276,45 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @see AppSettings#setAudioRenderer(java.lang.String)
      */
+    @Deprecated
     public static final String JOAL = "JOAL";
+
+    /**
+     * Disable the on-screen virtual gamepad entirely.
+     *
+     * @see #setVirtualJoystick(String)
+     */
+    public static final String VIRTUAL_JOYSTICK_DISABLED = "VirtualJoystickDisabled";
+
+    /**
+     * Always display the full virtual gamepad, even on desktop and even when a
+     * hardware gamepad is detected.
+     *
+     * @see #setVirtualJoystick(String)
+     */
+    public static final String VIRTUAL_JOYSTICK_ENABLED = "VirtualJoystickEnabled";
+
+    /**
+     * Display the full virtual gamepad automatically on mobile when no
+     * hardware gamepad is detected.
+     *
+     * @see #setVirtualJoystick(String)
+     */
+    public static final String VIRTUAL_JOYSTICK_AUTO = "VirtualJoystickAuto";
+
+    /**
+     * Use the fixed Xbox-like virtual joystick layout.
+     *
+     * @see #setVirtualJoystickDefaultLayout(String)
+     */
+    public static final String VIRTUAL_JOYSTICK_LAYOUT_XBOX = "Xbox";
+
+    /**
+     * Use a virtual joystick layout that only displays bound controls.
+     *
+     * @see #setVirtualJoystickDefaultLayout(String)
+     */
+    public static final String VIRTUAL_JOYSTICK_LAYOUT_DYNAMIC = "Dynamic";
 
     static {
         defaults.put("Display", 0);

@@ -31,7 +31,8 @@
  */
 package com.jme3.app;
 
-import com.jme3.app.state.BaseAppState;
+import com.jme3.asset.AssetKey;
+import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
 import com.jme3.input.InputManager;
@@ -42,18 +43,44 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.profile.AppStep;
+import com.jme3.renderer.ViewPortArea;
 import com.jme3.scene.shape.Quad;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.material.experimental.UnshadedTechnique;
+import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.vulkan.scene.CullHint;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.BaseColor;
+import com.jme3.vulkan.scene.properties.Blend;
+import com.jme3.window.App;
+import com.jme3.window.AppRunner;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.*;
 
 /**
+ * Displays the timings recorded by a {@link DetailedProfiler} as a panel on the right
+ * of the screen, refreshed once a second.
+ *
+ * <p>The panel is a root node of a scene given to the state, which should be rendered
+ * on top of everything else with a camera whose units are pixels, the origin at the
+ * bottom left corner, and y pointing up, e.g. a GUI scene. The panel's background is
+ * tagged {@link UnshadedTechnique#TAG}, so the scene must render that technique. How
+ * the text is drawn is up to the scene, as for any {@link BitmapText}.</p>
+ *
+ * <p>The state does not install its {@link #getProfiler() profiler}: whatever is
+ * profiled must report its steps to it, and
+ * {@link DetailedProfiler#setRenderer(com.jme3.renderer.Renderer)} should be called
+ * for GPU timings. The state ends the profiler's frame when it refreshes the panel.</p>
+ *
  * Created by Nehon on 25/01/2017.
  */
-public class DetailedProfilerState extends BaseAppState {
+public class DetailedProfilerState implements App {
 
     private static final int PANEL_WIDTH = 400;
     private static final int PADDING = 10;
@@ -63,12 +90,20 @@ public class DetailedProfilerState extends BaseAppState {
     private static final String TOGGLE_KEY = "Toggle_Detailed_Profiler";
     private static final String CLICK_KEY = "Click_Detailed_Profiler";
     private static final String INSIGNIFICANT = "Hide insignificant stat";
+
+    private final Scene guiScene;
+    private final MemoryAllocator allocator;
+    private final AssetManager assetManager;
+    private final ViewPortArea screen;
+    private final InputManager inputManager;
     private final DetailedProfiler prof = new DetailedProfiler();
+    private boolean enabled;
 
     private float time = 0;
     private BitmapFont font;
     private BitmapFont bigFont;
-    private final Node ui = new Node("Stats ui");
+    private Node ui;
+    private Quad darkenMesh;
     private final Map<String, StatLineView> lines = new HashMap<>();
     private double totalTimeCpu;
     private double totalTimeGpu;
@@ -95,87 +130,156 @@ public class DetailedProfilerState extends BaseAppState {
 
     private final ProfilerInputListener inputListener = new ProfilerInputListener();
 
-    public DetailedProfilerState() {
+    /**
+     * Creates the state, initially enabled.
+     *
+     * @param guiScene scene to display the panel in
+     * @param allocator allocates the buffers of the panel's meshes
+     * @param assetManager loads the fonts
+     * @param screen area the scene is rendered to; the panel is placed at its top right
+     * @param inputManager input to register the toggle key and clicks with, or null for no input
+     */
+    public DetailedProfilerState(Scene guiScene, MemoryAllocator allocator, AssetManager assetManager,
+                                 ViewPortArea screen, @Nullable InputManager inputManager) {
+        this(guiScene, allocator, assetManager, screen, inputManager, true);
+    }
 
+    /**
+     * @param guiScene scene to display the panel in
+     * @param allocator allocates the buffers of the panel's meshes
+     * @param assetManager loads the fonts
+     * @param screen area the scene is rendered to; the panel is placed at its top right
+     * @param inputManager input to register the toggle key and clicks with, or null for no input
+     * @param enabled true to show the panel initially
+     */
+    public DetailedProfilerState(Scene guiScene, MemoryAllocator allocator, AssetManager assetManager,
+                                 ViewPortArea screen, @Nullable InputManager inputManager, boolean enabled) {
+        this.guiScene = guiScene;
+        this.allocator = allocator;
+        this.assetManager = assetManager;
+        this.screen = screen;
+        this.inputManager = inputManager;
+        this.enabled = enabled;
     }
 
     @Override
-    protected void initialize(Application app) {
-        Material mat = new Material(app.getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
-        mat.setColor("Color", new ColorRGBA(0, 0, 0, 0.5f));
-        mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
-        Geometry darkenStats = new Geometry("StatsDarken", new Quad(PANEL_WIDTH,
-                app.getCamera().getHeight()));
-        darkenStats.setMaterial(mat);
-        darkenStats.setLocalTranslation(0, -app.getCamera().getHeight(), -1);
+    public void initialize(AppRunner runner) {
+        float screenHeight = screen.getHeight();
+        ui = guiScene.createNode();
+        ui.makeRoot();
+        ui.setTranslation(screen.getWidth() - PANEL_WIDTH, screenHeight, 0);
 
+        darkenMesh = new Quad(allocator, PANEL_WIDTH, screenHeight);
+        Node darkenStats = guiScene.createNode();
+        darkenStats.setMesh(darkenMesh);
+        darkenStats.setTag(UnshadedTechnique.TAG);
+        darkenStats.set(BaseColor.class, new ColorRGBA(0, 0, 0, 0.5f));
+        darkenStats.set(Blend.class, new ColorBlendAttachment(ColorBlendAttachment.Mode.Alpha));
+        darkenStats.setTranslation(0, -screenHeight, -1);
         ui.attachChild(darkenStats);
-        ui.setLocalTranslation(app.getCamera().getWidth() - PANEL_WIDTH, app.getCamera().getHeight(), 0);
-        font = app.getAssetManager().loadFont("Interface/Fonts/Console.j3o");
-        bigFont = app.getAssetManager().loadFont("Interface/Fonts/Default.j3o");
-        prof.setRenderer(app.getRenderer());
+
+        font = assetManager.loadImmutable(new AssetKey<BitmapFont>("Interface/Fonts/Console.j3o"));
+        bigFont = assetManager.loadImmutable(new AssetKey<BitmapFont>("Interface/Fonts/Default.j3o"));
         rootLine = new StatLineView("Frame");
         rootLine.attachTo(ui);
 
-        BitmapText frameLabel = new BitmapText(bigFont);
+        BitmapText frameLabel = createText(bigFont);
         frameLabel.setText("Total Frame Time: ");
-        ui.attachChild(frameLabel);
-        frameLabel.setLocalTranslation(
+        ui.attachChild(frameLabel.getNode());
+        frameLabel.getNode().setTranslation(
                 new Vector3f(PANEL_WIDTH / 2 - bigFont.getLineWidth(frameLabel.getText()), -PADDING, 0));
 
-        BitmapText cpuLabel = new BitmapText(bigFont);
+        BitmapText cpuLabel = createText(bigFont);
         cpuLabel.setText("CPU");
-        ui.attachChild(cpuLabel);
-        cpuLabel.setLocalTranslation(PANEL_WIDTH / 4 - bigFont.getLineWidth(cpuLabel.getText()) / 2,
+        ui.attachChild(cpuLabel.getNode());
+        cpuLabel.getNode().setTranslation(PANEL_WIDTH / 4 - bigFont.getLineWidth(cpuLabel.getText()) / 2,
                 -PADDING - 30, 0);
 
-        BitmapText gpuLabel = new BitmapText(bigFont);
+        BitmapText gpuLabel = createText(bigFont);
         gpuLabel.setText("GPU");
-        ui.attachChild(gpuLabel);
-        gpuLabel.setLocalTranslation(3 * PANEL_WIDTH / 4 - bigFont.getLineWidth(gpuLabel.getText()) / 2,
+        ui.attachChild(gpuLabel.getNode());
+        gpuLabel.getNode().setTranslation(3 * PANEL_WIDTH / 4 - bigFont.getLineWidth(gpuLabel.getText()) / 2,
                 -PADDING - 30, 0);
 
-        frameTimeValue = new BitmapText(bigFont);
-        frameCpuTimeValue = new BitmapText(bigFont);
-        frameGpuTimeValue = new BitmapText(bigFont);
+        frameTimeValue = createText(bigFont);
+        frameCpuTimeValue = createText(bigFont);
+        frameGpuTimeValue = createText(bigFont);
 
-        selectedField = new BitmapText(font);
+        selectedField = createText(font);
         selectedField.setText("Selected: ");
-        selectedField.setLocalTranslation(PANEL_WIDTH / 2, -PADDING - 75, 0);
+        selectedField.getNode().setTranslation(PANEL_WIDTH / 2, -PADDING - 75, 0);
         selectedField.setColor(ColorRGBA.Yellow);
 
+        ui.attachChild(frameTimeValue.getNode());
+        ui.attachChild(frameCpuTimeValue.getNode());
+        ui.attachChild(frameGpuTimeValue.getNode());
+        ui.attachChild(selectedField.getNode());
 
-        ui.attachChild(frameTimeValue);
-        ui.attachChild(frameCpuTimeValue);
-        ui.attachChild(frameGpuTimeValue);
-        ui.attachChild(selectedField);
-
-        hideInsignificantField = new BitmapText(font);
+        hideInsignificantField = createText(font);
         hideInsignificantField.setText("O " + INSIGNIFICANT);
-        hideInsignificantField.setLocalTranslation(PADDING, -PADDING - 75, 0);
-        ui.attachChild(hideInsignificantField);
+        hideInsignificantField.getNode().setTranslation(PADDING, -PADDING - 75, 0);
+        ui.attachChild(hideInsignificantField.getNode());
 
-        final InputManager inputManager = app.getInputManager();
         if (inputManager != null) {
             inputManager.addMapping(TOGGLE_KEY, new KeyTrigger(KeyInput.KEY_F6));
             inputManager.addMapping(CLICK_KEY, new MouseButtonTrigger(MouseInput.BUTTON_LEFT));
             inputManager.addListener(inputListener, TOGGLE_KEY, CLICK_KEY);
         }
+
+        setEnabled(enabled);
+    }
+
+    private BitmapText createText(BitmapFont font) {
+        return guiScene.createNode(new BitmapText(font, allocator));
     }
 
     @Override
-    protected void cleanup(Application app) {
-        ui.detachAllChildren();
-        InputManager manager = getApplication().getInputManager();
-        manager.deleteMapping(TOGGLE_KEY);
-        manager.deleteMapping(CLICK_KEY);
-        manager.removeListener(inputListener);
+    public void update(AppRunner runner) {
+        if (!enabled) {
+            return;
+        }
+        time += runner.getTimer().getTimePerFrame();
+        if (time > REFRESH_TIME) {
+            prof.appStep(AppStep.EndFrame);
+            Map<String, DetailedProfiler.StatLine> data = prof.getStats();
+            displayData(data);
+            time = 0;
+        }
     }
 
     @Override
-    public void update(float tpf) {
-        time += tpf;
+    public void requestClose(AppRunner runner) {}
+
+    @Override
+    public void destroy(AppRunner runner) {
+        if (inputManager != null) {
+            if (inputManager.hasMapping(TOGGLE_KEY)) {
+                inputManager.deleteMapping(TOGGLE_KEY);
+            }
+            if (inputManager.hasMapping(CLICK_KEY)) {
+                inputManager.deleteMapping(CLICK_KEY);
+            }
+            inputManager.removeListener(inputListener);
+        }
+        // lines may be detached from the panel, so they are destroyed separately
+        for (StatLineView line : lines.values()) {
+            line.destroy();
+        }
+        rootLine.destroy();
+        guiScene.destroyTree(ui.getId());
+        darkenMesh.getVertexBuffers().forEach(b -> b.getBuffer().destroy());
+        darkenMesh.getIndexBuffer().getBuffer().destroy();
+        lines.clear();
+        ui = null;
+        darkenMesh = null;
+        rootLine = null;
+        frameTimeValue = frameCpuTimeValue = frameGpuTimeValue = null;
+        selectedField = hideInsignificantField = null;
+        time = 0;
     }
+
+    @Override
+    public void handleAppError(AppRunner runner, Thread thread, Throwable error) {}
 
     private void displayData(Map<String, DetailedProfiler.StatLine> data) {
         if (data == null || data.isEmpty()) {
@@ -224,17 +328,17 @@ public class DetailedProfilerState extends BaseAppState {
         rootLine.layout(0);
 
         frameTimeValue.setText(df.format(getMsFromNs(prof.getAverageFrameTime())) + "ms");
-        frameTimeValue.setLocalTranslation(PANEL_WIDTH / 2, -PADDING, 0);
+        frameTimeValue.getNode().setTranslation(PANEL_WIDTH / 2, -PADDING, 0);
         setColor(frameTimeValue, prof.getAverageFrameTime(), totalTimeCpu, false, false);
 
         frameCpuTimeValue.setText(df.format(getMsFromNs(totalTimeCpu)) + "ms");
-        frameCpuTimeValue.setLocalTranslation(
+        frameCpuTimeValue.getNode().setTranslation(
                 new Vector3f(PANEL_WIDTH / 4 - bigFont.getLineWidth(frameCpuTimeValue.getText()) / 2,
                 -PADDING - 50, 0));
         setColor(frameCpuTimeValue, totalTimeCpu, totalTimeCpu, false, false);
 
         frameGpuTimeValue.setText(df.format(getMsFromNs(totalTimeGpu)) + "ms");
-        frameGpuTimeValue.setLocalTranslation(
+        frameGpuTimeValue.getNode().setTranslation(
                 new Vector3f(3 * PANEL_WIDTH / 4 - bigFont.getLineWidth(frameGpuTimeValue.getText()) / 2,
                 -PADDING - 50, 0));
         setColor(frameGpuTimeValue, totalTimeGpu, totalTimeGpu, false, false);
@@ -242,7 +346,7 @@ public class DetailedProfilerState extends BaseAppState {
         selectedField.setText("Selected: " + df.format(getMsFromNs(selectedValueCpu)) + "ms / "
                 + df.format(getMsFromNs(selectedValueGpu)) + "ms");
 
-        selectedField.setLocalTranslation(
+        selectedField.getNode().setTranslation(
                 3 * PANEL_WIDTH / 4 - font.getLineWidth(selectedField.getText()) / 2, -PADDING - 75, 0);
     }
 
@@ -267,17 +371,16 @@ public class DetailedProfilerState extends BaseAppState {
         return idx >= 0 ? path.substring(0, idx) : null;
     }
 
-
-    @Override
-    public void postRender() {
-        if (time > REFRESH_TIME) {
-            prof.appStep(AppStep.EndFrame);
-            Map<String, DetailedProfiler.StatLine> data = prof.getStats();
-            displayData(data);
-            time = 0;
-        }
+    /**
+     * @return the profiler whose timings are displayed
+     */
+    public DetailedProfiler getProfiler() {
+        return prof;
     }
 
+    /**
+     * @return the panel's root node, or null if the state is not initialized
+     */
     public Node getUiNode() {
         return ui;
     }
@@ -286,16 +389,20 @@ public class DetailedProfilerState extends BaseAppState {
         return time / 1000000.0;
     }
 
-    @Override
-    protected void onEnable() {
-        getApplication().setAppProfiler(prof);
-        ((SimpleApplication) getApplication()).getGuiNode().attachChild(ui);
+    /**
+     * Shows or hides the panel. The panel is not refreshed while hidden.
+     *
+     * @param enabled true to show the panel
+     */
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+        if (ui != null) {
+            ui.setCullHint(enabled ? CullHint.Inherit : CullHint.Always);
+        }
     }
 
-    @Override
-    protected void onDisable() {
-        getApplication().setAppProfiler(null);
-        ui.removeFromParent();
+    public boolean isEnabled() {
+        return enabled;
     }
 
     public boolean setColor(BitmapText t, double value, double totalTime, boolean isParent,
@@ -321,7 +428,7 @@ public class DetailedProfilerState extends BaseAppState {
 
     private void handleClick(Vector2f pos) {
 
-        Vector3f lp = hideInsignificantField.getWorldTranslation();
+        Vector3f lp = hideInsignificantField.getNode().getWorldTranslation();
         float width = font.getLineWidth(hideInsignificantField.getText());
         if (pos.x > lp.x && pos.x < (lp.x + width)
                 && pos.y < lp.y && pos.y > lp.y - LINE_HEIGHT) {
@@ -355,12 +462,12 @@ public class DetailedProfilerState extends BaseAppState {
 
         public StatLineView(String label) {
             this.text = label;
-            this.label = new BitmapText(font);
-            this.checkBox = new BitmapText(font);
+            this.label = createText(font);
+            this.checkBox = createText(font);
             this.checkBox.setText("O");
             this.label.setText("- " + label);
-            this.cpuText = new BitmapText(font);
-            this.gpuText = new BitmapText(font);
+            this.cpuText = createText(font);
+            this.gpuText = createText(font);
         }
 
         public void onClick(Vector2f pos) {
@@ -369,8 +476,8 @@ public class DetailedProfilerState extends BaseAppState {
                 return;
             }
 
-            Vector3f lp = label.getWorldTranslation();
-            Vector3f cp = checkBox.getWorldTranslation();
+            Vector3f lp = label.getNode().getWorldTranslation();
+            Vector3f cp = checkBox.getNode().getWorldTranslation();
             if (pos.x > cp.x
                     && pos.y < lp.y && pos.y > lp.y - LINE_HEIGHT) {
 
@@ -426,13 +533,13 @@ public class DetailedProfilerState extends BaseAppState {
 
             int y = -(height * LINE_HEIGHT + HEADER_HEIGHT);
 
-            label.setLocalTranslation(PADDING + indent * PADDING, y, 0);
+            label.getNode().setTranslation(PADDING + indent * PADDING, y, 0);
             float gpuPos = PANEL_WIDTH - font.getLineWidth(gpuText.getText())
                     - PADDING * (maxLevel - indent + 1);
-            cpuText.setLocalTranslation(gpuPos - font.getLineWidth(cpuText.getText()), y, 0);
-            gpuText.setLocalTranslation(gpuPos, y, 0);
+            cpuText.getNode().setTranslation(gpuPos - font.getLineWidth(cpuText.getText()), y, 0);
+            gpuText.getNode().setTranslation(gpuPos, y, 0);
 
-            checkBox.setLocalTranslation(3, y, 0);
+            checkBox.getNode().setTranslation(3, y, 0);
             height++;
             for (StatLineView child : children) {
                 child.layout(indent + 1);
@@ -445,17 +552,24 @@ public class DetailedProfilerState extends BaseAppState {
         }
 
         public void attachTo(Node node) {
-            node.attachChild(label);
-            node.attachChild(cpuText);
-            node.attachChild(gpuText);
-            node.attachChild(checkBox);
+            node.attachChild(label.getNode());
+            node.attachChild(cpuText.getNode());
+            node.attachChild(gpuText.getNode());
+            node.attachChild(checkBox.getNode());
         }
 
         public void removeFromParent() {
-            label.removeFromParent();
-            cpuText.removeFromParent();
-            gpuText.removeFromParent();
-            checkBox.removeFromParent();
+            label.getNode().detach();
+            cpuText.getNode().detach();
+            gpuText.getNode().detach();
+            checkBox.getNode().detach();
+        }
+
+        public void destroy() {
+            guiScene.destroyTree(label.getNode().getId());
+            guiScene.destroyTree(cpuText.getNode().getId());
+            guiScene.destroyTree(gpuText.getNode().getId());
+            guiScene.destroyTree(checkBox.getNode().getId());
         }
 
         public void reset() {
@@ -466,18 +580,17 @@ public class DetailedProfilerState extends BaseAppState {
 
         public void setVisible(boolean visible) {
             this.visible = visible;
-            label.setCullHint(visible ? Spatial.CullHint.Dynamic : Spatial.CullHint.Always);
-            cpuText.setCullHint(visible ? Spatial.CullHint.Dynamic : Spatial.CullHint.Always);
-            gpuText.setCullHint(visible ? Spatial.CullHint.Dynamic : Spatial.CullHint.Always);
-            checkBox.setCullHint(visible ? Spatial.CullHint.Dynamic : Spatial.CullHint.Always);
-
+            CullHint hint = visible ? CullHint.Inherit : CullHint.Always;
+            label.getNode().setCullHint(hint);
+            cpuText.getNode().setCullHint(hint);
+            gpuText.getNode().setCullHint(hint);
+            checkBox.getNode().setCullHint(hint);
 
             for (StatLineView child : children) {
                 child.setVisible(visible && expended);
             }
 
         }
-
 
         @Override
         public String toString() {
@@ -493,9 +606,8 @@ public class DetailedProfilerState extends BaseAppState {
                 setEnabled(!isEnabled());
             }
             if (isEnabled() && name.equals(CLICK_KEY) && isPressed) {
-                handleClick(getApplication().getInputManager().getCursorPosition());
+                handleClick(inputManager.getCursorPosition());
             }
         }
     }
 }
-

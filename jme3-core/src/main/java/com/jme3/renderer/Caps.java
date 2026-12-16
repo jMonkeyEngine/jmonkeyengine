@@ -31,21 +31,12 @@
  */
 package com.jme3.renderer;
 
-import com.jme3.shader.Shader;
-import com.jme3.shader.Shader.ShaderSource;
-import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.FrameBuffer.RenderBuffer;
-import com.jme3.texture.Image;
-import com.jme3.texture.Image.Format;
 import com.jme3.texture.Texture;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.shadergen.Shader;
+
 import java.util.Collection;
 
-/**
- * Specifies a capability that the {@link Renderer}
- * supports.
- *
- * @author Kirill Vainer
- */
 public enum Caps {
 
     /**
@@ -527,243 +518,203 @@ public enum Caps {
      * textures are scaled automatically inside the renderer
      * if are not supported natively.
      *
-     * @param caps The collection of renderer capabilities {@link Renderer#getCaps() }.
+     * @param caps The collection of renderer capabilities
      * @param tex The texture to check
      * @return True if it is supported, false otherwise.
      */
+    @Deprecated
     public static boolean supports(Collection<Caps> caps, Texture tex) {
-        if (tex.getType() == Texture.Type.TwoDimensionalArray
-                && !caps.contains(Caps.TextureArray)) {
-            return false;
-        }
-
-        Image img = tex.getImage();
-        if (img == null) {
-            return true;
-        }
-
-        Format fmt = img.getFormat();
-        switch (fmt) {
-            case Depth24Stencil8:
-                return caps.contains(Caps.PackedDepthStencilBuffer);
-            case Depth32F:
-                return caps.contains(Caps.FloatDepthBuffer);
-            case Depth32:
-                return caps.contains(Caps.Depth32);
-            case Depth24:
-                return caps.contains(Caps.Depth24);
-            case RGB16F_to_RGB111110F:
-                return caps.contains(Caps.HalfFloatTexture) && caps.contains(Caps.PackedFloatTexture);
-            case RGB111110F:
-                return caps.contains(Caps.PackedFloatTexture);
-            case RGB16F_to_RGB9E5:
-                return caps.contains(Caps.HalfFloatTexture) && caps.contains(Caps.SharedExponentTexture);
-            case RGB9E5:
-                return caps.contains(Caps.SharedExponentTexture);
-            case Luminance16F:
-            case Luminance16FAlpha16F:
-            case RGB16F:
-            case RGBA16F:
-            case R16F:
-            case RG16F:
-                return caps.contains(Caps.HalfFloatTexture);
-            case Luminance32F:
-            case RGB32F:
-            case RGBA32F:
-            case R32F:
-            case RG32F:
-                return caps.contains(Caps.FloatTexture);
-            default:
-                if (fmt.isFloatingPont()) {
-                    return caps.contains(Caps.FloatTexture) || caps.contains(Caps.HalfFloatTexture);
-                }
-
-                return true;
-        }
-    }
-
-    private static boolean supportsColorBuffer(Collection<Caps> caps, RenderBuffer colorBuf) {
-        Format colorFmt = colorBuf.getFormat();
-        if (colorFmt.isDepthFormat()) {
-            return false;
-        }
-
-        if (colorFmt.isCompressed()) {
-            return false;
-        }
-
-        switch (colorFmt) {
-            case RGB111110F:
-                return caps.contains(Caps.PackedFloatColorBuffer);
-            case Luminance16F:
-            case R16F:
-                return caps.contains(Caps.HalfFloatColorBufferR);
-            case Luminance32F:
-            case R32F:
-                return caps.contains(Caps.FloatColorBufferR);
-            case Luminance16FAlpha16F:
-            case RG16F:
-                return caps.contains(Caps.HalfFloatColorBufferRG);
-            case RG32F:
-                return caps.contains(Caps.FloatColorBufferRG);
-            case RGB16F:
-                return caps.contains(Caps.HalfFloatColorBufferRGB);
-            case RGB32F:
-                return caps.contains(Caps.FloatColorBufferRGB);
-            case RGBA16F:
-                return caps.contains(Caps.HalfFloatColorBufferRGBA);
-            case RGBA32F:
-                return caps.contains(Caps.FloatColorBufferRGBA);
-            case RGB16F_to_RGB111110F:
-            case RGB16F_to_RGB9E5:
-            case RGB9E5:
-                return false;
-            default:
-                if (colorFmt.isFloatingPont()) {
-                    return false;
-                }
-
-                return true;
-        }
+        return false;
+//        if (tex.getType() == Texture.Type.TwoDimensionalArray
+//                && !caps.contains(Caps.TextureArray)) {
+//            return false;
+//        }
+//
+//        Image img = tex.getImage();
+//        if (img == null) {
+//            return true;
+//        }
+//
+//        Format fmt = img.getFormat();
+//        switch (fmt) {
+//            case Depth24Stencil8:
+//                return caps.contains(Caps.PackedDepthStencilBuffer);
+//            case Depth32F:
+//                return caps.contains(Caps.FloatDepthBuffer);
+//            case Depth32:
+//                return caps.contains(Caps.Depth32);
+//            case Depth24:
+//                return caps.contains(Caps.Depth24);
+//            case RGB16F_to_RGB111110F:
+//                return caps.contains(Caps.HalfFloatTexture) && caps.contains(Caps.PackedFloatTexture);
+//            case RGB111110F:
+//                return caps.contains(Caps.PackedFloatTexture);
+//            case RGB16F_to_RGB9E5:
+//                return caps.contains(Caps.HalfFloatTexture) && caps.contains(Caps.SharedExponentTexture);
+//            case RGB9E5:
+//                return caps.contains(Caps.SharedExponentTexture);
+//            case Luminance16F:
+//            case Luminance16FAlpha16F:
+//            case RGB16F:
+//            case RGBA16F:
+//            case R16F:
+//            case RG16F:
+//                return caps.contains(Caps.HalfFloatTexture);
+//            case Luminance32F:
+//            case RGB32F:
+//            case RGBA32F:
+//            case R32F:
+//            case RG32F:
+//                return caps.contains(Caps.FloatTexture);
+//            default:
+//                if (fmt.isFloatingPont()) {
+//                    return caps.contains(Caps.FloatTexture) || caps.contains(Caps.HalfFloatTexture);
+//                }
+//
+//                return true;
+//        }
     }
 
     /**
      * Returns true if given the renderer capabilities, the framebuffer
      * can be supported by the renderer.
      *
-     * @param caps The collection of renderer capabilities {@link Renderer#getCaps() }.
+     * @param caps The collection of renderer capabilities
      * @param fb The framebuffer to check
      * @return True if it is supported, false otherwise.
      */
+    @Deprecated
     public static boolean supports(Collection<Caps> caps, FrameBuffer fb) {
-        if (!caps.contains(Caps.FrameBuffer)) {
-            return false;
-        }
-
-        if (fb.getSamples() > 1
-                && !caps.contains(Caps.FrameBufferMultisample)) {
-            return false;
-        }
-
-        RenderBuffer depthBuf = fb.getDepthTarget();
-        if (depthBuf != null) {
-            Format depthFmt = depthBuf.getFormat();
-            if (!depthFmt.isDepthFormat()) {
-                return false;
-            } else {
-                if (depthFmt == Format.Depth32F
-                        && !caps.contains(Caps.FloatDepthBuffer)) {
-                    return false;
-                }
-
-                if (depthFmt == Format.Depth24Stencil8
-                        && !caps.contains(Caps.PackedDepthStencilBuffer)) {
-                    return false;
-                }
-
-                if (depthFmt == Format.Depth32
-                        && !caps.contains(Caps.Depth32)) {
-                    return false;
-                }
-
-                if (depthFmt == Format.Depth24
-                        && !caps.contains(Caps.Depth24)) {
-                    return false;
-                }
-            }
-        }
-        for (int i = 0; i < fb.getNumColorTargets(); i++) {
-            if (!supportsColorBuffer(caps, fb.getColorTarget(i))) {
-                return false;
-            }
-        }
-        return true;
+        return false;
+//        if (!caps.contains(Caps.FrameBuffer)) {
+//            return false;
+//        }
+//
+//        if (fb.getSamples() > 1
+//                && !caps.contains(Caps.FrameBufferMultisample)) {
+//            return false;
+//        }
+//
+//        RenderBuffer depthBuf = fb.getDepthTarget();
+//        if (depthBuf != null) {
+//            Format depthFmt = depthBuf.getFormat();
+//            if (!depthFmt.isDepthFormat()) {
+//                return false;
+//            } else {
+//                if (depthFmt == Format.Depth32F
+//                        && !caps.contains(Caps.FloatDepthBuffer)) {
+//                    return false;
+//                }
+//
+//                if (depthFmt == Format.Depth24Stencil8
+//                        && !caps.contains(Caps.PackedDepthStencilBuffer)) {
+//                    return false;
+//                }
+//
+//                if (depthFmt == Format.Depth32
+//                        && !caps.contains(Caps.Depth32)) {
+//                    return false;
+//                }
+//
+//                if (depthFmt == Format.Depth24
+//                        && !caps.contains(Caps.Depth24)) {
+//                    return false;
+//                }
+//            }
+//        }
+//        for (int i = 0; i < fb.getNumColorTargets(); i++) {
+//            if (!supportsColorBuffer(caps, fb.getColorTarget(i))) {
+//                return false;
+//            }
+//        }
+//        return true;
     }
 
     /**
      * Returns true if given the renderer capabilities, the shader
      * can be supported by the renderer.
      *
-     * @param caps The collection of renderer capabilities {@link Renderer#getCaps() }.
+     * @param caps The collection of renderer capabilities
      * @param shader The shader to check
      * @return True if it is supported, false otherwise.
      */
     public static boolean supports(Collection<Caps> caps, Shader shader) {
-        for (ShaderSource source : shader.getSources()) {
-            if (source.getLanguage().startsWith("GLSL")) {
-                int ver = Integer.parseInt(source.getLanguage().substring(4));
-                switch (ver) {
-                    case 100:
-                        if (!caps.contains(Caps.GLSL100)) {
-                            return false;
-                        }
-                        // fall through
-                    case 110:
-                        if (!caps.contains(Caps.GLSL110)) {
-                            return false;
-                        }
-                        // fall through
-                    case 120:
-                        if (!caps.contains(Caps.GLSL120)) {
-                            return false;
-                        }
-                        // fall through
-                    case 130:
-                        if (!caps.contains(Caps.GLSL130)) {
-                            return false;
-                        }
-                        // fall through
-                    case 140:
-                        if (!caps.contains(Caps.GLSL140)) {
-                            return false;
-                        }
-                        // fall through
-                    case 150:
-                        if (!caps.contains(Caps.GLSL150)) {
-                            return false;
-                        }
-                        // fall through
-                    case 330:
-                        if (!caps.contains(Caps.GLSL330)) {
-                            return false;
-                        }
-                        // fall through
-                    case 400:
-                        if (!caps.contains(Caps.GLSL400)) {
-                            return false;
-                        }
-                        // fall through
-                    case 410:
-                        if (!caps.contains(Caps.GLSL410)) {
-                            return false;
-                        }
-                        // fall through
-                    case 420:
-                        if (!caps.contains(Caps.GLSL420)) {
-                            return false;
-                        }
-                        // fall through
-                    case 430:
-                        if (!caps.contains(Caps.GLSL430)) {
-                            return false;
-                        }
-                        // fall through
-                    case 440:
-                        if (!caps.contains(Caps.GLSL440)) {
-                            return false;
-                        }
-                        // fall through
-                    case 450:
-                        if (!caps.contains(Caps.GLSL450)) {
-                            return false;
-                        }
-                        // fall through
-                    default:
-                        return false;
-                }
-            }
-        }
-        return true;
+        return false;
+//        for (ShaderSource source : shader.getSources()) {
+//            if (source.getLanguage().startsWith("GLSL")) {
+//                int ver = Integer.parseInt(source.getLanguage().substring(4));
+//                switch (ver) {
+//                    case 100:
+//                        if (!caps.contains(Caps.GLSL100)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 110:
+//                        if (!caps.contains(Caps.GLSL110)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 120:
+//                        if (!caps.contains(Caps.GLSL120)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 130:
+//                        if (!caps.contains(Caps.GLSL130)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 140:
+//                        if (!caps.contains(Caps.GLSL140)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 150:
+//                        if (!caps.contains(Caps.GLSL150)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 330:
+//                        if (!caps.contains(Caps.GLSL330)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 400:
+//                        if (!caps.contains(Caps.GLSL400)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 410:
+//                        if (!caps.contains(Caps.GLSL410)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 420:
+//                        if (!caps.contains(Caps.GLSL420)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 430:
+//                        if (!caps.contains(Caps.GLSL430)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 440:
+//                        if (!caps.contains(Caps.GLSL440)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    case 450:
+//                        if (!caps.contains(Caps.GLSL450)) {
+//                            return false;
+//                        }
+//                        // fall through
+//                    default:
+//                        return false;
+//                }
+//            }
+//        }
+//        return true;
     }
 
 }

@@ -47,7 +47,7 @@ import com.jme3.window.input.MouseInput;
  * follows one node at a time.
  * @author nehon
  */
-public class ChaseCamera implements ActionListener, AnalogListener, Control, JmeCloneable, JoystickConnectionListener {
+public class ChaseCamera implements ActionListener, AnalogListener, Controller, JoystickConnectionListener {
 
     protected Node target = null;
     protected float minVerticalRotation = 0.00f;

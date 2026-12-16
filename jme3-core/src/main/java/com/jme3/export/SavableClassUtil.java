@@ -31,10 +31,6 @@
  */
 package com.jme3.export;
 
-import com.jme3.animation.Animation;
-import com.jme3.effect.shapes.*;
-import com.jme3.material.MatParamTexture;
-
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -65,16 +61,6 @@ public class SavableClassUtil {
     }
 
     static {
-        addRemapping("com.jme3.effect.EmitterSphereShape", EmitterSphereShape.class);
-        addRemapping("com.jme3.effect.EmitterBoxShape", EmitterBoxShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshConvexHullShape", EmitterMeshConvexHullShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshFaceShape", EmitterMeshFaceShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshVertexShape", EmitterMeshVertexShape.class);
-        addRemapping("com.jme3.effect.EmitterPointShape", EmitterPointShape.class);
-        addRemapping("com.jme3.material.Material$MatParamTexture", MatParamTexture.class);
-        addRemapping("com.jme3.animation.BoneAnimation", Animation.class);
-        addRemapping("com.jme3.animation.SpatialAnimation", Animation.class);
-
         // Even though we no longer include Blender loading as part of the engine,
         // we leave this line in so that old j3os will still work and just not
         // load that data.  -pspeed:2020-04-19

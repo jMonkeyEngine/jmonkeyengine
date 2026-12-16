@@ -34,7 +34,6 @@ package com.jme3.shadow;
 import com.jme3.asset.AssetManager;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector2f;
-import com.jme3.renderer.Renderer;
 import com.jme3.renderer.RendererException;
 import com.jme3.renderer.TextureUnitException;
 import com.jme3.renderer.opengl.GL4;

@@ -50,11 +50,9 @@ import java.util.function.Supplier;
  *     <li>{@link #loadMutableAsync(AssetKey, boolean)} returns an instance that belongs to the
  *     caller alone and may be freely modified.</li>
  * </ul>
- * Loading is asynchronous: both methods return an {@link Asset} immediately, which provides the
+ * Loading is asynchronous: both methods return an {@link CompletableFuture} immediately, which provides the
  * loaded object once it is ready. A failure to locate or load the asset is reported when the
- * object is retrieved from the {@code Asset}.
- * <p>
- * Cached assets stay cached until removed with {@link #forget(AssetKey)}.
+ * object is retrieved from the {@code CompletableFuture}.
  */
 public interface AssetManager {
 
