@@ -72,7 +72,7 @@ public class ThreadingManager {
 
         @Override
         public T call() throws Exception {
-            return owner.loadImmutableAsset(assetKey);
+            return owner.loadImmutableAsync(assetKey);
         }
     }
 

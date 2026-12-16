@@ -117,7 +117,7 @@ public class StatsAppState implements App {
         this.allocator = allocator;
         this.assetManager = assetManager;
         this.statistics = statistics;
-        this.guiFont = assetManager.loadImmutableAsset(new AssetKey<>("Interface/Fonts/Default.j3o"));
+        this.guiFont = assetManager.loadImmutableAsync(new AssetKey<>("Interface/Fonts/Default.j3o"));
     }
 
     /**

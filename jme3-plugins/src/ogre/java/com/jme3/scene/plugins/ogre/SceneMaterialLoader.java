@@ -102,7 +102,7 @@ class SceneMaterialLoader extends DefaultHandler {
                 String materialName = new File(materialPath).getName();
                 String matFile = folderName + materialName;
                 try {
-                    MaterialList loadedMaterialList = assetManager.loadImmutableAsset(new OgreMaterialKey(matFile));
+                    MaterialList loadedMaterialList = assetManager.loadImmutableAsync(new OgreMaterialKey(matFile));
                     materialList.putAll(loadedMaterialList);
                 } catch (AssetNotFoundException ex) {
                     logger.log(Level.WARNING, "Cannot locate material file: {0}", matFile);

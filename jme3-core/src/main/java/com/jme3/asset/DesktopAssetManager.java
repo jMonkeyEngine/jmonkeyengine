@@ -72,7 +72,7 @@ public class DesktopAssetManager implements AssetManager {
 
     @SuppressWarnings("unchecked")
     @Override
-    public <T> CompletableFuture<T> loadImmutableAsset(AssetKey<T> key) {
+    public <T> CompletableFuture<T> loadImmutableAsync(AssetKey<T> key) {
         // The canonical object is safe to share: mutable requests never receive it directly.
         Object cached = cache.get(key);
         if (cached != null) return CompletableFuture.completedFuture((T)cached);
@@ -81,7 +81,7 @@ public class DesktopAssetManager implements AssetManager {
 
     @SuppressWarnings("unchecked")
     @Override
-    public <T> CompletableFuture<T> loadMutableAsset(AssetKey<T> key, boolean cacheLoadedResult) {
+    public <T> CompletableFuture<T> loadMutableAsync(AssetKey<T> key, boolean cacheLoadedResult) {
         // Every mutable request gets its own future and its own object; never the shared canonical object.
         Object cached = cache.get(key);
         CompletableFuture<Object> future;

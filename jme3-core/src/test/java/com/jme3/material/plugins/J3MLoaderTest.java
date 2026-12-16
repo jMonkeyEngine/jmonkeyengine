@@ -51,7 +51,7 @@ public class J3MLoaderTest {
         when(assetKey.getExtension()).thenReturn(".j3m");
         when(assetInfo.getManager()).thenReturn(assetManager);
         when(assetInfo.getKey()).thenReturn(assetKey);
-        Mockito.lenient().when(assetManager.loadImmutableAsset(any(AssetKey.class))).thenReturn(materialDef);
+        Mockito.lenient().when(assetManager.loadImmutableAsync(any(AssetKey.class))).thenReturn(materialDef);
 
         j3MLoader = new J3MLoader();
     }

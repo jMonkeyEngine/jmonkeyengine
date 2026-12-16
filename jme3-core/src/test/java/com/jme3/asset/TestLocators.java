@@ -46,7 +46,7 @@ public class TestLocators {
         AssetManager am = new DesktopAssetManager(true);
         am.registerLocator("/", ClasspathLocator.class);
         am.registerLoader(TextLoader.class, "fnt");
-        String result = (String)am.loadImmutableAsset("Interface/Fonts/Console.fnt");
+        String result = (String)am.loadImmutableAsync("Interface/Fonts/Console.fnt");
         assertTrue(result.startsWith("info face=\"Lucida Console\" size=11 bold=0 italic=0 charset=\"\" unicode=1" +
                 " stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0"));
     }

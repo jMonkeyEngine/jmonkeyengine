@@ -45,9 +45,9 @@ import java.util.function.Supplier;
  * Assets are requested in one of two ways, and the method chosen fully states whether the
  * caller intends to modify the result:
  * <ul>
- *     <li>{@link #loadImmutableAsset(AssetKey)} returns a shared instance that the caller must
+ *     <li>{@link #loadImmutableAsync(AssetKey)} returns a shared instance that the caller must
  *     not modify.</li>
- *     <li>{@link #loadMutableAsset(AssetKey, boolean)} returns an instance that belongs to the
+ *     <li>{@link #loadMutableAsync(AssetKey, boolean)} returns an instance that belongs to the
  *     caller alone and may be freely modified.</li>
  * </ul>
  * Loading is asynchronous: both methods return an {@link Asset} immediately, which provides the
@@ -95,9 +95,13 @@ public interface AssetManager {
      * @param key the key of the asset to load
      * @return an {@code Asset} that provides the shared instance once it is loaded
      * @param <T> the asset type
-     * @see #loadMutableAsset(AssetKey, boolean)
+     * @see #loadMutableAsync(AssetKey, boolean)
      */
-    <T> CompletableFuture<T> loadImmutableAsset(AssetKey<T> key);
+    <T> CompletableFuture<T> loadImmutableAsync(AssetKey<T> key);
+
+    default <T> T loadImmutable(AssetKey<T> key) {
+        return loadImmutableAsync(key).join();
+    }
 
     /**
      * Loads an asset that the caller may modify.
@@ -111,12 +115,12 @@ public interface AssetManager {
      * @param key the key of the asset to load
      * @param cacheLoadedResult if the asset is not already cached, whether to cache it, so later
      * requests can copy it instead of reading it again. The cached instance is the one shared
-     * by {@link #loadImmutableAsset(AssetKey)}; the caller receives a copy of it.
+     * by {@link #loadImmutableAsync(AssetKey)}; the caller receives a copy of it.
      * @return an {@code Asset} that provides the caller's own instance once it is loaded
      * @param <T> the asset type
-     * @see #loadImmutableAsset(AssetKey)
+     * @see #loadImmutableAsync(AssetKey)
      */
-    <T> CompletableFuture<T> loadMutableAsset(AssetKey<T> key, boolean cacheLoadedResult);
+    <T> CompletableFuture<T> loadMutableAsync(AssetKey<T> key, boolean cacheLoadedResult);
 
     /**
      * Loads an asset that the caller may modify, caching it if it is not already cached.
@@ -125,10 +129,18 @@ public interface AssetManager {
      * @param key the key of the asset to load
      * @return an {@code Asset} that provides the caller's own instance once it is loaded
      * @param <T> the asset type
-     * @see #loadMutableAsset(AssetKey, boolean)
+     * @see #loadMutableAsync(AssetKey, boolean)
      */
-    default <T> CompletableFuture<T> loadMutableAsset(AssetKey<T> key) {
-        return loadMutableAsset(key, true);
+    default <T> CompletableFuture<T> loadMutableAsync(AssetKey<T> key) {
+        return loadMutableAsync(key, true);
+    }
+
+    default <T> T loadMutable(AssetKey<T> key, boolean cacheLoadedResult) {
+        return loadMutableAsync(key, cacheLoadedResult).join();
+    }
+
+    default <T> T loadMutable(AssetKey<T> key) {
+        return loadMutableAsync(key, true).join();
     }
 
     /**
@@ -138,10 +150,10 @@ public interface AssetManager {
      * If a load of {@code key} is in progress when this is called, its result is not cached.
      * Requests already waiting on that load still receive the asset.
      * <p>
-     * The returned object is the shared instance given out by {@link #loadImmutableAsset(AssetKey)},
+     * The returned object is the shared instance given out by {@link #loadImmutableAsync(AssetKey)},
      * and it may still be in use by anything that loaded it that way. Do not modify it, or release
      * its native or GPU resources, unless you know nothing else still references it. Objects
-     * returned by {@link #loadMutableAsset(AssetKey, boolean)} are separate copies and are
+     * returned by {@link #loadMutableAsync(AssetKey, boolean)} are separate copies and are
      * unaffected by this method.
      *
      * @param key the key of the asset to forget

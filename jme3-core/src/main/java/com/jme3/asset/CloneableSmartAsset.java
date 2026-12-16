@@ -43,7 +43,7 @@ import com.jme3.asset.cache.WeakRefCloneAssetCache;
  * create a clone of the asset and cannot return the same reference,
  * e.g. {@link AssetProcessor#createClone(java.lang.Object) createClone(someAsset)} <code>!= someAsset</code>.
  * <p>
- * If the {@link AssetManager#loadImmutableAsset(com.jme3.asset.AssetKey) } method
+ * If the {@link AssetManager#loadImmutableAsync(com.jme3.asset.AssetKey) } method
  * is called twice with the same asset key (equals() wise, not necessarily reference wise)
  * then both assets will have the same asset key set (reference wise) via
  * {@link AssetKey#AssetKey() }, then this asset key

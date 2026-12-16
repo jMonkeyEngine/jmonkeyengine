@@ -65,7 +65,7 @@ public class StatsView extends AbstractNodeType {
         this.allocator = allocator;
         this.assetManager = manager;
         this.stats = stats;
-        this.font = assetManager.loadImmutableAsset(new AssetKey<>("Interface/Fonts/Console.j3o"));
+        this.font = assetManager.loadImmutableAsync(new AssetKey<>("Interface/Fonts/Console.j3o"));
     }
 
     public float getHeight() {

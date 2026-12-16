@@ -598,7 +598,7 @@ public class MeshLoader extends DefaultHandler implements AssetLoader {
     private void startSkeleton(String name) {
         AssetKey<AnimData> assetKey = new AssetKey<>(folderName + name + ".xml");
         try {
-            animData = assetManager.loadImmutableAsset(assetKey);
+            animData = assetManager.loadImmutableAsync(assetKey);
         } catch (AssetNotFoundException ex) {
             logger.log(Level.WARNING, "Cannot locate {0} for model {1}", new Object[]{assetKey, key});
             animData = null;
@@ -842,7 +842,7 @@ public class MeshLoader extends DefaultHandler implements AssetLoader {
                 if (materialList == null && materialName != null) {
                     OgreMaterialKey materialKey = new OgreMaterialKey(folderName + materialName + ".material");
                     try {
-                        materialList = assetManager.loadImmutableAsset(materialKey);
+                        materialList = assetManager.loadImmutableAsync(materialKey);
                     } catch (AssetNotFoundException e) {
                         logger.log(Level.WARNING, "Cannot locate {0} for model {1}", new Object[]{materialKey, key});
                     }
@@ -859,7 +859,7 @@ public class MeshLoader extends DefaultHandler implements AssetLoader {
             if (materialList == null) {
                 OgreMaterialKey materialKey = new OgreMaterialKey(folderName + meshName + ".material");
                 try {
-                    materialList = assetManager.loadImmutableAsset(materialKey);
+                    materialList = assetManager.loadImmutableAsync(materialKey);
                 } catch (AssetNotFoundException e) {
                     logger.log(Level.WARNING, "Cannot locate {0} for model {1}", new Object[]{materialKey, key});
                 }

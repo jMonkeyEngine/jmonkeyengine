@@ -100,7 +100,7 @@ public class GLSLLoader implements AssetLoader {
                         ShaderDependencyNode dependNode = dependCache.get(ln);
 
                         if (dependNode == null) {
-                            Reader dependNodeReader = assetManager.loadImmutableAsset(new ShaderDependencyKey(ln));
+                            Reader dependNodeReader = assetManager.loadImmutableAsync(new ShaderDependencyKey(ln));
                             dependNode = loadNode(dependNodeReader, ln);
                         }
 
