@@ -22,7 +22,7 @@ import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.util.Extent2;
 import com.jme3.vulkan.util.Flag;
 import com.jme3.vulkan.util.IntEnum;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
@@ -492,7 +492,7 @@ public class Swapchain implements Destructable {
             }
             IntBuffer width = stack.mallocInt(1);
             IntBuffer height = stack.mallocInt(1);
-            GLFW.glfwGetFramebufferSize(surface.getWindowHandle(), width, height);
+            SDLVideo.SDL_GetWindowSizeInPixels(surface.getWindowHandle(), width, height);
             selectedExtent = VkExtent2D.malloc(stack);
             selectedExtent.width(Math.min(Math.max(width.get(0), caps.minImageExtent().width()), caps.maxImageExtent().width()));
             selectedExtent.height(Math.min(Math.max(height.get(0), caps.minImageExtent().height()), caps.maxImageExtent().height()));

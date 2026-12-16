@@ -31,11 +31,11 @@
  */
 package com.jme3.anim;
 
-import com.jme3.anim.util.JointModelTransform;
-import com.jme3.asset.AssetLoadException;
 import com.jme3.math.Matrix4f;
-import java.lang.reflect.InvocationTargetException;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Created by Nehon on 15/12/2017.
@@ -50,7 +50,6 @@ public class Armature {
      * will cause it to go to the animated position.
      */
     private transient Matrix4f[] skinningMatrixes;
-    private Class<? extends JointModelTransform> modelTransformClass = SeparateJointModelTransform.class;
 
     /**
      * Creates an armature from a joint list.
@@ -68,7 +67,6 @@ public class Armature {
         for (int i = jointList.length - 1; i >= 0; i--) {
             Joint joint = jointList[i];
             joint.setId(i);
-            instantiateJointModelTransform(joint);
             if (joint.getParent() == null) {
                 rootJointList.add(joint);
             }
@@ -96,42 +94,6 @@ public class Armature {
         skinningMatrixes = new Matrix4f[jointList.length];
         for (int i = 0; i < skinningMatrixes.length; i++) {
             skinningMatrixes[i] = new Matrix4f();
-        }
-    }
-
-    /**
-     * Sets the JointModelTransform implementation
-     * Default is {@link SeparateJointModelTransform}
-     *
-     * @param modelTransformClass which implementation to use
-     * @see JointModelTransform
-     * @see MatrixJointModelTransform
-     * @see SeparateJointModelTransform
-     */
-    @Deprecated
-    public void setModelTransformClass(Class<? extends JointModelTransform> modelTransformClass) {
-        this.modelTransformClass = modelTransformClass;
-        if (jointList == null) {
-            return;
-        }
-        for (Joint joint : jointList) {
-            instantiateJointModelTransform(joint);
-        }
-    }
-
-    /**
-     * WHYYYYYYY
-     *
-     * @param joint
-     */
-    @Deprecated
-    private void instantiateJointModelTransform(Joint joint) {
-        try {
-            joint.setJointModelTransform(modelTransformClass.getDeclaredConstructor().newInstance());
-        } catch (InstantiationException | IllegalAccessException
-                | IllegalArgumentException | InvocationTargetException
-                | NoSuchMethodException | SecurityException e) {
-            throw new IllegalArgumentException(e);
         }
     }
 

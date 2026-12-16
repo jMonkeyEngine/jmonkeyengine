@@ -81,18 +81,4 @@ public class CompactQuaternionArray extends CompactArray<Quaternion> {
         return store;
     }
 
-    @Override
-    public Type getType() {
-        return Type.Ambient;
-    }
-
-    @Override
-    public String toString() {
-        return getClass().getSimpleName()
-                + "[name=" + name
-                + ", color=" + color
-                + ", enabled=" + enabled
-                + "]";
-    }
-
 }

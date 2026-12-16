@@ -250,14 +250,6 @@ public class Scene implements Collidable {
         return (nodeInfo[node * INFO_SIZE + HINTS] >> WORLD_CULL_HINT) & HINT_MASK;
     }
 
-    public int getLocalBucketHint(int node) {
-        return (nodeInfo[node * INFO_SIZE + HINTS] >> LOCAL_BUCKET_HINT) & HINT_MASK;
-    }
-
-    public int getWorldBucketHint(int node) {
-        return (nodeInfo[node * INFO_SIZE + HINTS] >> WORLD_BUCKET_HINT) & HINT_MASK;
-    }
-
     public int getGeometricId(int node) {
         return nodeInfo[node * INFO_SIZE + GEOMETRY];
     }
@@ -454,6 +446,9 @@ public class Scene implements Collidable {
      */
     public void destroyNode(int node) {
         detach(node);
+        for (Component component : componentList) {
+            component.onNodeDestroyed(node);
+        }
         for (int i = getFirstChildId(node); i >= 0;) {
             int next = getSiblingId(i);
             setParentId(i, NULL);
@@ -463,7 +458,6 @@ public class Scene implements Collidable {
             i = next;
         }
         setFirstChildId(node, NULL);
-        cleanDeadNode(node);
     }
 
     /**
@@ -474,16 +468,12 @@ public class Scene implements Collidable {
     public void destroyTree(int node) {
         detach(node);
         for (int i : depthFirst(node)) {
-            cleanDeadNode(i);
+            for (Component component : componentList) {
+                component.onNodeDestroyed(i);
+            }
+            usedNodeSlots.clear(i);
+            clearAllTags(i);
         }
-    }
-
-    private void cleanDeadNode(int node) {
-        usedNodeSlots.clear(node);
-        for (Component component : componentList) {
-            component.onNodeDestroyed(node);
-        }
-        clearAllTags(node);
     }
 
     /**
@@ -718,14 +708,6 @@ public class Scene implements Collidable {
         nodeInfo[node * INFO_SIZE + HINTS] = (nodeInfo[node * INFO_SIZE + HINTS] & (HINT_MASK << WORLD_CULL_HINT)) | (hint << WORLD_CULL_HINT);
     }
 
-    public void setBucketHint(int node, int hint) {
-        nodeInfo[node * INFO_SIZE + HINTS] = (nodeInfo[node * INFO_SIZE + HINTS] & (HINT_MASK << LOCAL_BUCKET_HINT)) | (hint << LOCAL_BUCKET_HINT);
-    }
-
-    private void setWorldBucketHint(int node, int hint) {
-        nodeInfo[node * INFO_SIZE + HINTS] = (nodeInfo[node * INFO_SIZE + HINTS] & (HINT_MASK << WORLD_BUCKET_HINT)) | (hint << WORLD_BUCKET_HINT);
-    }
-
     public void setTranslation(int node, Vector3f translation) {
         Vector3f.inject(transforms, localTranslation(node), translation);
         addFlags(node, TRANSFORM_REFRESH_BIT);
@@ -829,7 +811,6 @@ public class Scene implements Collidable {
         for (int i : hierarchyOrdered()) {
             updateTransform(i);
             updateCullHint(i);
-            updateBucketHint(i);
         }
         for (int i : hierarchyOrderedReverse()) {
             updateWorldBounds(i);
@@ -850,7 +831,6 @@ public class Scene implements Collidable {
         for (int i : depthFirst(node)) {
             updateTransform(i);
             updateCullHint(i);
-            updateBucketHint(i);
             subtreeUpdateOrder.add(i);
         }
         // a descendant always follows its ancestors depth first, so in reverse children come first
@@ -896,16 +876,6 @@ public class Scene implements Collidable {
             setWorldCullHint(id, getWorldCullHint(parent));
         } else {
             setWorldCullHint(id, localCull);
-        }
-    }
-
-    private void updateBucketHint(int id) {
-        int parent = getParentId(id);
-        int localBucket = getLocalBucketHint(id);
-        if (localBucket == 0 && parent >= 0) {
-            setWorldBucketHint(id, getWorldBucketHint(parent));
-        } else {
-            setWorldBucketHint(id, localBucket);
         }
     }
 

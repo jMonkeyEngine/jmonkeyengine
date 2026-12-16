@@ -32,7 +32,7 @@
 
 package com.jme3.system.lwjgl;
 
-import com.jme3.input.lwjgl.JInputJoystickInput;
+import com.jme3.input.lwjgl.JInputJoyInput;
 import com.jme3.input.lwjgl.LwjglKeyInput;
 import com.jme3.input.lwjgl.LwjglMouseInput;
 import com.jme3.renderer.RendererException;
@@ -69,7 +69,7 @@ public abstract class LwjglContext implements JmeContext {
     protected Renderer renderer;
     protected LwjglKeyInput keyInput;
     protected LwjglMouseInput mouseInput;
-    protected JInputJoystickInput joyInput;
+    protected JInputJoyInput joyInput;
     protected SystemTimer timer;
     protected SystemListener listener;
 

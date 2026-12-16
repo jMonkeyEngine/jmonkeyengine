@@ -56,7 +56,9 @@ public class BitmapText extends AbstractNodeType {
     private final StringBlock block;
     private final BitmapTextPage[] textPages;
     private final Letters letters;
+    // Layout changes rebuild page membership and vertex positions.
     private boolean needRefresh = true;
+    // Color changes can reuse the existing layout and update only vertex colors.
     private boolean colorsNeedRefresh;
 
     /**
@@ -96,8 +98,12 @@ public class BitmapText extends AbstractNodeType {
 
     @Override
     public void update(float tpf) {
-        if (needRefresh) {
+        if (needRefresh || colorsNeedRefresh) {
             assemble();
+        }
+        // pages assembled before they were assigned are built here once they are
+        for (BitmapTextPage page : textPages) {
+            page.flush();
         }
     }
 
@@ -480,14 +486,6 @@ public class BitmapText extends AbstractNodeType {
         }
     }
 
-    @Override
-    public void updateLogicalState(float tpf) {
-        super.updateLogicalState(tpf);
-        if (needRefresh) {
-            assemble();
-        }
-    }
-
     private void assemble() {
         if (needRefresh) {
             letters.update();
@@ -515,26 +513,6 @@ public class BitmapText extends AbstractNodeType {
         }
         needRefresh = false;
         colorsNeedRefresh = false;
-    }
-
-    /**
-     * Renders the `BitmapText` spatial. This method iterates through each
-     * `BitmapTextPage`, sets its texture, and renders it using the provided
-     * `RenderManager`.
-     *
-     * @param rm The `RenderManager` responsible for drawing.
-     * @param color The base color to apply during rendering. Note that colors
-     * set per-substring will override this for those parts.
-     */
-    public void render(RenderManager rm, ColorRGBA color) {
-        for (BitmapTextPage page : textPages) {
-            Material mat = page.getMaterial();
-            mat.setTexture("ColorMap", page.getTexture());
-            // mat.setColor("Color", color); // If the material supports a "Color" parameter
-            mat.render(page, rm);
-        }
-        // the pages must still be built once they are assigned
-        needRefresh = !assigned;
     }
 
 }

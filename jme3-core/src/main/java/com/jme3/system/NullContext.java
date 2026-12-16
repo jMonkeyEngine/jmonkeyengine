@@ -33,7 +33,7 @@ package com.jme3.system;
 
 import com.jme3.input.dummy.DummyKeyInput;
 import com.jme3.input.dummy.DummyMouseInput;
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
 import com.jme3.window.input.TouchInput;
@@ -191,7 +191,7 @@ public class NullContext implements JmeContext, Runnable {
     }
 
     @Override
-    public JoystickInput getJoyInput() {
+    public JoyInput getJoyInput() {
         return null;
     }
 

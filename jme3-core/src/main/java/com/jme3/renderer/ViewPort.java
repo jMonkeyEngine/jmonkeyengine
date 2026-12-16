@@ -43,6 +43,7 @@ import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.render.Bucket;
 import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.BucketHint;
 
 import java.util.*;
 
@@ -149,7 +150,8 @@ public class ViewPort {
         visible.intStream().forEach(renderList::add);
         RenderList.Section all = renderList.section();
         for (Map.Entry<String, Bucket> e : buckets.entrySet()) {
-            e.getValue().render(cmd, this, all.partition(node -> scene.getWorldBucketHint(node) == 0), techniques);
+            e.getValue().render(cmd, this, all.partition(node -> scene.getProperty(
+                    BucketHint.class, node, e.getKey()).equals(e.getKey())), techniques);
         }
         out.end(cmd);
     }

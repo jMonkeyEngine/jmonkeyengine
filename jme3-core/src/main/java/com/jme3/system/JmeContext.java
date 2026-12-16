@@ -31,7 +31,7 @@
  */
 package com.jme3.system;
 
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
 import com.jme3.window.input.TouchInput;
@@ -125,7 +125,7 @@ public interface JmeContext {
     /**
      * @return Joystick input implementation. May be null if not available.
      */
-    JoystickInput getJoyInput();
+    JoyInput getJoyInput();
 
     /**
      * @return Touch device input implementation. May be null if not available.

@@ -29,12 +29,12 @@ dependencies {
     api libs.lwjgl3.jawt
     api libs.lwjgl3.jemalloc
     api libs.lwjgl3.openal
-    api libs.lwjgl3.opencl
     api libs.lwjgl3.opengl
     api libs.lwjgl3.vulkan
     api libs.lwjgl3.shaderc
     api libs.lwjgl3.spvc
     api libs.lwjgl3.vma
+    api libs.lwjgl3.sdl
 
     // include natives
     runtimeOnly(variantOf(libs.lwjgl3.base){ classifier('natives-windows') })

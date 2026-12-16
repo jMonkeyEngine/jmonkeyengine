@@ -57,7 +57,7 @@ public class AndroidInputHandler14 extends AndroidInputHandler implements View.O
 
     public AndroidInputHandler14() {
         touchInput = new AndroidTouchInput14(this);
-        joyInput = new AndroidJoystickInput14(this);
+        joyInput = new AndroidJoyInput14(this);
         mouseInput = new AndroidMouseInput14(this);
     }
 
@@ -129,7 +129,7 @@ public class AndroidInputHandler14 extends AndroidInputHandler implements View.O
 //            logger.log(Level.INFO, "onGenericMotion source: {0}, isJoystick: {1}",
 //                    new Object[]{source, isJoystick});
             // send the event to the touch processor
-            consumed = consumed || ((AndroidJoystickInput14)joyInput).onGenericMotion(event);
+            consumed = consumed || ((AndroidJoyInput14)joyInput).onGenericMotion(event);
         }
 
         if((source & InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE) {
@@ -194,7 +194,7 @@ public class AndroidInputHandler14 extends AndroidInputHandler implements View.O
 //            logger.log(Level.INFO, "onKey source: {0}, isJoystick: {1}",
 //                    new Object[]{source, isJoystick});
             // use inclusive OR to make sure the onKey method is called.
-            consumed = consumed | ((AndroidJoystickInput14)joyInput).onKey(event);
+            consumed = consumed | ((AndroidJoyInput14)joyInput).onKey(event);
         }
 
         return consumed;

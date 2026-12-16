@@ -114,7 +114,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
 
         instance = new VulkanInstance(VK_API_VERSION_1_3);
         try (VulkanInstance.Builder i = instance.build()) {
-            i.addGlfwExtensions();
+            i.addSdlExtensions();
             i.addDebugExtension();
             i.addLunarGLayer();
             i.setApplicationName(VulkanHelperTest.class.getSimpleName());

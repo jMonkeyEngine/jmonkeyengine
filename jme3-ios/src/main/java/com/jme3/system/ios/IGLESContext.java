@@ -32,7 +32,7 @@
 package com.jme3.system.ios;
 
 import com.jme3.app.Application;
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
 import com.jme3.window.input.TouchInput;
@@ -195,7 +195,7 @@ public class IGLESContext implements JmeContext {
     }
 
     @Override
-    public JoystickInput getJoyInput() {
+    public JoyInput getJoyInput() {
         if (joyInput == null) {
             joyInput = new IosJoyInput();
             joyInput.loadSettings(settings);

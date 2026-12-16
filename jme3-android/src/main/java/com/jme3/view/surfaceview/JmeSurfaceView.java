@@ -51,7 +51,7 @@ import androidx.lifecycle.LifecycleEventObserver;
 import androidx.lifecycle.LifecycleOwner;
 import com.jme3.app.LegacyApplication;
 import com.jme3.audio.AudioRenderer;
-import com.jme3.input.JoyInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.input.android.AndroidJoyInput;
 import com.jme3.input.android.AndroidSensorJoyInput;
 import com.jme3.system.AppSettings;

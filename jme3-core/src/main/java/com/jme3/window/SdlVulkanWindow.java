@@ -12,19 +12,23 @@ import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.lwjgl.glfw.GLFW.glfwInit;
-import static org.lwjgl.glfw.GLFW.glfwTerminate;
-import static org.lwjgl.glfw.GLFWVulkan.glfwGetRequiredInstanceExtensions;
-import static org.lwjgl.glfw.GLFWVulkan.glfwVulkanSupported;
+import static org.lwjgl.sdl.SDLError.SDL_GetError;
+import static org.lwjgl.sdl.SDLInit.SDL_INIT_VIDEO;
+import static org.lwjgl.sdl.SDLInit.SDL_InitSubSystem;
+import static org.lwjgl.sdl.SDLInit.SDL_QuitSubSystem;
+import static org.lwjgl.sdl.SDLVideo.SDL_WINDOW_VULKAN;
+import static org.lwjgl.sdl.SDLVulkan.SDL_Vulkan_GetInstanceExtensions;
+import static org.lwjgl.sdl.SDLVulkan.SDL_Vulkan_LoadLibrary;
+import static org.lwjgl.sdl.SDLVulkan.SDL_Vulkan_UnloadLibrary;
 import static org.lwjgl.system.MemoryUtil.memUTF8;
 
 /**
- * A {@link GlfwDisplayWindow} that presents with Vulkan.
+ * A {@link SdlDisplayWindow} that presents with Vulkan.
  *
  * <p>The window is given the {@link VulkanInstance} on construction, and owns
  * a {@link Surface} created with it while the window is created. The instance
  * must have the extensions from {@link #getRequiredInstanceExtensions()}
- * enabled, for example with {@link VulkanInstance.Builder#addGlfwExtensions()}.
+ * enabled, for example with {@link VulkanInstance.Builder#addSdlExtensions()}.
  * The window does not own the instance.</p>
  *
  * <p>{@link WindowListener#windowCreated()} is called once the surface
@@ -44,9 +48,9 @@ import static org.lwjgl.system.MemoryUtil.memUTF8;
  * destroyed along with it when the window is destroyed. The window cannot be
  * created again after that.</p>
  */
-public class GlfwVulkanWindow extends GlfwDisplayWindow implements VulkanWindow {
+public class SdlVulkanWindow extends SdlDisplayWindow implements VulkanWindow {
 
-    private static final Logger LOGGER = Logger.getLogger(GlfwVulkanWindow.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(SdlVulkanWindow.class.getName());
 
     private final VulkanInstance instance;
     private Surface surface;
@@ -55,7 +59,7 @@ public class GlfwVulkanWindow extends GlfwDisplayWindow implements VulkanWindow 
      * @param instance the instance to create the window's surface with; it must
      *                 have the extensions from {@link #getRequiredInstanceExtensions()} enabled
      */
-    public GlfwVulkanWindow(VulkanInstance instance) {
+    public SdlVulkanWindow(VulkanInstance instance) {
         this.instance = instance;
     }
 
@@ -78,12 +82,14 @@ public class GlfwVulkanWindow extends GlfwDisplayWindow implements VulkanWindow 
     }
 
     @Override
-    protected void applyApiHints(AppSettings settings) {
-        // GLFW is initialized at this point, which glfwVulkanSupported requires
-        if (!glfwVulkanSupported()) {
-            throw new UnsupportedOperationException("Vulkan is not supported: no Vulkan loader or compatible driver found.");
+    protected long applyApiHints(AppSettings settings) {
+        // SDL is initialized at this point. Creating a Vulkan window loads the
+        // Vulkan loader, but checking first gives a clearer error.
+        if (!SDL_Vulkan_LoadLibrary((CharSequence) null)) {
+            throw new UnsupportedOperationException("Vulkan is not supported: " + SDL_GetError());
         }
-        super.applyApiHints(settings);
+        SDL_Vulkan_UnloadLibrary();
+        return super.applyApiHints(settings) | SDL_WINDOW_VULKAN;
     }
 
     /**
@@ -101,21 +107,21 @@ public class GlfwVulkanWindow extends GlfwDisplayWindow implements VulkanWindow 
     }
 
     /**
-     * Returns the Vulkan instance extensions GLFW needs to create surfaces on
+     * Returns the Vulkan instance extensions SDL needs to create surfaces on
      * this platform. Can be called before any window is created, so the
-     * instance can be created before the window: GLFW is then initialized
+     * instance can be created before the window: SDL is then initialized
      * temporarily, which must happen on the main thread.
      *
      * @return the names of the required extensions
      * @throws UnsupportedOperationException if Vulkan is not supported
      */
     public static List<String> getRequiredInstanceExtensions() {
-        return withGlfw(() -> {
-            PointerBuffer extensions = glfwGetRequiredInstanceExtensions();
+        return withSdl(() -> {
+            PointerBuffer extensions = SDL_Vulkan_GetInstanceExtensions();
             if (extensions == null) {
-                throw new UnsupportedOperationException("Vulkan is not supported: no Vulkan loader or compatible driver found.");
+                throw new UnsupportedOperationException("Vulkan is not supported: " + SDL_GetError());
             }
-            // copied, because GLFW owns the strings
+            // copied, because SDL owns the strings
             List<String> names = new ArrayList<>(extensions.limit());
             for (int i = 0; i < extensions.limit(); i++) {
                 names.add(memUTF8(extensions.get(i)));
@@ -125,26 +131,32 @@ public class GlfwVulkanWindow extends GlfwDisplayWindow implements VulkanWindow 
     }
 
     /**
-     * Runs a task that needs GLFW to be initialized, such as a Vulkan query,
-     * so it can run before any window is created. If no GLFW window exists,
-     * GLFW is initialized for the duration of the task, which must happen on
-     * the main thread.
+     * Runs a task that needs the SDL video subsystem and the Vulkan loader,
+     * such as a Vulkan query, so it can run before any window is created.
+     * Both are reference counted by SDL, so they are loaded for the duration
+     * of the task and stay loaded afterwards if a window uses them. This must
+     * happen on the main thread.
      *
      * @param task the task to run
      * @param <T> the result type
      * @return the result of the task
+     * @throws UnsupportedOperationException if Vulkan is not supported
      */
-    public static <T> T withGlfw(Supplier<T> task) {
-        boolean temporary = !isGlfwInitialized();
-        if (temporary && !glfwInit()) {
-            throw new IllegalStateException("Unable to initialize GLFW.");
+    public static <T> T withSdl(Supplier<T> task) {
+        if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+            throw new IllegalStateException("Unable to initialize SDL: " + SDL_GetError());
         }
         try {
-            return task.get();
-        } finally {
-            if (temporary) {
-                glfwTerminate();
+            if (!SDL_Vulkan_LoadLibrary((CharSequence) null)) {
+                throw new UnsupportedOperationException("Vulkan is not supported: " + SDL_GetError());
             }
+            try {
+                return task.get();
+            } finally {
+                SDL_Vulkan_UnloadLibrary();
+            }
+        } finally {
+            SDL_QuitSubSystem(SDL_INIT_VIDEO);
         }
     }
 

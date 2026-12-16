@@ -32,24 +32,13 @@
 package com.jme3.app.state;
 
 import com.jme3.app.Application;
-import com.jme3.math.Matrix3f;
-import com.jme3.math.Matrix4f;
-import com.jme3.math.Quaternion;
-import com.jme3.math.Vector2f;
-import com.jme3.math.Vector3f;
-import com.jme3.math.Vector4f;
-import com.jme3.util.SafeArrayList;
+import com.jme3.math.*;
+import com.jme3.util.collections.SafeArrayList;
 
 import java.util.Arrays;
 import java.util.logging.Logger;
 
-import static java.lang.Float.NEGATIVE_INFINITY;
-import com.jme3.app.Application;
-import com.jme3.math.*;
-import com.jme3.util.collections.SafeArrayList;
-
-import static java.lang.Float.NaN;
-import static java.lang.Float.POSITIVE_INFINITY;
+import static java.lang.Float.*;
 
 /**
  * An AppState that periodically checks the values of various JME math constants

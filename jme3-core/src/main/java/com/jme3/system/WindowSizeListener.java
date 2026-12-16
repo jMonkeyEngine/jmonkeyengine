@@ -39,7 +39,7 @@ package com.jme3.system;
 public interface WindowSizeListener {
 
     /**
-     * When registered by {@link GlfwWindow#registerWindowSizeListener(WindowSizeListener)},
+     * When registered by {@link SdlWindow#registerWindowSizeListener(WindowSizeListener)},
      * it gets invoked on each window size callback to notify the listener about changes
      * in the window size.
      *

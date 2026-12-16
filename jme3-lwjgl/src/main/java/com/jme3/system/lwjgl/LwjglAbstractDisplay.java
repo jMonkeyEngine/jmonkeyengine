@@ -32,11 +32,11 @@
 
 package com.jme3.system.lwjgl;
 
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
 import com.jme3.window.input.TouchInput;
-import com.jme3.input.lwjgl.JInputJoystickInput;
+import com.jme3.input.lwjgl.JInputJoyInput;
 import com.jme3.input.lwjgl.LwjglKeyInput;
 import com.jme3.input.lwjgl.LwjglMouseInput;
 import com.jme3.system.AppSettings;
@@ -251,9 +251,9 @@ public abstract class LwjglAbstractDisplay extends LwjglContext implements Runna
     }
 
     @Override
-    public JoystickInput getJoyInput() {
+    public JoyInput getJoyInput() {
         if (joyInput == null){
-            joyInput = new JInputJoystickInput();
+            joyInput = new JInputJoyInput();
         }
         return joyInput;
     }

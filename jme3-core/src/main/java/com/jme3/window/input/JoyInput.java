@@ -37,7 +37,7 @@ import com.jme3.input.Joystick;
 /**
  * A specific API for interfacing with joysticks or gaming controllers.
  */
-public interface JoystickInput extends InputType {
+public interface JoyInput extends InputType {
 
     /**
      * The X axis for POV (point of view hat).

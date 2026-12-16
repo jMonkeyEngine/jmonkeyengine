@@ -31,7 +31,7 @@
  */
 package com.jme3.system.awt;
 
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
 import com.jme3.window.input.TouchInput;
@@ -158,7 +158,7 @@ public class AwtPanelsContext implements JmeContext {
     }
 
     @Override
-    public JoystickInput getJoyInput() {
+    public JoyInput getJoyInput() {
         return null;
     }
 

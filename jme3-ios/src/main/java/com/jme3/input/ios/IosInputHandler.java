@@ -1,7 +1,7 @@
 package com.jme3.input.ios;
 
 import com.jme3.input.RawInputListener;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.MouseMotionAccumulator;
 import com.jme3.window.input.TouchInput;
 import com.jme3.input.event.InputEvent;

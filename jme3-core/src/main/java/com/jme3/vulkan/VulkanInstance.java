@@ -5,7 +5,7 @@ import com.jme3.util.AbstractNativeBuilder;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.util.IntEnum;
-import com.jme3.window.GlfwVulkanWindow;
+import com.jme3.window.SdlVulkanWindow;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Configuration;
 import org.lwjgl.system.MemoryStack;
@@ -199,8 +199,8 @@ public class VulkanInstance implements Destructable {
             VulkanInstance.this.apiVersion = version;
         }
 
-        public void addGlfwExtensions() {
-            extensions.addAll(GlfwVulkanWindow.getRequiredInstanceExtensions());
+        public void addSdlExtensions() {
+            extensions.addAll(SdlVulkanWindow.getRequiredInstanceExtensions());
         }
 
         public void addDebugExtension() {

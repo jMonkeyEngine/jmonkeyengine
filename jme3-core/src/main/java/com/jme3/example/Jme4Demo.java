@@ -51,7 +51,7 @@ public class Jme4Demo implements App {
     private final VulkanInstance instance;
     private final Window window;
     private final InputManager inputManager;
-    private final AssetManager assetManager;
+    private final AssetManager assetManager = new DesktopAssetManager();
 
     private Engine engine;
     private FrameScheduler scheduler;
@@ -64,12 +64,12 @@ public class Jme4Demo implements App {
 
     public static void main(String[] args) {
         VulkanInstance instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
-            b.addGlfwExtensions();
+            b.addSdlExtensions();
             b.addDebugExtension();
             b.addLunarGLayer();
         });
         instance.createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
-        Window window = new GlfwVulkanWindow(instance);
+        Window window = new SdlVulkanWindow(instance);
         Jme4Demo demo = new Jme4Demo(instance, window);
         AppRunner runner = new WindowedAppRunner(window, demo);
         runner.start(false);
@@ -79,7 +79,6 @@ public class Jme4Demo implements App {
         this.instance = instance;
         this.window = window;
         this.inputManager = new InputManager(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
-        this.assetManager = new DesktopAssetManager();
     }
 
     @Override

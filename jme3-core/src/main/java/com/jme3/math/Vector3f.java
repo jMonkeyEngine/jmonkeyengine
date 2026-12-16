@@ -893,17 +893,6 @@ public final class Vector3f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
-    public Vector3f abs() {
-        return new Vector3f(Math.abs(x), Math.abs(y), Math.abs(z));
-    }
-
-    public Vector3f absLocal() {
-        x = Math.abs(x);
-        y = Math.abs(y);
-        z = Math.abs(z);
-        return this;
-    }
-
     /**
      * Returns the angle (in radians) between this vector and the argument,
      * provided both vectors have length=1. The current instance is unaffected.

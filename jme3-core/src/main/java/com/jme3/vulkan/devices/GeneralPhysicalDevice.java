@@ -3,7 +3,7 @@ package com.jme3.vulkan.devices;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.surface.Surface;
-import org.lwjgl.glfw.GLFWVulkan;
+import org.lwjgl.sdl.SDLVulkan;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.KHRSurface;
 import org.lwjgl.vulkan.VkDeviceQueueCreateInfo;
@@ -32,9 +32,10 @@ public class GeneralPhysicalDevice extends AbstractPhysicalDevice implements Gra
     }
 
     /**
-     * Creates a device whose present queue can present to GLFW windows, so
-     * the device can be selected before any window or surface exists. GLFW
-     * must be initialized while queue families are populated.
+     * Creates a device whose present queue can present to SDL windows, so
+     * the device can be selected before any window or surface exists. The SDL
+     * video subsystem and Vulkan loader must be loaded while queue families are
+     * populated, for example with {@link com.jme3.window.SdlVulkanWindow#withSdl}.
      *
      * @param instance the instance the device belongs to
      * @param id the {@code VkPhysicalDevice} handle
@@ -66,7 +67,7 @@ public class GeneralPhysicalDevice extends AbstractPhysicalDevice implements Gra
 
     private boolean supportsPresentation(int queueFamily, IntBuffer intBuf) {
         if (surface == null) {
-            return GLFWVulkan.glfwGetPhysicalDevicePresentationSupport(getInstance().getHandle(), getHandle(), queueFamily);
+            return SDLVulkan.SDL_Vulkan_GetPresentationSupport(getInstance().getHandle(), getHandle(), queueFamily);
         }
         KHRSurface.vkGetPhysicalDeviceSurfaceSupportKHR(getHandle(), queueFamily, surface.getHandle(), intBuf);
         return intBuf.get(0) == VK_TRUE;

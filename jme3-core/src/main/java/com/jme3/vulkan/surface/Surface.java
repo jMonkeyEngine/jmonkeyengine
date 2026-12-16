@@ -5,18 +5,18 @@ import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.devices.DeviceFilter;
 import com.jme3.vulkan.devices.PhysicalDevice;
-import org.lwjgl.glfw.GLFWVulkan;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.KHRSurface;
 import org.lwjgl.vulkan.VkInstance;
 
 import java.nio.IntBuffer;
+import java.nio.LongBuffer;
 
-import static com.jme3.vulkan.VulkanUtils.check;
-import static com.jme3.vulkan.VulkanUtils.getLong;
+import static org.lwjgl.sdl.SDLError.SDL_GetError;
+import static org.lwjgl.sdl.SDLVulkan.SDL_Vulkan_CreateSurface;
 
 /**
- * Vulkan surface of a GLFW window. The surface lives until it or its instance is destroyed.
+ * Vulkan surface of an SDL window, which must have been created with {@code SDL_WINDOW_VULKAN}. The surface lives until it or its instance is destroyed.
  */
 public class Surface implements Destructable, DeviceFilter {
 
@@ -32,9 +32,11 @@ public class Surface implements Destructable, DeviceFilter {
         this.instance = instance;
         this.window = window;
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            object = getLong(stack, ptr -> check(GLFWVulkan.glfwCreateWindowSurface(
-                    instance.getHandle(), window, null, ptr),
-                    "Failed to create surface for GLFW window."));
+            LongBuffer ptr = stack.mallocLong(1);
+            if (!SDL_Vulkan_CreateSurface(window, instance.getHandle(), null, ptr)) {
+                throw new RuntimeException("Failed to create surface for SDL window: " + SDL_GetError());
+            }
+            object = ptr.get(0);
         }
         // the destroyer must not reference this, or the leak backstop could never see it
         VkInstance instanceHandle = instance.getHandle();

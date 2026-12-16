@@ -41,7 +41,7 @@ public class TestJme4 implements App, WindowListener, FrameGenerator<TestJme4.Fr
     private static final int FRAMES_IN_FLIGHT = 3;
 
     private final VulkanInstance instance;
-    private final GlfwVulkanWindow window;
+    private final SdlVulkanWindow window;
 
     // created on the loop thread once the window exists, and destroyed with the app
     private SimpleVulkanEngine engine;
@@ -54,13 +54,13 @@ public class TestJme4 implements App, WindowListener, FrameGenerator<TestJme4.Fr
 
     public static void main(String[] args) {
         VulkanInstance instance = VulkanInstance.build(VulkanInstance.Version.v13, i -> {
-            i.addGlfwExtensions();
+            i.addSdlExtensions();
             i.addDebugExtension();
             i.addLunarGLayer();
         });
         instance.createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
 
-        GlfwVulkanWindow window = new GlfwVulkanWindow(instance);
+        SdlVulkanWindow window = new SdlVulkanWindow(instance);
         WindowedAppRunner runner = new WindowedAppRunner(window);
         runner.addApp(new TestJme4(instance, window));
         runner.start(false);
@@ -71,7 +71,7 @@ public class TestJme4 implements App, WindowListener, FrameGenerator<TestJme4.Fr
      *                 and destroys it when the app is destroyed
      * @param window the window to present to, created with {@code instance}
      */
-    public TestJme4(VulkanInstance instance, GlfwVulkanWindow window) {
+    public TestJme4(VulkanInstance instance, SdlVulkanWindow window) {
         this.instance = instance;
         this.window = window;
         window.addListener(this);

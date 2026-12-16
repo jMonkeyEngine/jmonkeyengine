@@ -31,7 +31,7 @@
  */
 package com.jme3.system.lwjgl;
 
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
 import com.jme3.window.input.TouchInput;
@@ -83,7 +83,7 @@ public class LwjglOffscreenBuffer extends LwjglWindow {
     }
 
     @Override
-    public JoystickInput getJoyInput() {
+    public JoyInput getJoyInput() {
         return null;
     }
 

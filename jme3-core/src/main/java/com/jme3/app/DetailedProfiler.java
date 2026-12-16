@@ -35,7 +35,6 @@ import com.jme3.profile.*;
 import com.jme3.renderer.Caps;
 import com.jme3.renderer.Renderer;
 import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue;
 
 import java.util.*;
 
@@ -151,12 +150,13 @@ public class DetailedProfiler implements AppProfiler {
     }
 
     @Override
-    public void vpStep(VpStep step, ViewPort vp, RenderQueue.Bucket bucket) {
+    public void vpStep(VpStep step, ViewPort vp, String bucket) {
 
         if (data != null) {
             vpPath.setLength(0);
-            vpPath.append(vp.getName()).append("/")
-                    .append((bucket == null ? step.name() : bucket.name() + " Bucket"));
+            // todo: unique viewport names
+            vpPath.append("viewport").append("/")
+                    .append((bucket == null ? step.name() : bucket + " Bucket"));
             path.setLength(0);
             if ((lastVpStep == VpStep.PostQueue || lastVpStep == VpStep.PostFrame) && bucket != null) {
                 path.append(curAppPath).append("/").append(curVpPath).append(curSpPath).append("/")
@@ -165,7 +165,7 @@ public class DetailedProfiler implements AppProfiler {
             } else {
                 if (bucket != null) {
                     path.append(curAppPath).append("/").append(curVpPath).append("/")
-                        .append(bucket.name() + " Bucket");
+                        .append(bucket + " Bucket");
                 } else {
                     path.append(curAppPath).append("/").append(vpPath);
                     curVpPath = vpPath.toString();

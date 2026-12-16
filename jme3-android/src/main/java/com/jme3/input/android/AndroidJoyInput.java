@@ -35,7 +35,7 @@ import android.opengl.GLSurfaceView;
 import android.view.MotionEvent;
 import android.view.View;
 import com.jme3.input.InputManager;
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.input.Joystick;
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.InputEvent;
@@ -79,8 +79,8 @@ import java.util.logging.Logger;
  * }
  * @author iwgeric
  */
-public class AndroidJoystickInput implements JoystickInput {
-    private static final Logger logger = Logger.getLogger(AndroidJoystickInput.class.getName());
+public class AndroidJoyInput implements JoyInput {
+    private static final Logger logger = Logger.getLogger(AndroidJoyInput.class.getName());
 
     protected AndroidInputHandler inputHandler;
     protected List<Joystick> joystickList = new ArrayList<>();
@@ -102,7 +102,7 @@ public class AndroidJoystickInput implements JoystickInput {
     private volatile VirtualJoystick virtualJoystick;
     private GLSurfaceView view;
 
-    public AndroidJoystickInput(AndroidInputHandler inputHandler) {
+    public AndroidJoyInput(AndroidInputHandler inputHandler) {
         this.inputHandler = inputHandler;
     }
 

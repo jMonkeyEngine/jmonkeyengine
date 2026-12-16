@@ -43,7 +43,7 @@ import android.view.WindowManager;
 import com.jme3.input.AbstractJoystick;
 import com.jme3.input.DefaultJoystickAxis;
 import com.jme3.input.InputManager;
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.input.Joystick;
 import com.jme3.input.JoystickAxis;
 import com.jme3.input.SensorJoystickAxis;
@@ -75,14 +75,14 @@ import java.util.logging.Logger;
 public class AndroidSensorJoyInput implements SensorEventListener {
     private final static Logger logger = Logger.getLogger(AndroidSensorJoyInput.class.getName());
 
-    private AndroidJoystickInput joyInput;
+    private AndroidJoyInput joyInput;
     private SensorManager sensorManager = null;
     private WindowManager windowManager = null;
     private IntMap<SensorData> sensors = new IntMap<>();
     private int lastRotation = 0;
     private boolean loaded = false;
 
-    public AndroidSensorJoyInput(AndroidJoystickInput joyInput) {
+    public AndroidSensorJoyInput(AndroidJoyInput joyInput) {
         this.joyInput = joyInput;
     }
 
@@ -602,7 +602,7 @@ public class AndroidSensorJoyInput implements SensorEventListener {
         private JoystickAxis povX;
         private JoystickAxis povY;
 
-        public AndroidSensorJoystick( InputManager inputManager, JoystickInput joyInput,
+        public AndroidSensorJoystick( InputManager inputManager, JoyInput joyInput,
                                 int joyId, String name){
 
             super( inputManager, joyInput, joyId, name );

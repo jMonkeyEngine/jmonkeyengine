@@ -180,10 +180,6 @@ public class Node implements Collidable {
         return scene.isNodeType(id, type);
     }
 
-    public void setBucketHint(int hint) {
-        scene.setBucketHint(id, hint);
-    }
-
     public void setCullHint(CullHint hint) {
         scene.setCullHint(id, hint);
     }

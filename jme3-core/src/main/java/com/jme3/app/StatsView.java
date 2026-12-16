@@ -31,14 +31,16 @@
  */
 package com.jme3.app;
 
+import com.jme3.asset.Asset;
+import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
 import com.jme3.renderer.Statistics;
 import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.render.Bucket;
 import com.jme3.vulkan.scene.AbstractNodeType;
 import com.jme3.vulkan.scene.CullHint;
+import com.jme3.vulkan.scene.properties.BucketHint;
 
 public class StatsView extends AbstractNodeType {
 
@@ -46,6 +48,7 @@ public class StatsView extends AbstractNodeType {
     private final AssetManager assetManager;
     private final Statistics stats;
 
+    private Asset<BitmapFont> font;
     private BitmapText statText;
     private Statistics statistics;
 
@@ -60,6 +63,7 @@ public class StatsView extends AbstractNodeType {
         this.allocator = allocator;
         this.assetManager = manager;
         this.stats = stats;
+        this.font = assetManager.loadImmutableAsset(new AssetKey<>("Interface/Fonts/Console.j3o"));
     }
 
     public float getHeight() {
@@ -68,7 +72,7 @@ public class StatsView extends AbstractNodeType {
 
     @Override
     protected void assigned() {
-        node.setBucketHint(Bucket.Gui);
+        node.set(BucketHint.class, "gui");
         node.setCullHint(CullHint.Never);
 
         statistics = stats;
@@ -77,17 +81,16 @@ public class StatsView extends AbstractNodeType {
         statLabels = statistics.getLabels();
         statData = new int[statLabels.length];
 
-        BitmapFont font = assetManager.loadFont("Interface/Fonts/Console.j3o");
-        statText = node.getScene().createNode(new BitmapText(font, allocator));
-        statText.getNode().setTranslation(0, statText.getLineHeight() * statLabels.length, 0);
-        node.attachChild(statText.getNode());
-
-        //addControl(this);
+        font.accept(f -> {
+            statText = node.getScene().createNode(new BitmapText(f, allocator));
+            statText.getNode().setTranslation(0, statText.getLineHeight() * statLabels.length, 0);
+            node.attachChild(statText.getNode());
+        });
     }
 
     @Override
     protected void destroyed() {
-
+        font.get(); // wait until font loading has completed
     }
 
     @Override
@@ -105,11 +108,6 @@ public class StatsView extends AbstractNodeType {
             stringBuilder.append(statLabels[i]).append(" = ").append(statData[i]).append('\n');
         }
         statText.setText(stringBuilder);
-
-        // Moved to ResetStatsState to make sure it is
-        // done even if there is no StatsView or the StatsView
-        // is disabled.
-        //statistics.clearFrame();
     }
 
     public void setEnabled(boolean enabled) {

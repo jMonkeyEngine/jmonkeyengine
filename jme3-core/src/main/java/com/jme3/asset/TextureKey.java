@@ -56,8 +56,6 @@ import java.io.IOException;
  */
 public class TextureKey extends AssetKey<Texture> {
 
-    public static TextureKey mipmapped(String )
-
     private boolean generateMips;
     private boolean flipY;
     private int anisotropy;

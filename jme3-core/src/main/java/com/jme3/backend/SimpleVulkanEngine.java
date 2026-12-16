@@ -25,7 +25,7 @@ import com.jme3.vulkan.sync.BinarySemaphore;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.TimelineSemaphore;
 import com.jme3.vulkan.util.Flag;
-import com.jme3.window.GlfwVulkanWindow;
+import com.jme3.window.SdlVulkanWindow;
 import com.jme3.window.VulkanWindow;
 import com.jme3.window.Window;
 import org.lwjgl.vulkan.*;
@@ -34,11 +34,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A Vulkan {@link Engine} with a device that can render and present to GLFW
+ * A Vulkan {@link Engine} with a device that can render and present to SDL
  * windows.
  *
  * <p>The device is created on construction, before any window exists, so it
- * survives window restarts. Its present queue is chosen with GLFW's
+ * survives window restarts. Its present queue is chosen with SDL's
  * presentation support query instead of a surface; whether a window's surface
  * supports a usable format and present mode is checked when a
  * {@link SwapchainPresenter} builds its swapchain.</p>
@@ -53,14 +53,14 @@ public class SimpleVulkanEngine implements Engine {
 
     /**
      * Creates the device and allocator. Must be called on the main thread if
-     * no GLFW window exists yet, since GLFW is then initialized temporarily
+     * no SDL window exists yet, since SDL is then initialized temporarily
      * to choose the present queue.
      *
      * @param instance the instance to create the device with; must have the
-     *                 GLFW extensions enabled
+     *                 SDL extensions enabled
      */
     public SimpleVulkanEngine(VulkanInstance instance) {
-        device = GlfwVulkanWindow.withGlfw(() -> LogicalDevice.build(instance, id -> new GeneralPhysicalDevice(instance, id), d -> {
+        device = SdlVulkanWindow.withSdl(() -> LogicalDevice.build(instance, id -> new GeneralPhysicalDevice(instance, id), d -> {
             d.addCriticalExtension(Swapchain.EXTENSION_NAME);
             d.addCriticalExtension(KHRDynamicRendering.VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
 

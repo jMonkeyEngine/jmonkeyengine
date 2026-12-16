@@ -1,6 +1,6 @@
 package com.jme3.window;
 
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
 import com.jme3.window.input.TouchInput;
@@ -90,7 +90,7 @@ public interface Window {
      *
      * @return the joystick input, or null if this window has no joystick input
      */
-    JoystickInput getJoyInput();
+    JoyInput getJoyInput();
 
     /**
      * Returns the touch input of this window.

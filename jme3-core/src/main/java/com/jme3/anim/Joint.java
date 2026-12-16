@@ -32,7 +32,6 @@
 package com.jme3.anim;
 
 import com.jme3.anim.util.HasLocalTransform;
-import com.jme3.anim.util.JointModelTransform;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
@@ -202,14 +201,6 @@ public class Joint implements HasLocalTransform {
     protected Transform getJointModelTransform() {
         return jointModelTransform;
     }
-
-    /**
-     * Replace the accumulated model transform.
-     *
-     * @param jointModelTransform the transform to use (alias created)
-     */
-    @Deprecated
-    protected void setJointModelTransform(JointModelTransform jointModelTransform) { }
 
     /**
      * Access the local translation vector.

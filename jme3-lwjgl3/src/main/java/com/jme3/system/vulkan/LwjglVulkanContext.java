@@ -1,12 +1,12 @@
 package com.jme3.system.vulkan;
 
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
 import com.jme3.window.input.TouchInput;
-import com.jme3.window.input.glfw.GlfwJoystickInput;
-import com.jme3.window.input.glfw.GlfwKeyInput;
-import com.jme3.window.input.glfw.GlfwMouseInput;
+import com.jme3.window.input.sdl.GlfwJoystickInput;
+import com.jme3.window.input.sdl.GlfwKeyInput;
+import com.jme3.window.input.sdl.GlfwMouseInput;
 import com.jme3.math.Vector2f;
 import com.jme3.system.*;
 import org.lwjgl.PointerBuffer;
@@ -45,7 +45,7 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
 
     private GlfwMouseInput mouseInput;
     private GlfwKeyInput keyInput;
-    private JoystickInput joyInput;
+    private JoyInput joyInput;
 
     private final int[] width = new int[1];
     private final int[] height = new int[1];
@@ -286,7 +286,7 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
     }
 
     @Override
-    public JoystickInput getJoyInput() {
+    public JoyInput getJoyInput() {
         if (joyInput == null) {
             joyInput = new GlfwJoystickInput();
         }

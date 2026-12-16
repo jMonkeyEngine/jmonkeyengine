@@ -1,6 +1,6 @@
 package com.jme3.window;
 
-import com.jme3.window.input.JoystickInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.TouchInput;
 import com.jme3.input.awt.AwtKeyInput;
 import com.jme3.input.awt.AwtMouseInput;
@@ -360,7 +360,7 @@ public class AwtCanvasWindow implements Window {
      * @return null
      */
     @Override
-    public JoystickInput getJoyInput() {
+    public JoyInput getJoyInput() {
         return null;
     }
 

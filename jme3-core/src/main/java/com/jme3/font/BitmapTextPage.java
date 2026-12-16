@@ -40,22 +40,27 @@ import com.jme3.util.struct.StructLayout;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.BasicIndexBuffer;
+import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.IdxBuffer;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.IndexType;
 import com.jme3.vulkan.mesh.VertexAttr;
 import com.jme3.vulkan.scene.AbstractNodeType;
-import com.jme3.vulkan.scene.Node;
 import com.jme3.vulkan.scene.properties.ColorMap;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 
 /**
  * One page per BitmapText Font Texture. Renders the letters of its owning {@link BitmapText}
  * that use its font page as one quad each.
+ *
+ * <p>The owning text distributes its letters among its pages with {@link #clearQuads()} and
+ * {@link #addQuad(LetterQuad)}, then marks the pages for a full rebuild ({@link #assemble()})
+ * or a color-only refresh ({@link #updateColors()}). The work itself is done by
+ * {@link #flush()} once this page is assigned to a node.</p>
  *
  * @author Lim, YongHoon
  */
@@ -64,24 +69,26 @@ class BitmapTextPage extends AbstractNodeType {
     private static final int VERTS_PER_QUAD = 4;
     private static final int INDICES_PER_QUAD = 6;
 
-    private final int page;
     private final Texture texture;
     private final MemoryAllocator allocator;
     private final BasicMesh mesh = new BasicMesh();
-    private Node node;
+    private final ArrayList<LetterQuad> pageQuads = new ArrayList<>();
     private StructList<TextVertex> vertices;
-    private int quadCapacity = -1; // quads the current index buffer holds
+    private int indexQuads = -1; // quads the current index buffer holds
+    private boolean layoutDirty = true;
+    private boolean colorsDirty = false;
 
     // scratch arrays filled by LetterQuad#storeToArrays
     private final float[] pos = new float[VERTS_PER_QUAD * 3];
     private final float[] tc = new float[VERTS_PER_QUAD * 2];
-    private final short[] idx = new short[INDICES_PER_QUAD];
+    private final Vector3f tempPos = new Vector3f();
+    private final Vector2f tempTc = new Vector2f();
+    private final ColorRGBA8 tempColor = new ColorRGBA8();
 
     BitmapTextPage(BitmapFont font, int page, MemoryAllocator allocator) {
         if (font == null) {
             throw new IllegalArgumentException("font cannot be null.");
         }
-        this.page = page;
         this.texture = font.getPage(page);
         if (texture == null) {
             throw new IllegalStateException("The font's texture was not found!");
@@ -96,72 +103,112 @@ class BitmapTextPage extends AbstractNodeType {
         vertices.setupLayout(StructLayout.optimal);
         mesh.addVertexBuffer(vertices);
         node.set(ColorMap.class, texture);
+        // whatever was assembled before assignment is built on the next flush
+        layoutDirty = true;
     }
 
     @Override
     protected void destroyed() {
         vertices.getBuffer().destroy();
-        if (mesh.getIndexBuffer() != null) {
-            mesh.getIndexBuffer().getBuffer().destroy();
+        vertices = null;
+        IdxBuffer indices = mesh.getIndexBuffer();
+        if (indices != null) {
+            indices.getBuffer().destroy();
         }
-        this.node = null;
+        indexQuads = -1;
     }
 
     Texture getTexture() {
         return texture;
     }
 
-    /**
-     * @return true if this page has been assigned to a node and can be assembled
-     */
-    boolean isAssigned() {
-        return node != null;
+    void clearQuads() {
+        pageQuads.clear();
+        layoutDirty = true;
     }
 
-    void assemble(Letters quads) {
-        int quadCount = 0;
-        quads.rewind();
-        while (quads.nextCharacter()) {
-            if (quads.isPrintable() && quads.getCharacterSetPage() == page) {
-                quadCount++;
-            }
+    void addQuad(LetterQuad quad) {
+        pageQuads.add(quad);
+        layoutDirty = true;
+    }
+
+    /**
+     * Marks this page's mesh for a full rebuild from its quads.
+     */
+    void assemble() {
+        layoutDirty = true;
+    }
+
+    /**
+     * Marks this page's vertex colors for a refresh from its quads. Positions,
+     * texture coordinates and indices are kept.
+     */
+    void updateColors() {
+        colorsDirty = true;
+    }
+
+    /**
+     * Applies the pending rebuild or color refresh, if this page is assigned to a node.
+     */
+    void flush() {
+        if (node == null) {
+            return;
         }
+        if (layoutDirty) {
+            rebuild();
+        } else if (colorsDirty) {
+            refreshColors();
+        }
+        layoutDirty = false;
+        colorsDirty = false;
+    }
+
+    private void rebuild() {
+        int quadCount = pageQuads.size();
+        vertices.clear();
         if (quadCount == 0) {
-            vertices.clear();
             node.setMesh(null); // nothing to draw on this page
             return;
         }
-
-        vertices.clear();
         vertices.ensureLength(quadCount * VERTS_PER_QUAD);
-        Vector3f p = new Vector3f();
-        Vector2f t = new Vector2f();
-        int quad = 0;
-        quads.rewind();
-        while (quads.nextCharacter()) {
-            if (!quads.isPrintable() || quads.getCharacterSetPage() != page) {
-                continue;
-            }
-            LetterQuad letter = quads.getQuad();
-            letter.storeToArrays(pos, tc, idx, quad);
+        for (int q = 0; q < quadCount; q++) {
+            LetterQuad letter = pageQuads.get(q);
+            letter.storeToArrays(pos, tc);
             for (int v = 0; v < VERTS_PER_QUAD; v++) {
-                TextVertex vertex = vertices.index(quad * VERTS_PER_QUAD + v);
-                vertex.position.set(p.set(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
-                vertex.texCoord.set(t.set(tc[v * 2], tc[v * 2 + 1]));
+                TextVertex vertex = vertices.index(q * VERTS_PER_QUAD + v);
+                vertex.position.set(tempPos.set(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
+                vertex.texCoord.set(tempTc.set(tc[v * 2], tc[v * 2 + 1]));
                 vertex.color.set(letter.getColor());
             }
-            quad++;
         }
         vertices.getBuffer().flushCache();
 
-        if (quadCount != quadCapacity) {
-            // index data only depends on the quad count, so it is only rewritten when that changes
+        // index topology depends only on how many quads this page contains
+        if (quadCount != indexQuads) {
             updateIndices(quadCount);
         }
 
         mesh.updateBound();
         node.setMesh(mesh);
         node.getScene().forceBoundsRefresh(node.getId());
+    }
+
+    private void refreshColors() {
+        boolean changed = false;
+        for (int q = 0; q < pageQuads.size(); q++) {
+            ColorRGBA8 color = pageQuads.get(q).getColor();
+            // all four vertices of a glyph share one color
+            if (vertices.index(q * VERTS_PER_QUAD).color.get(tempColor).equals(color)) {
+                continue;
+            }
+            for (int v = 0; v < VERTS_PER_QUAD; v++) {
+                vertices.index(q * VERTS_PER_QUAD + v).color.set(color);
+            }
+            changed = true;
+        }
+        if (changed) {
+            vertices.getBuffer().flushCache();
+        }
     }
 
     private void updateIndices(int quadCount) {
@@ -181,7 +228,7 @@ class BitmapTextPage extends AbstractNodeType {
         }
         buffer.flushCache();
         mesh.setIndexBuffer(new BasicIndexBuffer(type, buffer));
-        quadCapacity = quadCount;
+        indexQuads = quadCount;
         if (old != null) {
             old.getBuffer().destroy();
         }
@@ -191,7 +238,7 @@ class BitmapTextPage extends AbstractNodeType {
         if (type == IndexType.UInt32) {
             bytes.putInt(i * Integer.BYTES, index);
         } else {
-            bytes.putShort(i * Short.BYTES, (short)index);
+            bytes.putShort(i * Short.BYTES, (short) index);
         }
         return i + 1;
     }

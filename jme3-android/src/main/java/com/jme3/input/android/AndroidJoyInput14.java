@@ -44,12 +44,12 @@ import java.util.logging.Logger;
  *
  * @author iwgeric
  */
-public class AndroidJoystickInput14 extends AndroidJoystickInput {
-    private static final Logger logger = Logger.getLogger(AndroidJoystickInput14.class.getName());
+public class AndroidJoyInput14 extends AndroidJoyInput {
+    private static final Logger logger = Logger.getLogger(AndroidJoyInput14.class.getName());
 
     private AndroidJoystickJoyInput14 joystickJoyInput;
 
-    public AndroidJoystickInput14(AndroidInputHandler inputHandler) {
+    public AndroidJoyInput14(AndroidInputHandler inputHandler) {
         super(inputHandler);
         joystickJoyInput = new AndroidJoystickJoyInput14(this);
     }

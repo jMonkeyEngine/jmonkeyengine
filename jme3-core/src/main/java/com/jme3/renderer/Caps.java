@@ -377,7 +377,7 @@ public enum Caps {
     FrameBufferBlit,
 
     /**
-     * Supports {@link Format#DXT1} and sister formats.
+     * Supports DXT1 and sister formats.
      */
     TextureCompressionS3TC,
 
@@ -387,12 +387,12 @@ public enum Caps {
     TextureFilterAnisotropic,
 
     /**
-     * Supports {@link Format#ETC1} texture compression.
+     * Supports ETC1 texture compression.
      */
     TextureCompressionETC1,
 
     /**
-     * Supports {@link Format#ETC1} texture compression by uploading
+     * Supports ETC1 texture compression by uploading
      * the texture as ETC2 (they are backwards compatible).
      */
     TextureCompressionETC2,
@@ -403,7 +403,7 @@ public enum Caps {
     TextureCompressionBPTC,
 
     /**
-     * Supports {@link Format#RGTC1} and other RGTC compressed formats.
+     * Supports RGTC1 and other RGTC compressed formats.
      */
     TextureCompressionRGTC,
 
@@ -437,20 +437,6 @@ public enum Caps {
      */
     IntegerIndexBuffer,
 
-    /**
-     * Partial support for non-power-of-2 textures, typically found
-     * on OpenGL ES 2 devices.
-     *
-     * <p>Use of NPOT textures is allowed iff:
-     * <ul>
-     * <li>The {@link com.jme3.texture.Texture.WrapMode} is set to
-     * {@link com.jme3.texture.Texture.WrapMode#EdgeClamp}.</li>
-     * <li>Mip-mapping is not used, meaning
-     * {@link com.jme3.texture.Texture.MinFilter} is set to
-     * {@link com.jme3.texture.Texture.MinFilter#BilinearNoMipMaps} or
-     * {@link com.jme3.texture.Texture.MinFilter#NearestNoMipMaps}</li>
-     * </ul>
-     */
     PartialNonPowerOfTwoTextures,
 
     /**
