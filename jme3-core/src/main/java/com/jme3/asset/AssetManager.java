@@ -32,6 +32,7 @@
 package com.jme3.asset;
 
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 /**
@@ -96,7 +97,7 @@ public interface AssetManager {
      * @param <T> the asset type
      * @see #loadMutableAsset(AssetKey, boolean)
      */
-    <T> Asset<T> loadImmutableAsset(AssetKey<T> key);
+    <T> CompletableFuture<T> loadImmutableAsset(AssetKey<T> key);
 
     /**
      * Loads an asset that the caller may modify.
@@ -115,7 +116,7 @@ public interface AssetManager {
      * @param <T> the asset type
      * @see #loadImmutableAsset(AssetKey)
      */
-    <T> Asset<T> loadMutableAsset(AssetKey<T> key, boolean cacheLoadedResult);
+    <T> CompletableFuture<T> loadMutableAsset(AssetKey<T> key, boolean cacheLoadedResult);
 
     /**
      * Loads an asset that the caller may modify, caching it if it is not already cached.
@@ -126,7 +127,7 @@ public interface AssetManager {
      * @param <T> the asset type
      * @see #loadMutableAsset(AssetKey, boolean)
      */
-    default <T> Asset<T> loadMutableAsset(AssetKey<T> key) {
+    default <T> CompletableFuture<T> loadMutableAsset(AssetKey<T> key) {
         return loadMutableAsset(key, true);
     }
 

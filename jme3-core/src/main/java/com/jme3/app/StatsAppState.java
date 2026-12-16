@@ -31,7 +31,6 @@
  */
 package com.jme3.app;
 
-import com.jme3.asset.Asset;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
@@ -50,6 +49,8 @@ import com.jme3.vulkan.scene.properties.Blend;
 import com.jme3.window.App;
 import com.jme3.window.AppRunner;
 import org.checkerframework.checker.nullness.qual.Nullable;
+
+import java.util.concurrent.CompletableFuture;
 
 /**
  *  Displays the frame rate and renderer statistics in a GUI scene.
@@ -72,7 +73,8 @@ public class StatsAppState implements App {
     private final MemoryAllocator allocator;
     private final AssetManager assetManager;
     private final Statistics statistics;
-    protected Asset<BitmapFont> guiFont;
+    protected CompletableFuture<BitmapFont> guiFont;
+    protected CompletableFuture<Void> loadingComplete;
 
     private boolean enabled = true;
     protected boolean showSettings = true;
@@ -179,7 +181,7 @@ public class StatsAppState implements App {
         root = guiScene.createNode();
         root.makeRoot();
 
-        guiFont.accept(f -> {
+        loadingComplete = guiFont.thenAccept(f -> {
             loadFpsText(f);
             loadStatsView();
             loadDarken();
@@ -253,7 +255,7 @@ public class StatsAppState implements App {
 
     @Override
     public void update(AppRunner runner) {
-        if (enabled && showFps && guiFont.isAvailable()) {
+        if (enabled && showFps && loadingComplete.isDone()) {
             secondCounter += runner.getTimer().getTimePerFrame();
             frameCounter++;
             if (secondCounter >= 1.0f) {
@@ -270,7 +272,7 @@ public class StatsAppState implements App {
 
     @Override
     public void destroy(AppRunner runner) {
-        guiFont.get(); // wait for asset loading to complete
+        loadingComplete.join(); // wait for asset loading to complete
         // destroying the tree also destroys the text pages' buffers
         guiScene.destroyTree(root.getId());
         darkenMesh.getVertexBuffers().forEach(b -> b.getBuffer().destroy());

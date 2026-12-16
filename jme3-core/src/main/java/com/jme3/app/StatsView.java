@@ -31,7 +31,6 @@
  */
 package com.jme3.app;
 
-import com.jme3.asset.Asset;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
@@ -42,13 +41,16 @@ import com.jme3.vulkan.scene.AbstractNodeType;
 import com.jme3.vulkan.scene.CullHint;
 import com.jme3.vulkan.scene.properties.BucketHint;
 
+import java.util.concurrent.CompletableFuture;
+
 public class StatsView extends AbstractNodeType {
 
     private final MemoryAllocator allocator;
     private final AssetManager assetManager;
     private final Statistics stats;
 
-    private Asset<BitmapFont> font;
+    private CompletableFuture<BitmapFont> font;
+    private CompletableFuture<Void> loadComplete;
     private BitmapText statText;
     private Statistics statistics;
 
@@ -81,7 +83,7 @@ public class StatsView extends AbstractNodeType {
         statLabels = statistics.getLabels();
         statData = new int[statLabels.length];
 
-        font.accept(f -> {
+        loadComplete = font.thenAccept(f -> {
             statText = node.getScene().createNode(new BitmapText(f, allocator));
             statText.getNode().setTranslation(0, statText.getLineHeight() * statLabels.length, 0);
             node.attachChild(statText.getNode());
@@ -90,12 +92,12 @@ public class StatsView extends AbstractNodeType {
 
     @Override
     protected void destroyed() {
-        font.get(); // wait until font loading has completed
+        loadComplete.join(); // wait until font loading has completed
     }
 
     @Override
     public void update(float tpf) {
-        if (!isEnabled()) {
+        if (!isEnabled() || !font.isDone()) {
             return;
         }
 
