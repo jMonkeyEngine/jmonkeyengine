@@ -16,8 +16,11 @@ import java.util.logging.Logger;
  * <p>
  *     Only has an effect if asserts are on
  * </p>
+ *
+ * @deprecated scene graph should be concurrent in JME4
  */
 @SuppressWarnings("SameReturnValue")
+@Deprecated
 public class SceneGraphThreadWarden {
 
     private static final Logger logger = Logger.getLogger(SceneGraphThreadWarden.class.getName());

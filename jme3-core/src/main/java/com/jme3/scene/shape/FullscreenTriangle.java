@@ -1,8 +1,14 @@
 package com.jme3.scene.shape;
 
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer;
-
+import com.jme3.math.Vector2f;
+import com.jme3.math.Vector3f;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 
 /**
  * The FullscreenTriangle class defines a mesh representing a single
@@ -10,7 +16,7 @@ import com.jme3.scene.VertexBuffer;
  * techniques where a fullscreen quad or triangle is needed, such as in
  * post-processing effects or screen-space operations.
  */
-public class FullscreenTriangle extends Mesh {
+public class FullscreenTriangle extends BasicMesh {
 
     /**
      * Encapsulates the vertex positions for a fullscreen triangle.
@@ -23,17 +29,34 @@ public class FullscreenTriangle extends Mesh {
     };
 
     private static final float[] TEXCOORDS = {
-            0,0,
-            2,0,
-            0,2
+        0, 0,
+        2, 0,
+        0, 2
     };
 
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+    }
 
-    public FullscreenTriangle() {
-        super();
-        setBuffer(VertexBuffer.Type.Position, 3, POSITIONS);
-        setBuffer(VertexBuffer.Type.TexCoord, 2, TEXCOORDS);
-        setBuffer(VertexBuffer.Type.Index, 3, new short[]{0, 1, 2});
+    /**
+     * Creates a fullscreen triangle.
+     *
+     * @param allocator allocates the triangle's vertex and index buffers
+     */
+    public FullscreenTriangle(MemoryAllocator allocator) {
+        StructList<Vertex> vertices = MeshBuffers.createVertices(allocator, new Vertex(), 3);
+        addVertexBuffer(vertices);
+        Vector3f pos = new Vector3f();
+        Vector2f tex = new Vector2f();
+        for (int i = 0; i < 3; i++) {
+            Vertex v = vertices.index(i);
+            v.position.set(pos.set(POSITIONS[i * 3], POSITIONS[i * 3 + 1], POSITIONS[i * 3 + 2]));
+            v.texCoord.set(tex.set(TEXCOORDS[i * 2], TEXCOORDS[i * 2 + 1]));
+        }
+        vertices.getBuffer().flushCache();
+        setIndexBuffer(MeshBuffers.createIndices(allocator, 0, 1, 2));
         updateBound();
     }
+
 }
