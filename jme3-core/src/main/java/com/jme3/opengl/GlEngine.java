@@ -6,6 +6,7 @@ import com.jme3.backend.Presenter;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.alloc.BufferType;
+import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
@@ -57,6 +58,13 @@ import static org.lwjgl.opengl.GL11.GL_NO_ERROR;
  * OpenGL ES is not supported.
  */
 public abstract class GlEngine implements Engine {
+
+    /**
+     * Index of the single queue family OpenGL emulates. OpenGL executes every command in order
+     * on one context, as one queue would, so every command buffer of every pool belongs to this
+     * family, and images never change owner.
+     */
+    public static final int QUEUE_FAMILY = 0;
 
     private static final Logger LOGGER = Logger.getLogger(GlEngine.class.getName());
     private static final AtomicLong IDS = new AtomicLong(1L << 32);
@@ -263,6 +271,20 @@ public abstract class GlEngine implements Engine {
     public EngineImage createImage(ImageInfo info) {
         checkGlThread();
         return new GlEngineImage(this, info);
+    }
+
+    /**
+     * Creates a {@link BufferType#Streaming streaming} buffer of its own, destroyed once
+     * {@code cmd} has executed, which on OpenGL is when it is submitted.
+     */
+    @Override
+    public GpuBuffer allocateStaging(CommandBuffer cmd, int capacity) {
+        checkGlThread();
+        if (!cmd.isRecording()) {
+            throw new IllegalStateException("Command buffer is not recording.");
+        }
+        return MemoryAllocator.destroyOnCompletion(cmd,
+                createBuffer(BufferType.Streaming, capacity, Flag.of(GpuBuffer.Role.TransferSrc)));
     }
 
     @Override

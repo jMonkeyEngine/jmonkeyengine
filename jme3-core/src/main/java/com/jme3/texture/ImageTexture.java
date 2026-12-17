@@ -120,7 +120,7 @@ public class ImageTexture implements Texture, Destructable {
      * @return new texture, in {@link EngineImage.Layout#ShaderReadOnlyOptimal}
      * @throws IllegalArgumentException if {@code data} holds fewer bytes than the image's mip level 0
      */
-    public static ImageTexture upload(MemoryAllocator allocator, CommandPool transferPool, ImageInfo info,
+    public static ImageTexture upload(MemoryAllocator allocator, CommandBuffer cmd, ImageInfo info,
                                       ByteBuffer data, Sampler sampler) {
         IntVector size = info.getSize();
         long bytes = (long)size.x * size.y * size.z * info.getArrayLayers() * info.getFormat().getBytes();
@@ -135,15 +135,16 @@ public class ImageTexture implements Texture, Destructable {
             EngineImage image = allocator.createImage(new ImageInfo(info)
                     .addRoles(Flag.of(EngineImage.Role.TransferDst, EngineImage.Role.Sampled)));
             try {
-                CommandBuffer commands = transferPool.allocate(CommandBuffer.Level.Primary);
-                commands.beginRecording();
-                image.transitionLayout(commands, EngineImage.Layout.TransferDstOptimal);
-                commands.cmdCopy(staging, image, new BufferImageCopy().add(0, IntVector.ZERO, new IntVector(size),
+                //CommandBuffer commands = transferPool.allocate(CommandBuffer.Level.Primary);
+                //commands.beginRecording();
+                image.transitionLayout(cmd, EngineImage.Layout.TransferDstOptimal);
+                cmd.cmdCopy(staging, image, new BufferImageCopy().add(0, IntVector.ZERO, new IntVector(size),
                         0, 0, info.getArrayLayers(), info.getFormat().getAspects().getImageAspect()));
-                image.transitionLayout(commands, EngineImage.Layout.ShaderReadOnlyOptimal);
-                commands.endRecording();
-                commands.submit();
-                commands.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
+                // user should transition the image afterward themselves
+                //image.transitionLayout(commands, EngineImage.Layout.ShaderReadOnlyOptimal);
+                //commands.endRecording();
+                //commands.submit();
+                //commands.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
             } catch (RuntimeException e) {
                 image.destroy();
                 throw e;

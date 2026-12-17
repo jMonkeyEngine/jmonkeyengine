@@ -5,6 +5,7 @@ import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.VmaMemoryAllocator;
 import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.commands.VulkanCommandPool;
 import com.jme3.vulkan.descriptors.DescriptorPlaceholders;
@@ -114,6 +115,11 @@ public class SimpleVulkanEngine implements Engine {
     @Override
     public EngineImage createImage(ImageInfo info) {
         return allocator.createImage(info);
+    }
+
+    @Override
+    public GpuBuffer allocateStaging(CommandBuffer cmd, int capacity) {
+        return allocator.allocateStaging(cmd, capacity);
     }
 
     @Override

@@ -292,11 +292,44 @@ public interface EngineImage extends Destructable {
     /**
      * Transitions the layout of this image from its current layout to {@code layout}.
      * Images must be in the correct layout for the task it is being used in.
+     * <p>
+     * First takes ownership of this image for the {@link CommandBuffer#getQueueFamily() queue
+     * family} of {@code cmd}, as {@link QueueOwnership#acquire} describes: if another family
+     * owns it, that family must have {@link #releaseOwnership released} it to the family of
+     * {@code cmd}, unless the image's contents are {@link Layout#Undefined undefined}.
      *
      * @param cmd command buffer
      * @param layout layout to transition to
+     * @throws IllegalStateException if another queue family owns this image, and has not
+     *                               released it to the family of {@code cmd}
      */
     void transitionLayout(CommandBuffer cmd, Layout layout);
+
+    /**
+     * Gets the queue family that owns this image, i.e. whose queues may use it. Images shared
+     * concurrently between families, and images no queue has used yet, report
+     * {@link QueueOwnership#NONE}. OpenGL emulates a single queue family, which owns every image
+     * once used.
+     *
+     * @return owning queue family index, or {@link QueueOwnership#NONE}
+     */
+    int getQueueFamily();
+
+    /**
+     * Records with {@code cmd}, a command buffer of the {@link #getQueueFamily() owning family},
+     * the release of this image to {@code dstFamily}, which takes ownership when a command buffer
+     * of that family next {@link #transitionLayout transitions} the image. That command buffer must
+     * be recorded after {@code cmd} is submitted, so it waits for the release. This image stays in
+     * its current layout, and must not be used by the owning family afterward.
+     * <p>
+     * Does nothing if this image is shared concurrently, or already belongs to {@code dstFamily}.
+     *
+     * @param cmd command buffer of the owning family
+     * @param dstFamily queue family index to transfer this image to
+     * @throws IllegalArgumentException if {@code cmd} does not belong to the owning family
+     * @throws IllegalStateException if this image was already released to another family
+     */
+    void releaseOwnership(CommandBuffer cmd, int dstFamily);
 
     /**
      * Tests whether the device can {@link #generateMipmaps generate} the mip levels of this image

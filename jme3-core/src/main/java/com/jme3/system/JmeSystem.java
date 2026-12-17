@@ -107,8 +107,9 @@ public class JmeSystem {
     }
 
     public static boolean isLowPermissions() {
-        checkDelegate();
-        return systemDelegate.isLowPermissions();
+        // only set through setLowPermissions, which loads the delegate, so without one it was
+        // never set; asset locators ask this, and must work without a desktop or android jar
+        return systemDelegate != null && systemDelegate.isLowPermissions();
     }
 
     public static void setSoftTextDialogInput(SoftTextDialogInput input) {

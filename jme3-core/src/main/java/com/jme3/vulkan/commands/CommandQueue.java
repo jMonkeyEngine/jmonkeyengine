@@ -35,12 +35,16 @@ public class CommandQueue {
         submit(info, null);
     }
 
-    public void submit(VkSubmitInfo.Buffer info, Fence fence) {
+    /**
+     * Submits to this queue. Synchronized, as Vulkan requires of every use of a queue, so
+     * threads such as asset loaders can submit while the render thread does.
+     */
+    public synchronized void submit(VkSubmitInfo.Buffer info, Fence fence) {
         check(vkQueueSubmit(queue, info, fence != null ? fence.getId() : VK_NULL_HANDLE),
                 "Failed to submit to queue.");
     }
 
-    public void waitIdle() {
+    public synchronized void waitIdle() {
         vkQueueWaitIdle(queue);
     }
 

@@ -4,7 +4,6 @@ import com.jme3.asset.*;
 import com.jme3.math.IntVector;
 import com.jme3.util.BufferUtils;
 import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
@@ -24,26 +23,106 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.util.Objects;
 
+/**
+ * Loads images that {@link ImageIO} can decode. What is loaded depends on the key:
+ * <ul>
+ * <li>{@link Key Key&lt;ImageData&gt;} loads the decoded texels into host memory, as
+ * {@link ImageData}, e.g. to read them with an {@link com.jme3.texture.image.ImageRaster};</li>
+ * <li>{@link ImageKey} loads them all the way to a new sampled {@link EngineImage} on the device,
+ * in {@link EngineImage.Layout#ShaderReadOnlyOptimal}, owned by the caller. This takes a loader
+ * {@link #VulkanImageLoader(MemoryAllocator, CommandPool) created with a command pool}, which it
+ * records and submits the transfer from.</li>
+ * </ul>
+ * <p>
+ * The asset manager creates a loader per loading thread, so a loader is used by one thread at a
+ * time; the command pool may be shared by every loader and by other threads, as the loader holds
+ * the pool's monitor while recording into it and submitting. The pool should be created with
+ * {@link CommandPool.Create#ResetCommandBuffer}, so each loader reuses one command buffer;
+ * otherwise every image allocates a new command buffer, which stays allocated until the pool is
+ * destroyed or reset.
+ * <p>
+ * Loads wait for the transfer to complete, so the image can be used by any queue once loaded.
+ */
 public class VulkanImageLoader implements AssetLoader {
+
+    private final MemoryAllocator allocator;
+    private final CommandPool pool;
+    // reused for every transfer if the pool allows resetting command buffers
+    private CommandBuffer commands;
+
+    /**
+     * Creates a loader that loads images into host memory only, i.e. with {@link Key}.
+     */
+    public VulkanImageLoader() {
+        this.allocator = null;
+        this.pool = null;
+    }
+
+    /**
+     * Creates a loader that also transfers images to the device, for {@link ImageKey}.
+     *
+     * @param allocator allocates the images and the staging memory to upload them through
+     * @param pool pool to allocate the transfer commands from, not owned; its queue must
+     *             support transfers and the image layout transitions to shader reads,
+     *             e.g. a graphics queue
+     */
+    public VulkanImageLoader(MemoryAllocator allocator, CommandPool pool) {
+        this.allocator = Objects.requireNonNull(allocator);
+        this.pool = Objects.requireNonNull(pool);
+    }
 
     @Override
     public Object load(AssetInfo info) throws IOException {
-        if (ImageIO.getImageReadersBySuffix(info.getKey().getExtension()) != null) {
-            boolean flip = ((Key)info.getKey()).isFlip();
-            try (InputStream stream = info.openStream(); BufferedInputStream bin = new BufferedInputStream(stream)) {
-                ImageData data = load(bin, flip);
-                if (data == null) {
-                    throw new AssetLoadException("The given image cannot be loaded " + info.getKey());
-                }
-                if (info.getKey() instanceof ImageKey) {
-                    ImageKey key = (ImageKey)info.getKey();
-                    return upload(key.getAllocator(), key.getPool(), data);
-                }
-                return data;
-            }
+        AssetKey<?> key = info.getKey();
+        if (!ImageIO.getImageReadersBySuffix(key.getExtension()).hasNext()) {
+            throw new AssetLoadException("Image extension " + key.getExtension() + " is not supported.");
         }
-        throw new AssetLoadException("Image extension " + info.getKey().getExtension() + " is not supported.");
+        if (key instanceof ImageKey && pool == null) {
+            throw new AssetLoadException("Cannot load " + key + " to the device: the loader registered for \""
+                    + key.getExtension() + "\" was not given a command pool.");
+        }
+        boolean flip = key instanceof Key && ((Key<?>)key).isFlip();
+        ImageData data;
+        try (InputStream stream = info.openStream(); BufferedInputStream bin = new BufferedInputStream(stream)) {
+            data = load(bin, flip);
+        }
+        if (data == null) {
+            throw new AssetLoadException("The given image cannot be loaded " + key);
+        }
+        return key instanceof ImageKey ? transfer(data) : data;
+    }
+
+    /**
+     * Uploads {@code data} to a new image with the loader's command pool, and waits for the
+     * transfer to complete.
+     */
+    private EngineImage transfer(ImageData data) {
+        CommandBuffer cmd;
+        EngineImage image;
+        // the pool, and command buffers allocated from it, must not be used by two threads at once
+        synchronized (pool) {
+            cmd = acquireCommands();
+            cmd.beginRecording();
+            try {
+                image = recordUpload(allocator, cmd, data);
+            } finally {
+                cmd.endRecording();
+            }
+            cmd.submit();
+        }
+        cmd.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
+        return image;
+    }
+
+    private CommandBuffer acquireCommands() {
+        if (commands != null && pool.getFlags().contains(CommandPool.Create.ResetCommandBuffer)) {
+            commands.reset();
+        } else {
+            commands = pool.allocate(CommandBuffer.Level.Primary);
+        }
+        return commands;
     }
 
     public ImageData load(InputStream in, boolean flip) throws IOException {
@@ -151,46 +230,82 @@ public class VulkanImageLoader implements AssetLoader {
     }
 
     /**
-     * Uploads {@code data} to a new sampled image through a staging buffer, waiting until the
-     * upload completes.
+     * Records into {@code cmd} the upload of {@code data} to a new sampled 2D image, through
+     * {@link MemoryAllocator#allocateStaging staging memory} owned by {@code cmd}. The image is
+     * usable once {@code cmd} has been submitted and completed.
      *
-     * @param allocator allocator to create the image and staging buffer from
+     * @param allocator allocates the image and the staging memory
+     * @param cmd command buffer being recorded, whose queue supports transfers and the
+     *            transition to shader reads
+     * @param data texels to upload, read from the buffer's position
+     * @return new image, owned by the caller, in {@link EngineImage.Layout#ShaderReadOnlyOptimal}
+     *         once {@code cmd} completes
+     * @throws IllegalArgumentException if {@code data}'s buffer holds too few texels
+     */
+    public static EngineImage recordUpload(MemoryAllocator allocator, CommandBuffer cmd, ImageData data) {
+        int size = data.getWidth() * data.getHeight() * data.getFormat().getBytes();
+        if (data.getBuffer().remaining() < size) {
+            throw new IllegalArgumentException("Got " + data.getBuffer().remaining() + " bytes of data for an image of "
+                    + size + " bytes.");
+        }
+        GpuBuffer staging = allocator.allocateStaging(cmd, size);
+        MemoryUtil.memCopy(MemoryUtil.memAddress(data.getBuffer()), staging.cache().getAddress(), size);
+        staging.flushCache();
+        EngineImage image = allocator.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                .setSize(data.getWidth(), data.getHeight(), 1)
+                .setFormat(data.getFormat())
+                .setTiling(EngineImage.Tiling.Optimal)
+                .setRoles(Flag.of(EngineImage.Role.TransferDst, EngineImage.Role.Sampled)));
+        try {
+            image.transitionLayout(cmd, EngineImage.Layout.TransferDstOptimal);
+            cmd.cmdCopy(staging, image, new BufferImageCopy().add(0,
+                    new IntVector(data.getWidth(), data.getHeight(), 1), EngineImage.Aspect.Color));
+            image.transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+        } catch (RuntimeException e) {
+            image.destroy();
+            throw e;
+        }
+        return image;
+    }
+
+    /**
+     * Uploads {@code data} to a new sampled image with a new command buffer from
+     * {@code transferPool}, waiting until the upload completes.
+     *
+     * @param allocator allocator to create the image and staging memory from
      * @param transferPool pool to allocate the upload commands from
      * @param data image data to upload
      * @return image in {@link EngineImage.Layout#ShaderReadOnlyOptimal}
+     * @see #recordUpload(MemoryAllocator, CommandBuffer, ImageData)
      */
     public static EngineImage upload(MemoryAllocator allocator, CommandPool transferPool, ImageData data) {
-        int size = data.getBuffer().capacity();
-        GpuBuffer staging = allocator.createBuffer(BufferType.Streaming, size, GpuBuffer.Role.TransferSrc);
+        CommandBuffer cmd = transferPool.allocate(CommandBuffer.Level.Primary);
+        cmd.beginRecording();
+        EngineImage image;
         try {
-            MemoryUtil.memCopy(MemoryUtil.memAddress(data.getBuffer(), 0), staging.cache().getAddress(), size);
-            staging.flushCache();
-            EngineImage image = allocator.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
-                    .setSize(data.getWidth(), data.getHeight(), 1)
-                    .setFormat(data.getFormat())
-                    .setTiling(EngineImage.Tiling.Optimal)
-                    .setRoles(Flag.of(EngineImage.Role.TransferDst, EngineImage.Role.Sampled)));
-            CommandBuffer commands = transferPool.allocate(CommandBuffer.Level.Primary);
-            commands.beginRecording();
-            image.transitionLayout(commands, EngineImage.Layout.TransferDstOptimal);
-            commands.cmdCopy(staging, image, new BufferImageCopy().add(0,
-                    new IntVector(data.getWidth(), data.getHeight(), 1), EngineImage.Aspect.Color));
-            image.transitionLayout(commands, EngineImage.Layout.ShaderReadOnlyOptimal);
-            commands.endRecording();
-            commands.submit();
-            commands.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
-            return image;
+            image = recordUpload(allocator, cmd, data);
         } finally {
-            staging.destroy();
+            cmd.endRecording();
         }
+        cmd.submit();
+        cmd.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
+        return image;
     }
 
+    /**
+     * @param name path of the image
+     * @return key loading the image into host memory
+     */
     public static Key<ImageData> key(String name) {
         return new Key<>(name);
     }
 
-    public static ImageKey key(MemoryAllocator allocator, CommandPool pool, String name) {
-        return new ImageKey(allocator, pool, name);
+    /**
+     * @param name path of the image
+     * @return key loading the image to the device
+     */
+    public static ImageKey imageKey(String name) {
+        return new ImageKey(name);
     }
 
     public static class Key <T> extends AssetKey<T> {
@@ -214,32 +329,33 @@ public class VulkanImageLoader implements AssetLoader {
             return flip;
         }
 
+        // flipped and unflipped loads of the same image are different assets
+        @Override
+        public boolean equals(Object o) {
+            return super.equals(o) && flip == ((Key<?>)o).flip;
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * super.hashCode() + Boolean.hashCode(flip);
+        }
+
     }
 
     /**
-     * Key that loads an image straight to an {@link EngineImage} on the device.
+     * Key that loads an image all the way to an {@link EngineImage} on the device, which takes
+     * the loader registered for its extension to have a command pool. Each load returns the
+     * same image while cached, so it must not be destroyed while the asset manager may still
+     * give it out.
      */
     public static class ImageKey extends Key<EngineImage> {
 
-        private final MemoryAllocator allocator;
-        private final CommandPool pool;
-
-        public ImageKey(MemoryAllocator allocator, CommandPool pool, String name) {
-            this(allocator, pool, name, false);
+        public ImageKey(String name) {
+            this(name, false);
         }
 
-        public ImageKey(MemoryAllocator allocator, CommandPool pool, String name, boolean flip) {
+        public ImageKey(String name, boolean flip) {
             super(name, flip);
-            this.allocator = allocator;
-            this.pool = pool;
-        }
-
-        public MemoryAllocator getAllocator() {
-            return allocator;
-        }
-
-        public CommandPool getPool() {
-            return pool;
         }
 
     }

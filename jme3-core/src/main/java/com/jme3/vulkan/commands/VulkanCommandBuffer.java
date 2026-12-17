@@ -131,30 +131,52 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
+    public int getQueueFamily() {
+        return pool.getQueue().getFamilyIndex();
+    }
+
+    @Override
     public void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
-                                    Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages) {
-        if (srcLayout == dstLayout) {
+                                    Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages,
+                                    int srcFamily, int dstFamily) {
+        boolean transfer = CommandBuffer.isOwnershipTransfer(srcFamily, dstFamily);
+        if (!transfer && srcLayout == dstLayout) {
             return;
         }
+        boolean release = false, acquire = false;
+        if (transfer) {
+            int family = getQueueFamily();
+            release = family == srcFamily;
+            acquire = family == dstFamily;
+            if (!release && !acquire) {
+                throw new IllegalArgumentException("Command buffer of queue family " + family
+                        + " cannot transfer an image from family " + srcFamily + " to family " + dstFamily + ".");
+            }
+        }
+        // the release makes the owner's accesses available and waits for them, and the acquire
+        // makes them visible to the new owner's accesses; the semaphore between the two
+        // submissions, which the image's lifecycle inserts, orders the halves
+        Flag<PipelineStage> waitStages = acquire ? Flag.of(PipelineStage.TopOfPipe) : srcStages;
+        Flag<PipelineStage> blockStages = release ? Flag.of(PipelineStage.BottomOfPipe) : dstStages;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack)
                 .sType$Default()
                 .oldLayout(srcLayout.getEnum())
                 .newLayout(dstLayout.getEnum())
-                .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
-                .dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                .srcQueueFamilyIndex(transfer ? srcFamily : VK_QUEUE_FAMILY_IGNORED)
+                .dstQueueFamilyIndex(transfer ? dstFamily : VK_QUEUE_FAMILY_IGNORED)
                 .image(image.getHandle())
-                .srcAccessMask(srcLayout.getAccessHint().bits())
-                .dstAccessMask(dstLayout.getAccessHint().bits());
+                .srcAccessMask(acquire ? 0 : srcLayout.getAccessHint().bits())
+                .dstAccessMask(release ? 0 : dstLayout.getAccessHint().bits());
             barrier.subresourceRange()
                 .baseMipLevel(0)
                 .levelCount(image.getMipLevels())
                 .baseArrayLayer(0)
                 .layerCount(image.getArrayLayers())
                 .aspectMask(image.getFormat().getAspects().getImageAspect().bits());
-            vkCmdPipelineBarrier(buffer, srcStages.bits(), dstStages.bits(), 0, null, null, barrier);
+            vkCmdPipelineBarrier(buffer, waitStages.bits(), blockStages.bits(), 0, null, null, barrier);
         }
-        useResource(image.getLifecycle(), Access.Write, srcStages.add(dstStages));
+        useResource(image.getLifecycle(), Access.Write, waitStages.add(blockStages));
     }
 
     @Override

@@ -10,8 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Command pool of an OpenGL engine. OpenGL has one queue, so pools for any queue allocate the
- * same kind of command buffer.
+ * Command pool of an OpenGL engine. OpenGL has one queue, emulated as the single queue family
+ * {@link GlEngine#QUEUE_FAMILY}, so pools for any queue allocate the same kind of command buffer.
  */
 public class GlCommandPool implements CommandPool {
 

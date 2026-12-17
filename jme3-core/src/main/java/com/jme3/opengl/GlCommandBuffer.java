@@ -241,9 +241,21 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
     }
 
+    /**
+     * OpenGL emulates a single queue family, {@link GlEngine#QUEUE_FAMILY}, so images never
+     * change owner, and only the layout transition is recorded.
+     *
+     * @throws IllegalArgumentException if ownership is transferred, which takes a family
+     *                                  other than OpenGL's
+     */
     @Override
     public void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
-                                    Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages) {
+                                    Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages,
+                                    int srcFamily, int dstFamily) {
+        if (CommandBuffer.isOwnershipTransfer(srcFamily, dstFamily)) {
+            throw new IllegalArgumentException("OpenGL has a single queue family, " + GlEngine.QUEUE_FAMILY
+                    + ", so images cannot be transferred from family " + srcFamily + " to family " + dstFamily + ".");
+        }
         if (srcLayout == dstLayout) {
             return;
         }
@@ -253,6 +265,14 @@ public abstract class GlCommandBuffer implements CommandBuffer {
             record(() -> glMemoryBarrier(GL_ALL_BARRIER_BITS));
         }
         useResource(image.getLifecycle(), Access.Write, srcStages.add(dstStages));
+    }
+
+    /**
+     * @return {@link GlEngine#QUEUE_FAMILY}, the single queue family OpenGL emulates
+     */
+    @Override
+    public int getQueueFamily() {
+        return GlEngine.QUEUE_FAMILY;
     }
 
     @Override

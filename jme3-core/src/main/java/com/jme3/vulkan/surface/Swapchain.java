@@ -15,6 +15,7 @@ import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.images.newimage.QueueOwnership;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.sync.BinarySemaphore;
 import com.jme3.vulkan.sync.VulkanBinarySemaphore;
@@ -175,7 +176,11 @@ public class Swapchain implements Destructable {
                 waitBuf.put(w.getSemaphoreObject());
             }
             info.pWaitSemaphores(waitBuf.flip());
-            int code = KHRSwapchain.vkQueuePresentKHR(presentQueue.getQueue(), info);
+            int code;
+            // the queue's monitor guards every use of it, see CommandQueue#submit
+            synchronized (presentQueue) {
+                code = KHRSwapchain.vkQueuePresentKHR(presentQueue.getQueue(), info);
+            }
             if (code == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR || code == KHRSwapchain.VK_SUBOPTIMAL_KHR) {
                 // rebuilt on the next acquisition
                 updateNeeded = true;
@@ -260,10 +265,16 @@ public class Swapchain implements Destructable {
         private final ImageView colorView;
         private final BinarySemaphore renderComplete;
         private EngineImage.Layout layout = EngineImage.Layout.Undefined;
+        private final QueueOwnership ownership;
 
-        private PresentImage(LogicalDevice<?> device, long id) {
+        /**
+         * @param concurrent true if the swapchain shares its images concurrently between the
+         *                   queue families using it, which is when there is more than one
+         */
+        private PresentImage(LogicalDevice<?> device, long id, boolean concurrent) {
             this.device = device;
             this.id = id;
+            this.ownership = new QueueOwnership(concurrent);
             this.size = new IntVector(extent.x, extent.y, 1);
             lifecycle = new ResourceLifecycle(this, () -> {});
             // destroyed before the swapchain, which frees the image
@@ -359,6 +370,7 @@ public class Swapchain implements Destructable {
 
         @Override
         public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
+            ownership.acquire(cmd, this, this.layout);
             if (this.layout == EngineImage.Layout.Undefined) {
                 // the image may still be read by the presentation engine until the acquire semaphore,
                 // which frames wait on at ColorAttachmentOutput, so the transition must chain with that wait
@@ -368,6 +380,16 @@ public class Swapchain implements Destructable {
                 cmd.cmdTransitionLayout(this, this.layout, layout);
             }
             this.layout = layout;
+        }
+
+        @Override
+        public int getQueueFamily() {
+            return ownership.getFamily();
+        }
+
+        @Override
+        public void releaseOwnership(CommandBuffer cmd, int dstFamily) {
+            ownership.release(cmd, this, layout, dstFamily);
         }
 
         public ImageView getColorView() {
@@ -486,7 +508,7 @@ public class Swapchain implements Destructable {
             }
             handle.id = created;
             for (int i = 0; i < imgs.limit(); i++) {
-                images.add(new PresentImage(device, imgs.get(i)));
+                images.add(new PresentImage(device, imgs.get(i), queues.size() > 1));
             }
             return Swapchain.this;
         }

@@ -10,6 +10,7 @@ import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
 import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.images.newimage.QueueOwnership;
 import com.jme3.vulkan.util.Flag;
 
 import java.util.logging.Level;
@@ -37,6 +38,8 @@ public class GlEngineImage implements EngineImage {
     private final boolean immutable;
     private final ResourceLifecycle lifecycle;
     private Layout layout;
+    // owned by OpenGL's single emulated queue family once used
+    private final QueueOwnership ownership = new QueueOwnership(false);
 
     GlEngineImage(GlEngine engine, ImageInfo info) {
         this.engine = engine;
@@ -377,8 +380,19 @@ public class GlEngineImage implements EngineImage {
 
     @Override
     public void transitionLayout(CommandBuffer cmd, Layout layout) {
+        ownership.acquire(cmd, this, this.layout);
         cmd.cmdTransitionLayout(this, this.layout, layout);
         this.layout = layout;
+    }
+
+    @Override
+    public int getQueueFamily() {
+        return ownership.getFamily();
+    }
+
+    @Override
+    public void releaseOwnership(CommandBuffer cmd, int dstFamily) {
+        ownership.release(cmd, this, layout, dstFamily);
     }
 
     @Override

@@ -19,8 +19,11 @@ import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Streams changes from
+ *
+ * @deprecated this functionality should be managed by MemoryAllocator.
+ * VmaMemoryAllocator already handles buffer pooling implicitly.
  */
+@Deprecated
 public class BufferStream {
 
     private final MemoryAllocator allocator;

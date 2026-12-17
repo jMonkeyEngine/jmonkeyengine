@@ -46,6 +46,7 @@ import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.images.newimage.QueueOwnership;
 import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.OpenGLEnums;
 import com.jme3.vulkan.util.Flag;
@@ -92,6 +93,8 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     private boolean updateNeeded = true;
     private Handle handle;
     private EngineImage.Layout layout = EngineImage.Layout.Undefined;
+    // owned by OpenGL's single emulated queue family once used
+    private QueueOwnership ownership = new QueueOwnership(false);
     private ResourceLifecycle lifecycle;
 
     /**
@@ -394,8 +397,19 @@ public class GlImage implements EngineImage, Savable, Cloneable {
      */
     @Override
     public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
+        ownership.acquire(cmd, this, this.layout);
         cmd.cmdTransitionLayout(this, this.layout, layout);
         this.layout = layout;
+    }
+
+    @Override
+    public int getQueueFamily() {
+        return ownership.getFamily();
+    }
+
+    @Override
+    public void releaseOwnership(CommandBuffer cmd, int dstFamily) {
+        ownership.release(cmd, this, layout, dstFamily);
     }
 
     /**
@@ -523,6 +537,7 @@ public class GlImage implements EngineImage, Savable, Cloneable {
         }
         clone.initHandle();
         clone.layout = EngineImage.Layout.Undefined;
+        clone.ownership = new QueueOwnership(false);
         clone.mipMapSizes = mipMapSizes != null ? mipMapSizes.clone() : null;
         clone.data = data != null ? new ArrayList<>(data) : null;
         clone.lastTextureState = new LastTextureState();

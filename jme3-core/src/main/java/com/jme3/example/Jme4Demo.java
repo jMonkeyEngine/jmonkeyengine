@@ -3,6 +3,7 @@ package com.jme3.example;
 import com.jme3.app.FlyCamAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.DesktopAssetManager;
+import com.jme3.asset.plugins.ClasspathLocator;
 import com.jme3.backend.*;
 import com.jme3.input.InputManager;
 import com.jme3.math.ColorRGBA;
@@ -14,6 +15,7 @@ import com.jme3.renderer.ViewPortArea;
 import com.jme3.renderer.camera.PerspectiveCamera;
 import com.jme3.scene.Mesh;
 import com.jme3.scene.shape.Box;
+import com.jme3.texture.ImageTexture;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.VulkanInstance;
@@ -22,9 +24,12 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.VulkanImageLoader;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
 import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.images.newimage.Sampler;
+import com.jme3.vulkan.images.newimage.SamplerInfo;
 import com.jme3.vulkan.material.experimental.UnshadedTechnique;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
@@ -32,9 +37,11 @@ import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.scene.Node;
 import com.jme3.vulkan.scene.Scene;
 import com.jme3.vulkan.scene.properties.BaseColor;
+import com.jme3.vulkan.scene.properties.ColorMap;
 import com.jme3.vulkan.scene.properties.ObjectProperty;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
+import com.jme3.vulkan.util.Flag;
 import com.jme3.window.*;
 import com.jme3.window.Window;
 
@@ -57,7 +64,10 @@ public class Jme4Demo implements App {
     private FrameScheduler scheduler;
     private Presenter presenter;
     private CommandPool graphicsPool;
+    private CommandPool loadingPool;
     private Format depthFormat;
+    private Sampler sampler;
+    private ImageTexture texture;
 
     private PerspectiveCamera cam;
     private ViewPort viewport;
@@ -79,6 +89,7 @@ public class Jme4Demo implements App {
         this.instance = instance;
         this.window = window;
         this.inputManager = new InputManager(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
+        assetManager.registerLocator(ClasspathLocator::new);
     }
 
     @Override
@@ -86,6 +97,10 @@ public class Jme4Demo implements App {
 
         engine = new SimpleVulkanEngine(instance);
         graphicsPool = engine.createCommandPool(Engine.Queue.Graphics, CommandPool.Create.ResetCommandBuffer);
+        // image loaders transfer the images they load to the device with this pool
+        loadingPool = engine.createCommandPool(Engine.Queue.Graphics,
+                Flag.of(CommandPool.Create.Transient, CommandPool.Create.ResetCommandBuffer));
+        assetManager.registerLoader(() -> new VulkanImageLoader(engine, loadingPool), "png", "jpg", "jpeg");
         depthFormat = engine.findSupportedFormat(EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();
         scheduler = new FrameScheduler(engine, 3);
@@ -94,6 +109,14 @@ public class Jme4Demo implements App {
 
         Scene scene = new Scene();
         scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 4));
+
+        // loaded to the device by the image loader, and shared by every box; flipped, since the
+        // box's texture coordinates put v = 0 at the bottom of the image. Loaded as a mutable
+        // asset, so the image is the demo's own, and the texture may own and destroy it.
+        EngineImage image = assetManager.loadMutable(
+                new VulkanImageLoader.ImageKey("Common/Textures/MissingTexture.png", true), false);
+        sampler = engine.createSampler(new SamplerInfo());
+        texture = new ImageTexture(image, sampler);
 
         Mesh mesh = new Box(engine, 1f, 1f, 1f);
         for (int i = 0; i < 4; i++) {
@@ -104,6 +127,7 @@ public class Jme4Demo implements App {
                 box.setMesh(mesh);
                 box.setTag(UnshadedTechnique.TAG);
                 box.set(BaseColor.class, ColorRGBA.randomColor());
+                box.set(ColorMap.class, texture);
                 box.set(RotationAxis.class, FastMath.randomUnitVector());
             }
         }
@@ -143,6 +167,15 @@ public class Jme4Demo implements App {
             }
             if (scheduler != null) {
                 scheduler.destroy();
+            }
+            if (texture != null) {
+                texture.destroy();
+            }
+            if (sampler != null) {
+                sampler.destroy();
+            }
+            if (loadingPool != null) {
+                loadingPool.destroy();
             }
             engine.destroy();
         }

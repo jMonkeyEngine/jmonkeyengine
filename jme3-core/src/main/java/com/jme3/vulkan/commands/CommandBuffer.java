@@ -11,6 +11,7 @@ import com.jme3.vulkan.descriptors.DescriptorSet;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.BufferImageCopy;
 import com.jme3.vulkan.images.ImageCopy;
+import com.jme3.vulkan.images.newimage.QueueOwnership;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.mesh.VertexInput;
@@ -161,8 +162,80 @@ public interface CommandBuffer {
      * @param srcStages stages that must complete before the transition; must not be empty
      * @param dstStages stages that wait for the transition; must not be empty
      */
+    default void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+                                     Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages) {
+        cmdTransitionLayout(image, srcLayout, dstLayout, srcStages, dstStages, QueueOwnership.NONE, QueueOwnership.NONE);
+    }
+
+    /**
+     * Records a pipeline barrier that transitions {@code image} from {@code srcLayout} to
+     * {@code dstLayout} and/or transfers its ownership from queue family {@code srcFamily} to
+     * {@code dstFamily}, synchronized with the {@link EngineImage.Layout#getStageHint() stage hints}
+     * of the two layouts.
+     *
+     * @param image image to transition
+     * @param srcLayout layout {@code image} is currently in
+     * @param dstLayout layout to transition {@code image} into
+     * @param srcFamily family owning the image, or {@link QueueOwnership#NONE}
+     * @param dstFamily family to transfer the image to, or {@link QueueOwnership#NONE}
+     * @see #cmdTransitionLayout(EngineImage, EngineImage.Layout, EngineImage.Layout, Flag, Flag, int, int)
+     */
+    default void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+                                     int srcFamily, int dstFamily) {
+        cmdTransitionLayout(image, srcLayout, dstLayout, srcLayout.getStageHint(), dstLayout.getStageHint(),
+                srcFamily, dstFamily);
+    }
+
+    /**
+     * Records a pipeline barrier that transitions {@code image} from {@code srcLayout} to
+     * {@code dstLayout}, and transfers its ownership from queue family {@code srcFamily} to
+     * {@code dstFamily}, each only if necessary. Does nothing if neither is.
+     * <p>
+     * Ownership is transferred if both families are given, i.e. neither is
+     * {@link QueueOwnership#NONE}, and they differ. A transfer takes two barriers, recorded with
+     * the same arguments: the release, by a command buffer of {@code srcFamily}, then the acquire,
+     * by one of {@code dstFamily}, which must wait for the release. Which of the two this records
+     * depends on the family of this command buffer. The layout transition, if any, happens once,
+     * between the two halves. The release waits on {@code srcStages}, and the acquire blocks
+     * {@code dstStages}. Images normally do this themselves, through
+     * {@link QueueOwnership}.
+     * <p>
+     * Otherwise, the barrier waits on {@code srcStages} before the transition and blocks
+     * {@code dstStages} until it is done.
+     *
+     * @param image image to transition
+     * @param srcLayout layout {@code image} is currently in
+     * @param dstLayout layout to transition {@code image} into
+     * @param srcStages stages that must complete before the transition; must not be empty
+     * @param dstStages stages that wait for the transition; must not be empty
+     * @param srcFamily family owning the image, or {@link QueueOwnership#NONE}
+     * @param dstFamily family to transfer the image to, or {@link QueueOwnership#NONE}
+     * @throws IllegalArgumentException if ownership is transferred, and this command buffer
+     *                                  belongs to neither family
+     */
     void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
-                             Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages);
+                             Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages,
+                             int srcFamily, int dstFamily);
+
+    /**
+     * Tests whether a barrier from {@code srcFamily} to {@code dstFamily} transfers ownership,
+     * i.e. both families are given and they differ.
+     *
+     * @param srcFamily family owning a resource, or {@link QueueOwnership#NONE}
+     * @param dstFamily family to transfer it to, or {@link QueueOwnership#NONE}
+     * @return true if ownership is transferred
+     */
+    static boolean isOwnershipTransfer(int srcFamily, int dstFamily) {
+        return srcFamily != QueueOwnership.NONE && dstFamily != QueueOwnership.NONE && srcFamily != dstFamily;
+    }
+
+    /**
+     * Gets the index of the queue family this command buffer is submitted to, which resources
+     * with exclusive sharing must belong to when used by it.
+     *
+     * @return queue family index
+     */
+    int getQueueFamily();
 
     /**
      * Generates mip levels 1 and up of every array layer of {@code image}, each filtered down from

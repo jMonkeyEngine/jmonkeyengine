@@ -9,10 +9,12 @@ import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.SharingMode;
 import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.commands.CommandCycleListener;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
+import com.jme3.vulkan.images.newimage.QueueOwnership;
 import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.PointerBuffer;
@@ -119,6 +121,21 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
             case Streaming: return createStreamingBuffer(capacity, roles);
             default: throw new IllegalArgumentException("Unsupported buffer type: " + type);
         }
+    }
+
+    /**
+     * Allocates a dedicated, mapped buffer from host memory, preferring memory that is also
+     * device-local where the device has it, whose offset of zero meets any copy alignment.
+     */
+    @Override
+    public GpuBuffer allocateStaging(CommandBuffer cmd, int capacity) {
+        if (!cmd.isRecording()) {
+            throw new IllegalStateException("Command buffer is not recording.");
+        }
+        GpuBuffer buf = createBuffer(capacity, Flag.of(GpuBuffer.Role.TransferSrc),
+                VmaMemoryUsage.AutoPreferHost, VmaAllocation.HostAccessSequentialWrite);
+        cmd.addListener(CommandCycleListener.destroyOnComplete(buf));
+        return buf;
     }
 
     @Override
@@ -277,6 +294,8 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
         private final Flag<MemoryProp> memProps;
         private final ResourceLifecycle lifecycle;
         private Layout layout;
+        // created with exclusive sharing, see createImage
+        private final QueueOwnership ownership = new QueueOwnership(false);
         // whether the device can generate the mip levels, found when first asked
         private Boolean mipmapGeneration;
 
@@ -360,8 +379,19 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
 
         @Override
         public void transitionLayout(CommandBuffer cmd, Layout layout) {
+            ownership.acquire(cmd, this, this.layout);
             cmd.cmdTransitionLayout(this, this.layout, layout);
             this.layout = layout;
+        }
+
+        @Override
+        public int getQueueFamily() {
+            return ownership.getFamily();
+        }
+
+        @Override
+        public void releaseOwnership(CommandBuffer cmd, int dstFamily) {
+            ownership.release(cmd, this, layout, dstFamily);
         }
 
         @Override
