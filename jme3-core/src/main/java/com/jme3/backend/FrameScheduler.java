@@ -1,5 +1,7 @@
 package com.jme3.backend;
 
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.window.AppRunner;
 
@@ -22,7 +24,7 @@ import java.util.List;
  *
  * <p>All methods must be called from the thread that runs the frames.</p>
  */
-public class FrameScheduler {
+public class FrameScheduler implements Destructable {
 
     /**
      * The frames created by one factory, one per slot, with their command buffers.
@@ -42,6 +44,7 @@ public class FrameScheduler {
     private final Engine engine;
     private final FrameCycle cycle;
     private final List<FrameSet> frameSets = new ArrayList<>();
+    private final ResourceLifecycle lifecycle = new ResourceLifecycle(this, () -> frameSets.clear());
 
     /**
      * @param engine the engine passed to the frames, and used to allocate their command buffers
@@ -106,15 +109,6 @@ public class FrameScheduler {
      */
     public FrameCycle getCycle() {
         return cycle;
-    }
-
-    /**
-     * Stops running all frames, and destroys the command buffers allocated
-     * for them. Must be called before the engine's device is destroyed, and
-     * only once the frames' submissions have completed.
-     */
-    public void destroy() {
-        frameSets.clear();
     }
 
 }

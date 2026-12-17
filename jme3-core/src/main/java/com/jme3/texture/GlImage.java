@@ -45,7 +45,6 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.QueueOwnership;
 import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.OpenGLEnums;
@@ -423,31 +422,6 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     @Override
     public boolean isMipmapGenerationSupported() {
         return false;
-    }
-
-    /**
-     * Creates a view object that refers to this image's OpenGL texture. The texture is created
-     * lazily by {@link #update(int)}, so the view's handle is only nonzero once it has been.
-     * <p>
-     * The texture is allocated with mutable storage, which OpenGL cannot create texture views of,
-     * so a view always sees the whole texture, whatever range or format it was created with.
-     *
-     * @param view view of this image
-     * @return the native view
-     */
-    @Override
-    public ImageView.Native createNativeView(ImageView view) {
-        Handle h = handle;
-        return new ImageView.Native() {
-            @Override
-            public long getHandle() {
-                return h.id;
-            }
-            @Override
-            public void destroy() {
-                // the texture belongs to the image
-            }
-        };
     }
 
     /**

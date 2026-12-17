@@ -887,7 +887,7 @@ public abstract class AbstractShadowRenderer {
 
         private ShadowMap(EngineImage image) {
             this.image = image;
-            ImageView view = image.createView();
+            ImageView view = engine.createImageView(image);
             frameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(view));
             compareLinearTexture = new BasicTexture(view, compareLinearSampler);
             compareNearestTexture = new BasicTexture(view, compareNearestSampler);

@@ -232,12 +232,29 @@ public abstract class GenericEnvBaker implements EnvBaker {
         return depthFormat;
     }
 
+    /**
+     * Creates a 2D texture to render color to and then sample.
+     *
+     * @param format color format of the image
+     * @param width width in pixels
+     * @param height height in pixels
+     * @param sampler sampler to read the image with, not owned
+     * @return new texture, which owns its image
+     */
+    protected ImageTexture createColorTarget(Format format, int width, int height, Sampler sampler) {
+        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                .setFormat(format)
+                .setSize(width, height, 1)
+                .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.Sampled)));
+        return new ImageTexture(engine.createImageView(image), sampler);
+    }
+
     @Override
     public void bakeEnvironment(CommandBuffer cmd, Scene scene, Collection<Class<? extends ShadingTechnique>> techniques,
                                 Vector3f position, float frustumNear, float frustumFar) {
         int size = envMap.getSize(0);
         if (captureFrameBuffer == null) {
-            captureColor = ImageTexture.createTarget(engine, colorFormat, size, size, nearestSampler);
+            captureColor = createColorTarget(colorFormat, size, size, nearestSampler);
             captureDepth = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
                     .setFormat(depthFormat)
                     .setSize(size, size, 1)
@@ -245,7 +262,7 @@ public abstract class GenericEnvBaker implements EnvBaker {
             captureFrameBuffer = new FrameBuffer();
             captureFrameBuffer.addColorTarget(RenderTarget.createColorTarget(captureColor.getView()));
             captureFrameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(
-                    new ImageView(captureDepth, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth)));
+                    engine.createImageView(captureDepth, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth)));
             resolvePass = new BakePass(engine, frames, IBLKernels.RESOLVE);
             resolvePass.setSource(new BasicTexture(captureColor.getView(), nearestSampler));
         }

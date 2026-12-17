@@ -168,8 +168,15 @@ public class GlEngineImage implements EngineImage {
         return ((w + 3) / 4) * ((h + 3) / 4) * d * f.getBytes();
     }
 
-    @Override
-    public ImageView.Native createNativeView(ImageView view) {
+    /**
+     * Creates the OpenGL object behind {@code view}, a view of this image. A view that sees all
+     * of the image as it is shares the image's texture; others are texture views, where OpenGL
+     * supports them.
+     *
+     * @param view view of this image, whose properties are all set
+     * @return the view's backing, which does not reference {@code view}
+     */
+    GlImageView.Backing createViewBacking(ImageView view) {
         if (sharesTexture(view)) {
             return new SharedView(name);
         }
@@ -203,7 +210,7 @@ public class GlEngineImage implements EngineImage {
     /**
      * View sharing the image's texture.
      */
-    private static final class SharedView implements ImageView.Native {
+    private static final class SharedView implements GlImageView.Backing {
 
         private final int name;
 
@@ -227,7 +234,7 @@ public class GlEngineImage implements EngineImage {
      * View that is an OpenGL texture view, created on the engine's thread when first asked for
      * its handle.
      */
-    private static final class TextureView implements ImageView.Native {
+    private static final class TextureView implements GlImageView.Backing {
 
         private final GlEngine engine;
         private final int imageName, target, internal, minLevel, levels, minLayer, layers;
@@ -281,6 +288,13 @@ public class GlEngineImage implements EngineImage {
             }
         }
 
+    }
+
+    /**
+     * @return engine that created this image
+     */
+    GlEngine getEngine() {
+        return engine;
     }
 
     /**

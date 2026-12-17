@@ -44,6 +44,7 @@ import com.jme3.vulkan.images.BorderColor;
 import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.FilterMode;
 import com.jme3.vulkan.images.MipmapMode;
+import com.jme3.vulkan.images.newimage.AbstractImageView;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.Sampler;
@@ -70,8 +71,7 @@ import java.util.logging.Logger;
  * @author Joshua Slack
  * @version $Id: Texture.java 4131 2009-03-19 20:15:28Z blaine.dev $
  */
-@Deprecated
-public abstract class GlTexture extends ImageView implements Texture, CloneableSmartAsset, Savable, Cloneable {
+public abstract class GlTexture extends AbstractImageView implements Texture, CloneableSmartAsset, Savable, Cloneable {
 
     public enum Type {
 
@@ -548,23 +548,23 @@ public abstract class GlTexture extends ImageView implements Texture, CloneableS
     }
 
     public GlTexture(GlImage image, String name) {
-        super(image);
-        this.name = name;
+        this(image, ImageView.Type.of(image), name);
     }
 
     public GlTexture(GlImage image, ImageView.Type type, String name) {
-        super(image, type);
-        this.name = name;
+        this(image, type, image.getFormat().getAspects().getImageAspect(), name);
     }
 
     public GlTexture(GlImage image, ImageView.Type type, Flag<EngineImage.Aspect> aspects, String name) {
-        super(image, type, aspects);
-        this.name = name;
+        this(image, type, image.getFormat(), ColorSwizzle.NORMAL, aspects,
+                0, image.getMipLevels(), 0, image.getArrayLayers(), name);
     }
 
     public GlTexture(GlImage image, ImageView.Type type, Format format, ColorSwizzle swizzle, Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels, int baseArrayLayer, int arrayLayers, String name) {
         super(image, type, format, swizzle, aspects, baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
         this.name = name;
+        // the texture belongs to the image, and the view refers to it directly
+        register(() -> {});
     }
 
     public String getName() {

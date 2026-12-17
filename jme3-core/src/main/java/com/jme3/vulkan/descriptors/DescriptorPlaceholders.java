@@ -69,7 +69,7 @@ public class DescriptorPlaceholders {
             pool.destroy();
             MemoryUtil.memFree(white);
         }
-        view = new ImageView(image);
+        view = engine.createImageView(image);
         sampler = engine.createSampler(new SamplerInfo());
         texture = new BasicTexture(view, sampler);
 

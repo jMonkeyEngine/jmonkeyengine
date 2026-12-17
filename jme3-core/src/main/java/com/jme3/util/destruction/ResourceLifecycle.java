@@ -9,11 +9,7 @@ import com.jme3.vulkan.util.Flag;
 import java.lang.ref.PhantomReference;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -51,6 +47,22 @@ import java.util.logging.Logger;
  */
 public class ResourceLifecycle {
 
+    private enum Initiator {
+
+        Explicit(Level.FINEST), GC(Level.WARNING), Close(Level.FINE);
+
+        private final Level loggingLevel;
+
+        Initiator(Level loggingLevel) {
+            this.loggingLevel = loggingLevel;
+        }
+
+        public Level getLoggingLevel() {
+            return loggingLevel;
+        }
+
+    }
+
     private static final Logger logger = Logger.getLogger(ResourceLifecycle.class.getName());
 
     private static final ReferenceQueue<Object> leaked = new ReferenceQueue<>();
@@ -67,18 +79,26 @@ public class ResourceLifecycle {
      * of this class's deferred destruction or GC backstop happens on its own otherwise.
      */
     public static void flush() {
-        while (scheduled.removeIf(ResourceLifecycle::tryRunDestroyer));
         for (Reference<?> ref; (ref = leaked.poll()) != null; ) {
             ResourceLifecycle node = alive.remove(ref);
             if (node != null && !node.destroying.get()) {
-                logger.log(Level.WARNING, "Resource was garbage-collected without an explicit destroy() call.");
-                node.destroy();
+                node.destroy(Initiator.GC);
             }
         }
+        while (scheduled.removeIf(ResourceLifecycle::tryRunDestroyer));
+    }
+
+    public static void close() {
+        for (ResourceLifecycle node : alive.values().toArray(ResourceLifecycle[]::new)) {
+            logger.log(Level.INFO, "Resource destroyed by lifecycle close: {0}", node.getDebugName());
+            node.destroy(Initiator.Close);
+        }
+        flush();
     }
 
     private final BooleanSupplier condition;
     private final Runnable rawDestroy;
+    private final String debugName;
 
     /** Nodes this one requires to exist; notified to decrement their {@link #pendingDependents} once this node's raw destroyer has actually run. */
     private final List<ResourceLifecycle> dependencies = new ArrayList<>(0);
@@ -99,21 +119,32 @@ public class ResourceLifecycle {
      *                  not be strongly reachable from {@code ready} or {@code rawDestroy},
      *                  or it can never become phantom-reachable and the GC backstop will
      *                  never trigger for it
+     * @param debugName name assigned to the resource for debugging purposes. Logging messages
+     *                  will use the debug name to refer to the resource.
      * @param condition reports true once this resource is safe to destroy for reasons outside
      *              of GPU access (tracked separately via {@link #awaitPreviousAccesses}/{@link #recordDeviceAccess})
      *              and outside of {@link #dependents}; pass {@code () -> true} if there
      *              is no such extra condition
      * @param destructor the actual, unconditional native destroy call for this resource
      */
-    public ResourceLifecycle(Object referent, BooleanSupplier condition, Runnable destructor) {
+    public ResourceLifecycle(Object referent, String debugName, BooleanSupplier condition, Runnable destructor) {
         this.condition = condition;
         this.rawDestroy = destructor;
         this.leakRef = new PhantomReference<>(referent, leaked);
+        this.debugName = debugName;
         alive.put(leakRef, this);
     }
 
+    public ResourceLifecycle(Object referent, BooleanSupplier condition, Runnable destructor) {
+        this(referent, null, condition, destructor);
+    }
+
+    public ResourceLifecycle(Object referent, String debugName, Runnable destructor) {
+        this(referent, debugName, TRUE, destructor);
+    }
+
     public ResourceLifecycle(Object referent, Runnable destructor) {
-        this(referent, TRUE, destructor);
+        this(referent, null, TRUE, destructor);
     }
 
     /**
@@ -143,7 +174,12 @@ public class ResourceLifecycle {
      * more than once on the same node has no additional effect.
      */
     public void destroy() {
+        destroy(Initiator.Explicit);
+    }
+
+    private void destroy(Initiator source) {
         if (!destroying.getAndSet(true)) {
+            logger.log(source.getLoggingLevel(), "Resource destroyed ({0}): {1}", new Object[] {source, debugName});
             alive.remove(leakRef);
             leakRef.clear();
             for (ResourceLifecycle dependent : dependents) {
@@ -259,6 +295,10 @@ public class ResourceLifecycle {
             pendingDeviceWrite = null;
         }
         pendingDeviceReads.removeIf(TimelineSemaphore.SignalEvent::signaled);
+    }
+
+    public String getDebugName() {
+        return debugName;
     }
 
 }

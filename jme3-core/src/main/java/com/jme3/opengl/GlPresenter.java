@@ -45,7 +45,7 @@ public class GlPresenter implements Presenter {
                     .setFormat(format)
                     .setTiling(EngineImage.Tiling.Optimal)
                     .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.TransferSrc)));
-            view = new ImageView(image);
+            view = engine.createImageView(image);
             renderComplete = new GlBinarySemaphore(engine);
         }
 

@@ -31,8 +31,8 @@
  */
 package com.jme3.environment.baker;
 
+import com.jme3.backend.Engine;
 import com.jme3.texture.ImageTexture;
-import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.newimage.EngineImage;
@@ -49,20 +49,22 @@ import com.jme3.vulkan.util.Flag;
  */
 final class CubeTarget {
 
+    private final Engine engine;
     private final ImageTexture texture;
     private final FrameBuffer[][] frameBuffers;
 
     /**
-     * @param allocator allocates the image
+     * @param engine allocates the image and creates its views
      * @param format format of the image
      * @param size width and height of a face of mip level 0
      * @param mipLevels number of mip levels
      * @param roles roles the image has besides color attachment and sampled
      * @param sampler sampler of the texture, not owned
      */
-    CubeTarget(MemoryAllocator allocator, Format format, int size, int mipLevels, Flag<EngineImage.Role> roles,
+    CubeTarget(Engine engine, Format format, int size, int mipLevels, Flag<EngineImage.Role> roles,
                Sampler sampler) {
-        EngineImage image = allocator.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        this.engine = engine;
+        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
                 .setFormat(format)
                 .setSize(size, size, 1)
                 .setArrayLayers(6)
@@ -70,7 +72,7 @@ final class CubeTarget {
                 .setMipLevels(mipLevels)
                 .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.Sampled))
                 .addRoles(roles));
-        texture = new ImageTexture(image, ImageView.Type.Cube, sampler);
+        texture = new ImageTexture(engine.createImageView(image, ImageView.Type.Cube), sampler);
         frameBuffers = new FrameBuffer[mipLevels][6];
     }
 
@@ -85,7 +87,7 @@ final class CubeTarget {
         FrameBuffer fb = frameBuffers[mip][face];
         if (fb == null) {
             EngineImage image = texture.getImage();
-            ImageView view = new ImageView(image, ImageView.Type.TwoDimensional, image.getFormat(), ColorSwizzle.NORMAL,
+            ImageView view = engine.createImageView(image, ImageView.Type.TwoDimensional, image.getFormat(), ColorSwizzle.NORMAL,
                     image.getFormat().getAspects().getImageAspect(), mip, 1, face, 1);
             fb = new FrameBuffer();
             fb.addColorTarget(RenderTarget.createColorTarget(view));

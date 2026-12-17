@@ -18,6 +18,7 @@ import com.jme3.vulkan.devices.DeviceFeature;
 import com.jme3.vulkan.devices.GeneralPhysicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.newimage.*;
 import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.ShaderStage;
@@ -164,6 +165,17 @@ public class SimpleVulkanEngine implements Engine {
     @Override
     public Sampler createSampler(SamplerInfo info) {
         return new VulkanSampler(device, info);
+    }
+
+    @Override
+    public ImageView createImageView(EngineImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
+                                     Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
+                                     int baseArrayLayer, int arrayLayers) {
+        if (image.getDevice() != device) {
+            throw new IllegalArgumentException("Image does not belong to this engine's device.");
+        }
+        return new VulkanImageView(device, image, type, format, swizzle, aspects,
+                baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
     }
 
     @Override

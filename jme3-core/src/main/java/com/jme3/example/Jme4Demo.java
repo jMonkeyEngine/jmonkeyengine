@@ -116,7 +116,7 @@ public class Jme4Demo implements App {
         EngineImage image = assetManager.loadMutable(
                 new VulkanImageLoader.ImageKey("Common/Textures/MissingTexture.png", true), false);
         sampler = engine.createSampler(new SamplerInfo());
-        texture = new ImageTexture(image, sampler);
+        texture = new ImageTexture(engine.createImageView(image), sampler);
 
         Mesh mesh = new Box(engine, 1f, 1f, 1f);
         for (int i = 0; i < 4; i++) {
@@ -150,6 +150,7 @@ public class Jme4Demo implements App {
         // dispatches the input events polled by the window to mappings such as the fly camera's
         inputManager.update(tpf);
         scheduler.runFrame(runner);
+        ResourceLifecycle.flush();
     }
 
     @Override
@@ -210,7 +211,7 @@ public class Jme4Demo implements App {
                 .setFormat(depthFormat)
                 .setTiling(EngineImage.Tiling.Optimal)
                 .setRoles(EngineImage.Role.DepthStencilAttachment));
-        return RenderTarget.createDepthTarget(new ImageView(image, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth));
+        return RenderTarget.createDepthTarget(engine.createImageView(image, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth));
     }
 
     private class Frame implements LogicalFrame {

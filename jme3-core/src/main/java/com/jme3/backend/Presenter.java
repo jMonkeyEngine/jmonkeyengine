@@ -1,5 +1,6 @@
 package com.jme3.backend;
 
+import com.jme3.util.destruction.Destructable;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 
@@ -19,7 +20,7 @@ import java.util.Optional;
  * is being recreated. Frames should skip presenting while
  * {@link #isAvailable()} returns false.</p>
  */
-public interface Presenter {
+public interface Presenter extends Destructable {
 
     /**
      * Returns true if images can currently be acquired and presented.
@@ -59,11 +60,5 @@ public interface Presenter {
      * @throws IllegalArgumentException if the target was not acquired from this presenter
      */
     void present(PresentTarget target, Semaphore... waits);
-
-    /**
-     * Destroys the presenter's resources, such as its swapchain. Must be called before the
-     * engine's device is destroyed. Calling it again has no effect.
-     */
-    void destroy();
 
 }

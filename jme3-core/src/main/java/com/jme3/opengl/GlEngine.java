@@ -15,8 +15,10 @@ import com.jme3.vulkan.descriptors.DescriptorPool;
 import com.jme3.vulkan.descriptors.DescriptorSetLayout;
 import com.jme3.vulkan.descriptors.PoolSize;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
+import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.Sampler;
 import com.jme3.vulkan.images.newimage.SamplerInfo;
 import com.jme3.vulkan.material.shader.ShaderModule;
@@ -371,6 +373,14 @@ public abstract class GlEngine implements Engine {
     public Sampler createSampler(SamplerInfo info) {
         checkGlThread();
         return new GlSampler(this, info);
+    }
+
+    @Override
+    public ImageView createImageView(EngineImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
+                                     Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
+                                     int baseArrayLayer, int arrayLayers) {
+        return new GlImageView(this, image, type, format, swizzle, aspects,
+                baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
     }
 
     @Override

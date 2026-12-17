@@ -74,7 +74,7 @@ public class IBLGLEnvBaker extends GenericEnvBaker implements IBLEnvBaker {
         specular = new CubeTarget(engine, colorFormat, specularSize, getSpecularMipLevels(specularSize), Flag.empty(),
                 linearSampler);
         irradiance = new CubeTarget(engine, colorFormat, irradianceSize, 1, Flag.empty(), linearSampler);
-        brdf = ImageTexture.createTarget(engine, colorFormat, brdfSize, brdfSize, linearSampler);
+        brdf = createColorTarget(colorFormat, brdfSize, brdfSize, linearSampler);
         brdfFrameBuffer.addColorTarget(RenderTarget.createColorTarget(brdf.getView()));
     }
 

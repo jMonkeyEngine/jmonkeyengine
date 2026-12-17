@@ -136,7 +136,7 @@ public abstract class Filter {
             cleanup();
             renderedImage = FilterPostProcessor.createTargetImage(engine, width, height, textureFormat, 1,
                     Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.Sampled));
-            ImageView view = renderedImage.createView();
+            ImageView view = engine.createImageView(renderedImage);
             renderFrameBuffer = new FrameBuffer();
             renderFrameBuffer.addColorTarget(RenderTarget.createColorTarget(view));
             renderedTexture = new BasicTexture(view, processor.getSampler(false));

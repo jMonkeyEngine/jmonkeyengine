@@ -13,8 +13,10 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.images.newimage.VulkanImageView;
 import com.jme3.vulkan.images.newimage.QueueOwnership;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.sync.BinarySemaphore;
@@ -279,8 +281,10 @@ public class Swapchain implements Destructable {
             lifecycle = new ResourceLifecycle(this, () -> {});
             // destroyed before the swapchain, which frees the image
             Swapchain.this.lifecycle.addDependent(lifecycle);
-            colorView = new ImageView(this, imageLayers > 1
-                    ? ImageView.Type.TwoDimensionalArray : ImageView.Type.TwoDimensional);
+            colorView = new VulkanImageView(device, this, imageLayers > 1
+                    ? ImageView.Type.TwoDimensionalArray : ImageView.Type.TwoDimensional,
+                    getFormat(), ColorSwizzle.NORMAL, getFormat().getAspects().getImageAspect(),
+                    0, getMipLevels(), 0, getArrayLayers());
             renderComplete = new VulkanBinarySemaphore(device);
             lifecycle.addDependent(renderComplete.getLifecycle());
         }

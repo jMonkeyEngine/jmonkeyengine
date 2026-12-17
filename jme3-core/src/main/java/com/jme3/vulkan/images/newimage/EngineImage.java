@@ -358,28 +358,4 @@ public interface EngineImage extends Destructable {
         cmd.cmdGenerateMipmaps(this);
     }
 
-    /**
-     * Creates an image view that sees every mip level, array layer and aspect of this image.
-     * The type of image view is detected from the properties of this image.
-     *
-     * @return image view, destroyed along with this image
-     * @see ImageView.Type#of(EngineImage)
-     */
-    default ImageView createView() {
-        return new ImageView(this);
-    }
-
-    /**
-     * Creates the graphics API object behind {@code view}, a view of this image. Called by the
-     * {@link ImageView} constructor once every property of the view is set. The default creates a
-     * {@code VkImageView} on this image's {@link #getDevice() device}; images of other graphics
-     * APIs override it.
-     *
-     * @param view view of this image to create the object of
-     * @return the native view, which must not reference {@code view}
-     */
-    default ImageView.Native createNativeView(ImageView view) {
-        return VulkanNativeView.create(view);
-    }
-
 }
