@@ -93,4 +93,10 @@ public class ZipLocator implements AssetLocator {
         return new JarAssetInfo(manager, key, entry);
     }
 
+    @Override
+    public AssetInfo locate(AssetKey<?> key) {
+        // the manager attaches itself to the located info
+        return locate(null, key);
+    }
+
 }

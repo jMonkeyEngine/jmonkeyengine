@@ -127,4 +127,11 @@ public class ClasspathLocator implements AssetLocator {
             throw new AssetLoadException("Failed to read URL " + url, ex);
         }
     }
+
+    @Override
+    public AssetInfo locate(AssetKey<?> key) {
+        // the manager attaches itself to the located info
+        return locate(null, key);
+    }
+
 }

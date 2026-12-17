@@ -444,27 +444,17 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
             PerspectiveCamera perspective = (PerspectiveCamera) cam;
             ParallelCamera.Frustum frustum = perspective.getFrustum();
             float newFov = perspective.getFov() + value * 0.1F * zoomSpeed;
-            if (newFov > 0 && frustum.getTop() != 0) {
+            // a small epsilon prevents near-zero fields of view
+            if (newFov > 0.01f && newFov < 179f && frustum.getTop() != 0) {
                 perspective.setFov(newFov, frustum.getRight() / frustum.getTop());
             }
-
         } else if (cam instanceof ParallelCamera) {
             float zoomFactor = 1.0F + value * 0.01F * zoomSpeed;
             if (zoomFactor > 0F) {
-                float left   = zoomFactor * cam.getFrustumLeft();
-                float right  = zoomFactor * cam.getFrustumRight();
-                float top    = zoomFactor * cam.getFrustumTop();
-                float bottom = zoomFactor * cam.getFrustumBottom();
-                float near   = cam.getFrustumNear();
-                float far    = cam.getFrustumFar();
-                cam.setFrustum(near, far, left, right, top, bottom);
-            }
-
-        } else { // perspective projection
-            float newFov = cam.getFov() + value * 0.1F * zoomSpeed;
-            // Use a small epsilon to prevent near-zero FoV issues
-            if (newFov > 0.01f && newFov < 179f) {
-                cam.setFov(newFov);
+                ParallelCamera.Frustum frustum = ((ParallelCamera) cam).getFrustum();
+                frustum.set(frustum.getNear(), frustum.getFar(),
+                        zoomFactor * frustum.getLeft(), zoomFactor * frustum.getRight(),
+                        zoomFactor * frustum.getTop(), zoomFactor * frustum.getBottom());
             }
         }
     }

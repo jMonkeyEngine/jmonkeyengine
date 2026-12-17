@@ -31,6 +31,8 @@
  */
 package com.jme3.system;
 
+import com.jme3.asset.AssetConfig;
+import com.jme3.asset.AssetLoadException;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.DesktopAssetManager;
 import com.jme3.audio.AudioRenderer;
@@ -175,11 +177,19 @@ public abstract class JmeSystemDelegate implements HapticDevice {
     }
 
     public final AssetManager newAssetManager(URL configFile) {
-        return new DesktopAssetManager(configFile);
+        AssetManager manager = new DesktopAssetManager();
+        if (configFile != null) {
+            try {
+                AssetConfig.loadText(manager, configFile);
+            } catch (IOException ex) {
+                throw new AssetLoadException("Failed to load asset config " + configFile, ex);
+            }
+        }
+        return manager;
     }
 
     public final AssetManager newAssetManager() {
-        return new DesktopAssetManager(null);
+        return newAssetManager(null);
     }
     
     public abstract void writeImageFile(OutputStream outStream, String format, ByteBuffer imageData, int width, int height) throws IOException;

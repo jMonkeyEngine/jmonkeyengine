@@ -107,25 +107,41 @@ public class Swapchain implements Destructable {
     /**
      * Acquires the next image to render to.
      *
+     * If the swapchain needs to be rebuilt, it is rebuilt instead, and no image is acquired, so
+     * {@code signal} and {@code fence} are not signaled. An image acquired from a swapchain that
+     * no longer matches the surface exactly is still returned, and the swapchain is rebuilt on the
+     * next acquisition, since the image's semaphore is signaled and must be waited on.
+     *
      * @return the acquired image, or null if the swapchain was rebuilt instead
      */
     public PresentImage acquireNextImage(MemoryStack stack, Semaphore signal, Fence fence, long timeoutMillis) {
+        if (updateNeeded) {
+            rebuild();
+            return null;
+        }
         IntBuffer imageIndex = stack.mallocInt(1);
         int code = KHRSwapchain.vkAcquireNextImageKHR(device.getHandle(), handle.id,
                 TimeUnit.MILLISECONDS.toNanos(timeoutMillis), signal != null ? signal.getSemaphoreObject() : VK_NULL_HANDLE,
                 fence != null ? fence.getId() : VK_NULL_HANDLE, imageIndex);
-        if (updateNeeded || code == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR || code == KHRSwapchain.VK_SUBOPTIMAL_KHR) {
-            updateNeeded = false;
-            if (updater == null) {
-                throw new IllegalStateException("Swapchain is out of date.");
-            }
-            updater.accept(this);
+        if (code == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR) {
+            // nothing was acquired, so nothing was signaled
+            rebuild();
             return null;
         }
-        if (code != VK_SUCCESS) {
+        if (code == KHRSwapchain.VK_SUBOPTIMAL_KHR) {
+            updateNeeded = true;
+        } else if (code != VK_SUCCESS) {
             throw new RuntimeException("Failed to acquire next swapchain image (exit code " + code + ")");
         }
         return images.get(imageIndex.get(0));
+    }
+
+    private void rebuild() {
+        updateNeeded = false;
+        if (updater == null) {
+            throw new IllegalStateException("Swapchain is out of date.");
+        }
+        updater.accept(this);
     }
 
     public PresentImage acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
@@ -159,7 +175,13 @@ public class Swapchain implements Destructable {
                 waitBuf.put(w.getSemaphoreObject());
             }
             info.pWaitSemaphores(waitBuf.flip());
-            check(KHRSwapchain.vkQueuePresentKHR(presentQueue.getQueue(), info));
+            int code = KHRSwapchain.vkQueuePresentKHR(presentQueue.getQueue(), info);
+            if (code == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR || code == KHRSwapchain.VK_SUBOPTIMAL_KHR) {
+                // rebuilt on the next acquisition
+                updateNeeded = true;
+            } else {
+                check(code);
+            }
         }
     }
 
@@ -450,6 +472,10 @@ public class Swapchain implements Destructable {
                     check(KHRSwapchain.vkGetSwapchainImagesKHR(device.getHandle(), created, c, b),
                             "Failed to get swapchain images."));
             Objects.requireNonNull(imgs, "Swapchain contains no images.");
+            if (!images.isEmpty()) {
+                // frames still in flight may be rendering to or presenting the old images
+                device.waitIdle();
+            }
             // views of the old images must be destroyed before the old swapchain frees them
             for (PresentImage i : images) {
                 i.destroy();

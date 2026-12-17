@@ -139,7 +139,7 @@ public class AwtCanvasWindow implements Window {
     public AwtCanvasWindow(int majorVersion, int minorVersion) {
         this.majorVersion = majorVersion;
         this.minorVersion = minorVersion;
-        this.platformCanvas = createLwjglxGLPlatform();
+        this.platformCanvas = createLwjglxGLPlatform(false);
         canvas.setIgnoreRepaint(true);
 
         // To determine the size of the framebuffer every time the user resizes

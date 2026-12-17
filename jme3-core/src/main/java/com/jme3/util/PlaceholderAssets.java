@@ -32,6 +32,7 @@
 package com.jme3.util;
 
 import com.jme3.asset.AssetManager;
+import com.jme3.asset.TextureKey;
 import com.jme3.audio.AudioBuffer;
 import com.jme3.audio.AudioData;
 import com.jme3.math.ColorRGBA;
@@ -88,7 +89,7 @@ public class PlaceholderAssets {
     }
     
     public static GlImage getPlaceholderImage(AssetManager assetManager){
-        return (GlImage)assetManager.loadTexture("Common/Textures/MissingTexture.png").getImage();
+        return (GlImage)assetManager.loadImmutable(new TextureKey("Common/Textures/MissingTexture.png")).getImage();
     }
     
     public static Node getPlaceholderModel(MemoryAllocator allocator, Scene scene) {

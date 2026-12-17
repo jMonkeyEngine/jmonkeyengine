@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2021 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -32,20 +32,30 @@
 package com.jme3.light;
 
 import com.jme3.math.ColorRGBA;
-import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 
 /**
- * Abstract class for representing a light source.
+ * A light source whose properties are stored in the data buffer of the {@link LightBuffer}
+ * that {@link LightBuffer#create created} it. Setters write straight into that buffer and
+ * getters read from it, so a light holds no copy of its own properties.
  * <p>
- * All light source types have a color.
+ * Positions and directions are in world space. Which properties a light uses depends on its
+ * {@link Type type}:
+ * <ul>
+ *     <li>{@link Type#Directional}: color and direction;</li>
+ *     <li>{@link Type#Point}: color, position and radius;</li>
+ *     <li>{@link Type#Spot}: color, position, radius, direction and angles;</li>
+ *     <li>{@link Type#Ambient}: color.</li>
+ * </ul>
+ * Once {@link #remove() removed}, a light is no longer {@link #isValid() valid}, and its
+ * methods other than {@link #isValid()} and {@link #getBuffer()} throw.
  */
-public class Light {
+public interface Light {
 
     /**
      * Describes the light type.
      */
-    public enum Type {
+    enum Type {
 
         Directional(0),
         Point(1),
@@ -55,140 +65,158 @@ public class Light {
 
         private final int typeId;
 
-        Type(int type){
+        Type(int type) {
             this.typeId = type;
         }
 
-        public int getId(){
+        /**
+         * @return the id of the type, as shaders see it
+         */
+        public int getId() {
             return typeId;
         }
 
     }
 
-    private static final float INITIAL_ANGLE = FastMath.PI * 0.25f;
+    /**
+     * @return the buffer this light is stored in
+     */
+    LightBuffer getBuffer();
 
-    public static Light directional() {
-        return new Light(Type.Directional);
+    /**
+     * @return false once this light has been {@link #remove() removed} from its buffer
+     */
+    boolean isValid();
+
+    /**
+     * Removes this light from its buffer, after which it no longer lights anything. Does
+     * nothing if it was already removed.
+     */
+    void remove();
+
+    Light setType(Type type);
+
+    Type getType();
+
+    /**
+     * Sets the color of this light, in linear space. The color may exceed 1, to make the light
+     * brighter.
+     *
+     * @param color color (not null, unaffected)
+     * @return this light
+     */
+    Light setColor(ColorRGBA color);
+
+    default Light setColor(float r, float g, float b) {
+        return setColor(new ColorRGBA(r, g, b, getColor().a));
     }
 
-    public static Light point() {
-        return new Light(Type.Point);
+    ColorRGBA getColor(ColorRGBA store);
+
+    default ColorRGBA getColor() {
+        return getColor(new ColorRGBA());
     }
 
-    public static Light spot() {
-        return new Light(Type.Spot);
+    /**
+     * @param position world position (not null, unaffected)
+     * @return this light
+     */
+    Light setPosition(Vector3f position);
+
+    default Light setPosition(float x, float y, float z) {
+        return setPosition(new Vector3f(x, y, z));
     }
 
-    public static Light ambient() {
-        return new Light(Type.Ambient);
+    Vector3f getPosition(Vector3f store);
+
+    default Vector3f getPosition() {
+        return getPosition(new Vector3f());
     }
 
-    private Type type;
-    private final ColorRGBA color = new ColorRGBA(1, 1, 1, 1);
-    private final Vector3f position = new Vector3f();
-    private final Vector3f direction = new Vector3f(0, 0, 1);
-    private float radius = 1f;
-    private float innerAngle = INITIAL_ANGLE;
-    private float outerAngle = INITIAL_ANGLE;
+    /**
+     * Sets the direction this light shines in, which is stored normalized.
+     *
+     * @param direction world direction (not null, not zero, unaffected)
+     * @return this light
+     */
+    Light setDirection(Vector3f direction);
 
-    public Light(Type type) {
-        this.type = type;
+    default Light setDirection(float x, float y, float z) {
+        return setDirection(new Vector3f(x, y, z));
     }
 
-    public Light setType(Type type) {
-        this.type = type;
-        return this;
+    Vector3f getDirection(Vector3f store);
+
+    default Vector3f getDirection() {
+        return getDirection(new Vector3f());
     }
 
-    public Light setColor(ColorRGBA color) {
-        this.color.set(color);
-        return this;
+    /**
+     * Sets the distance beyond which this light has no effect.
+     *
+     * @param radius radius (greater than 0)
+     * @return this light
+     */
+    Light setRadius(float radius);
+
+    float getRadius();
+
+    /**
+     * Sets the angle from this light's direction within which a spot light shines at full
+     * intensity.
+     *
+     * @param innerAngle angle in radians, from 0 to the {@link #getOuterAngle() outer angle}
+     * @return this light
+     */
+    default Light setInnerAngle(float innerAngle) {
+        return setAngles(innerAngle, getOuterAngle());
     }
 
-    public Light setColor(float r, float g, float b) {
-        this.color.set(r, g, b, this.color.a);
-        return this;
+    /**
+     * Sets the angle from this light's direction beyond which a spot light does not shine.
+     *
+     * @param outerAngle angle in radians, from the {@link #getInnerAngle() inner angle} to
+     *                   less than π/2
+     * @return this light
+     */
+    default Light setOuterAngle(float outerAngle) {
+        return setAngles(getInnerAngle(), outerAngle);
     }
 
-    public Light setPosition(Vector3f position) {
-        this.position.set(position);
-        return this;
+    /**
+     * Sets the inner and outer angles of a spot light at once.
+     *
+     * @param inner inner angle in radians, from 0 to {@code outer}
+     * @param outer outer angle in radians, less than π/2
+     * @return this light
+     * @see #setInnerAngle(float)
+     * @see #setOuterAngle(float)
+     */
+    Light setAngles(float inner, float outer);
+
+    /**
+     * Sets both angles of a spot light to {@code angle}, giving it a hard edge.
+     *
+     * @param angle angle in radians
+     * @return this light
+     */
+    default Light setAngles(float angle) {
+        return setAngles(angle, angle);
     }
 
-    public Light setPosition(float x, float y, float z) {
-        this.position.set(x, y, z);
-        return this;
+    /**
+     * Sets the angles of a spot light to {@code inner} and {@code inner + add}.
+     *
+     * @param inner inner angle in radians
+     * @param add difference between the outer and inner angles
+     * @return this light
+     */
+    default Light setAnglesAdd(float inner, float add) {
+        return setAngles(inner, inner + add);
     }
 
-    public Light setDirection(Vector3f direction) {
-        this.direction.set(direction);
-        return this;
-    }
+    float getInnerAngle();
 
-    public Light setDirection(float x, float y, float z) {
-        this.direction.set(x, y, z);
-        return this;
-    }
-
-    public Light setRadius(float radius) {
-        this.radius = radius;
-        return this;
-    }
-
-    public Light setInnerAngle(float innerAngle) {
-        this.innerAngle = innerAngle;
-        return this;
-    }
-
-    public Light setOuterAngle(float outerAngle) {
-        this.outerAngle = outerAngle;
-        return this;
-    }
-
-    public Light setAngles(float angles) {
-        innerAngle = angles;
-        outerAngle = angles;
-        return this;
-    }
-
-    public Light setAngles(float inner, float outer) {
-        innerAngle = inner;
-        outerAngle = outer;
-        return this;
-    }
-
-    public Light setAnglesAdd(float inner, float add) {
-        innerAngle = inner;
-        outerAngle = inner + add;
-        return this;
-    }
-
-    public Type getType() {
-        return type;
-    }
-
-    public ColorRGBA getColor() {
-        return color;
-    }
-
-    public Vector3f getPosition() {
-        return position;
-    }
-
-    public Vector3f getDirection() {
-        return direction;
-    }
-
-    public float getRadius() {
-        return radius;
-    }
-
-    public float getInnerAngle() {
-        return innerAngle;
-    }
-
-    public float getOuterAngle() {
-        return outerAngle;
-    }
+    float getOuterAngle();
 
 }

@@ -232,6 +232,12 @@ public class SdlJoystickInput implements JoyInput, SdlEventListener {
 
     @Override
     public Joystick[] loadJoysticks(InputManager inputManager) {
+        if (settings == null) {
+            // not initialized yet, as when an InputManager is created before the window: SDL
+            // reports the devices already connected as added once it is initialized, so they
+            // connect through the input events instead
+            return new Joystick[0];
+        }
 
         for (SdlJoystick js : joysticks.values()) {
             stopJoyRumble(js.getJoyId());

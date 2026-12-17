@@ -49,6 +49,16 @@ import java.util.*;
 
 public class ViewPort {
 
+    /**
+     * Name of the bucket rendering opaque nodes front to back, which nodes without a
+     * {@link BucketHint} are rendered in.
+     */
+    public static final String OPAQUE_BUCKET = "opaque";
+    /**
+     * Name of the bucket rendering transparent nodes back to front.
+     */
+    public static final String TRANSPARENT_BUCKET = "transparent";
+
     protected final Camera cam;
     protected Scene scene;
     protected FrameBuffer out;
@@ -85,6 +95,8 @@ public class ViewPort {
         this.cam = cam;
         this.area = area;
         this.scene = scene;
+        buckets.put(OPAQUE_BUCKET, Bucket.OPAQUE);
+        buckets.put(TRANSPARENT_BUCKET, Bucket.TRANSPARENT);
     }
 
     @SafeVarargs
@@ -212,19 +224,17 @@ public class ViewPort {
     }
 
     /**
-     * Orders nodes by world bucket hint, then by the bucket registered for that hint.
+     * Gets the buckets this viewport renders, by name, in the order they are rendered. A node is
+     * rendered in the bucket named by its {@link BucketHint}; nodes without a hint are rendered
+     * in the first bucket. Nodes whose hint names no bucket are not rendered. The map may be
+     * modified.
+     * <p>
+     * Buckets named {@value #OPAQUE_BUCKET} and {@value #TRANSPARENT_BUCKET} are registered
+     * when the viewport is created.
+     *
+     * @return buckets by name
      */
-    private int compareNodes(int a, int b) {
-        int hint = scene.getWorldBucketHint(a);
-        int c = Integer.compare(hint, scene.getWorldBucketHint(b));
-        if (c != 0) {
-            return c;
-        }
-        Bucket bucket = buckets.get(hint);
-        return bucket != null ? bucket.compare(this, a, b) : 0;
-    }
-
-    public Map<Integer, Bucket> getBuckets() {
+    public Map<String, Bucket> getBuckets() {
         return buckets;
     }
 

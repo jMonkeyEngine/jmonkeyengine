@@ -32,7 +32,6 @@
 package com.jme3.shader.plugins;
 
 import com.jme3.asset.*;
-import com.jme3.asset.cache.AssetCache;
 import jme3tools.shader.Preprocessor;
 import java.io.*;
 import java.util.*;
@@ -53,12 +52,6 @@ public class GLSLLoader implements AssetLoader {
 
         public ShaderDependencyKey(String name) {
             super(name);
-        }
-
-        @Override
-        public Class<? extends AssetCache> getCacheType() {
-            // Disallow caching here
-            return null;
         }
     }
 
@@ -100,7 +93,8 @@ public class GLSLLoader implements AssetLoader {
                         ShaderDependencyNode dependNode = dependCache.get(ln);
 
                         if (dependNode == null) {
-                            Reader dependNodeReader = assetManager.loadImmutableAsync(new ShaderDependencyKey(ln));
+                            // readers are consumed, so each import gets its own, uncached
+                            Reader dependNodeReader = assetManager.loadMutable(new ShaderDependencyKey(ln), false);
                             dependNode = loadNode(dependNodeReader, ln);
                         }
 

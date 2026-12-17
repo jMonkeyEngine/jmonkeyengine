@@ -50,7 +50,7 @@ import com.jme3.vulkan.util.Flag;
  */
 public class IBLHybridEnvBakerLight extends GenericEnvBaker implements IBLEnvBakerLight {
 
-    private final CubeTarget specular;
+    private CubeTarget specular;
     private ImageStaging envStaging;
     /**
      * True if spherical harmonics were baked but not yet read back.
@@ -78,12 +78,34 @@ public class IBLHybridEnvBakerLight extends GenericEnvBaker implements IBLEnvBak
 
     @Override
     public void bakeSpecularIBL(CommandBuffer cmd) {
+        if (specular == null) {
+            throw new IllegalStateException("The specular map was detached.");
+        }
         bakeSpecular(cmd, specular);
     }
 
+    /**
+     * @return the specular map, or null if it was {@link #detachSpecularIBL() detached}
+     */
     @Override
     public ImageTexture getSpecularIBL() {
-        return specular.getTexture();
+        return specular != null ? specular.getTexture() : null;
+    }
+
+    /**
+     * Hands the specular map over to the caller, who becomes responsible for destroying it, so it
+     * outlives this baker. The specular map can no longer be baked afterward.
+     *
+     * @return the specular map
+     * @throws IllegalStateException if it was already detached
+     */
+    public ImageTexture detachSpecularIBL() {
+        if (specular == null) {
+            throw new IllegalStateException("The specular map was already detached.");
+        }
+        ImageTexture texture = specular.getTexture();
+        specular = null;
+        return texture;
     }
 
     /**
@@ -131,7 +153,10 @@ public class IBLHybridEnvBakerLight extends GenericEnvBaker implements IBLEnvBak
             envStaging.destroy();
             envStaging = null;
         }
-        specular.destroy();
+        if (specular != null) {
+            specular.destroy();
+            specular = null;
+        }
         super.clean();
     }
 

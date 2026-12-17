@@ -126,11 +126,6 @@ public class DDSLoader implements AssetLoader {
         try (InputStream stream = info.openStream()) {
             in = new LittleEndien(stream);
             loadHeader();
-            if (texture3D) {
-                textureKey.setTextureTypeHint(GlTexture.Type.ThreeDimensional);
-            } else if (depth > 1) {
-                textureKey.setTextureTypeHint(GlTexture.Type.CubeMap);
-            }
             ArrayList<ByteBuffer> data = readData(textureKey.isFlipY());
             return new GlImage(pixelFormat, width, height, depth, data, sizes, ColorSpace.sRGB);
         }

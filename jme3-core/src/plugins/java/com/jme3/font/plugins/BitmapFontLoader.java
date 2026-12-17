@@ -196,8 +196,7 @@ public class BitmapFontLoader implements AssetLoader {
             file = file.substring(1, file.length() - 1);
         }
         TextureKey key = new TextureKey(folder + file, true);
-        key.setGenerateMips(false);
-        Texture tex = assetManager.loadTexture(key);
+        Texture tex = assetManager.loadImmutable(key);
         if (tex instanceof GlTexture) {
             // filtering of other textures belongs to their samplers
             GlTexture glTex = (GlTexture) tex;

@@ -74,9 +74,8 @@ import java.util.*;
  * the text is drawn is up to the scene, as for any {@link BitmapText}.</p>
  *
  * <p>The state does not install its {@link #getProfiler() profiler}: whatever is
- * profiled must report its steps to it, and
- * {@link DetailedProfiler#setRenderer(com.jme3.renderer.Renderer)} should be called
- * for GPU timings. The state ends the profiler's frame when it refreshes the panel.</p>
+ * profiled must report its steps to it. Only CPU timings are recorded. The state ends the
+ * profiler's frame when it refreshes the panel.</p>
  *
  * Created by Nehon on 25/01/2017.
  */

@@ -109,13 +109,24 @@ public final class LwjglxDefaultGLPlatform {
      *                                       supported
      */
     public static LwjglxGLPlatform createLwjglxGLPlatform(AppSettings settings) throws UnsupportedOperationException {
+        return createLwjglxGLPlatform(settings.isX11PlatformPreferred());
+    }
+
+    /**
+     * Creates the platform of the operating system.
+     *
+     * @param x11PlatformPreferred true to use X11 rather than Wayland in Wayland sessions
+     * @return LwjglxGLPlatform
+     * @throws UnsupportedOperationException if the platform is not supported
+     */
+    public static LwjglxGLPlatform createLwjglxGLPlatform(boolean x11PlatformPreferred) throws UnsupportedOperationException {
         CHECK_GL_INITAPI.set(true);
         switch (Platform.get()) {
             case WINDOWS:
                 return new Win32GLPlatform();
             case FREEBSD:
             case LINUX:
-                return JmeSystem.isWaylandSession() && !settings.isX11PlatformPreferred()
+                return JmeSystem.isWaylandSession() && !x11PlatformPreferred
                         ? new WaylandGLPlatform()
                         : new X11GLPlatform();
             case MACOSX:

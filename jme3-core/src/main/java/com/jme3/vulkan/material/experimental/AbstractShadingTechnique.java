@@ -81,7 +81,8 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
         this.tag = tag;
         shader.compile(engine, frames, descriptorKeyCount);
         layout = engine.createPipelineLayout(shader);
-        nullVertexBuffer = engine.createBuffer(BufferType.Local, 16, GpuBuffer.Role.Vertex);
+        // written once from the host, so it must be mappable
+        nullVertexBuffer = engine.createBuffer(BufferType.Streaming, 16, GpuBuffer.Role.Vertex);
         MemoryUtil.memSet(nullVertexBuffer.cache().getAddress(), 0, nullVertexBuffer.capacity());
         nullVertexBuffer.flushCache();
         scene.addTagListener(tag, this);

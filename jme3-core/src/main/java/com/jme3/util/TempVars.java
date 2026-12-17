@@ -254,7 +254,6 @@ public class TempVars implements Closeable {
     private void clear() {
         collisionResults.clear();
         bihStack.clear();
-        Arrays.fill(spatialStack, null);
     }
 
     @Override

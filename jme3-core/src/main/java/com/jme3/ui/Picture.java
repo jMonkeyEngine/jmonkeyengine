@@ -181,7 +181,7 @@ public class Picture implements NodeType {
      */
     public void setImage(AssetManager assetManager, String imgName, boolean useAlpha){
         TextureKey key = new TextureKey(imgName, true);
-        Texture tex = assetManager.loadTexture(key);
+        Texture tex = assetManager.loadImmutable(key);
         setTexture(tex, useAlpha);
     }
 

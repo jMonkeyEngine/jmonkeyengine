@@ -175,17 +175,28 @@ public class DesktopAssetManager implements AssetManager {
         private AssetInfo locate(AssetKey<?> key) {
             for (AssetLocator l : localLocators) {
                 AssetInfo i = l.locate(key);
-                if (i != null) return i;
+                if (i != null) return attach(i);
             }
-            if (localLoaders.size() < locators.size()) {
-                for (ListIterator<Supplier<AssetLocator>> it = locators.listIterator(localLoaders.size()); it.hasNext();) {
+            if (localLocators.size() < locators.size()) {
+                for (ListIterator<Supplier<AssetLocator>> it = locators.listIterator(localLocators.size()); it.hasNext();) {
                     AssetLocator l = it.next().get();
                     localLocators.add(l);
                     AssetInfo i = l.locate(key);
-                    if (i != null) return i;
+                    if (i != null) return attach(i);
                 }
             }
             throw new AssetNotFoundException(key.getPath());
+        }
+
+        /**
+         * Gives loaders access to this manager through the located info, for loading the
+         * assets an asset depends on.
+         */
+        private AssetInfo attach(AssetInfo info) {
+            if (info.manager == null) {
+                info.manager = DesktopAssetManager.this;
+            }
+            return info;
         }
 
         private AssetLoader getLoader(String extension) {

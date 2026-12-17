@@ -153,9 +153,7 @@ public class Joint implements HasLocalTransform {
      */
     protected void saveBindPose() {
         //Note that the whole Armature must be updated before calling this method.
-        // Preserve the complete model matrix, including shear from nonuniform scale.
-        inverseModelBindMatrix.loadIdentity();
-        jointModelTransform.getOffsetTransform(inverseModelBindMatrix, Matrix4f.IDENTITY);
+        jointModelTransform.toTransformMatrix(inverseModelBindMatrix);
         inverseModelBindMatrix.invertLocal();
     }
 

@@ -35,9 +35,6 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.GlTexture.Type;
 import com.jme3.texture.Texture;
 import com.jme3.texture.TextureProcessor;
 
@@ -115,9 +112,6 @@ public class TextureKey extends AssetKey<Texture> {
         if (this.anisotropy != other.anisotropy) {
             return false;
         }
-        if (this.textureTypeHint != other.textureTypeHint) {
-            return false;
-        }
         return true;
     }
 
@@ -128,7 +122,6 @@ public class TextureKey extends AssetKey<Texture> {
         hash = 17 * hash + (this.generateMips ? 1 : 0);
         hash = 17 * hash + (this.flipY ? 1 : 0);
         hash = 17 * hash + this.anisotropy;
-        hash = 17 * hash + (this.textureTypeHint != null ? this.textureTypeHint.hashCode() : 0);
         return hash;
     }
 
@@ -139,10 +132,6 @@ public class TextureKey extends AssetKey<Texture> {
         oc.write(flipY, "flip_y", false);
         oc.write(generateMips, "generate_mips", false);
         oc.write(anisotropy, "anisotropy", 0);
-        oc.write(textureTypeHint, "tex_type", Type.TwoDimensional);
-
-        // Backwards compat
-        oc.write(textureTypeHint == Type.CubeMap, "as_cubemap", false);
     }
 
     @Override
@@ -152,13 +141,5 @@ public class TextureKey extends AssetKey<Texture> {
         flipY = ic.readBoolean("flip_y", false);
         generateMips = ic.readBoolean("generate_mips", false);
         anisotropy = ic.readInt("anisotropy", 0);
-        boolean asCube = ic.readBoolean("as_cubemap", false);
-
-        if (asCube) {
-            // Backwards compat
-            textureTypeHint = Type.CubeMap;
-        } else {
-            textureTypeHint = ic.readEnum("tex_type", GlTexture.Type.class, Type.TwoDimensional);
-        }
     }
 }
