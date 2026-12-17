@@ -369,6 +369,13 @@ public class GlEngineImage implements EngineImage {
      * keeps {@code layout} as the image's layout.
      */
     @Override
+    public boolean isMipmapGenerationSupported() {
+        return info.getSamples() == 1
+                && info.getRoles().contains(Flag.of(Role.TransferSrc, Role.TransferDst))
+                && GlEnums.isMipmapGenerationSupported(info.getFormat(), engine.getCaps());
+    }
+
+    @Override
     public void transitionLayout(CommandBuffer cmd, Layout layout) {
         cmd.cmdTransitionLayout(this, this.layout, layout);
         this.layout = layout;

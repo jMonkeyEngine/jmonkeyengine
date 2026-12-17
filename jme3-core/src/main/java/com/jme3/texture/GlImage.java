@@ -399,6 +399,19 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
 
     /**
+     * The mip levels of this image are generated from its host data, by
+     * {@link com.jme3.util.MipMapGenerator#generateMipMaps(GlImage)}, or by OpenGL when the texture
+     * is uploaded if a texture {@link #isGeneratedMipmapsRequired() requires} them, not by
+     * command buffers.
+     *
+     * @return false
+     */
+    @Override
+    public boolean isMipmapGenerationSupported() {
+        return false;
+    }
+
+    /**
      * Creates a view object that refers to this image's OpenGL texture. The texture is created
      * lazily by {@link #update(int)}, so the view's handle is only nonzero once it has been.
      * <p>

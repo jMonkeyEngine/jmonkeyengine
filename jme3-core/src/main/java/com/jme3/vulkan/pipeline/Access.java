@@ -7,7 +7,7 @@ import static org.lwjgl.vulkan.VK10.*;
 public enum Access implements Flag<Access> {
 
     ColorAttachmentWrite(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT),
-    ColorAttachmentRead(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT),
+    ColorAttachmentRead(VK_ACCESS_COLOR_ATTACHMENT_READ_BIT),
     HostWrite(VK_ACCESS_HOST_WRITE_BIT),
     HostRead(VK_ACCESS_HOST_READ_BIT),
     IndexRead(VK_ACCESS_INDEX_READ_BIT),

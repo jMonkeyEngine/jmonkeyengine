@@ -256,6 +256,32 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     }
 
     @Override
+    public void cmdGenerateMipmaps(EngineImage image) {
+        if (!image.isMipmapGenerationSupported()) {
+            throw new IllegalArgumentException("OpenGL cannot generate the mip levels of " + image + ".");
+        }
+        EngineImage.Layout layout = image.getLayout();
+        if (layout == EngineImage.Layout.Undefined || layout == EngineImage.Layout.PreInitialized) {
+            throw new IllegalStateException("Mip levels can only be generated from defined contents.");
+        }
+        if (image.getMipLevels() <= 1) {
+            return;
+        }
+        record(() -> generateMipmaps(image));
+        useResource(image.getLifecycle(), Access.ReadWrite, PipelineStage.Transfer);
+    }
+
+    private void generateMipmaps(EngineImage image) {
+        GlFramebuffers.Tex t = engine.getFramebuffers().resolve(image);
+        if (caps.atLeast(450)) {
+            glGenerateTextureMipmap(t.name);
+        } else {
+            state.bindTexture(0, t.target, t.name);
+            glGenerateMipmap(t.target);
+        }
+    }
+
+    @Override
     public void cmdBindPipeline(Pipeline pipeline) {
         if (!(pipeline instanceof GlPipeline)) {
             throw new IllegalArgumentException("OpenGL command buffers bind pipelines of an OpenGL engine.");

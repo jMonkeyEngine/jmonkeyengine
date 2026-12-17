@@ -325,6 +325,16 @@ public class Swapchain implements Destructable {
             return Flag.empty();
         }
 
+        /**
+         * Swapchain images have a single mip level and are presented as they are.
+         *
+         * @return false
+         */
+        @Override
+        public boolean isMipmapGenerationSupported() {
+            return false;
+        }
+
         @Override
         public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
             if (this.layout == EngineImage.Layout.Undefined) {

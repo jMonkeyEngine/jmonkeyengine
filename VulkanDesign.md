@@ -198,12 +198,16 @@ These are `GLRenderer` features, or OpenGL behaviors, that the port could not ex
     - alpha-to-coverage and point size
     - the background color clear of the main framebuffer
     - the sRGB toggles (`setLinearizeSrgbImages`, `setMainFrameBufferSrgb`)
-    - mipmap generation as a command
     - renderbuffers: all attachments are textures
     - render statistics
     - main framebuffer override
     - GL debug output and error checking: `GlEngine.setCheckErrors` was added outside the interface instead
-16. **Context restart.** The API has no notion of losing the graphics context. `SdlGlWindow`'s context belongs to the
+16. **Mipmap generation.** `CommandBuffer.cmdGenerateMipmaps` uses `glGenerateMipmap` (`glGenerateTextureMipmap`
+    from 4.5), which needs framebuffer objects and a color-renderable, filterable format: integer formats, RGB sRGB
+    formats and RGB float formats are left to `MipMapGenerator`'s host path. OpenGL filters sRGB images in linear space
+    and never weights color by alpha, as Vulkan blits do, so `MipMapGenerator` generates sRGB images with alpha on the
+    host by default.
+17. **Context restart.** The API has no notion of losing the graphics context. `SdlGlWindow`'s context belongs to the
     native window, so recreating the window loses it, and the engine must be destroyed before the window and created
     again for the new one.
 

@@ -210,6 +210,95 @@ public class VulkanCommandBuffer implements CommandBuffer {
         useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
     }
 
+    @Override
+    public void cmdGenerateMipmaps(EngineImage image) {
+        if (!image.isMipmapGenerationSupported()) {
+            throw new IllegalArgumentException("The device cannot generate the mip levels of " + image + ".");
+        }
+        EngineImage.Layout layout = image.getLayout();
+        if (layout == EngineImage.Layout.Undefined || layout == EngineImage.Layout.PreInitialized) {
+            throw new IllegalStateException("Mip levels can only be generated from defined contents.");
+        }
+        int levels = image.getMipLevels();
+        if (levels <= 1) {
+            return;
+        }
+        int layers = image.getArrayLayers();
+        int aspect = image.getFormat().getAspects().getImageAspect().bits();
+        boolean volume = image.getType() == EngineImage.Type.ThreeDimensional;
+        int layoutStages = stagesOf(layout), layoutAccess = accessOf(layout);
+        int transferRead = VK_ACCESS_TRANSFER_READ_BIT, transferWrite = VK_ACCESS_TRANSFER_WRITE_BIT;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            // level 0 is the source of level 1; the others are overwritten, so their contents
+            // need not be kept, but accesses of them in the image's layout must finish first
+            levelBarrier(stack, image, 0, 1, layout.getEnum(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                    layoutAccess, transferRead, layoutStages, VK_PIPELINE_STAGE_TRANSFER_BIT, aspect);
+            levelBarrier(stack, image, 1, levels - 1, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                    0, transferWrite, layoutStages, VK_PIPELINE_STAGE_TRANSFER_BIT, aspect);
+            int w = image.getSize().x, h = image.getSize().y, d = volume ? image.getSize().z : 1;
+            VkImageBlit.Buffer blit = VkImageBlit.calloc(1, stack);
+            for (int level = 1; level < levels; level++) {
+                int nw = Math.max(1, w / 2), nh = Math.max(1, h / 2), nd = Math.max(1, d / 2);
+                blit.srcOffsets(0).set(0, 0, 0);
+                blit.srcOffsets(1).set(w, h, d);
+                blit.srcSubresource().aspectMask(aspect).mipLevel(level - 1).baseArrayLayer(0).layerCount(layers);
+                blit.dstOffsets(0).set(0, 0, 0);
+                blit.dstOffsets(1).set(nw, nh, nd);
+                blit.dstSubresource().aspectMask(aspect).mipLevel(level).baseArrayLayer(0).layerCount(layers);
+                vkCmdBlitImage(buffer, image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                        image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, blit, VK_FILTER_LINEAR);
+                // the level just written is the source of the next
+                levelBarrier(stack, image, level, 1, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                        transferWrite, transferRead, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, aspect);
+                w = nw;
+                h = nh;
+                d = nd;
+            }
+            // every level returns to the layout the image is tracked in
+            levelBarrier(stack, image, 0, levels, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layout.getEnum(),
+                    transferRead | transferWrite, layoutAccess, VK_PIPELINE_STAGE_TRANSFER_BIT, layoutStages, aspect);
+        }
+        useResource(image.getLifecycle(), Access.ReadWrite, PipelineStage.Transfer);
+    }
+
+    private void levelBarrier(MemoryStack stack, EngineImage image, int baseLevel, int levelCount, int oldLayout,
+                              int newLayout, int srcAccess, int dstAccess, int srcStages, int dstStages, int aspect) {
+        VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack)
+                .sType$Default()
+                .oldLayout(oldLayout)
+                .newLayout(newLayout)
+                .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                .dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                .image(image.getHandle())
+                .srcAccessMask(srcAccess)
+                .dstAccessMask(dstAccess);
+        barrier.subresourceRange()
+                .baseMipLevel(baseLevel)
+                .levelCount(levelCount)
+                .baseArrayLayer(0)
+                .layerCount(image.getArrayLayers())
+                .aspectMask(aspect);
+        vkCmdPipelineBarrier(buffer, srcStages, dstStages, 0, null, null, barrier);
+    }
+
+    /**
+     * @return the stages images in {@code layout} are accessed in, or every stage if the layout
+     *         does not say
+     */
+    private static int stagesOf(EngineImage.Layout layout) {
+        int stages = layout.getStageHint().bits();
+        return stages != 0 ? stages : VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+    }
+
+    /**
+     * @return the accesses of images in {@code layout}, or any memory access if the layout does
+     *         not say
+     */
+    private static int accessOf(EngineImage.Layout layout) {
+        int access = layout.getAccessHint().bits();
+        return access != 0 ? access : VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+    }
+
     private VkBufferImageCopy.Buffer populateBufferImageCopyInfo(MemoryStack stack, int bufferOffset, BufferImageCopy copy) {
         VkBufferImageCopy.Buffer bufImgCopy = VkBufferImageCopy.calloc(copy.getRegions().size(), stack);
         for (BufferImageCopy.Region r : copy.getRegions()) {

@@ -164,6 +164,22 @@ public interface CommandBuffer {
     void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
                              Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages);
 
+    /**
+     * Generates mip levels 1 and up of every array layer of {@code image}, each filtered down from
+     * the level before it, starting from level 0, which must hold the image's contents. Filtering
+     * is linear, and done in linear color space for sRGB formats where the graphics API decodes
+     * them, as Vulkan blits do. The image is left in its current
+     * {@link EngineImage#getLayout() layout}, which must not be
+     * {@link EngineImage.Layout#Undefined}. Does nothing if the image has a single level.
+     *
+     * @param image image to generate the levels of
+     * @throws IllegalArgumentException if the device cannot
+     *                                  {@link EngineImage#isMipmapGenerationSupported() generate}
+     *                                  the image's levels
+     * @throws IllegalStateException if the image is in the undefined layout
+     */
+    void cmdGenerateMipmaps(EngineImage image);
+
     void cmdBindPipeline(Pipeline pipeline);
 
     /**

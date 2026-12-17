@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2019 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -32,29 +32,39 @@
 package com.jme3.texture.image;
 
 import com.jme3.math.ColorRGBA;
-import com.jme3.texture.Image;
+import com.jme3.texture.GlImage;
+import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.VulkanImageLoader;
+
+import java.nio.ByteBuffer;
 
 /**
- * Utility class for reading and writing from jME3 {@link Image images}.
+ * Utility class for reading and writing the texels of images.
  * <br>
  * Allows directly manipulating pixels of the image by writing and
  * reading {@link ColorRGBA colors} at any coordinate, without
- * regard to the underlying {@link com.jme3.texture.Image.Format format} of the image.
- * NOTE: compressed and depth formats are <strong>not supported</strong>.
- * Special RGB formats like RGB111110F and RGB9E5 are not supported
- * at the moment, but may be added later on. For now
- * use RGB16F_to_RGB111110F and RGB16F_to_RGB9E5 to handle
- * the conversion on the GPU.
+ * regard to the underlying {@link Format format} of the image.
+ * NOTE: compressed, depth, stencil and integer formats are <strong>not supported</strong>.
+ * <p>
+ * Rasters work on texels in host memory, for every graphics API:
+ * <ul>
+ * <li>{@link #create(GlImage) OpenGL images} keep their texels in host memory, which their
+ * rasters read and write directly;</li>
+ * <li>images loaded into host memory by {@link VulkanImageLoader} are read and written
+ * {@link #create(VulkanImageLoader.ImageData, boolean) directly too};</li>
+ * <li>images on the device, of any engine, are copied to and from host memory by an
+ * {@link ImageStaging}, whose rasters read and write the copy.</li>
+ * </ul>
  * <p>
  * If direct manipulations are done to the image, such as replacing
  * the image data, or changing the width, height, or format, then
- * all current instances of <code>ImageReadWrite</code> become invalid, and
+ * all current instances of <code>ImageRaster</code> become invalid, and
  * new instances must be created in order to properly access
  * the image data.
  *
  * Usage example:<br>
  * <code>
- * Image myImage = ...
+ * GlImage myImage = ...
  * ImageRaster raster = ImageRaster.create(myImage);
  * raster.setPixel(1, 5, ColorRGBA.Green);
  * System.out.println(raster.getPixel(1, 5)); // Will print [0.0, 1.0, 0.0, 1.0].
@@ -62,125 +72,192 @@ import com.jme3.texture.Image;
  *
  * @author Kirill Vainer
  */
-public abstract class ImageRaster {
+public interface ImageRaster {
 
     /**
      * Tests whether {@link ImageRaster} can read and write pixels for the
-     * specified image format.
+     * specified image format: uncompressed color formats with normalized or floating point
+     * components.
      *
      * @param format the image format to test
      * @return true if ImageRaster supports the format
      */
-    public static boolean isSupported(Image.Format format) {
+    static boolean isSupported(Format format) {
         return ImageCodec.isSupported(format);
     }
 
     /**
-     * Create new image reader / writer.
+     * Tests whether a format {@link #isSupported(Format) rasters support} has an alpha component.
+     *
+     * @param format the image format to test
+     * @return true if the format has alpha
+     * @throws UnsupportedOperationException if rasters do not support the format
+     */
+    static boolean hasAlpha(Format format) {
+        return ImageCodec.lookup(format).hasAlpha();
+    }
+
+    /**
+     * Creates a reader / writer of tightly packed texels in host memory.
+     *
+     * @param data memory holding the texels, starting at its position
+     * @param format format of the texels
+     * @param width width in texels
+     * @param height height in texels
+     * @param convertToLinear If true, the application expects read or written colors to be in
+     * linear color space, converted from and to sRGB if {@code format} is sRGB encoded.
+     * @return An ImageRaster to read / write the texels.
+     */
+    static ImageRaster create(ByteBuffer data, Format format, int width, int height, boolean convertToLinear) {
+        return new DefaultImageRaster(data, data.position(), format, width, height, convertToLinear, false, null);
+    }
+
+    /**
+     * Creates a reader / writer of an image loaded into host memory by {@link VulkanImageLoader}.
+     *
+     * @param image The image to read / write to.
+     * @param convertToLinear If true, the application expects read or written colors to be in
+     * linear color space.
+     * @return An ImageRaster to read / write to the image.
+     */
+    static ImageRaster create(VulkanImageLoader.ImageData image, boolean convertToLinear) {
+        return new DefaultImageRaster(image.getBuffer(), 0, image.getFormat(), image.getWidth(), image.getHeight(),
+                convertToLinear, false, null);
+    }
+
+    /**
+     * Create new reader / writer of the host data of an OpenGL image. Writing marks the image as
+     * needing an update.
      *
      * @param image The image to read / write to.
      * @param slice Which slice to use. Only applies to 3D images, 2D image
      * arrays or cubemaps.
      * @param mipMapLevel The mipmap level to read / write to. To access levels
      * other than 0, the image must have
-     * {@link Image#setMipMapSizes(int[]) mipmap sizes} set.
+     * {@link GlImage#setMipMapSizes(int[]) mipmap sizes} set.
      * @param convertToLinear If true, the application expects read or written
      * colors to be in linear color space (<code>ImageRaster</code> will
      * automatically perform a conversion as needed). If false, the application expects
-     * colors to be in the image's native {@link Image#getColorSpace() color space}.
+     * colors to be in the image's native {@link GlImage#getColorSpace() color space}.
      * @return An ImageRaster to read / write to the image.
      */
-    public static ImageRaster create(Image image, int slice, int mipMapLevel, boolean convertToLinear) {
-        return new DefaultImageRaster(image, slice, mipMapLevel, convertToLinear);
+    static ImageRaster create(GlImage image, int slice, int mipMapLevel, boolean convertToLinear) {
+        int[] mipMapSizes = image.getMipMapSizes();
+        int availableMips = mipMapSizes != null ? mipMapSizes.length : 1;
+        if (mipMapLevel < 0 || mipMapLevel >= availableMips) {
+            throw new IllegalStateException("Cannot create image raster for mipmap level #" + mipMapLevel + ". "
+                    + "Image only has " + availableMips + " mipmap levels.");
+        }
+        int width = Math.max(1, image.getWidth() >> mipMapLevel);
+        int height = Math.max(1, image.getHeight() >> mipMapLevel);
+        int offset = 0;
+        for (int i = 0; i < mipMapLevel; i++) {
+            offset += mipMapSizes[i];
+        }
+        ByteBuffer data;
+        if (image.getDepth() > 1 && image.getData().size() == 1) {
+            // a 3D image keeps every slice of a level in one buffer
+            data = image.getData(0);
+            offset += width * height * ImageCodec.lookup(image.getFormat()).getBytes() * slice;
+        } else {
+            data = image.getData(slice);
+        }
+        return new DefaultImageRaster(data, offset, image.getFormat(), width, height, convertToLinear,
+                image.getColorSpace() == ColorSpace.sRGB, image::setUpdateNeeded);
     }
 
     /**
-     * Create new image reader / writer.
+     * Create new reader / writer of mip level 0 of the host data of an OpenGL image.
      *
      * @param image The image to read / write to.
      * @param slice Which slice to use. Only applies to 3D images, 2D image
      * arrays or cubemaps.
      * @return An ImageRaster to read / write to the image.
      */
-    public static ImageRaster create(Image image, int slice) {
+    static ImageRaster create(GlImage image, int slice) {
         return create(image, slice, 0, false);
     }
 
     /**
-     * Create new image reader / writer for 2D images.
+     * Create new reader / writer of the host data of a 2D OpenGL image.
      *
      * @param image The image to read / write to.
      * @return An ImageRaster to read / write to the image.
      */
-    public static ImageRaster create(Image image) {
+    static ImageRaster create(GlImage image) {
         if (image.getData().size() > 1) {
             throw new IllegalStateException("Use constructor that takes slices argument to read from multislice image");
         }
         return create(image, 0, 0, false);
     }
 
-    public ImageRaster() {
-    }
+    /**
+     * @return the format of the underlying texels
+     */
+    Format getFormat();
+
+    /**
+     * @return true if the format has an alpha component
+     */
+    boolean hasAlpha();
+
+    /**
+     * @return true if the format stores floating point components, which are not clamped to
+     * [0, 1] when written
+     */
+    boolean isFloatingPoint();
 
     /**
      * Returns the pixel width of the underlying image.
      *
      * @return the pixel width of the underlying image.
      */
-    public abstract int getWidth();
+    int getWidth();
 
     /**
      * Returns the pixel height of the underlying image.
      *
      * @return the pixel height of the underlying image.
      */
-    public abstract int getHeight();
+    int getHeight();
 
     /**
      * Sets the pixel at the given coordinate to the given color.
      * <p>
-     * For all integer based formats (those not ending in "F"), the
+     * For normalized formats (those not ending in "SFloat"), the
      * color is first clamped to 0.0 - 1.0 before converting it to
-     * an integer to avoid overflow. For floating point based formats,
-     * components larger than 1.0 can be represented, but components
-     * lower than 0.0 are still not allowed (as all formats are unsigned).
-     * <p>
-     * If the underlying format is grayscale (e.g. one of the luminance formats,
-     * such as {@link com.jme3.texture.Image.Format#Luminance8}) then a color to grayscale
-     * conversion is done first, before writing the result into the image.
+     * an integer to avoid overflow. For floating point formats,
+     * components are stored as given.
      * <p>
      * If the image lacks some components (such
      * as alpha, or any of the color components), then these components
-     * will be ignored. The only exception to this is luminance formats
-     * for which the color is converted to luminance first (see above).
+     * will be ignored.
      * <p>
-     * After writing the color, the image shall be marked as requiring an
-     * update. The next time it is used for rendering, all pixel changes
-     * will be reflected when the image is rendered.
+     * Rasters of {@link GlImage OpenGL images} mark the image as requiring an
+     * update after writing, so the next time it is used for rendering, all pixel
+     * changes are reflected. Rasters of {@link ImageStaging staged device images}
+     * take effect when the staging is uploaded.
      *
      * @param x The x coordinate, from 0 to width - 1.
      * @param y The y coordinate, from 0 to height - 1.
      * @param color The color to write.
      * @throws IllegalArgumentException If x or y are outside the image dimensions.
      */
-    public abstract void setPixel(int x, int y, ColorRGBA color);
+    void setPixel(int x, int y, ColorRGBA color);
 
     /**
      * Retrieve the color at the given coordinate.
      * <p>
      * Any components that are not defined in the image format
      * will be set to 1.0 in the returned color. For example,
-     * reading from an {@link com.jme3.texture.Image.Format#Alpha8} format will
-     * return a ColorRGBA with the R, G, and B components set to 1.0, and
-     * the A component set to the alpha in the image.
+     * reading from an {@link Format#R8_UNorm} format will
+     * return a ColorRGBA with the G, B and A components set to 1.0, and
+     * the R component set to the red in the image.
      * <p>
-     * For grayscale or luminance formats, the luminance value is replicated
-     * in the R, G, and B components.
-     * <p>
-     * Integer formats are converted to the range 0.0 - 1.0, based
+     * Normalized formats are converted to the range 0.0 - 1.0, based
      * on the maximum possible integer value that can be represented
      * by the number of bits the component has.
-     * For example, the {@link com.jme3.texture.Image.Format#RGB5A1} format can
+     * For example, the red component of {@link Format#RGB5A1_UNorm_Pack16} can
      * contain the integer values 0 - 31, a conversion to floating point
      * is done by diving the integer value by 31 (done with floating point
      * precision).
@@ -193,7 +270,7 @@ public abstract class ImageRaster {
      * with the read color.
      * @throws IllegalArgumentException If x or y are outside the image dimensions.
      */
-    public abstract ColorRGBA getPixel(int x, int y, ColorRGBA store);
+    ColorRGBA getPixel(int x, int y, ColorRGBA store);
 
     /**
      * Retrieve the color at the given coordinate.
@@ -208,7 +285,7 @@ public abstract class ImageRaster {
      * @return A new ColorRGBA with the read color.
      * @throws IllegalArgumentException If x or y are outside the image dimensions
      */
-    public ColorRGBA getPixel(int x, int y) {
+    default ColorRGBA getPixel(int x, int y) {
         return getPixel(x, y, null);
     }
 }
