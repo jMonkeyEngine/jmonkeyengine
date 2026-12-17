@@ -36,22 +36,22 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded, RenderKey<Un
      *                    for, and number of different color maps that can be rendered
      */
     public UnshadedTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount) {
-        this(scene, engine, frames, memberCount, "default", memberCount);
+        this(scene, engine, frames, memberCount, new Unshaded("default"), memberCount);
     }
 
     /**
-     * Creates a technique rendering nodes tagged {@code "unshaded"} with other entry points of
-     * the {@link Unshaded} shader, e.g. to render shadows.
+     * Creates a technique rendering nodes tagged {@code "unshaded"} with another {@link Unshaded} shader:
+     * other entry points of it, or of a subclass adding entry points.
      *
      * @param scene scene to render
      * @param engine engine to create resources with
      * @param frames cycle of frames in flight
      * @param memberCount number of nodes the material and instance buffers initially have room for
-     * @param shaderTag tag of the shader's entry points to render with
+     * @param shader shader to render with, not yet compiled
      * @param descriptorKeyCount number of descriptor keys to allocate descriptor sets for
      */
-    protected UnshadedTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, String shaderTag, int descriptorKeyCount) {
-        super(scene, engine, frames, new Unshaded(shaderTag), TAG, memberCount, descriptorKeyCount,
+    protected UnshadedTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, Unshaded shader, int descriptorKeyCount) {
+        super(scene, engine, frames, shader, TAG, memberCount, descriptorKeyCount,
                 materialPipe(scene, engine, memberCount, MaterialPipe.class, new Unshaded.Material(), MaterialPipe::new));
     }
 

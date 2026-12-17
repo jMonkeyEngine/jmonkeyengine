@@ -2,6 +2,7 @@ package com.jme3.shadow;
 
 import com.jme3.light.Light;
 import com.jme3.util.struct.StructLayout;
+import com.jme3.vulkan.shadergen.impl.InstancedShader;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.vars.*;
 
@@ -27,9 +28,10 @@ import com.jme3.vulkan.shadergen.vars.*;
 public class ShadowLibrary extends Shader {
 
     /**
-     * Tag of the entry points rendering shadow casters into a shadow map.
+     * Tag of the entry points rendering shadow casters into a shadow map. Casters only write depth,
+     * so these are the {@link InstancedShader#DEPTH depth} entry points.
      */
-    public static final String PRE_SHADOW = "depth";
+    public static final String PRE_SHADOW = InstancedShader.DEPTH;
     /**
      * Tag of the entry points rendering shadows over shadow receivers.
      */

@@ -46,11 +46,11 @@ public class Int extends Num<Int, Integer> {
     }
 
     public Int mod(int n) {
-        return new Int(fmt("mod(%s,%d)", exp, n));
+        return new Int(fmt("(%s%%%d)", exp, n));
     }
 
     public Int mod(Int n) {
-        return new Int(fmt("mod(%s,%s)", exp, n));
+        return new Int(fmt("(%s%%%s)", exp, n));
     }
 
     public void shiftLeftLocal(int n) {

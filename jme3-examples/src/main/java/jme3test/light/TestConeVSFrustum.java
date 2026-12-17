@@ -44,7 +44,6 @@ import com.jme3.math.*;
 import com.jme3.renderer.camera.Camera;
 import com.jme3.scene.control.LightControl;
 import com.jme3.scene.debug.Grid;
-import com.jme3.scene.debug.WireFrustum;
 import com.jme3.scene.shape.Box;
 import com.jme3.scene.shape.Cylinder;
 import com.jme3.shadow.ShadowUtil;

@@ -44,10 +44,11 @@ import java.util.function.BiFunction;
 public abstract class InstancedTechnique <S extends InstancedShader, K extends RenderKey<?>> extends AbstractShadingTechnique<S, K> {
 
     /**
-     * The values pushed before each draw. Set by {@link #renderBuckets}, except for any a subclass
-     * reads, such as the shadow pass, which it sets in {@link #prepareDraw}.
+     * The values pushed before each draw, {@link InstancedShader#createConstants() created} by
+     * the shader. Set by {@link #renderBuckets}, except for any a subclass of
+     * {@link InstancedShader.DrawConstants} adds, which the technique sets in {@link #prepareDraw}.
      */
-    protected final InstancedShader.DrawConstants constants = MemoryAllocator.malloc(new InstancedShader.DrawConstants());
+    protected final InstancedShader.DrawConstants constants = MemoryAllocator.malloc(shader.createConstants());
     private final StructPipe<?> materials;
     private final InstanceBuffer<WorldMatrix> worldMatrices;
     private final InstanceBuffer<InstanceIndices> instanceIndices;

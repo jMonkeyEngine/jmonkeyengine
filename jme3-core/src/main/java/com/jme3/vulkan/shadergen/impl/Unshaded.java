@@ -1,12 +1,13 @@
 package com.jme3.vulkan.shadergen.impl;
 
 import com.jme3.math.ColorRGBA;
-import com.jme3.shadow.ShadowLibrary;
 import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.material.experimental.UnshadedTechnique;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.vars.*;
+
+import java.util.function.Supplier;
 
 /**
  * Shader implementation for {@link UnshadedTechnique}: a color made from the vertex color,
@@ -18,12 +19,9 @@ import com.jme3.vulkan.shadergen.vars.*;
  * {@link #getMaterials() material buffer}, which {@link UnshadedTechnique} writes with the same
  * struct. The vertex stages pass the material's index on to the fragment stages.
  * <p>
- * Nodes cast and receive shadows with the {@value ShadowLibrary#PRE_SHADOW} and
- * {@value ShadowLibrary#POST_SHADOW} entry points, computing shadows with the
- * {@link #getShadows() shadow library} and discarding the same fragments as the default
- * entry points do. Meshes have no normals, so shadows are not kept off faces turned away from the
- * light, whatever the renderer's {@link com.jme3.shadow.AbstractShadowRenderer#setRenderBackFacesShadows
- * back face shadows} setting.
+ * The {@value #DEPTH} entry points render only depth, transforming vertices exactly as the default
+ * ones do and discarding the same fragments. Effects add entry points of their own by extending
+ * this shader, with the protected helpers computing the color and transforming vertices.
  */
 @ShadingLangs(glsl = 460)
 public class Unshaded extends InstancedShader {
@@ -60,8 +58,6 @@ public class Unshaded extends InstancedShader {
     public final Specialization<Bool> DESATURATE = Global.specialization(False());
     public final Specialization<Bool> COLORMAP = Global.specialization(False());
 
-    private final ShadowLibrary shadows = new ShadowLibrary();
-
     public Unshaded() {
         this("default");
     }
@@ -71,6 +67,16 @@ public class Unshaded extends InstancedShader {
      */
     public Unshaded(String name) {
         super(name);
+    }
+
+    /**
+     * @param name tag of the entry points to compile
+     * @param constants creates the struct of the values pushed before each draw, for subclasses
+     *                  pushing more values
+     * @see InstancedShader#InstancedShader(String, Supplier)
+     */
+    protected Unshaded(String name, Supplier<? extends DrawConstants> constants) {
+        super(name, constants);
     }
 
     @EntryPoint(stage = ShaderStage.Vertex)
@@ -128,11 +134,10 @@ public class Unshaded extends InstancedShader {
     }
 
     /**
-     * Transforms casters into the clip space of the shadow map's camera, which the view
-     * projection is set to.
+     * Transforms vertices as the default vertex stage does, so they meet its depth.
      */
-    @EntryPoint(stage = ShaderStage.Vertex, tags = ShadowLibrary.PRE_SHADOW)
-    public void preShadowVertex(@Attr(loc=0, name="position") Vec3 position,
+    @EntryPoint(stage = ShaderStage.Vertex, tags = DEPTH)
+    public void depthVertex(@Attr(loc=0, name="position") Vec3 position,
                                 @Attr(loc=1, name="texCoord") Vec2 texCoord,
                                 @Attr(loc=2, name="boneIndex") IVec4 boneIndex,
                                 @Attr(loc=3, name="boneWeight") Vec4 boneWeight,
@@ -146,45 +151,11 @@ public class Unshaded extends InstancedShader {
     /**
      * Writes only depth, discarding the fragments the default fragment stage discards.
      */
-    @EntryPoint(stage = ShaderStage.Fragment, tags = ShadowLibrary.PRE_SHADOW)
-    public void preShadowFragment(@In(0) Vec2 texCoord, @In(1) Vec4 vertColor, @In(2) Int material) {
+    @EntryPoint(stage = ShaderStage.Fragment, tags = DEPTH)
+    public void depthFragment(@In(0) Vec2 texCoord, @In(1) Vec4 vertColor, @In(2) Int material) {
         If(DISCARD_ALPHA.use(), () -> {
             computeColor(texCoord, vertColor, material);
         });
-    }
-
-    /**
-     * Transforms receivers as the default vertex stage does, so they meet the scene's depth, and
-     * passes on their world position.
-     */
-    @EntryPoint(stage = ShaderStage.Vertex, tags = ShadowLibrary.POST_SHADOW)
-    public void postShadowVertex(@Attr(loc=0, name="position") Vec3 position,
-                                 @Attr(loc=1, name="texCoord") Vec2 texCoord,
-                                 @Attr(loc=2, name="boneIndex") IVec4 boneIndex,
-                                 @Attr(loc=3, name="boneWeight") Vec4 boneWeight,
-                                 @Attr(loc=4, name="color") Vec4 color,
-                                 @Out(0) Vec2 outTexCoord,
-                                 @Out(1) Vec4 outColor,
-                                 @Out(2) Int outMaterial,
-                                 @Out(3) Vec3 outWorldPosition) {
-        Int instance = instance();
-        Vec4 worldPosition = transformVertex(instance, position, boneIndex, boneWeight);
-        outTexCoord.set(texCoord);
-        outColor.set(color);
-        outMaterial.set(materialIndex(instance));
-        outWorldPosition.set(worldPosition.xyz());
-    }
-
-    @EntryPoint(stage = ShaderStage.Fragment, tags = ShadowLibrary.POST_SHADOW)
-    public void postShadowFragment(@In(0) Vec2 texCoord,
-                                   @In(1) Vec4 vertColor,
-                                   @In(2) Int material,
-                                   @In(3) Vec3 worldPosition,
-                                   @Out(0) Vec4 fragColor) {
-        If(DISCARD_ALPHA.use(), () -> {
-            computeColor(texCoord, vertColor, material);
-        });
-        fragColor.set(shadows.getShadowColor(shadows.computeShadow(shadowPass(), worldPosition)));
     }
 
     @Override
@@ -196,15 +167,8 @@ public class Unshaded extends InstancedShader {
      * @param index index of the material, passed on from the vertex stage
      * @return the material at {@code index} of the material buffer
      */
-    private Material material(Int index) {
+    protected Material material(Int index) {
         return materials.use().materials.index(index);
-    }
-
-    /**
-     * @return the shadow library the post shadow entry points compute shadows with
-     */
-    public ShadowLibrary getShadows() {
-        return shadows;
     }
 
     /**
@@ -214,7 +178,7 @@ public class Unshaded extends InstancedShader {
      *
      * @return declared variable of the color
      */
-    private Vec4 computeColor(Vec2 texCoord, Vec4 vertColor, Int material) {
+    protected Vec4 computeColor(Vec2 texCoord, Vec4 vertColor, Int material) {
         Vec4 color = new Vec4(1f, 1f, 1f, 1f).declare();
         If(VERTEX_COLOR.use(), () -> {
             color.multLocal(vertColor);
@@ -236,7 +200,7 @@ public class Unshaded extends InstancedShader {
      *
      * @return declared variable of the vertex's world position
      */
-    private Vec4 transformVertex(Int instance, Vec3 position, IVec4 boneIndex, Vec4 boneWeight) {
+    protected Vec4 transformVertex(Int instance, Vec3 position, IVec4 boneIndex, Vec4 boneWeight) {
         Mat4 model = modelMatrix(instance, boneIndex, boneWeight);
         Vec4 worldPosition = model.mult(new Vec4(position, 1f)).declare();
         gl.clipPosition.set(viewProjection().mult(worldPosition));

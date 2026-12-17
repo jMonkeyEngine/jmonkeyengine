@@ -6,6 +6,9 @@ import com.jme3.vulkan.material.experimental.InstancedTechnique;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.vars.*;
 
+import java.util.Objects;
+import java.util.function.Supplier;
+
 /**
  * Base of shaders drawn instanced by an {@link InstancedTechnique}. Everything that differs
  * between the instances of a draw is read from storage buffers in set {@value #INSTANCE_SET} by
@@ -21,6 +24,10 @@ import com.jme3.vulkan.shadergen.vars.*;
  * </ul>
  * Subclasses write their entry points with the protected helpers, e.g. {@link #instance()},
  * {@link #modelMatrix} and {@link #materialIndex}.
+ * <p>
+ * The values pushed before each draw are a {@link DrawConstants}. Shaders reading more push
+ * constants extend it with fields of their own, and give the shader a factory of the extended
+ * struct, which the technique also {@link #createConstants() creates} its values from.
  */
 public abstract class InstancedShader extends Shader {
 
@@ -28,9 +35,16 @@ public abstract class InstancedShader extends Shader {
      * Descriptor set of the instance, material and bone matrix buffers.
      */
     public static final int INSTANCE_SET = 0;
+    /**
+     * Tag of the entry points rendering only depth, e.g. for a depth prepass or a shadow map. They
+     * must transform vertices with the same expression as the default entry points, so the depth
+     * they write meets the depth those write.
+     */
+    public static final String DEPTH = "depth";
 
     /**
-     * Values shared by every instance of a draw.
+     * Values shared by every instance of a draw. Subclasses may add fields after these, and must
+     * lay the struct out as std140 again once they are added.
      */
     public static class DrawConstants extends StructVar {
         public final Field<Matrix4f, Mat4> viewProjection = add(new Field<>(new Matrix4f(), Mat4::new));
@@ -39,11 +53,6 @@ public abstract class InstancedShader extends Shader {
          * the draw's first instance, since OpenGL does not add that to the instance index.
          */
         public final Field<Integer, Int> firstInstance = add(new Field<>(0, Int::new));
-        /**
-         * Index of the {@link com.jme3.shadow.ShadowPass shadow pass} being rendered. Only read by
-         * shadow entry points.
-         */
-        public final Field<Integer, Int> shadowPass = add(new Field<>(0, Int::new));
         { setupLayout(StructLayout.std140); }
     }
 
@@ -61,7 +70,8 @@ public abstract class InstancedShader extends Shader {
         { setupLayout(StructLayout.std430); }
     }
 
-    private final PushConstants<DrawConstants> constants = Global.pushConstants(new DrawConstants());
+    private final Supplier<? extends DrawConstants> constantsFactory;
+    private final PushConstants<DrawConstants> constants;
     private final Storage<WorldMatrixBlock> worldMatrices = Global.storage(INSTANCE_SET, new WorldMatrixBlock());
     private final Storage<InstanceIndexBlock> instanceIndices = Global.storage(INSTANCE_SET, new InstanceIndexBlock());
     private final Storage<BoneMatrixBlock> boneMatrices = Global.storage(INSTANCE_SET, new BoneMatrixBlock());
@@ -71,7 +81,18 @@ public abstract class InstancedShader extends Shader {
      * @param name tag of the entry points to compile
      */
     protected InstancedShader(String name) {
+        this(name, DrawConstants::new);
+    }
+
+    /**
+     * @param name tag of the entry points to compile
+     * @param constants creates the struct of the values pushed before each draw: a
+     *                  {@link DrawConstants}, or a subclass of it adding values
+     */
+    protected InstancedShader(String name, Supplier<? extends DrawConstants> constants) {
         super(name);
+        this.constantsFactory = Objects.requireNonNull(constants, "Push constant factory cannot be null.");
+        this.constants = Global.pushConstants(constants.get());
     }
 
     /**
@@ -126,14 +147,23 @@ public abstract class InstancedShader extends Shader {
     }
 
     /**
-     * @return index of the shadow pass being rendered
+     * Gets the push constants. Their struct is of the class the shader's factory creates, so
+     * subclasses that extended {@link DrawConstants} may cast {@link PushConstants#use()} to it.
+     *
+     * @return the push constants
      */
-    protected Int shadowPass() {
-        return constants.use().shadowPass.use();
-    }
-
     public PushConstants<DrawConstants> getConstants() {
         return constants;
+    }
+
+    /**
+     * Creates a struct of the values pushed before each draw, of the same class and layout as the
+     * shader's push constants, for a technique to write them with.
+     *
+     * @return new, unbound struct
+     */
+    public DrawConstants createConstants() {
+        return constantsFactory.get();
     }
 
     public Storage<WorldMatrixBlock> getWorldMatrices() {

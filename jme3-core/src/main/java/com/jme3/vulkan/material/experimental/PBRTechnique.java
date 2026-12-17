@@ -26,23 +26,22 @@ public class PBRTechnique extends InstancedTechnique<PBR, RenderKey<Object>> {
      * @param memberCount number of nodes the material and instance buffers initially have room for
      */
     public PBRTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount) {
-        this(scene, engine, frames, memberCount, "default", 1);
+        this(scene, engine, frames, memberCount, new PBR("default"), 1);
     }
 
     /**
-     * Creates a technique rendering nodes tagged {@code "pbr"} with other entry points of the
-     * {@link PBR} shader, e.g. to render shadows.
+     * Creates a technique rendering nodes tagged {@code "pbr"} with another {@link PBR} shader:
+     * other entry points of it, or of a subclass adding entry points.
      *
      * @param scene scene to render
      * @param engine engine to create resources with
      * @param frames cycle of frames in flight
      * @param memberCount number of nodes the material and instance buffers initially have room for
-     * @param shaderTag tag of the shader's entry points to render with
-     * @param descriptorKeyCount number of different {@link #getDescriptor descriptors} to allocate
-     *                           descriptor sets for
+     * @param shader shader to render with, not yet compiled
+     * @param descriptorKeyCount number of different {@link #getDescriptor descriptors} to allocate descriptor sets for
      */
-    protected PBRTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, String shaderTag, int descriptorKeyCount) {
-        super(scene, engine, frames, new PBR(shaderTag), TAG, memberCount, descriptorKeyCount,
+    protected PBRTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, PBR shader, int descriptorKeyCount) {
+        super(scene, engine, frames, shader, TAG, memberCount, descriptorKeyCount,
                 materialPipe(scene, engine, memberCount, MaterialPipe.class, new PBR.Material(), MaterialPipe::new));
     }
 

@@ -1685,11 +1685,6 @@ public abstract class Shader implements SpecializationTarget {
          * Index of the first bone matrix skinning the mesh. Only read if the mesh is skinned.
          */
         public final Field<Integer, Int> firstBone = add(new Field<>(0, Int::new));
-        /**
-         * Index of the {@link com.jme3.shadow.ShadowPass shadow pass} being rendered. Only read by
-         * shadow entry points.
-         */
-        public final Field<Integer, Int> shadowPass = add(new Field<>(0, Int::new));
         { setupLayout(StructLayout.std140); }
     }
 

@@ -1,4 +1,4 @@
-package com.jme3.vulkan.material.experimental;
+package com.jme3.shadow.technique;
 
 import com.jme3.backend.Engine;
 import com.jme3.renderer.ViewPort;
@@ -7,13 +7,17 @@ import com.jme3.shadow.ShadowLibrary;
 import com.jme3.shadow.ShadowViewPort;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.vulkan.material.experimental.PBRTechnique;
+import com.jme3.vulkan.material.experimental.RenderKey;
 import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.shadergen.impl.PBR;
 
 /**
  * Renders the nodes tagged {@code "pbr"} and {@value AbstractShadowRenderer#CAST_TAG} into the
  * shadow map of a {@link ShadowViewPort}, with the {@value ShadowLibrary#PRE_SHADOW} entry points
- * of the PBR shader. Nodes are instanced as {@link PBRTechnique} instances them.
+ * of the {@link PBR} shader, which render only depth. Nodes are instanced as {@link PBRTechnique}
+ * instances them.
  */
 public class PBRPreShadowTechnique extends PBRTechnique {
 
@@ -24,7 +28,7 @@ public class PBRPreShadowTechnique extends PBRTechnique {
      * @param memberCount number of nodes the instance buffers initially have room for
      */
     public PBRPreShadowTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount) {
-        super(scene, engine, frames, memberCount, ShadowLibrary.PRE_SHADOW, 1);
+        super(scene, engine, frames, memberCount, new PBR(ShadowLibrary.PRE_SHADOW), 1);
     }
 
     /**

@@ -50,7 +50,8 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
     }
 
     protected static String fmt(String format, Object... args) {
-        return String.format(format, args);
+        // GLSL literals use a period, whatever the default locale
+        return String.format(java.util.Locale.ROOT, format, args);
     }
 
 }

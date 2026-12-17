@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2023 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -31,40 +31,38 @@
  */
 package com.jme3.environment.baker;
 
-import java.nio.ByteBuffer;
-import java.util.logging.Logger;
-import com.jme3.asset.AssetManager;
-import com.jme3.environment.util.EnvMapUtils;
-import com.jme3.material.Material;
+import com.jme3.backend.Engine;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
-import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Caps;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
-import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.Image;
-import com.jme3.texture.Texture2D;
-import com.jme3.texture.FrameBuffer.FrameBufferTarget;
-import com.jme3.texture.Image.Format;
-import com.jme3.texture.image.ColorSpace;
 import com.jme3.texture.image.ImageRaster;
-import com.jme3.util.BufferUtils;
+import com.jme3.texture.image.ImageStaging;
+import com.jme3.vulkan.FormatFeature;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageInfo;
+import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+import com.jme3.vulkan.util.Flag;
+
+import java.util.logging.Logger;
 
 /**
- * Fully accelerated env baker for IBL that bakes the specular map and spherical
- * harmonics on the GPU.
- * 
- * This is lighter on VRAM but it is not as parallelized as IBLGLEnvBaker
- * 
+ * An env baker for IBL that bakes the specular map and the spherical harmonics coefficients of
+ * the irradiance on the GPU. This is lighter on VRAM, but it is not as parallelized as
+ * {@link IBLGLEnvBaker}. Only the 9 coefficients are read back to the host.
+ *
  * @author Riccardo Balbo
  */
 public class IBLGLEnvBakerLight extends IBLHybridEnvBakerLight {
-    private static final int NUM_SH_COEFFICIENT = 9;
-    private static final int DEFAULT_FAST_SH_SAMPLE_COUNT = 8192;
+
     private static final Logger LOG = Logger.getLogger(IBLGLEnvBakerLight.class.getName());
+    private static final int DEFAULT_FAST_SH_SAMPLE_COUNT = 8192;
+    // scale of the coefficients written to normalized targets, which cannot hold them otherwise
+    private static final float REMAP_MAX_VALUE = 0.05f;
 
     /**
      * Selects how spherical harmonics coefficients are baked on the GPU.
@@ -82,33 +80,26 @@ public class IBLGLEnvBakerLight extends IBLHybridEnvBakerLight {
 
     private SphericalHarmonicsMode sphericalHarmonicsMode = SphericalHarmonicsMode.FAST;
     private int sphericalHarmonicsFastPathSampleCount = DEFAULT_FAST_SH_SAMPLE_COUNT;
-    private Texture2D shCoefTexture;
-    private FrameBuffer shBaker;
+    private EngineImage shImage;
+    private FrameBuffer shFrameBuffer;
+    private ImageStaging shStaging;
+    private BakePass shPass;
+    private float remapMaxValue;
 
     /**
-     * Create a new IBL env baker
-     * 
-     * @param rm
-     *            The render manager used to render the env scene
-     * @param am
-     *            The asset manager used to load the baking shaders
-     * @param format
-     *            The format of the color buffers
-     * @param depthFormat
-     *            The format of the depth buffers
-     * @param env_size
-     *            The size in pixels of the output environment cube map (eg.
-     *            1024)
-     * @param specular_size
-     *            The size in pixels of the output specular cube map (eg. 1024)
+     * Create a new IBL env baker.
+     *
+     * @param engine engine to render with and create resources with
+     * @param frames cycle of frames in flight the baker renders in
+     * @param format format of the cube maps, or null for the best the device supports
+     * @param depthFormat format of the depth buffer the environment is rendered with, or null for
+     *                    the best the device supports
+     * @param envSize size in pixels of the output environment cube map (e.g. 1024)
+     * @param specularSize size in pixels of the output specular cube map (e.g. 1024)
      */
-    public IBLGLEnvBakerLight(RenderManager rm, AssetManager am, Format format, Format depthFormat, int env_size, int specular_size) {
-        super(rm, am, format, depthFormat, env_size, specular_size);
-    }
-
-    @Override
-    public boolean isTexturePulling() {
-        return this.texturePulling;
+    public IBLGLEnvBakerLight(Engine engine, FrameCycle frames, Format format, Format depthFormat,
+                              int envSize, int specularSize) {
+        super(engine, frames, format, depthFormat, envSize, specularSize);
     }
 
     /**
@@ -153,113 +144,81 @@ public class IBLGLEnvBakerLight extends IBLHybridEnvBakerLight {
         return sphericalHarmonicsFastPathSampleCount;
     }
 
+    /**
+     * Records computing the coefficients into a 9 by 1 target, and reading it back to the host.
+     */
     @Override
-    public void clean() {
-        super.clean();
-        if (shBaker != null) {
-            shBaker.dispose();
-            shBaker = null;
+    public void bakeSphericalHarmonicsCoefficients(CommandBuffer cmd) {
+        checkEnvironmentBaked();
+        if (shPass == null) {
+            createShTarget();
+            shPass = new BakePass(engine, frames, IBLKernels.SPHERICAL_HARMONICS);
+            shPass.setEnvMap(getEnvMap());
         }
-        shCoefTexture = null;
+        IBLKernels.Constants c = shPass.getConstants();
+        c.fastSphericalHarmonics.set(sphericalHarmonicsMode == SphericalHarmonicsMode.FAST ? 1 : 0);
+        c.sampleCount.set(sphericalHarmonicsFastPathSampleCount);
+        c.remapMaxValue.set(remapMaxValue);
+        shPass.render(cmd, shFrameBuffer);
+        shStaging.recordDownload(cmd);
+        shPending = true;
     }
 
-    private Texture2D getShCoefTexture(Format format) {
-        if (shCoefTexture == null || shCoefTexture.getImage().getFormat() != format) {
-            if (shBaker != null) {
-                shBaker.dispose();
-                shBaker = null;
-            }
-            shCoefTexture = new Texture2D(NUM_SH_COEFFICIENT, 1, 1, format);
+    private void createShTarget() {
+        Format format = engine.findSupportedFormat(EngineImage.Tiling.Optimal, Flag.of(FormatFeature.ColorAttachment),
+                Format.RGBA32_SFloat, Format.RGBA16_SFloat).orElse(null);
+        if (format == null) {
+            LOG.warning("Float render targets not supported, using RGBA8 instead. This may cause accuracy issues.");
+            format = Format.RGBA8_UNorm;
+            remapMaxValue = REMAP_MAX_VALUE;
         }
-        return shCoefTexture;
-    }
-
-    private FrameBuffer getShBaker(Texture2D shCoefTexture) {
-        if (shBaker == null) {
-            shBaker = new FrameBuffer(NUM_SH_COEFFICIENT, 1, 1);
-            shBaker.setSrgb(false);
-            shBaker.addColorTarget(FrameBufferTarget.newTarget(shCoefTexture));
-        }
-        return shBaker;
+        shImage = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                .setFormat(format)
+                .setSize(SphericalHarmonics.COEFFICIENT_COUNT, 1, 1)
+                .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.TransferSrc)));
+        shFrameBuffer = new FrameBuffer();
+        shFrameBuffer.addColorTarget(RenderTarget.createColorTarget(new ImageView(shImage)));
+        shStaging = new ImageStaging(engine, shImage, 0, 1);
     }
 
     @Override
-    public void bakeSphericalHarmonicsCoefficients() {
-        Box boxm = new Box(1, 1, 1);
-        Geometry screen = new Geometry("BakeBox", boxm);
-
-        Material mat = new Material(assetManager, "Common/IBLSphH/IBLSphH.j3md");
-        mat.setTexture("Texture", envMap);
-        mat.setVector2("Resolution", new Vector2f(envMap.getImage().getWidth(), envMap.getImage().getHeight()));
-        mat.setInt("SampleCount", sphericalHarmonicsFastPathSampleCount);
-        screen.setMaterial(mat);
-
-        switch (sphericalHarmonicsMode) {
-            case FAST: {
-                mat.setBoolean("UseFastSphericalHarmonics", true);
-                break;
-            }
-            case QUALITY: {
-                mat.setBoolean("UseFastSphericalHarmonics", false);
-                break;
-            }
-        }
-
-        float remapMaxValue = 0;
-        Format format = Format.RGBA32F;
-        if (!renderManager.getRenderer().getCaps().contains(Caps.FloatColorBufferRGBA)) {
-            format = renderManager.getRenderer().getBestColorTargetFormat(true, true, true, false);
-            if(!format.isFloatingPont()){
-                LOG.warning("Float textures not supported, using RGB8 instead. This may cause accuracy issues.");
-                remapMaxValue = 0.05f;
-            }
-        }
-
-        if (remapMaxValue > 0) {
-            mat.setFloat("RemapMaxValue", remapMaxValue);
-        } else {
-            mat.clearParam("RemapMaxValue");
-        }
-
-        Texture2D shCoefTx = getShCoefTexture(format);
-        FrameBuffer shbaker = getShBaker(shCoefTx);
-
-        screen.updateLogicalState(0);
-        screen.updateGeometricState();
-
-        renderManager.setCamera(updateAndGetInternalCamera(0, shbaker.getWidth(), shbaker.getHeight(), Vector3f.ZERO, 1, 1000), false);
-        renderManager.getRenderer().setFrameBuffer(shbaker);
-        renderManager.renderGeometry(screen);
-
-        ByteBuffer shCoefRaw = BufferUtils.createByteBuffer(NUM_SH_COEFFICIENT * 1 * (shbaker.getColorTarget().getFormat().getBitsPerPixel() / 8));
-        renderManager.getRenderer().readFrameBufferWithFormat(shbaker, shCoefRaw, shbaker.getColorTarget().getFormat());
-        shCoefRaw.rewind();
-
-        Image img = new Image(format, NUM_SH_COEFFICIENT, 1, shCoefRaw, ColorSpace.Linear);
-        ImageRaster imgr = ImageRaster.create(img);
-
-        shCoef = new Vector3f[NUM_SH_COEFFICIENT];
-        float weightAccum = 0.0f;
-
-        for (int i = 0; i < shCoef.length; i++) {
-            ColorRGBA c = imgr.getPixel(i, 0);
-            shCoef[i] = new Vector3f(c.r, c.g, c.b);
-            if (weightAccum == 0) weightAccum = c.a;
-            else if (weightAccum != c.a) {
+    protected Vector3f[] readSphericalHarmonics() {
+        shStaging.completeDownload();
+        ImageRaster raster = shStaging.getRaster(0, 0, false);
+        Vector3f[] coefficients = new Vector3f[SphericalHarmonics.COEFFICIENT_COUNT];
+        ColorRGBA c = new ColorRGBA();
+        float weightSum = 0f;
+        for (int i = 0; i < coefficients.length; i++) {
+            raster.getPixel(i, 0, c);
+            coefficients[i] = new Vector3f(c.r, c.g, c.b);
+            if (weightSum == 0f) {
+                weightSum = c.a;
+            } else if (weightSum != c.a) {
                 LOG.warning("SH weight is not uniform, this may cause issues.");
             }
-
         }
-
-        if (remapMaxValue > 0) weightAccum /= remapMaxValue;
-
-        for (int i = 0; i < NUM_SH_COEFFICIENT; ++i) {
-            if (remapMaxValue > 0) shCoef[i].divideLocal(remapMaxValue);
-            shCoef[i].multLocal(4.0f * FastMath.PI / weightAccum);
-            assert Vector3f.isValidVector(shCoef[i]);
+        if (remapMaxValue > 0f) {
+            weightSum /= remapMaxValue;
         }
-        EnvMapUtils.prepareShCoefs(shCoef);
-        img.dispose();
-
+        for (Vector3f coefficient : coefficients) {
+            if (remapMaxValue > 0f) {
+                coefficient.divideLocal(remapMaxValue);
+            }
+            coefficient.multLocal(4f * FastMath.PI / weightSum);
+            assert Vector3f.isValidVector(coefficient);
+        }
+        return coefficients;
     }
+
+    @Override
+    public void clean() {
+        if (shPass != null) {
+            shPass.release();
+            shPass = null;
+            shStaging.destroy();
+            shImage.destroy();
+        }
+        super.clean();
+    }
+
 }

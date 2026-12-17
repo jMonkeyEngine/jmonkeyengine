@@ -166,6 +166,29 @@ public class ImageStaging {
      *                                  transfer source}
      */
     public ImageStaging download(CommandPool pool) {
+        CommandBuffer cmd = pool.allocate(CommandBuffer.Level.Primary);
+        cmd.beginRecording();
+        recordDownload(cmd);
+        cmd.endRecording();
+        cmd.submit();
+        cmd.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
+        completeDownload();
+        return this;
+    }
+
+    /**
+     * Records copying the staged levels of the image into host memory, leaving the image in the
+     * layout it is in when recorded. Once {@code cmd} has finished executing,
+     * {@link #completeDownload()} must be called before the copy is read.
+     *
+     * @param cmd command buffer to record into, with no frame buffer being rendered to
+     * @return this staging
+     * @throws IllegalStateException if the image has no defined contents, being in the
+     *                               {@link EngineImage.Layout#Undefined undefined} layout
+     * @throws IllegalArgumentException if the image cannot be a {@link EngineImage.Role#TransferSrc
+     *                                  transfer source}
+     */
+    public ImageStaging recordDownload(CommandBuffer cmd) {
         EngineImage.Layout layout = image.getLayout();
         if (layout == EngineImage.Layout.Undefined) {
             throw new IllegalStateException("The image has no contents to download.");
@@ -173,14 +196,19 @@ public class ImageStaging {
         if (!image.getRoles().contains(EngineImage.Role.TransferSrc)) {
             throw new IllegalArgumentException("The image cannot be downloaded without the TransferSrc role.");
         }
-        CommandBuffer cmd = pool.allocate(CommandBuffer.Level.Primary);
-        cmd.beginRecording();
         image.transitionLayout(cmd, EngineImage.Layout.TransferSrcOptimal);
         cmd.cmdCopy(image, buffer, regions());
         image.transitionLayout(cmd, layout);
-        cmd.endRecording();
-        cmd.submit();
-        cmd.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
+        return this;
+    }
+
+    /**
+     * Makes the copy a {@link #recordDownload recorded download} wrote visible to the host. Must
+     * be called after the command buffer has finished executing, and before the copy is read.
+     *
+     * @return this staging
+     */
+    public ImageStaging completeDownload() {
         buffer.invalidateCache();
         return this;
     }

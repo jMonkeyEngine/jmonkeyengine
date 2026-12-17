@@ -70,11 +70,11 @@ public final class Vec2 extends MathVar<Vec2> {
     }
 
     public Vec4 zw(float z, float w) {
-        return new Vec4(fmt("vec3(%s, %f, %f)", exp, z, w));
+        return new Vec4(fmt("vec4(%s, %f, %f)", exp, z, w));
     }
 
     public Vec4 zw(Flt z, Flt w) {
-        return new Vec4(fmt("vec3(%s, %s, %s)", exp, z, w));
+        return new Vec4(fmt("vec4(%s, %s, %s)", exp, z, w));
     }
 
     public IVec2 ivec2() {

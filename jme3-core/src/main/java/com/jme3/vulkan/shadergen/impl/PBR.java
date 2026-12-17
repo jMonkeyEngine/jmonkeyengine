@@ -1,12 +1,13 @@
 package com.jme3.vulkan.shadergen.impl;
 
 import com.jme3.math.ColorRGBA;
-import com.jme3.shadow.ShadowLibrary;
 import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.material.experimental.PBRTechnique;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.vars.*;
+
+import java.util.function.Supplier;
 
 /**
  * Shader implementation for {@link PBRTechnique}: flat base color, metallic, and roughness, with
@@ -16,9 +17,8 @@ import com.jme3.vulkan.shadergen.vars.*;
  * {@link InstancedShader} describes, and its {@link Material} from the
  * {@link #getMaterials() material buffer}, which {@link PBRTechnique} writes with the same struct.
  * <p>
- * Nodes cast and receive shadows with the {@value ShadowLibrary#PRE_SHADOW} and
- * {@value ShadowLibrary#POST_SHADOW} entry points, which read instances the same way and compute
- * shadows with the {@link #getShadows() shadow library}.
+ * The {@value #DEPTH} entry points render only depth, transforming vertices exactly as the default
+ * ones do. Effects add entry points of their own by extending this shader.
  */
 @ShadingLangs(glsl = 460)
 public class PBR extends InstancedShader {
@@ -45,8 +45,6 @@ public class PBR extends InstancedShader {
     private final Sampler<Sampler2D> colorMap = Global.sampler(1, new Sampler2D());
     private final Sampler<Sampler2D> normalMap = Global.sampler(1, new Sampler2D());
 
-    private final ShadowLibrary shadows = new ShadowLibrary();
-
     public PBR() {
         this("default");
     }
@@ -56,6 +54,16 @@ public class PBR extends InstancedShader {
      */
     public PBR(String name) {
         super(name);
+    }
+
+    /**
+     * @param name tag of the entry points to compile
+     * @param constants creates the struct of the values pushed before each draw, for subclasses
+     *                  pushing more values
+     * @see InstancedShader#InstancedShader(String, Supplier)
+     */
+    protected PBR(String name, Supplier<? extends DrawConstants> constants) {
+        super(name, constants);
     }
 
     /**
@@ -96,11 +104,11 @@ public class PBR extends InstancedShader {
     }
 
     /**
-     * Transforms casters into the clip space of the shadow map's camera, which the
-     * {@link DrawConstants#viewProjection view projection} is set to.
+     * Transforms vertices into the clip space of the {@link DrawConstants#viewProjection view
+     * projection}, with the same expression as the default vertex stage, so they meet its depth.
      */
-    @EntryPoint(stage = ShaderStage.Vertex, tags = "depth")
-    public void preShadowVertex(@Attr(loc=0, name="position") Vec3 position,
+    @EntryPoint(stage = ShaderStage.Vertex, tags = DEPTH)
+    public void depthVertex(@Attr(loc=0, name="position") Vec3 position,
                                 @Attr(loc=4, name="boneIndex") IVec4 boneIndex,
                                 @Attr(loc=5, name="boneWeight") Vec4 boneWeight) {
         Mat4 model = modelMatrix(instance(), boneIndex, boneWeight);
@@ -110,40 +118,8 @@ public class PBR extends InstancedShader {
     /**
      * Writes only depth.
      */
-    @EntryPoint(stage = ShaderStage.Fragment, tags = "depth")
-    public void preShadowFragment() {}
-
-    @EntryPoint(stage = ShaderStage.Vertex, tags = ShadowLibrary.POST_SHADOW)
-    public void postShadowVertex(@Attr(loc=0, name="position") Vec3 position,
-                                 @Attr(loc=2, name="normal") Vec3 normal,
-                                 @Attr(loc=4, name="boneIndex") IVec4 boneIndex,
-                                 @Attr(loc=5, name="boneWeight") Vec4 boneWeight,
-                                 @Out(0) Vec3 outWorldPosition,
-                                 @Out(1) Vec3 outWorldNormal) {
-        Mat4 model = modelMatrix(instance(), boneIndex, boneWeight);
-        Vec4 worldPosition = model.mult(new Vec4(position, 1f)).declare();
-        // the same expression as the default vertex stage, so receivers meet the scene's depth
-        gl.clipPosition.set(viewProjection().mult(worldPosition));
-        outWorldPosition.set(worldPosition.xyz());
-        // only the side of the light the normal faces matters, so it need not be normalized
-        outWorldNormal.set(model.mult(new Vec4(normal, 0f)).xyz());
-    }
-
-    @EntryPoint(stage = ShaderStage.Fragment, tags = ShadowLibrary.POST_SHADOW)
-    public void postShadowFragment(@In(0) Vec3 worldPosition,
-                                   @In(1) Vec3 worldNormal,
-                                   @Out(0) Vec4 fragColor) {
-        Int pass = shadowPass();
-        shadows.discardBackFace(pass, worldNormal, worldPosition);
-        fragColor.set(shadows.getShadowColor(shadows.computeShadow(pass, worldPosition)));
-    }
-
-    /**
-     * @return the shadow library the post shadow entry points compute shadows with
-     */
-    public ShadowLibrary getShadows() {
-        return shadows;
-    }
+    @EntryPoint(stage = ShaderStage.Fragment, tags = DEPTH)
+    public void depthFragment() {}
 
     @Override
     public Storage<MaterialBlock> getMaterials() {
