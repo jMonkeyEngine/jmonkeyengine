@@ -9,7 +9,10 @@ import com.jme3.vulkan.shadergen.Shader;
 import com.jme3.vulkan.shadergen.Specialization;
 import com.jme3.vulkan.shadergen.SpecializationTarget;
 
-import java.util.*;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * What the techniques rendering an {@link AbstractShadowRenderer}'s {@link ShadowViewPort
