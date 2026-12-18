@@ -130,16 +130,17 @@ public class Jme4PBR implements App {
         scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 20 * 20 * 20));
 
         // metallic increases to the right, roughness increases downward
-        Mesh sphere = new Sphere(engine, 32, 32, 1f);
-        //Mesh sphere = new Box(engine, 1f, 1f, 1f);
-        int count = 20;
-        float spacing = 2.5f;
+        //Mesh sphere = new Sphere(engine, 32, 32, 1f);
+        Mesh sphere = new Box(engine, 1f, 1f, 1f);
+        int count = 35;
+        float spacing = 1f;
         for (int i = 0; i < count; i++) {
             for (int j = 0; j < count; j++) {
                 for (int k = 0; k < count; k++) {
                     Node ball = scene.createNode();
                     ball.makeRoot();
                     ball.setTranslation(i * spacing, (count - 1 - j) * spacing, k * spacing);
+                    ball.setRotation(new Quaternion().fromAngleAxis(FastMath.rand.nextFloat() * FastMath.TWO_PI, FastMath.randomUnitVector()));
                     ball.setMesh(sphere);
                     ball.setTag(UnshadedTechnique.TAG);
                     ball.setTag(PBRTechnique.TAG);
@@ -178,7 +179,7 @@ public class Jme4PBR implements App {
         float center = (count - 1) * spacing * 0.5f;
         cam.setLocation(center, center - 1f, -50f);
         cam.lookAtDirection(Vector3f.UNIT_Z, Vector3f.UNIT_Y);
-        cam.setFarDistance(1000f);
+        cam.setFarDistance(2000f);
         // sized to each acquired image when rendering, which can differ from the window size
         viewport = new ViewPort(cam, scene, new ViewPortArea(1, 1));
         viewport.getLoadStorePolicy().setDepthStore(EngineImage.Store.DontCare);
