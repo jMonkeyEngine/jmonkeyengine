@@ -306,7 +306,7 @@ public class ShadowLibrary extends Shader {
     }
 
     private Vec4 getShadowVector(Int pass, int index) {
-        return shadowPasses.use().vectors.index(pass.mult(PASS_VECTORS).add(index));
+        return shadowPasses.use().vectors.index(pass.times(PASS_VECTORS).plus(index));
     }
 
     private Mat4 getShadowMatrix(Int pass, int firstVector) {

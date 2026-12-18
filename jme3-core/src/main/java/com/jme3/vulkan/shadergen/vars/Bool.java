@@ -17,6 +17,10 @@ public class Bool extends AbstractVar<Bool> {
         return new Bool(exp);
     }
 
+    public Bool not() {
+        return new Bool(fmt("(!%s)", exp));
+    }
+
     public Bool and(Bool b) {
         return new Bool(fmt("(%s&&%s)", exp, b));
     }

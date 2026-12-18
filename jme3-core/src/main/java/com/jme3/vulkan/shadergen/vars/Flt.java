@@ -57,4 +57,8 @@ public class Flt extends Num<Flt, Float> {
         return this;
     }
 
+    public Flt rem(Flt f) {
+        return new Flt(fmt("mod(%s,%s)", exp, f));
+    }
+
 }

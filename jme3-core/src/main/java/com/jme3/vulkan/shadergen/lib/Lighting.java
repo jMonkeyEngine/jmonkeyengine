@@ -206,7 +206,7 @@ public class Lighting extends Shader {
         }
         If(surface.hasTangents, () -> {
             // from [0, 1] to [-1, 1], flipping green for DirectX style maps
-            Vec3 scale = new Vec3(Float(2f), normalType.mult(2f), Float(2f));
+            Vec3 scale = new Vec3(Float(2f), normalType.times(2f), Float(2f));
             Vec3 offset = new Vec3(Float(1f), normalType, Float(1f));
             Vec3 n = normalSample.xyz().mult(scale).sub(offset).normalize();
             surface.normal.set(surface.tbnMat.mult(n).normalize());
@@ -227,7 +227,7 @@ public class Lighting extends Shader {
         surface.roughness.set(math.clamp(surface.roughness, Float(1e-4f), Float(1f)));
         surface.metallic.set(math.clamp(surface.metallic, Float(0f), Float(1f)));
         surface.NdotV.set(math.clamp(math.abs(surface.normal.dot(surface.viewDir)), Float(0.001f), Float(1f)));
-        Flt dielectric = Float(DIELECTRIC_F0).sub(surface.metallic.mult(DIELECTRIC_F0));
+        Flt dielectric = Float(DIELECTRIC_F0).sub(surface.metallic.times(DIELECTRIC_F0));
         surface.specularColor.set(new Vec3(dielectric).add(surface.albedo.mult(surface.metallic)));
         surface.diffuseColor.set(surface.albedo.sub(surface.albedo.mult(surface.metallic)));
         surface.fZero.set(new Vec3(Float(DIELECTRIC_F0)).mix(surface.albedo, surface.metallic));
@@ -324,7 +324,7 @@ public class Lighting extends Shader {
      */
     public Vec3 fresnelSchlick(Flt vh, Vec3 f0) {
         if (calling()) return call(this::fresnelSchlick, vh, f0);
-        Flt f = math.pow(Float(2f), vh.mult(-5.55473f).sub(6.98316f).mult(vh)).declare();
+        Flt f = math.pow(Float(2f), vh.times(-5.55473f).minus(6.98316f).mult(vh)).declare();
         return f0.mix(new Vec3(Float(1f)), f);
     }
 
@@ -374,14 +374,14 @@ public class Lighting extends Shader {
         Flt hdotv = math.max(v.dot(h), Float(0f)).declare();
         // GGX normal distribution
         Flt a2 = a.mult(a).declare();
-        Flt sum = ndoth.mult(ndoth).mult(a2.sub(1f)).add(1f).declare();
-        Flt distribution = a2.div(sum.mult(sum).mult(FastMath.PI)).declare();
+        Flt sum = ndoth.mult(ndoth).mult(a2.minus(1f)).plus(1f).declare();
+        Flt distribution = a2.div(sum.mult(sum).times(FastMath.PI)).declare();
         Vec3 fresnel = fresnelSchlick(hdotv, f0).declare();
         // Lambert diffuse with a fresnel based energy split; the caller multiplies it by the
         // diffuse color, which holds the metallic workflow's (1 - metallic) factor
         outDiffuse.set(lightColor.mult(ndotl.div(FastMath.PI)).mult(new Vec3(Float(1f)).sub(fresnel)));
         // UE4's optimized Schlick-GGX geometry term, k = alpha / 2
-        Flt k = a.mult(0.5f).declare();
+        Flt k = a.times(0.5f).declare();
         Flt geomV = ndotv.add(math.sqrt(ndotv.sub(ndotv.mult(k)).mult(ndotv).add(k))).declare();
         Flt geomL = ndotl.add(math.sqrt(ndotl.sub(ndotl.mult(k)).mult(ndotl).add(k))).declare();
         Flt geometry = Float(1f).div(math.max(geomV.mult(geomL), Float(0.01f))).declare();
@@ -402,7 +402,7 @@ public class Lighting extends Shader {
         Vec4 c0 = new Vec4(-1f, -0.0275f, -0.572f, 0.022f);
         Vec4 c1 = new Vec4(1f, 0.0425f, 1.04f, -0.04f);
         Vec4 r = c0.mult(roughness).add(c1).declare();
-        Flt a004 = math.min(r.x().mult(r.x()), math.exp2(nov.mult(-9.28f))).mult(r.x()).add(r.y()).declare();
+        Flt a004 = math.min(r.x().mult(r.x()), math.exp2(nov.times(-9.28f))).mult(r.x()).add(r.y()).declare();
         Vec2 ab = new Vec2(-1.04f, 1.04f).mult(a004).add(r.swizzle('z', 'w')).declare();
         return specular.mult(ab.x()).add(new Vec3(ab.y()));
     }
@@ -417,8 +417,8 @@ public class Lighting extends Shader {
      */
     public Flt specularAO(Flt ao, Flt roughness, Flt nov) {
         if (calling()) return call(this::specularAO, ao, roughness, nov);
-        Flt exponent = math.exp2(roughness.mult(-16f).sub(1f));
-        return math.clamp(math.pow(nov.add(ao), exponent).sub(1f).add(ao), Float(0f), Float(1f));
+        Flt exponent = math.exp2(roughness.times(-16f).minus(1f));
+        return math.clamp(math.pow(nov.add(ao), exponent).minus(1f).add(ao), Float(0f), Float(1f));
     }
 
     /**

@@ -123,6 +123,10 @@ public class Vec3 extends MathVar<Vec3> {
         return new Vec3(fmt("(-%s)", exp));
     }
 
+    public Vec3 unaryMinus() {
+        return new Vec3(fmt("(-%s)", exp));
+    }
+
     public Vec3 cross(Vec3 v) {
         return new Vec3(fmt("cross(%s,%s)", exp, v));
     }

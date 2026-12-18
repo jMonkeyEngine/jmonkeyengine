@@ -39,6 +39,14 @@ public abstract class Num <SELF extends Num, N extends Number> extends MathVar<S
         return create(fmt("--%s", exp));
     }
 
+    public SELF inc() {
+        return create(fmt("%s++", exp));
+    }
+
+    public SELF dec() {
+        return create(fmt("%s--", exp));
+    }
+
     public SELF add(N n) {
         return create(fmt("(%s+%s)", exp, n));
     }
@@ -48,6 +56,18 @@ public abstract class Num <SELF extends Num, N extends Number> extends MathVar<S
     }
 
     public SELF mult(N n) {
+        return create(fmt("(%s*%s)", exp, n));
+    }
+
+    public SELF plus(N n) {
+        return create(fmt("(%s+%s)", exp, n));
+    }
+
+    public SELF minus(N n) {
+        return create(fmt("(%s-%s)", exp, n));
+    }
+
+    public SELF times(N n) {
         return create(fmt("(%s*%s)", exp, n));
     }
 
@@ -68,6 +88,22 @@ public abstract class Num <SELF extends Num, N extends Number> extends MathVar<S
     }
 
     public SELF divLocal(N n) {
+        return create(fmt("%s/=%s;", exp, n));
+    }
+
+    public SELF plusAssign(N n) {
+        return create(fmt("%s+=%s;", exp, n));
+    }
+
+    public SELF minusAssign(N n) {
+        return create(fmt("%s-=%s;", exp, n));
+    }
+
+    public SELF timesAssign(N n) {
+        return create(fmt("%s*=%s;", exp, n));
+    }
+
+    public SELF divAssign(N n) {
         return create(fmt("%s/=%s;", exp, n));
     }
 
