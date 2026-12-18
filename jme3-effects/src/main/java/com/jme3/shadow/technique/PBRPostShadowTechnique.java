@@ -15,14 +15,17 @@ import com.jme3.vulkan.material.experimental.RenderKey;
 import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
 
+import java.util.List;
+
 /**
  * Renders the shadows of a {@link ShadowViewPort} over the nodes tagged {@code "pbr"} and
  * {@value AbstractShadowRenderer#RECEIVE_TAG}, with the {@value ShadowLibrary#POST_SHADOW} entry
  * points of the {@link PBRShadows} shader. Nodes are instanced as {@link PBRTechnique} instances
  * them.
  * <p>
- * Each shadow renderer's pass is rendered with descriptor sets of its own, so the technique
- * renders the shadows of at most as many renderers as it was created for.
+ * Each shadow renderer's pass is rendered with a descriptor set {@value ShadowLibrary#SHADOW_SET}
+ * of its own, so the technique renders the shadows of at most as many renderers as it was created
+ * for; the passes share the other descriptor sets, such as the textures'.
  */
 public class PBRPostShadowTechnique extends PBRTechnique {
 
@@ -41,7 +44,8 @@ public class PBRPostShadowTechnique extends PBRTechnique {
 
     private PBRPostShadowTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, int maxRenderers,
                                    PBRShadows shader) {
-        super(scene, engine, frames, memberCount, shader, maxRenderers);
+        // each set needs a key per texture set or per pass, whichever it is keyed by
+        super(scene, engine, frames, memberCount, shader, Math.max(memberCount, maxRenderers));
         this.shadowShader = shader;
     }
 
@@ -59,22 +63,24 @@ public class PBRPostShadowTechnique extends PBRTechnique {
         return super.select(node) && scene.hasTag(AbstractShadowRenderer.RECEIVE_TAG, node);
     }
 
-    /**
-     * @return the shadow pass of {@code vp}, so each renderer has descriptor sets of its own
-     */
     @Override
-    protected Object getDescriptor(ViewPort vp, int node) {
-        return ShadowViewPort.passOf(vp);
+    protected Object getKeyContext(ViewPort vp) {
+        return List.of(super.getKeyContext(vp), ShadowViewPort.passOf(vp).getReceiverKeyState());
     }
 
     @Override
-    protected void setDescriptors(ViewPort vp, RenderKey<Key> key) {
+    protected RenderKey createRenderKey(ViewPort vp, int node) {
+        return super.createRenderKey(vp, node).addDescriptor(ShadowLibrary.SHADOW_SET, ShadowViewPort.passOf(vp));
+    }
+
+    @Override
+    protected void setDescriptors(ViewPort vp, RenderKey key) {
         super.setDescriptors(vp, key);
         ShadowViewPort.passOf(vp).setReceiverDescriptors(shadowShader.getShadows(), key.getDescriptor());
     }
 
     @Override
-    protected void configureKey(ViewPort vp, int node, RenderKey<Key> key) {
+    protected void configureKey(ViewPort vp, int node, RenderKey key) {
         super.configureKey(vp, node, key);
         ShadowPass pass = ShadowViewPort.passOf(vp);
         pass.specializeReceivers(shadowShader.getShadows(), key);

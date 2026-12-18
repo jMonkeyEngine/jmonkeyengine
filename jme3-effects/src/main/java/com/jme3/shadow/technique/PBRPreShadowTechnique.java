@@ -13,6 +13,8 @@ import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
 import com.jme3.vulkan.shadergen.impl.PBR;
 
+import java.util.List;
+
 /**
  * Renders the nodes tagged {@code "pbr"} and {@value AbstractShadowRenderer#CAST_TAG} into the
  * shadow map of a {@link ShadowViewPort}, with the {@value ShadowLibrary#PRE_SHADOW} entry points
@@ -46,7 +48,12 @@ public class PBRPreShadowTechnique extends PBRTechnique {
     }
 
     @Override
-    protected void configureKey(ViewPort vp, int node, RenderKey<Key> key) {
+    protected Object getKeyContext(ViewPort vp) {
+        return List.of(super.getKeyContext(vp), ShadowViewPort.passOf(vp).getCasterKeyState());
+    }
+
+    @Override
+    protected void configureKey(ViewPort vp, int node, RenderKey key) {
         super.configureKey(vp, node, key);
         ShadowViewPort.passOf(vp).setupCasterPipeline(key.getPipeline());
     }

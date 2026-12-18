@@ -47,6 +47,26 @@ import java.util.function.Function;
 public class PipelineKey {
 
     /**
+     * The property types {@link #populate(Node)} reads off a node. A cached key made from a node
+     * is stale once any of them, or the node's mesh, changes.
+     */
+    public static final List<Class<? extends Property<?>>> NODE_PROPERTIES = List.of(PolygonModeType.class,
+            CullModeType.class, DepthTestType.class, ColorWriteMask.class, Blend.class, Stencil.class);
+
+    /**
+     * Gets an object telling apart frame buffers by what {@link #setAttachments} takes from them:
+     * equal for frame buffers whose attachments give pipelines rendering to them the same state.
+     *
+     * @param frameBuffer frame buffer
+     * @return comparable description of the frame buffer's attachments
+     */
+    public static Object attachmentsOf(FrameBuffer frameBuffer) {
+        PipelineKey key = new PipelineKey();
+        key.setAttachments(frameBuffer);
+        return key;
+    }
+
+    /**
      * Builds a key from {@code node}'s current render-state components, falling back to
      * this class's defaults for any component {@code node} does not have. Leaves
      * {@link #getVertexInput()} {@link VertexInput#empty() empty}, suitable for a
@@ -181,6 +201,8 @@ public class PipelineKey {
     private Format stencilFormat = null;
     private Set<DynamicState> dynamicStates = Collections.emptySet();
 
+    private Integer hash;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -215,9 +237,12 @@ public class PipelineKey {
 
     @Override
     public int hashCode() {
-        return Objects.hash(topology, winding, primitiveRestart, polygonMode, cullMode, depthTest,
-                colorWriteMask, blend, stencil, vertexInput, pushConstants, specialization, depthClamp, depthBoundsTest,
-                rasterizerDiscard, logicOp, samples, colorFormats, depthFormat, stencilFormat, dynamicStates);
+        if (hash == null) {
+            hash = Objects.hash(topology, winding, primitiveRestart, polygonMode, cullMode, depthTest,
+                    colorWriteMask, blend, stencil, vertexInput, pushConstants, specialization, depthClamp, depthBoundsTest,
+                    rasterizerDiscard, logicOp, samples, colorFormats, depthFormat, stencilFormat, dynamicStates);
+        }
+        return hash;
     }
 
     public Topology getTopology() {
@@ -291,7 +316,6 @@ public class PipelineKey {
     public void setStencil(StencilTest stencil) {
         this.stencil = stencil;
     }
-
     /**
      * Gets the vertex input layout a technique's shader needs to read a node's mesh.
      * Empty (not null) for a technique that reads vertex data itself (vertex pulling)

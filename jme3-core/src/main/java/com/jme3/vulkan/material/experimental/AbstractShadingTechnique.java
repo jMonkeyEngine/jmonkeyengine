@@ -15,6 +15,7 @@ import com.jme3.vulkan.pipeline.PipelineLayout;
 import com.jme3.vulkan.pipeline.Pipeline;
 import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.Property;
 import com.jme3.vulkan.scene.properties.LodSelectorType;
 import com.jme3.vulkan.shadergen.Shader;
 import org.lwjgl.system.MemoryUtil;
@@ -34,7 +35,10 @@ import java.util.Map;
  * <p>
  * Rendering puts each node given in a {@link RenderBucket} by the {@link RenderKey}
  * {@link #createRenderKey created} for it, so nodes with equal keys share one, and hands the
- * buckets to {@link #renderBuckets}. Buckets are in the order of their first node, except that
+ * buckets to {@link #renderBuckets}. Keys are kept in the scene's {@link RenderKeyCache}, one table
+ * per {@link #getKeyContext key context}, and a node's key is only created again once it is
+ * invalidated: when the node's mesh changes, when a property type {@link #watchProperties watched}
+ * by a technique changes for it, or when its LOD changes. Buckets are in the order of their first node, except that
  * buckets with equal pipelines are put next to each other; the nodes of a bucket keep the order
  * given. A {@link com.jme3.vulkan.render.Bucket} that needs its nodes drawn in a strict order hands
  * them over one at a time.
@@ -52,6 +56,10 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
     // read by every vertex attribute a mesh lacks; null attributes read 4 bytes at offset zero
     private final GpuBuffer nullVertexBuffer;
     private final Map<PipelineKey, Pipeline> pipelineCache = new HashMap<>();
+    private final RenderKeyCache keyCache;
+    // the table of keys of each key context, and the render call each was last used by
+    private final Map<Object, ContextKeys<K>> keyTables = new HashMap<>();
+    private long renderCalls;
     private final LodContext lodContext = new LodContext();
     private final BoundingBox tempBounds = new BoundingBox();
 
@@ -72,7 +80,9 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * @param frames cycle of frames in flight
      * @param shader shader to render with, not yet compiled
      * @param tag tag of the nodes to render
-     * @param descriptorKeyCount number of descriptor keys the shader allocates descriptor sets for
+     * @param descriptorKeyCount number of different keys each descriptor set of the shader is
+     *                           allocated for, i.e. the most different parts any one set has
+     *                           among the {@link RenderKey render keys} drawn
      */
     protected AbstractShadingTechnique(Scene scene, Engine engine, FrameCycle frames, S shader, String tag, int descriptorKeyCount) {
         this.scene = scene;
@@ -85,7 +95,65 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
         nullVertexBuffer = engine.createBuffer(BufferType.Streaming, 16, GpuBuffer.Role.Vertex);
         MemoryUtil.memSet(nullVertexBuffer.cache().getAddress(), 0, nullVertexBuffer.capacity());
         nullVertexBuffer.flushCache();
+        keyCache = RenderKeyCache.get(scene);
+        for (Class<? extends Property<?>> p : PipelineKey.NODE_PROPERTIES) {
+            keyCache.watch(p);
+        }
         scene.addTagListener(tag, this);
+    }
+
+    /**
+     * Has the render keys of a node created again whenever its value of any of {@code types}
+     * changes, for the property types that {@link #createRenderKey} or {@link #configureKey} read
+     * the values of. Subclasses call this, e.g. from their constructor, for each property type
+     * they read; the {@link PipelineKey#NODE_PROPERTIES pipeline key's} are watched already.
+     *
+     * @param types property types render keys are made from
+     */
+    @SafeVarargs
+    protected final void watchProperties(Class<? extends Property<?>>... types) {
+        for (Class<? extends Property<?>> t : types) {
+            keyCache.watch(t);
+        }
+    }
+
+    /**
+     * Like {@link #watchProperties}, but for property types only checked for presence, e.g. with
+     * {@link Scene#hasProperty}: keys are only created again when a node gains or loses a value.
+     *
+     * @param types property types whose presence render keys depend on
+     */
+    @SafeVarargs
+    protected final void watchPresence(Class<? extends Property<?>>... types) {
+        for (Class<? extends Property<?>> t : types) {
+            keyCache.watchPresence(t);
+        }
+    }
+
+    /**
+     * Gets what the render keys made for nodes rendered by {@code vp} depend on besides the nodes:
+     * keys are cached separately for each different context, so everything
+     * {@link #createRenderKey} and {@link #configureKey} read from {@code vp} or from outside the
+     * scene must tell contexts apart. By default, the viewport itself and the formats of its output
+     * frame buffer. Overrides should combine their own state with this method's result of their
+     * superclass, e.g. in a list. Called once per {@link #render render} call.
+     *
+     * @param vp viewport being rendered
+     * @return context of the keys, compared with {@code equals}
+     */
+    protected Object getKeyContext(ViewPort vp) {
+        return List.of(vp, PipelineKey.attachmentsOf(vp.getOutputFrameBuffer()));
+    }
+
+    /**
+     * Discards every render key this technique cached, e.g. after a change to state its keys are
+     * made from that no {@link #getKeyContext key context} tells apart.
+     */
+    public void invalidateKeys() {
+        for (ContextKeys<K> c : keyTables.values()) {
+            keyCache.removeTable(c.table);
+        }
+        keyTables.clear();
     }
 
     @Override
@@ -95,18 +163,23 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
         }
         try {
             lodContext.setViewPort(vp);
+            RenderKeyCache.Table<K> keys = keyTable(vp);
             for (int i = 0, n = nodes.size(); i < n; i++) {
                 int node = nodes.get(i);
-                K key = createRenderKey(vp, node);
-                configureKey(vp, node, key);
-                key.seal();
+                K key = keys.get(node);
+                // the LOD is selected every frame, since it depends on the camera
+                if (key == null || key.getLod() != selectLod(node, key.getMesh())) {
+                    key = createRenderKey(vp, node);
+                    configureKey(vp, node, key);
+                    key.seal();
+                    key = keys.put(node, key);
+                }
                 bucketOf(key).add(node);
             }
             // stable, so buckets with the same pipeline keep the order they were created in
             buckets.sort(byPipeline);
             renderBuckets(cmd, vp, buckets);
         } finally {
-            // keys are not held past the frame, so neither are their meshes and textures
             for (RenderBucket<K> b : buckets) {
                 b.reset(null);
             }
@@ -114,6 +187,27 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
             bucketsByKey.clear();
             pipelineOrder.clear();
         }
+    }
+
+    /**
+     * Gets the table of keys of the {@link #getKeyContext key context} of {@code vp}, creating it
+     * if needed. Tables not used by the last {@value #KEY_TABLE_LIFETIME} render calls are
+     * discarded, so contexts no longer rendered don't keep their keys' meshes and textures.
+     */
+    private RenderKeyCache.Table<K> keyTable(ViewPort vp) {
+        long call = ++renderCalls;
+        if (call % KEY_TABLE_LIFETIME == 0) {
+            keyTables.values().removeIf(c -> {
+                boolean stale = call - c.lastUsed > KEY_TABLE_LIFETIME;
+                if (stale) {
+                    keyCache.removeTable(c.table);
+                }
+                return stale;
+            });
+        }
+        ContextKeys<K> c = keyTables.computeIfAbsent(getKeyContext(vp), k -> new ContextKeys<>(keyCache.createTable()));
+        c.lastUsed = call;
+        return c.table;
     }
 
     /**
@@ -141,6 +235,10 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * {@link #selectLod selected} for it and whatever else its draw depends on, such as textures.
      * The key is then {@link #configureKey configured} and sealed. Nodes with equal keys are drawn
      * together.
+     * <p>
+     * The key is cached, so it may only depend on the node's mesh, the property types
+     * {@link #watchProperties watched}, the LOD selected and the {@link #getKeyContext key context}
+     * of {@code vp}.
      *
      * @param vp viewport rendering the node
      * @param node node id, of a node {@link #select selected} by this technique
@@ -153,7 +251,8 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * {@link RenderKey#specialize sets the specialization constants} the node's pipeline
      * needs, and changes the key's {@link RenderKey#getPipeline() pipeline key}, e.g. for a pass's
      * render state. Constants not set keep the default their shader declared. Overrides should
-     * call this method of their superclass.
+     * call this method of their superclass. Like {@link #createRenderKey}, it may only read what
+     * the cached key may depend on.
      *
      * @param vp viewport rendering the node
      * @param node node id, of a node {@link #select selected} by this technique
@@ -250,6 +349,19 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      */
     public String getTag() {
         return tag;
+    }
+
+    private static final int KEY_TABLE_LIFETIME = 1024;
+
+    private static final class ContextKeys<K> {
+
+        private final RenderKeyCache.Table<K> table;
+        private long lastUsed;
+
+        private ContextKeys(RenderKeyCache.Table<K> table) {
+            this.table = table;
+        }
+
     }
 
 }

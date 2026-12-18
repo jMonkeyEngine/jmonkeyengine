@@ -21,10 +21,10 @@ import com.jme3.vulkan.shadergen.impl.Unshaded;
  * <p>
  * Nodes are drawn instanced, as {@link InstancedTechnique} describes. Nodes with different color
  * maps have different {@link Key render keys}, so they are drawn separately, each color map with
- * descriptor sets of its own; the technique renders at most as many different color maps as it
- * has descriptor keys.
+ * a descriptor set of its own; the technique renders at most as many different color maps as it
+ * has descriptor keys. Every draw shares the other descriptor sets.
  */
-public class UnshadedTechnique extends InstancedTechnique<Unshaded, RenderKey<UnshadedTechnique.Key>> {
+public class UnshadedTechnique extends InstancedTechnique<Unshaded, RenderKey> {
 
     public static final String TAG = "unshaded";
 
@@ -48,34 +48,37 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded, RenderKey<Un
      * @param frames cycle of frames in flight
      * @param memberCount number of nodes the material and instance buffers initially have room for
      * @param shader shader to render with, not yet compiled
-     * @param descriptorKeyCount number of descriptor keys to allocate descriptor sets for
+     * @param descriptorKeyCount number of different keys each descriptor set is allocated for
      */
     protected UnshadedTechnique(Scene scene, Engine engine, FrameCycle frames, int memberCount, Unshaded shader, int descriptorKeyCount) {
         super(scene, engine, frames, shader, TAG, memberCount, descriptorKeyCount,
                 materialPipe(scene, engine, memberCount, MaterialPipe.class, new Unshaded.Material(), MaterialPipe::new));
+        watchProperties(ColorMap.class);
+        watchPresence(BaseColor.class, AlphaDiscardThreshold.class, Desaturation.class);
     }
 
     @Override
-    protected RenderKey<Key> createRenderKey(ViewPort vp, int node) {
+    protected RenderKey createRenderKey(ViewPort vp, int node) {
         Mesh mesh = scene.getMesh(node);
         PipelineKey pipeline = PipelineKey.create(scene.getNode(node), shader, layout, vp.getOutputFrameBuffer());
-        return new RenderKey<>(shader, pipeline, new Key(scene.getProperty(ColorMap.class, node, null)), mesh, selectLod(node, mesh));
+        return new RenderKey(shader, pipeline, mesh, selectLod(node, mesh))
+                .addDescriptor(shader.colorMap.getSet(), new Key(scene.getProperty(ColorMap.class, node, null)));
     }
 
     @Override
-    protected void configureKey(ViewPort vp, int node, RenderKey<Key> key) {
+    protected void configureKey(ViewPort vp, int node, RenderKey key) {
         super.configureKey(vp, node, key);
         key.specialize(shader.VERTEX_COLOR, key.getMesh().containsVertexAttribute(CommonAttributes.color));
         key.specialize(shader.COLOR, scene.hasProperty(BaseColor.class, node));
-        key.specialize(shader.COLORMAP, key.getDescriptor().colorMap != null);
+        key.specialize(shader.COLORMAP, key.getDescriptor(shader.colorMap.getSet(), Key.class).colorMap != null);
         key.specialize(shader.DISCARD_ALPHA, scene.hasProperty(AlphaDiscardThreshold.class, node));
         key.specialize(shader.DESATURATE, scene.hasProperty(Desaturation.class, node));
     }
 
     @Override
-    protected void setDescriptors(ViewPort vp, RenderKey<Key> key) {
+    protected void setDescriptors(ViewPort vp, RenderKey key) {
         super.setDescriptors(vp, key);
-        shader.colorMap.setIfUsed(key.getDescriptor(), key.getDescriptor().colorMap);
+        shader.colorMap.setIfUsed(key.getDescriptor(), key.getDescriptor(shader.colorMap.getSet(), Key.class).colorMap);
     }
 
     /**
@@ -92,7 +95,8 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded, RenderKey<Un
     }
 
     /**
-     * A render key that also tells apart color maps, by identity.
+     * This technique's descriptor part of the color map's descriptor set: the color map, by
+     * identity.
      */
     public class Key {
 

@@ -36,6 +36,7 @@ import com.jme3.vulkan.images.newimage.ImageInfo;
 import com.jme3.vulkan.images.newimage.ImageView;
 import com.jme3.vulkan.images.newimage.SamplerInfo;
 import com.jme3.vulkan.material.experimental.PBRTechnique;
+import com.jme3.vulkan.material.experimental.UnshadedTechnique;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
@@ -46,7 +47,9 @@ import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.util.Flag;
 import com.jme3.window.*;
+import com.jme3.window.Window;
 
+import java.awt.*;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -124,21 +127,26 @@ public class Jme4PBR implements App {
                 .setColor(new ColorRGBA(30f, 12f, 4f, 1f))
                 .setRadius(20f);
         scene.getOrCreateTechnique(PBRTechnique.class, s -> new PBRTechnique(s, engine, scheduler.getCycle(), 32));
+        scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 20 * 20 * 20));
 
         // metallic increases to the right, roughness increases downward
         Mesh sphere = new Sphere(engine, 32, 32, 1f);
-        int count = 5;
+        //Mesh sphere = new Box(engine, 1f, 1f, 1f);
+        int count = 20;
         float spacing = 2.5f;
         for (int i = 0; i < count; i++) {
             for (int j = 0; j < count; j++) {
-                Node ball = scene.createNode();
-                ball.makeRoot();
-                ball.setTranslation(i * spacing, (count - 1 - j) * spacing, 0);
-                ball.setMesh(sphere);
-                ball.setTag(PBRTechnique.TAG);
-                ball.set(BaseColor.class, new ColorRGBA(1f, 0.77f, 0.34f, 1f));
-                ball.set(Metallic.class, i / (count - 1f));
-                ball.set(Roughness.class, Math.max(j / (count - 1f), 0.05f));
+                for (int k = 0; k < count; k++) {
+                    Node ball = scene.createNode();
+                    ball.makeRoot();
+                    ball.setTranslation(i * spacing, (count - 1 - j) * spacing, k * spacing);
+                    ball.setMesh(sphere);
+                    ball.setTag(UnshadedTechnique.TAG);
+                    ball.setTag(PBRTechnique.TAG);
+                    ball.set(BaseColor.class, new ColorRGBA(1f, 0.77f, 0.34f, 1f));
+                    ball.set(Metallic.class, i / (count - 1f));
+                    ball.set(Roughness.class, Math.max(j / (count - 1f), 0.05f));
+                }
             }
         }
 
@@ -168,8 +176,9 @@ public class Jme4PBR implements App {
 
         cam = new PerspectiveCamera();
         float center = (count - 1) * spacing * 0.5f;
-        cam.setLocation(center, center - 1f, -15f);
+        cam.setLocation(center, center - 1f, -50f);
         cam.lookAtDirection(Vector3f.UNIT_Z, Vector3f.UNIT_Y);
+        cam.setFarDistance(1000f);
         // sized to each acquired image when rendering, which can differ from the window size
         viewport = new ViewPort(cam, scene, new ViewPortArea(1, 1));
         viewport.getLoadStorePolicy().setDepthStore(EngineImage.Store.DontCare);
@@ -186,6 +195,7 @@ public class Jme4PBR implements App {
         inputManager.update(tpf);
         scheduler.runFrame(runner);
         ResourceLifecycle.flush();
+        System.out.println("FPS: " + runner.getTimer().getFrameRate());
     }
 
     @Override

@@ -96,7 +96,7 @@ public class PackedLightBuffer implements LightBuffer {
     private final FrameCycle frames;
     private ByteBuffer data;
     private Light[] lights;
-    private int size = 0;
+    private int count = 0;
     private final GpuBuffer[] slots;
     private final long[] slotVersions;
     private long version = 0;
@@ -122,12 +122,12 @@ public class PackedLightBuffer implements LightBuffer {
     public Light create(com.jme3.light.Light.Type type) {
         checkType(type);
         checkNotDestroyed();
-        if (size == lights.length) {
-            grow(size + (size >> 1) + 1);
+        if (count == lights.length) {
+            grow(count + (count >> 1) + 1);
         }
-        Light light = new Light(size);
-        lights[size++] = light;
-        data.putInt(0, size);
+        Light light = new Light(count);
+        lights[count++] = light;
+        data.putInt(0, count);
         light.setColor(ColorRGBA.White);
         light.setPosition(Vector3f.ZERO);
         light.setRadius(1f);
@@ -139,24 +139,24 @@ public class PackedLightBuffer implements LightBuffer {
 
     @Override
     public Light get(int index) {
-        if (index < 0 || index >= size) {
-            throw new IndexOutOfBoundsException("Index " + index + " out of bounds for size " + size);
+        if (index < 0 || index >= count) {
+            throw new IndexOutOfBoundsException("Index " + index + " out of bounds for count " + count);
         }
         return lights[index];
     }
 
     @Override
-    public int size() {
-        return size;
+    public int count() {
+        return count;
     }
 
     @Override
     public void clear() {
-        for (int i = 0; i < size; i++) {
+        for (int i = 0; i < count; i++) {
             lights[i].index = -1;
             lights[i] = null;
         }
-        size = 0;
+        count = 0;
         data.putInt(0, 0);
         version++;
     }
@@ -176,7 +176,7 @@ public class PackedLightBuffer implements LightBuffer {
         }
         if (slotVersions[slot] != version) {
             ByteBuffer dst = buffer.cache().getBytes();
-            MemoryUtil.memCopy(MemoryUtil.memAddress0(data), MemoryUtil.memAddress0(dst), getDataSize());
+            MemoryUtil.memCopy(MemoryUtil.memAddress0(data), MemoryUtil.memAddress0(dst), size());
             buffer.flushCache();
             slotVersions[slot] = version;
         }
@@ -209,7 +209,7 @@ public class PackedLightBuffer implements LightBuffer {
 
             @Override
             public boolean hasNext() {
-                return next < size;
+                return next < count;
             }
 
             @Override
@@ -246,12 +246,23 @@ public class PackedLightBuffer implements LightBuffer {
     }
 
     /**
+     * Describes the {@link #getBuffer() current device buffer} to descriptors from its start.
+     *
+     * @return 0
+     */
+    @Override
+    public int offset() {
+        return 0;
+    }
+
+    /**
      * Gets the number of bytes of the device buffers shaders read: the header and every light.
      *
      * @return size of the lights' data in bytes
      */
-    public int getDataSize() {
-        return HEADER + size * STRIDE;
+    @Override
+    public int size() {
+        return HEADER + count * STRIDE;
     }
 
     /**
@@ -269,7 +280,7 @@ public class PackedLightBuffer implements LightBuffer {
 
     private void remove(Light light) {
         int index = light.index;
-        int last = --size;
+        int last = --count;
         if (index != last) {
             // the last light fills the gap, so the lights stay contiguous
             MemoryUtil.memCopy(MemoryUtil.memAddress0(data) + HEADER + (long) last * STRIDE,
@@ -279,7 +290,7 @@ public class PackedLightBuffer implements LightBuffer {
         }
         lights[last] = null;
         light.index = -1;
-        data.putInt(0, size);
+        data.putInt(0, count);
         version++;
     }
 

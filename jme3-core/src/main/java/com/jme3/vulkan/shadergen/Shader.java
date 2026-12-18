@@ -81,7 +81,9 @@ public abstract class Shader implements SpecializationTarget {
     /**
      * @param engine engine to create the shader's resources with
      * @param frames cycle of frames in flight; descriptor sets are kept per slot of it
-     * @param descriptorKeyCount number of descriptor keys to allocate sets for
+     * @param descriptorKeyCount number of different keys each descriptor set is to be allocated
+     *                           for; a {@link DescriptorSetKeys} counts once for each set by
+     *                           the key it gives that set
      */
     public void compile(Engine engine, FrameCycle frames, int descriptorKeyCount) {
         compile(engine, frames, descriptorKeyCount, false);
@@ -97,7 +99,9 @@ public abstract class Shader implements SpecializationTarget {
      *
      * @param engine engine to create the shader's resources with
      * @param frames cycle of frames in flight; descriptor sets are kept per slot of it
-     * @param descriptorKeyCount number of descriptor keys to allocate sets for
+     * @param descriptorKeyCount number of different keys each descriptor set is to be allocated
+     *                           for; a {@link DescriptorSetKeys} counts once for each set by
+     *                           the key it gives that set
      * @param debug true to generate readable code that marks where each block comes from
      * @throws IllegalStateException if this shader is compiled or being compiled already
      */
@@ -674,7 +678,7 @@ public abstract class Shader implements SpecializationTarget {
     /**
      * Gets the descriptor sets to render {@code key} with this frame, writing any changed resources first.
      *
-     * @param key key to render
+     * @param key key to render; a {@link DescriptorSetKeys} keys each set by its key for the set
      * @return sets indexed by set number, matching the shader's set layouts; null where a set has no bindings
      */
     public DescriptorSet[] updateDescriptors(Object key) {
@@ -683,7 +687,7 @@ public abstract class Shader implements SpecializationTarget {
         for (int i = 0; i < sets.length; i++) {
             DescriptorSetCache<Object> c = descriptors.get(i);
             if (c != null) {
-                sets[i] = c.update(key);
+                sets[i] = c.update(DescriptorSetKeys.resolve(key, i));
             }
         }
         return sets;
@@ -695,7 +699,8 @@ public abstract class Shader implements SpecializationTarget {
      *
      * @param g global the resource is mapped to
      * @param descriptor descriptor index within the global
-     * @param key key (typically a node) the resource belongs to
+     * @param key key (typically a node) the resource belongs to; a {@link DescriptorSetKeys}
+     *            gives the key of {@code g}'s set
      * @param resource resource
      * @throws IllegalArgumentException if {@code g} is not used by this shader
      */
@@ -704,7 +709,7 @@ public abstract class Shader implements SpecializationTarget {
         if (usedGlobals.get(g.getKey()) != g) {
             throw new IllegalArgumentException("Global is not a descriptor used by shader \"" + name + "\": " + g.getKey());
         }
-        descriptors.get(g.getSet()).get(key).set(getBinding(g), descriptor, resource);
+        descriptors.get(g.getSet()).get(DescriptorSetKeys.resolve(key, g.getSet())).set(getBinding(g), descriptor, resource);
     }
 
     /**
@@ -779,15 +784,18 @@ public abstract class Shader implements SpecializationTarget {
 
     /**
      * Releases every descriptor set of {@code key}, e.g. when the node is no longer rendered with
-     * this shader. Resources must be assigned again if {@code key} is rendered later.
+     * this shader. Resources must be assigned again if {@code key} is rendered later. A
+     * {@link DescriptorSetKeys} releases the key it gives each set, which other keys giving the
+     * same key to a set share.
      *
      * @param key key to release
      */
     public void releaseDescriptors(Object key) {
         checkCompiled();
-        for (DescriptorSetCache<Object> c : descriptors) {
+        for (int i = 0; i < descriptors.size(); i++) {
+            DescriptorSetCache<Object> c = descriptors.get(i);
             if (c != null) {
-                c.release(key);
+                c.release(DescriptorSetKeys.resolve(key, i));
             }
         }
     }

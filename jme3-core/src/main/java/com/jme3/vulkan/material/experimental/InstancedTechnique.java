@@ -22,7 +22,6 @@ import com.jme3.vulkan.shadergen.DescriptorGlobal;
 import com.jme3.vulkan.shadergen.impl.InstancedShader;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.function.BiFunction;
 
 /**
@@ -41,7 +40,7 @@ import java.util.function.BiFunction;
  * @param <S> shader type
  * @param <K> render key type
  */
-public abstract class InstancedTechnique <S extends InstancedShader, K extends RenderKey<?>> extends AbstractShadingTechnique<S, K> {
+public abstract class InstancedTechnique <S extends InstancedShader, K extends RenderKey> extends AbstractShadingTechnique<S, K> {
 
     /**
      * The values pushed before each draw, {@link InstancedShader#createConstants() created} by
@@ -62,7 +61,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
      * @param shader shader to render with, not yet compiled
      * @param tag tag of the nodes to render
      * @param memberCount number of nodes the instance buffers initially have room for
-     * @param descriptorKeyCount number of descriptor keys to allocate descriptor sets for
+     * @param descriptorKeyCount number of different keys each descriptor set is allocated for
      * @param materials pipe of the nodes' materials, laid out std430 as the shader reads them; see
      *                  {@link #materialPipe}
      */
@@ -72,6 +71,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
         this.materials = materials;
         worldMatrices = new InstanceBuffer<>(engine, frames, new WorldMatrix(), memberCount);
         instanceIndices = new InstanceBuffer<>(engine, frames, new InstanceIndices(), memberCount);
+        watchProperties(BoneMatrices.class);
     }
 
     /**
@@ -105,8 +105,6 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
         constants.viewProjection.set(vp.getCamera().getViewProjectionMatrix());
         constants.cameraPosition.set(vp.getCamera().getLocation());
         PipelineKey boundPipeline = null;
-        // a flag rather than a null descriptor, since a descriptor may be null
-        boolean descriptorsAssigned = false;
         Object assignedDescriptors = null;
         for (RenderBucket<K> bucket : buckets) {
             K key = bucket.getKey();
@@ -114,8 +112,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
                 boundPipeline = key.getPipeline();
                 bindPipeline(cmd, boundPipeline);
             }
-            if (!descriptorsAssigned || !Objects.equals(key.getDescriptor(), assignedDescriptors)) {
-                descriptorsAssigned = true;
+            if (!key.getDescriptor().equals(assignedDescriptors)) {
                 assignedDescriptors = key.getDescriptor();
                 setDescriptors(vp, key);
             }
@@ -129,10 +126,13 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
     }
 
     /**
-     * Assigns the resources of the descriptor sets of {@code key}. Called before a draw whenever
-     * its key differs from the previous draw's, so the resources may only depend on what the key
-     * tells apart. Resources the shader's entry points do not use are skipped by
-     * {@link DescriptorGlobal#setIfUsed}.
+     * Assigns the resources of the descriptor sets of {@code key}, under its
+     * {@link RenderKey#getDescriptor() descriptor key}. Called before a draw whenever its
+     * descriptor key differs from the previous draw's, so the resources of each set may only
+     * depend on what the key's descriptor parts of that set tell apart; the sets drawn here hold
+     * the same resources for every draw. Resources the shader's entry points do not use are
+     * skipped by {@link DescriptorGlobal#setIfUsed}. Overrides should call this method of their
+     * superclass.
      *
      * @param vp viewport being rendered
      * @param key render key of the draw

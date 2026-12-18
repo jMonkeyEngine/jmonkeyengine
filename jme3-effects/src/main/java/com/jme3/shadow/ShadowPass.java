@@ -1,6 +1,7 @@
 package com.jme3.shadow;
 
 import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.descriptors.DescriptorSetKeys;
 import com.jme3.vulkan.material.experimental.PipelineKey;
 import com.jme3.vulkan.pipeline.CompareOp;
 import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
@@ -11,6 +12,7 @@ import com.jme3.vulkan.shadergen.SpecializationTarget;
 
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 
@@ -65,6 +67,29 @@ public final class ShadowPass {
         key.setCullMode(renderer.preShadowCullMode);
         key.setDepthTest(new DepthTest(true, true, CompareOp.LessOrEqual, true));
         key.setBlend(new ColorBlendAttachment(false));
+    }
+
+    /**
+     * Gets the renderer's settings that {@link #setupCasterPipeline} applies, to tell apart the
+     * cached render keys of casters (see
+     * {@link com.jme3.vulkan.material.experimental.AbstractShadingTechnique#getKeyContext}).
+     *
+     * @return comparable caster settings
+     */
+    public Object getCasterKeyState() {
+        return Arrays.asList(renderer.preShadowCullMode);
+    }
+
+    /**
+     * Gets the renderer's settings that {@link #specializeReceivers} applies, to tell apart the
+     * cached render keys of receivers (see
+     * {@link com.jme3.vulkan.material.experimental.AbstractShadingTechnique#getKeyContext}).
+     *
+     * @return comparable receiver settings
+     */
+    public Object getReceiverKeyState() {
+        return Arrays.asList(renderer.lightType, renderer.renderBackFacesShadows, renderer.fadeInfo != null,
+                renderer.shadowCompareMode, renderer.edgeFilteringMode);
     }
 
     /**
@@ -128,14 +153,17 @@ public final class ShadowPass {
     /**
      * Assigns the shadow maps and the pass data to the shadow globals of {@code shader} for
      * {@code key}. The renderer releases {@code key}'s descriptors from the shader using
-     * {@code shader} when it is cleaned up.
+     * {@code shader} when it is cleaned up; only those of set {@value ShadowLibrary#SHADOW_SET} if
+     * {@code key} is a {@link DescriptorSetKeys}, since its other sets may be shared with other
+     * passes.
      *
      * @param shader shadow library of the shader rendering the receivers, which is compiled
-     * @param key descriptor key the receivers are rendered with
+     * @param key descriptor key the receivers are rendered with, whose key for set
+     *            {@value ShadowLibrary#SHADOW_SET} must tell this pass apart from others
      */
     public void setReceiverDescriptors(ShadowLibrary shader, Object key) {
         AbstractShadowRenderer.ShadowMap[] maps = renderer.getShadowMaps();
-        descriptorKeys.computeIfAbsent(shader, s -> new HashSet<>()).add(key);
+        descriptorKeys.computeIfAbsent(shader, s -> new HashSet<>()).add(DescriptorSetKeys.resolve(key, ShadowLibrary.SHADOW_SET));
         shader.getShadowPasses().setIfUsed(key, renderer.getPassData());
         boolean linear = renderer.edgeFilteringMode == EdgeFilteringMode.Bilinear;
         for (int i = 0; i < maps.length; i++) {

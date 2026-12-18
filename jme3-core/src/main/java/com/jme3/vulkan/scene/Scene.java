@@ -965,6 +965,16 @@ public class Scene implements Collidable {
     }
 
     /**
+     * Registers {@code listener} to be notified whenever the mesh a node renders changes, whether
+     * its own mesh changed or the one it inherits.
+     *
+     * @param listener listener to notify
+     */
+    public void addMeshListener(PropertyListener<Mesh> listener) {
+        meshes().addListener(listener);
+    }
+
+    /**
      * Sets whether {@code node} passes its mesh down to, or takes its mesh from, other nodes.
      *
      * @param node node id
