@@ -195,7 +195,7 @@ public class PBR extends InstancedShader {
     protected Lighting.Surface readSurface(Vec2 texCoord, Vec3 normal, Vec4 tangent, Vec3 worldPosition,
                                            Vec4 vertColor, Int material) {
         Material m = material(material);
-        Vec3 viewDir = new Vec3(String.format("normalize(%s-%s)", cameraPosition(), worldPosition)).declare();
+        Vec3 viewDir = cameraPosition().sub(worldPosition).normalize().declare();
         Lighting.Surface surface = lighting.createSurface(worldPosition, viewDir, normal);
 
         Vec4 baseColor = new Vec4(m.baseColor.use().toString()).declare();
@@ -208,16 +208,16 @@ public class PBR extends InstancedShader {
         If(DISCARD_ALPHA.use(), () -> {
             If(baseColor.a().lt(m.alphaDiscard.use()), this::Discard);
         });
-        surface.albedo().set(baseColor.rgb());
-        surface.alpha().set(baseColor.a());
+        surface.albedo.set(baseColor.rgb());
+        surface.alpha.set(baseColor.a());
 
-        surface.roughness().set(math.max(m.roughness.use(), Float(1e-4f)));
-        surface.metallic().set(math.max(m.metallic.use(), Float(0f)));
+        surface.roughness.set(math.max(m.roughness.use(), Float(1e-4f)));
+        surface.metallic.set(math.max(m.metallic.use(), Float(0f)));
         If(METALLICROUGHNESSMAP.use(), () -> {
             // ambient occlusion in red, roughness in green, metallic in blue
             Vec4 mr = metallicRoughnessMap.use().sample(texCoord).declare();
-            surface.roughness().multLocal(mr.g());
-            surface.metallic().multLocal(mr.b());
+            surface.roughness.multLocal(mr.g());
+            surface.metallic.multLocal(mr.b());
         });
 
         If(NORMALMAP.use(), () -> {
@@ -234,7 +234,7 @@ public class PBR extends InstancedShader {
                 emissive.multLocal(emissiveMap.use().sample(texCoord));
             });
             Flt scale = math.pow(emissive.a(), m.emissivePower.use()).mult(m.emissiveIntensity.use());
-            surface.emission().set(emissive.rgb().mult(new Vec3(scale)));
+            surface.emission.set(emissive.rgb().mult(new Vec3(scale)));
         });
 
         lighting.calculatePreLightingValues(surface);

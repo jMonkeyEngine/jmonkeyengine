@@ -4,7 +4,6 @@ import com.jme3.vulkan.shadergen.ShaderLogic;
 
 public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
 
-    protected final ShaderLogic logic = ShaderLogic.get();
     protected final String type;
     protected String exp;
 
@@ -18,18 +17,31 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
         return exp;
     }
 
-    @Override @SuppressWarnings("unchecked")
+    /**
+     * Declares a new variable holding this expression. This var is left as it was, so a var
+     * naming something else, such as a struct member, keeps naming it.
+     *
+     * @return the new variable
+     */
+    @Override
     public SELF declare() {
-        String exp = this.exp;
-        emit("%s %s=%s;", type, this.exp = logic.generateUniqueName(), exp);
-        return (SELF)this;
+        return declare(logic().generateUniqueName());
     }
 
     @Override @SuppressWarnings("unchecked")
     public SELF declare(String variableName) {
-        String exp = this.exp;
-        emit("%s %s=%s;", type, this.exp = logic.generateUniqueName(), exp);
-        return (SELF)this;
+        emit("%s %s=%s;", type, variableName, exp);
+        return (SELF)create(variableName);
+    }
+
+    /**
+     * Points this var at another expression, e.g. when the struct holding it as a member is
+     * pointed elsewhere.
+     *
+     * @param exp new expression
+     */
+    void setExpression(String exp) {
+        this.exp = exp;
     }
 
     @Override
@@ -42,11 +54,27 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
     }
 
     protected void emit(String code, Object... args) {
-        logic.add(fmt(code, args));
+        logic().add(fmt(code, args));
     }
 
     protected void emit(String code) {
-        logic.add(code);
+        logic().add(code);
+    }
+
+    /**
+     * Gets the generator of the stage being generated, looked up when needed rather than when
+     * this var is made, since a var may be made outside of generation, e.g. as a member of a
+     * struct describing a buffer.
+     *
+     * @return current generator
+     * @throws IllegalStateException if no stage is being generated
+     */
+    protected static ShaderLogic logic() {
+        ShaderLogic logic = ShaderLogic.get();
+        if (logic == null) {
+            throw new IllegalStateException("No shader stage is being generated.");
+        }
+        return logic;
     }
 
     protected static String fmt(String format, Object... args) {

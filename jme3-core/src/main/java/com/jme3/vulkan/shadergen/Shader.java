@@ -16,6 +16,8 @@ import com.jme3.vulkan.pipeline.PushConstantRange;
 import com.jme3.vulkan.pipeline.SpecializationConstants;
 import com.jme3.vulkan.shadergen.vars.*;
 
+import java.lang.invoke.MethodType;
+import java.lang.invoke.SerializedLambda;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -40,6 +42,11 @@ public abstract class Shader implements SpecializationTarget {
     private final Map<Object, Global<?, ?>> availableGlobals = new HashMap<>();
     private final Map<Object, Global<?, ?>> usedGlobals = new HashMap<>();
     private final Map<ShaderStage, String> sources = new EnumMap<>(ShaderStage.class);
+    private static final StackWalker STACK = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+    // shader function whose body is about to be generated, until it asks calling()
+    private Method pendingBody;
+    // method each shader function reference refers to, by the reference's class
+    private static final Map<Class<?>, Method> REFERENCED_FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<ShaderStage, ShaderModule> modules = new EnumMap<>(ShaderStage.class);
     private final Map<String, Integer> vertexAttributeLocations = new HashMap<>();
     private final Map<Integer, Format> nullAttributeFormats = new HashMap<>();
@@ -315,10 +322,20 @@ public abstract class Shader implements SpecializationTarget {
             signiture.append("){");
             logic.add(signiture.toString());
             func.setAccessible(true);
+            Object ret;
+            // lets calling() tell func it is generating its body, rather than being called
+            Method previousBody = pendingBody;
+            pendingBody = func;
             try {
-                func.invoke(this, (Object[])args);
+                ret = func.invoke(this, (Object[])args);
             } catch (IllegalAccessException | InvocationTargetException e) {
                 throw new RuntimeException(e);
+            } finally {
+                pendingBody = previousBody;
+            }
+            // a function returning its result, rather than calling Return, returns it at its end
+            if (ret != null) {
+                logic.add(String.format("return %s;", ret));
             }
             logic.add("}");
             logic.endBlock();
@@ -327,21 +344,79 @@ public abstract class Shader implements SpecializationTarget {
         return null;
     }
 
+    /**
+     * Finds the method named {@code name} that accepts {@code args}, declared by this shader's
+     * class or any superclass, so private functions of a superclass can be called too. Each
+     * parameter only needs to accept its argument, so an argument may be a subclass of the
+     * parameter's type.
+     */
     private Method getFunction(String name, Var... args) {
-        Class[] types = new Class[args.length];
-        for (int i = 0; i < args.length; i++) {
-            types[i] = args[i].getClass();
+        for (Class<?> clazz = getClass(); clazz != Object.class; clazz = clazz.getSuperclass()) {
+            for (Method m : clazz.getDeclaredMethods()) {
+                if (m.getName().equals(name) && acceptsArguments(m, args)) {
+                    return m;
+                }
+            }
         }
-        try {
-            return getClass().getDeclaredMethod(name, types);
-        } catch (NoSuchMethodException e) {
-            throw new RuntimeException("Function \"" + name + "\" does not exist.", e);
+        throw new IllegalArgumentException("Function \"" + name + "\" accepting the given arguments does not exist in "
+                + getClass().getName() + ".");
+    }
+
+    private static boolean acceptsArguments(Method m, Var... args) {
+        Class<?>[] params = m.getParameterTypes();
+        if (params.length != args.length) {
+            return false;
+        }
+        for (int i = 0; i < params.length; i++) {
+            if (args[i] != null && !params[i].isInstance(args[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Gets the GLSL name of {@code func}: its declaring class's name followed by its own, without
+     * leading underscores, since GLSL reserves names containing two underscores in a row.
+     */
+    private static String getFunctionName(Method func) {
+        String name = func.getName();
+        int start = 0;
+        while (start < name.length() - 1 && name.charAt(start) == '_') {
+            start++;
+        }
+        return func.getDeclaringClass().getName().replace('.', '_').replace('$', '_')
+                + '_' + name.substring(start);
+    }
+
+    /**
+     * Makes this shader generate into the stage being generated, as a library of the shader
+     * generating it, if it is not already generating into that stage.
+     */
+    private void attachToCurrentStage() {
+        ShaderLogic current = ShaderLogic.get();
+        if (current == null) {
+            throw new IllegalStateException("No shader stage is being generated.");
+        }
+        if (logic != current) {
+            compileAsLibrary(current.getSource());
         }
     }
 
+    /**
+     * Gets the type {@code func} returns in GLSL: its {@link Return} annotation's if it has one,
+     * otherwise the {@link Var} type the method itself returns, or void.
+     */
     private Class getFunctionReturnType(Method func) {
         Return ret = func.getAnnotation(Return.class);
-        return ret != null ? ret.value() : void.class;
+        if (ret != null) {
+            return ret.value();
+        }
+        Class<?> type = func.getReturnType();
+        if (type == void.class || Var.class.isAssignableFrom(type)) {
+            return type;
+        }
+        throw new IllegalStateException("Shader function " + func + " must return void or a " + Var.class.getSimpleName() + ".");
     }
 
     private String buildFunctionCallSite(String shaderName, Var... args) {
@@ -781,7 +856,7 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     protected <T extends Var> Result<T> call(String name, Var... args) {
-        return call(getFunction(name), args);
+        return call(getFunction(name, args), args);
     }
 
     /**
@@ -797,6 +872,26 @@ public abstract class Shader implements SpecializationTarget {
         if (func.getAnnotation(EntryPoint.class) != null) {
             throw new IllegalArgumentException("Cannot invoke entry point from a shader.");
         }
+        // libraries are called from the shader using them, so they may not be attached yet
+        attachToCurrentStage();
+        String shaderName = getFunctionName(func);
+        compileFunction(func, shaderName, true);
+        String callSite = buildFunctionCallSite(shaderName, args);
+        Class ret = getFunctionReturnType(func);
+        if (ret != void.class) {
+            return new Result<>((T)Var.createElementVariable(ret, func, callSite));
+        } else {
+            logic.add(callSite);
+            logic.add(";");
+            return null;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T extends Var> Result<T> buildFunc(Method func, Var... args) {
+        if (func.getAnnotation(EntryPoint.class) != null) {
+            throw new IllegalArgumentException("Cannot invoke entry point from a shader.");
+        }
         String shaderName = namespace + '_' + func.getName();
         compileFunction(func, shaderName, true);
         String callSite = buildFunctionCallSite(shaderName, args);
@@ -808,6 +903,215 @@ public abstract class Shader implements SpecializationTarget {
             logic.add(";");
             return null;
         }
+    }
+
+    /*------------------------*\
+    | TYPED FUNCTION CALLS     |
+    \*------------------------*/
+
+    // Each call method compiles the shader function referenced, e.g. this::_brdf, into the stage
+    // the first time it is called, and calls it with the arguments, which the compiler checks
+    // against the function's parameters. A function is called on the shader it is referenced on,
+    // so a library's functions can be referenced on the library. A function returning a value
+    // returns the expression of the call; a void one emits the call as a statement.
+
+    protected <R extends Var> R call(ShaderFunction.Func0<R> function) {
+        return callReference(function);
+    }
+
+    protected void call(ShaderFunction.Proc0 function) {
+        callReference(function);
+    }
+
+    protected <A extends Var, R extends Var> R call(ShaderFunction.Func1<A, R> function, A a) {
+        return callReference(function, a);
+    }
+
+    protected <A extends Var> void call(ShaderFunction.Proc1<A> function, A a) {
+        callReference(function, a);
+    }
+
+    protected <A extends Var, B extends Var, R extends Var> R call(ShaderFunction.Func2<A, B, R> function, A a, B b) {
+        return callReference(function, a, b);
+    }
+
+    protected <A extends Var, B extends Var> void call(ShaderFunction.Proc2<A, B> function, A a, B b) {
+        callReference(function, a, b);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, R extends Var> R call(ShaderFunction.Func3<A, B, C, R> function, A a, B b, C c) {
+        return callReference(function, a, b, c);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var> void call(ShaderFunction.Proc3<A, B, C> function, A a, B b, C c) {
+        callReference(function, a, b, c);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, R extends Var> R call(ShaderFunction.Func4<A, B, C, D, R> function, A a, B b, C c, D d) {
+        return callReference(function, a, b, c, d);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var> void call(ShaderFunction.Proc4<A, B, C, D> function, A a, B b, C c, D d) {
+        callReference(function, a, b, c, d);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, R extends Var> R call(ShaderFunction.Func5<A, B, C, D, E, R> function, A a, B b, C c, D d, E e) {
+        return callReference(function, a, b, c, d, e);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var> void call(ShaderFunction.Proc5<A, B, C, D, E> function, A a, B b, C c, D d, E e) {
+        callReference(function, a, b, c, d, e);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, R extends Var> R call(ShaderFunction.Func6<A, B, C, D, E, F, R> function, A a, B b, C c, D d, E e, F f) {
+        return callReference(function, a, b, c, d, e, f);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var> void call(ShaderFunction.Proc6<A, B, C, D, E, F> function, A a, B b, C c, D d, E e, F f) {
+        callReference(function, a, b, c, d, e, f);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, R extends Var> R call(ShaderFunction.Func7<A, B, C, D, E, F, G, R> function, A a, B b, C c, D d, E e, F f, G g) {
+        return callReference(function, a, b, c, d, e, f, g);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var> void call(ShaderFunction.Proc7<A, B, C, D, E, F, G> function, A a, B b, C c, D d, E e, F f, G g) {
+        callReference(function, a, b, c, d, e, f, g);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, R extends Var> R call(ShaderFunction.Func8<A, B, C, D, E, F, G, H, R> function, A a, B b, C c, D d, E e, F f, G g, H h) {
+        return callReference(function, a, b, c, d, e, f, g, h);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var> void call(ShaderFunction.Proc8<A, B, C, D, E, F, G, H> function, A a, B b, C c, D d, E e, F f, G g, H h) {
+        callReference(function, a, b, c, d, e, f, g, h);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, R extends Var> R call(ShaderFunction.Func9<A, B, C, D, E, F, G, H, I, R> function, A a, B b, C c, D d, E e, F f, G g, H h, I i) {
+        return callReference(function, a, b, c, d, e, f, g, h, i);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var> void call(ShaderFunction.Proc9<A, B, C, D, E, F, G, H, I> function, A a, B b, C c, D d, E e, F f, G g, H h, I i) {
+        callReference(function, a, b, c, d, e, f, g, h, i);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, R extends Var> R call(ShaderFunction.Func10<A, B, C, D, E, F, G, H, I, J, R> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j) {
+        return callReference(function, a, b, c, d, e, f, g, h, i, j);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var> void call(ShaderFunction.Proc10<A, B, C, D, E, F, G, H, I, J> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j) {
+        callReference(function, a, b, c, d, e, f, g, h, i, j);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, K extends Var, R extends Var> R call(ShaderFunction.Func11<A, B, C, D, E, F, G, H, I, J, K, R> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j, K k) {
+        return callReference(function, a, b, c, d, e, f, g, h, i, j, k);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, K extends Var> void call(ShaderFunction.Proc11<A, B, C, D, E, F, G, H, I, J, K> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j, K k) {
+        callReference(function, a, b, c, d, e, f, g, h, i, j, k);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, K extends Var, L extends Var, R extends Var> R call(ShaderFunction.Func12<A, B, C, D, E, F, G, H, I, J, K, L, R> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j, K k, L l) {
+        return callReference(function, a, b, c, d, e, f, g, h, i, j, k, l);
+    }
+
+    protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, K extends Var, L extends Var> void call(ShaderFunction.Proc12<A, B, C, D, E, F, G, H, I, J, K, L> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j, K k, L l) {
+        callReference(function, a, b, c, d, e, f, g, h, i, j, k, l);
+    }
+
+    /**
+     * Tells a shader function whether it is being called, or is generating its body. This lets
+     * one public method be both the function's body and the way to call it, starting with:
+     * <pre>{@code
+     * public Vec3 fresnel(Flt vh, Vec3 f0) {
+     *     if (calling()) return call(this::fresnel, vh, f0);
+     *     // the body, which returns the function's result
+     * }
+     * }</pre>
+     * Calling the function compiles it into the stage, by invoking the method again with its
+     * parameters, for which this returns false, then emits the call. Must be the first call the
+     * function makes, from the function itself.
+     *
+     * @return true if the calling method is being called, false if it is generating its body
+     */
+    protected boolean calling() {
+        Method body = pendingBody;
+        if (body == null) {
+            return true;
+        }
+        StackWalker.StackFrame caller = STACK.walk(frames -> frames.skip(1).findFirst()).orElseThrow();
+        if (caller.getDeclaringClass() == body.getDeclaringClass() && caller.getMethodName().equals(body.getName())
+                && caller.getMethodType().equals(MethodType.methodType(body.getReturnType(), body.getParameterTypes()))) {
+            // consumed, so functions the body calls are called rather than generated
+            pendingBody = null;
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Calls the shader function {@code function} refers to, on the shader it was referenced on,
+     * which may be a library rather than this shader.
+     */
+    private <T extends Var> T callReference(ShaderFunction function, Var... args) {
+        SerializedLambda lambda = serialize(function);
+        if (lambda.getCapturedArgCount() == 0 || !(lambda.getCapturedArg(0) instanceof Shader)) {
+            throw new IllegalArgumentException("Shader function must be referenced on a shader instance, e.g. this::_function.");
+        }
+        Shader target = (Shader)lambda.getCapturedArg(0);
+        Method func = REFERENCED_FUNCTIONS.computeIfAbsent(function.getClass(), c -> findReferencedMethod(lambda));
+        Result<T> result = target.call(func, args);
+        return result != null ? result.use() : null;
+    }
+
+    private static SerializedLambda serialize(ShaderFunction function) {
+        try {
+            Method writeReplace = function.getClass().getDeclaredMethod("writeReplace");
+            writeReplace.setAccessible(true);
+            return (SerializedLambda)writeReplace.invoke(function);
+        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException | ClassCastException e) {
+            throw new IllegalArgumentException("Shader function must be a method reference.", e);
+        }
+    }
+
+    private static Method findReferencedMethod(SerializedLambda lambda) {
+        String name = lambda.getImplMethodName();
+        if (name.startsWith("lambda$")) {
+            throw new IllegalArgumentException("Shader function must be a method reference, not a lambda expression.");
+        }
+        try {
+            Class<?> owner = Class.forName(lambda.getImplClass().replace('/', '.'), false, Shader.class.getClassLoader());
+            for (Method m : owner.getDeclaredMethods()) {
+                if (m.getName().equals(name) && descriptor(m).equals(lambda.getImplMethodSignature())) {
+                    return m;
+                }
+            }
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("Class of shader function " + name + " not found.", e);
+        }
+        throw new IllegalStateException("Shader function " + lambda.getImplClass() + "." + name + " not found.");
+    }
+
+    private static String descriptor(Method m) {
+        StringBuilder d = new StringBuilder("(");
+        for (Class<?> p : m.getParameterTypes()) {
+            d.append(descriptor(p));
+        }
+        return d.append(')').append(descriptor(m.getReturnType())).toString();
+    }
+
+    private static String descriptor(Class<?> c) {
+        if (c.isArray()) return c.getName().replace('.', '/');
+        if (c == void.class) return "V";
+        if (c == boolean.class) return "Z";
+        if (c == byte.class) return "B";
+        if (c == char.class) return "C";
+        if (c == short.class) return "S";
+        if (c == int.class) return "I";
+        if (c == long.class) return "J";
+        if (c == float.class) return "F";
+        if (c == double.class) return "D";
+        return "L" + c.getName().replace('.', '/') + ";";
     }
 
     protected Bool Bool(boolean b) {
@@ -879,40 +1183,45 @@ public abstract class Shader implements SpecializationTarget {
 
     protected <T extends Var> void For(T iterator, Function<T, Bool> condition, Consumer<T> update, Consumer<T> body) {
         logic.add("for(");
-        iterator.declare();
-        logic.add(condition.apply(iterator).toString());
+        T it = declared(iterator);
+        logic.add(condition.apply(it).toString());
         logic.add(";){");
-        body.accept(iterator);
-        update.accept(iterator);
+        body.accept(it);
+        update.accept(it);
         logic.add("}");
     }
 
     protected <T extends Var> void For(T iterator, Function<T, Bool> condition, Consumer<T> body) {
         logic.add("for(");
-        iterator.declare();
-        logic.add(condition.apply(iterator).toString());
+        T it = declared(iterator);
+        logic.add(condition.apply(it).toString());
         logic.add(";){");
-        body.accept(iterator);
+        body.accept(it);
         logic.add("}");
     }
 
     protected <T extends Var> void For(T iterator, Bool condition, Consumer<T> update, Consumer<T> body) {
         logic.add("for(");
-        iterator.declare();
+        T it = declared(iterator);
         logic.add(condition.toString());
         logic.add(";){");
-        body.accept(iterator);
-        update.accept(iterator);
+        body.accept(it);
+        update.accept(it);
         logic.add("}");
     }
 
     protected <T extends Var> void For(T iterator, Bool condition, Consumer<T> body) {
         logic.add("for(");
-        iterator.declare();
+        T it = declared(iterator);
         logic.add(condition.toString());
         logic.add(";){");
-        body.accept(iterator);
+        body.accept(it);
         logic.add("}");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Var> T declared(T var) {
+        return (T)var.declare();
     }
 
     protected <T extends Var> void For(Runnable body) {

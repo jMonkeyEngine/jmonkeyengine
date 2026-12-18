@@ -4,8 +4,11 @@ public class Vec4 extends MathVar<Vec4> {
 
     public static final String TYPE = "vec4";
 
+    /**
+     * Constructs a zero vector.
+     */
     public Vec4() {
-        this("vec4()");
+        this("vec4(0.0)");
     }
 
     public Vec4(float x, float y, float z, float w) {
@@ -103,6 +106,22 @@ public class Vec4 extends MathVar<Vec4> {
 
     public UVec4 uvec4() {
         return new UVec4(fmt("uvec4(%s)", exp));
+    }
+
+    /**
+     * @param s scalar
+     * @return this vector with every component multiplied by {@code s}
+     */
+    public Vec4 mult(Flt s) {
+        return new Vec4(fmt("(%s*%s)", exp, s));
+    }
+
+    /**
+     * @param s scalar
+     * @return this vector with every component divided by {@code s}
+     */
+    public Vec4 div(Flt s) {
+        return new Vec4(fmt("(%s/%s)", exp, s));
     }
 
 }

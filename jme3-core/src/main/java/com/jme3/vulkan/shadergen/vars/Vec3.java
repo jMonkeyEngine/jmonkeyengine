@@ -4,8 +4,11 @@ public class Vec3 extends MathVar<Vec3> {
 
     public static final String TYPE = "vec3";
 
+    /**
+     * Constructs a zero vector.
+     */
     public Vec3() {
-        this("vec3()");
+        this("vec3(0.0)");
     }
 
     public Vec3(float x, float y, float z) {
@@ -91,6 +94,59 @@ public class Vec3 extends MathVar<Vec3> {
 
     public Vec3 mix(Vec3 v, Flt factor) {
         return new Vec3(fmt("mix(%s,%s,%s)", exp, v, factor));
+    }
+
+    public Vec3 normalize() {
+        return new Vec3(fmt("normalize(%s)", exp));
+    }
+
+    /**
+     * @param s scalar
+     * @return this vector with every component multiplied by {@code s}
+     */
+    public Vec3 mult(Flt s) {
+        return new Vec3(fmt("(%s*%s)", exp, s));
+    }
+
+    /**
+     * @param s scalar
+     * @return this vector with every component divided by {@code s}
+     */
+    public Vec3 div(Flt s) {
+        return new Vec3(fmt("(%s/%s)", exp, s));
+    }
+
+    /**
+     * @return this vector pointing the opposite way
+     */
+    public Vec3 negate() {
+        return new Vec3(fmt("(-%s)", exp));
+    }
+
+    public Vec3 cross(Vec3 v) {
+        return new Vec3(fmt("cross(%s,%s)", exp, v));
+    }
+
+    public Flt length() {
+        return new Flt(fmt("length(%s)", exp));
+    }
+
+    /**
+     * Fragment stages only.
+     *
+     * @return rate of change of this vector across the screen's x axis
+     */
+    public Vec3 dFdx() {
+        return new Vec3(fmt("dFdx(%s)", exp));
+    }
+
+    /**
+     * Fragment stages only.
+     *
+     * @return rate of change of this vector across the screen's y axis
+     */
+    public Vec3 dFdy() {
+        return new Vec3(fmt("dFdy(%s)", exp));
     }
 
 }

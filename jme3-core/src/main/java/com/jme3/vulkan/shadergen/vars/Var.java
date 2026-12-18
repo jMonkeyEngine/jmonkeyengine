@@ -55,6 +55,17 @@ public interface Var {
         if (type == void.class) {
             return "void";
         }
+        if (StructVar.class.isAssignableFrom(type)) {
+            // a struct's type is named after its class, and declared in the stage when first asked for
+            Object struct = newInstance(type, new Class[] {String.class}, (Object)null);
+            if (struct == null) {
+                struct = newInstance(type, new Class[0]);
+            }
+            if (struct == null) {
+                throw new IllegalStateException(type.getName() + " needs a no-arg or (String) constructor.");
+            }
+            return ((StructVar)struct).getType();
+        }
         try {
             Field f = type.getDeclaredField("TYPE");
             if (!Modifier.isStatic(f.getModifiers())) {

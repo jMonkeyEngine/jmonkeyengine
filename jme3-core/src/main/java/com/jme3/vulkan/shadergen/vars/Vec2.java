@@ -4,8 +4,11 @@ public final class Vec2 extends MathVar<Vec2> {
 
     public static final String TYPE = "vec2";
 
+    /**
+     * Constructs a zero vector.
+     */
     public Vec2() {
-         this("vec2()");
+         this("vec2(0.0)");
     }
 
     public Vec2(float x, float y) {
@@ -83,6 +86,22 @@ public final class Vec2 extends MathVar<Vec2> {
 
     public UVec2 uvec2() {
         return new UVec2(fmt("uvec2(%s)", exp));
+    }
+
+    /**
+     * @param s scalar
+     * @return this vector with every component multiplied by {@code s}
+     */
+    public Vec2 mult(Flt s) {
+        return new Vec2(fmt("(%s*%s)", exp, s));
+    }
+
+    /**
+     * @param s scalar
+     * @return this vector with every component divided by {@code s}
+     */
+    public Vec2 div(Flt s) {
+        return new Vec2(fmt("(%s/%s)", exp, s));
     }
 
 }

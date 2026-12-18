@@ -4,8 +4,11 @@ public final class Mat3 extends MathVar<Mat3> {
 
     public static final String TYPE = "mat3";
 
+    /**
+     * Constructs a zero matrix.
+     */
     public Mat3() {
-        this("mat3()");
+        this("mat3(0.0)");
     }
 
     public Mat3(float diagonal) {

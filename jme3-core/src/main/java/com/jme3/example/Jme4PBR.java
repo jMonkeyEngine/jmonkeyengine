@@ -224,7 +224,7 @@ public class Jme4PBR implements App {
         time += tpf;
         Vector3f position = new Vector3f(5f + 3.5f * FastMath.cos(time * 0.7f), 5f + 3.5f * FastMath.sin(time * 1.1f), -2.5f);
         pointLight.setPosition(position);
-        pointLightMarker.setTranslation(position.x, position.y, position.z);
+        pointLightMarker.setTranslation(position);
     }
 
     /**

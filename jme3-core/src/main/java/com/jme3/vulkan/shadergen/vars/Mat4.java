@@ -4,8 +4,11 @@ public final class Mat4 extends MathVar<Mat4> {
 
     public static final String TYPE = "mat4";
 
+    /**
+     * Constructs a zero matrix.
+     */
     public Mat4() {
-        this("mat4()");
+        this("mat4(0.0)");
     }
 
     public Mat4(float diagonal) {

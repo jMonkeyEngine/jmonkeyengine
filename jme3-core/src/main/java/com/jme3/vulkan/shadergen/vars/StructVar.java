@@ -57,6 +57,22 @@ public abstract class StructVar extends Struct implements Var {
         return var;
     }
 
+    /**
+     * Declares a variable of this struct's type, named this struct's expression, without
+     * initializing it: {@code Type name;}. Its members must be written before they are read.
+     * Meant for a struct made with the no-arg constructor while a stage is generated, which
+     * names it uniquely.
+     *
+     * @param <T> type of this struct
+     * @return this struct, now naming the declared variable
+     */
+    @SuppressWarnings("unchecked")
+    public <T extends StructVar> T declareUninitialized() {
+        declareType();
+        logic().add("%s %s;", type, exp);
+        return (T)this;
+    }
+
     @Override
     public StructVar create(String exp) {
         StructVar struct = (StructVar)Var.newInstance(getClass(), new Class[] {String.class}, exp);
@@ -98,6 +114,36 @@ public abstract class StructVar extends Struct implements Var {
 
     public void setRef(String ref) {
         this.exp = ref;
+        repointMembers();
+    }
+
+    /**
+     * Adds a shader-only member named {@code name}: a var naming {@code this.name}, which keeps
+     * naming it when this struct is pointed elsewhere. Unlike a {@link Field}, it needs no
+     * host-side value and is used directly, e.g. {@code surface.normal.set(n)}, but a struct
+     * with such members cannot describe a buffer's layout.
+     *
+     * @param name member name, as declared in the struct's body
+     * @param factory makes a var of the member's type from an expression, e.g. {@code Vec3::new}
+     * @param <V> member type, an {@link AbstractVar} or a {@link StructVar}
+     * @return the member's var
+     */
+    protected final <V extends Var> V member(String name, Function<String, V> factory) {
+        V var = factory.apply(exp + '.' + name);
+        if (!(var instanceof AbstractVar) && !(var instanceof StructVar)) {
+            throw new IllegalArgumentException("Struct members made by member() must be an "
+                    + AbstractVar.class.getSimpleName() + " or " + StructVar.class.getSimpleName() + ".");
+        }
+        add(new VarMember(name, var));
+        return var;
+    }
+
+    private void repointMembers() {
+        for (StructField f : getFields()) {
+            if (f instanceof VarMember) {
+                ((VarMember)f).repoint();
+            }
+        }
     }
 
     /**
@@ -113,6 +159,7 @@ public abstract class StructVar extends Struct implements Var {
     public void bindAsBlock(String ref) {
         this.exp = ref;
         this.isBlock = true;
+        repointMembers();
     }
 
     /**
@@ -670,6 +717,81 @@ public abstract class StructVar extends Struct implements Var {
 
         public Int length() {
             return new Int(length);
+        }
+
+    }
+
+
+    /**
+     * A shader-only member added by {@link #member}. It has no host-side layout, so setting up
+     * the layout of a struct holding one fails.
+     */
+    private class VarMember implements Member {
+
+        private final String name;
+        private final Var var;
+
+        private VarMember(String name, Var var) {
+            this.name = name;
+            this.var = var;
+        }
+
+        private void repoint() {
+            String e = StructVar.this.exp + '.' + name;
+            if (var instanceof StructVar) {
+                ((StructVar)var).setRef(e);
+            } else {
+                ((AbstractVar<?>)var).setExpression(e);
+            }
+        }
+
+        @Override
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public String getType() {
+            return var.getType();
+        }
+
+        @Override
+        public void setupLayout(StructLayout layout) {
+            throw new UnsupportedOperationException("Member \"" + name + "\" of "
+                    + StructVar.this.getClass().getName() + " is shader-only and has no host-side layout.");
+        }
+
+        @Override
+        public int alignment() {
+            throw new UnsupportedOperationException("Shader-only member has no host-side layout.");
+        }
+
+        @Override
+        public int size() {
+            throw new UnsupportedOperationException("Shader-only member has no host-side layout.");
+        }
+
+        @Override
+        public void bind(GpuBuffer buffer, int offset) {
+            throw new UnsupportedOperationException("Shader-only member has no host-side layout.");
+        }
+
+        @Override
+        public void unbind() {}
+
+        @Override
+        public DataBuffer cache() {
+            throw new UnsupportedOperationException("Shader-only member has no host-side storage.");
+        }
+
+        @Override
+        public GpuBuffer getBuffer() {
+            return null;
+        }
+
+        @Override
+        public int offset() {
+            return 0;
         }
 
     }
