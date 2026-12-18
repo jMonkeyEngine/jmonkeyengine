@@ -35,26 +35,7 @@ package com.jme3.app;
 import android.os.Build;
 import com.jme3.profile.*;
 
-import static com.jme3.profile.AppStep.BeginFrame;
-import static com.jme3.profile.AppStep.EndFrame;
-import static com.jme3.profile.AppStep.ProcessAudio;
-import static com.jme3.profile.AppStep.ProcessInput;
-import static com.jme3.profile.AppStep.QueuedTasks;
-import static com.jme3.profile.AppStep.RenderFrame;
-import static com.jme3.profile.AppStep.RenderMainViewPorts;
-import static com.jme3.profile.AppStep.RenderPostViewPorts;
-import static com.jme3.profile.AppStep.RenderPreviewViewPorts;
-import static com.jme3.profile.AppStep.SpatialUpdate;
-import static com.jme3.profile.AppStep.StateManagerRender;
-import static com.jme3.profile.AppStep.StateManagerUpdate;
-import static com.jme3.profile.VpStep.BeginRender;
-import static com.jme3.profile.VpStep.EndRender;
-import static com.jme3.profile.VpStep.FlushQueue;
-import static com.jme3.profile.VpStep.PostFrame;
-import static com.jme3.profile.VpStep.PostQueue;
-import static com.jme3.profile.VpStep.RenderScene;
 import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue;
 
 /**
  *  An AppProfiler implementation that integrates the
@@ -142,7 +123,7 @@ public class DefaultAndroidProfiler implements AppProfiler {
     }
 
     @Override
-    public void vpStep(VpStep vpStep, ViewPort vp, RenderQueue.Bucket bucket) {
+    public void vpStep(VpStep vpStep, ViewPort vp, String bucket) {
         if (androidApiLevel >= 18) {
             switch (vpStep) {
                 case BeginRender:

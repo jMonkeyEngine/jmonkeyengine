@@ -31,45 +31,39 @@
  */
 package com.jme3.scene.mesh;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import com.jme3.export.Savable;
-import com.jme3.scene.VertexBuffer;
+import com.jme3.vulkan.mesh.CommonAttributes;
 
-import java.io.IOException;
-import java.nio.FloatBuffer;
-import java.util.EnumMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * `MorphTarget` represents a single morph target within a `Mesh`.
- * A morph target contains a set of `FloatBuffer` instances, each corresponding
- * to a `VertexBuffer.Type` (e.g., `POSITION`, `NORMAL`, `TANGENT`).
- * These buffers store the delta (difference) values that, when added to the
- * base mesh's corresponding vertex buffers, create a deformed version of the mesh.
+ * A morph target holds a delta (difference) array for each vertex attribute it affects,
+ * named as in {@link CommonAttributes} (e.g. `Position`,
+ * `Normal`, `Tangent`). Each array holds three floats (x, y, z) per vertex, which, when added
+ * to the mesh's corresponding attribute, create a deformed version of the mesh.
  * <p>
- * Morph targets are primarily used for skeletal animation blending, facial animation,
- * or other mesh deformation effects. Each `MorphTarget` can optionally have a name
- * for identification and control.
+ * Morph targets are primarily used for facial animation or other mesh deformation effects.
+ * Each `MorphTarget` can optionally have a name for identification and control.
+ * <p>
+ * The deltas are host data. {@link com.jme3.anim.MorphControl} copies them to the device when
+ * it first morphs the mesh, so changes made afterward are not seen until the control
+ * {@link com.jme3.anim.MorphControl#refreshTargets() refreshes} its targets.
  */
-public class MorphTarget implements Savable {
+public class MorphTarget {
 
     /**
-     * Stores the `FloatBuffer` instances for each `VertexBuffer.Type` that
-     * this morph target affects.
+     * Delta arrays for each attribute this morph target affects.
      */
-    private final EnumMap<VertexBuffer.Type, FloatBuffer> buffers = new EnumMap<>(VertexBuffer.Type.class);
+    private final Map<String, float[]> deltas = new LinkedHashMap<>();
     /**
      * An optional name for this morph target, useful for identification
      * and targeting in animations.
      */
     private String name;
 
-    /**
-     * Required for jME deserialization.
-     */
     public MorphTarget() {
     }
 
@@ -101,66 +95,52 @@ public class MorphTarget implements Savable {
     }
 
     /**
-     * Associates a `FloatBuffer` with a specific `VertexBuffer.Type` for this morph target.
-     * This buffer typically contains the delta values for the specified vertex attribute.
+     * Sets the deltas of {@code attribute} for this morph target.
      *
-     * @param type The type of vertex buffer (e.g., `POSITION`, `NORMAL`).
-     * @param buffer The `FloatBuffer` containing the delta data for the given type.
+     * @param attribute name of the vertex attribute the deltas apply to
+     * @param deltas three floats (x, y, z) per vertex (alias created), or null to remove them
      */
-    public void setBuffer(VertexBuffer.Type type, FloatBuffer buffer) {
-        buffers.put(type, buffer);
+    public void setDeltas(String attribute, float[] deltas) {
+        if (deltas == null) {
+            this.deltas.remove(attribute);
+        } else {
+            this.deltas.put(attribute, deltas);
+        }
     }
 
     /**
-     * Retrieves the `FloatBuffer` associated with a specific `VertexBuffer.Type` for this morph target.
+     * Gets the deltas of {@code attribute} for this morph target.
      *
-     * @param type The type of vertex buffer.
-     * @return The `FloatBuffer` for the given type, or null if not set.
+     * @param attribute name of the vertex attribute
+     * @return three floats (x, y, z) per vertex (the pre-existing array), or null if this
+     * target does not affect {@code attribute}
      */
-    public FloatBuffer getBuffer(VertexBuffer.Type type) {
-        return buffers.get(type);
+    public float[] getDeltas(String attribute) {
+        return deltas.get(attribute);
     }
 
     /**
-     * Returns the `EnumMap` containing all the `FloatBuffer` instances
-     * associated with their `VertexBuffer.Type` for this morph target.
-     *
-     * @return An `EnumMap` of vertex buffer types to their corresponding `FloatBuffer`s.
+     * @param attribute name of the vertex attribute
+     * @return true if this target has deltas for {@code attribute}
      */
-    public EnumMap<VertexBuffer.Type, FloatBuffer> getBuffers() {
-        return buffers;
+    public boolean hasDeltas(String attribute) {
+        return deltas.containsKey(attribute);
     }
 
     /**
-     * Returns the number of `FloatBuffer`s (i.e., vertex attribute types)
-     * contained within this morph target.
+     * @return names of the attributes this target has deltas for, in the order they were set
+     */
+    public Set<String> getAttributes() {
+        return Collections.unmodifiableSet(deltas.keySet());
+    }
+
+    /**
+     * Returns the number of attributes this morph target has deltas for.
      *
-     * @return The count of buffers in this morph target.
+     * @return The count of delta arrays in this morph target.
      */
     public int getNumBuffers() {
-        return buffers.size();
+        return deltas.size();
     }
 
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule oc = ex.getCapsule(this);
-        for (Map.Entry<VertexBuffer.Type, FloatBuffer> entry : buffers.entrySet()) {
-            VertexBuffer.Type type = entry.getKey();
-            FloatBuffer roData = entry.getValue().asReadOnlyBuffer();
-            oc.write(roData, type.name(), null);
-        }
-        oc.write(name, "morphName", null);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        for (VertexBuffer.Type type : VertexBuffer.Type.values()) {
-            FloatBuffer fb = ic.readFloatBuffer(type.name(), null);
-            if (fb != null) {
-                setBuffer(type, fb);
-            }
-        }
-        name = ic.readString("morphName", null);
-    }
 }

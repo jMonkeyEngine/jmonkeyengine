@@ -49,14 +49,14 @@ package jme3tools.optimize;
 
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.util.BufferUtils;
-import java.nio.Buffer;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-import java.nio.ShortBuffer;
+import com.jme3.util.struct.FieldArray;
+import com.jme3.util.struct.ValueField;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.IdxBuffer;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.pipeline.Topology;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -85,12 +85,16 @@ import java.util.logging.Logger;
  * ascending order. It collapses from the "cheapest" vertex to the more expensive.<br>
  * <strong>Usage: </strong><br>
  * <pre>
- *      LodGenerator lODGenerator = new LodGenerator(geometry);
- *      lODGenerator.bakeLods(reductionMethod,reductionValue);
+ *      LodGenerator lODGenerator = new LodGenerator(mesh);
+ *      lODGenerator.bakeLods(allocator, reductionMethod, reductionValue);
  * </pre> reductionMethod type is VertexReductionMethod described here
  * {@link TriangleReductionMethod} reduction value depends on the
  * reductionMethod.
  *
+ * <p>The mesh must be an indexed {@link Topology#TriangleList triangle list}. Its triangles are
+ * read from the most detailed LOD of its index buffer, and its vertices from its
+ * {@value CommonAttributes#bindPosition} attribute if it has one, otherwise from its
+ * positions.</p>
  *
  * @author Nehon
  */
@@ -252,52 +256,48 @@ public class LodGenerator {
      * Constructs an LodGenerator for the given Mesh.
      *
      * @param mesh the mesh for which to generate LODs.
+     * @throws IllegalArgumentException if the mesh is not an indexed triangle list
      */
     public LodGenerator(Mesh mesh) {
+        if (mesh.getTopology() != Topology.TriangleList) {
+            throw new IllegalArgumentException("LODs can only be generated for triangle lists, not "
+                    + mesh.getTopology() + ".");
+        }
+        if (mesh.getIndexBuffer() == null) {
+            throw new IllegalArgumentException("LODs can only be generated for indexed meshes.");
+        }
         this.mesh = mesh;
-        build();
-    }
-
-    /**
-     * Constructs an LodGenerator for the given Geometry.
-     *
-     * @param geom the geometry for which to generate LODs.
-     */
-    public LodGenerator(Geometry geom) {
-        mesh = geom.getMesh();
         build();
     }
     
     private void build() {
+        FieldArray<? extends ValueField<Vector3f>> positions = getPositions(mesh);
         BoundingSphere bs = new BoundingSphere();
-        bs.computeFromPoints(mesh.getFloatBuffer(VertexBuffer.Type.Position));
+        bs.setFromPoints(positions);
         meshBoundingSphereRadius = bs.getRadius();
         List<Vertex> vertexLookup = new ArrayList<>();
         initialize();
         
-        gatherVertexData(mesh, vertexLookup);
+        gatherVertexData(positions, vertexLookup);
         gatherIndexData(mesh, vertexLookup);
         computeCosts();
        // assert (assertValidMesh());
         
     }
-    
-    private void gatherVertexData(Mesh mesh, List<Vertex> vertexLookup) {
 
+    private static FieldArray<? extends ValueField<Vector3f>> getPositions(Mesh mesh) {
         //in case the model is currently animating with software animation
         //attempting to retrieve the bind position instead of the position.
-        VertexBuffer position = mesh.getBuffer(VertexBuffer.Type.BindPosePosition);
-        if (position == null) {
-            position = mesh.getBuffer(VertexBuffer.Type.Position);
+        if (mesh.containsVertexAttribute(CommonAttributes.bindPosition)) {
+            return mesh.<Vector3f>getVertexAttribute(CommonAttributes.bindPosition);
         }
-        FloatBuffer pos = (FloatBuffer) position.getDataReadOnly();
-        pos.rewind();
-        
-        while (pos.remaining() != 0) {
+        return mesh.getPosition();
+    }
+    
+    private void gatherVertexData(FieldArray<? extends ValueField<Vector3f>> positions, List<Vertex> vertexLookup) {
+        for (int i = 0, n = positions.length(); i < n; i++) {
             Vertex v = new Vertex();
-            v.position.setX(pos.get());
-            v.position.setY(pos.get());
-            v.position.setZ(pos.get());
+            positions.index(i).get(v.position);
             v.isSeam = false;
             Vertex existingV = findSimilar(v);
             if (existingV != null) {
@@ -309,7 +309,6 @@ public class LodGenerator {
             }
             vertexLookup.add(v);
         }
-        pos.rewind();
     }
     
     private Vertex findSimilar(Vertex v) {
@@ -322,23 +321,16 @@ public class LodGenerator {
     }
     
     private void gatherIndexData(Mesh mesh, List<Vertex> vertexLookup) {
-        VertexBuffer indexBuffer = mesh.getBuffer(VertexBuffer.Type.Index);
-        indexCount = indexBuffer.getNumElements() * 3;
-        Buffer b = indexBuffer.getDataReadOnly();
-        b.rewind();
+        IdxBuffer indexBuffer = mesh.getIndexBuffer();
+        // triangles are read from the most detailed LOD, ignoring a trailing partial triangle
+        indexCount = indexBuffer.getIndexCount(0) / 3 * 3;
         
-        while (b.remaining() != 0) {
+        for (int next = 0; next < indexCount; ) {
             Triangle tri = new Triangle();
             tri.isRemoved = false;
             triangleList.add(tri);            
             for (int i = 0; i < 3; i++) {
-                if (b instanceof IntBuffer) {
-                    tri.vertexId[i] = ((IntBuffer) b).get();
-                } else {
-                    //bit shift to avoid negative values due to conversion form short to int.
-                    //we need an unsigned int here.
-                    tri.vertexId[i] = ((ShortBuffer) b).get()& 0xffff;
-                }
+                tri.vertexId[i] = indexBuffer.get(0, next++);
                // assert (tri.vertexId[i] < vertexLookup.size());
                 tri.vertex[i] = vertexLookup.get(tri.vertexId[i]);
                 //debug only;
@@ -358,7 +350,6 @@ public class LodGenerator {
                 addTriangleToEdges(tri);
             }
         }
-        b.rewind();
     }
     
     private void computeCosts() {
@@ -518,8 +509,8 @@ public class LodGenerator {
     int nbCollapsedTri = 0;
 
     /**
-     * Computes the LODs and returns an array of VertexBuffers that can
-     * be passed to Mesh.setLodLevels(). <br>
+     * Computes the LODs and returns the indices of each, which can be packed into an index
+     * buffer with {@link MeshBuffers#createLodIndices(MemoryAllocator, int[]...)}. <br>
      *
      * This method must be fed with the reduction method
      * {@link TriangleReductionMethod} and a list of reduction values.<br> for
@@ -532,16 +523,16 @@ public class LodGenerator {
      *
      * @param reductionMethod the reduction method to use
      * @param reductionValues the reduction value to use for each LOD level.
-     * @return an array of VertexBuffers containing the different index buffers
-     * representing the LOD levels.
+     * @return the indices of each LOD level, from the most detailed to the least: none
+     * of them are empty, and the first holds the mesh's original triangles.
      */
-    public VertexBuffer[] computeLods(TriangleReductionMethod reductionMethod, float... reductionValues) {
+    public int[][] computeLods(TriangleReductionMethod reductionMethod, float... reductionValues) {
         int tricount = triangleList.size();
         int lastBakeVertexCount = tricount;
         int lodCount = reductionValues.length;
-        VertexBuffer[] lods = new VertexBuffer[lodCount + 1];
+        int[][] lods = new int[lodCount + 1][];
         int numBakedLods = 1;
-        lods[0] = mesh.getBuffer(VertexBuffer.Type.Index);
+        lods[0] = readIndices(mesh.getIndexBuffer());
         for (int curLod = 0; curLod < lodCount; curLod++) {
             int neededTriCount = calcLodTriCount(reductionMethod, reductionValues[curLod]);
             while (neededTriCount < tricount) {
@@ -572,7 +563,7 @@ public class LodGenerator {
             boolean outSkipped = (lastBakeVertexCount == tricount);
             if (!outSkipped) {
                 lastBakeVertexCount = tricount;
-                lods[curLod + 1] = makeLod(mesh);
+                lods[curLod + 1] = makeLod();
                 numBakedLods++;
             }
         }
@@ -580,11 +571,11 @@ public class LodGenerator {
         return cleanBuffer(lods, numBakedLods);
     }
 
-    private VertexBuffer[] cleanBuffer(VertexBuffer[] lods, int numBakedLods) {
+    private int[][] cleanBuffer(int[][] lods, int numBakedLods) {
         int index = 0;
-        VertexBuffer[] result = new VertexBuffer[numBakedLods];
+        int[][] result = new int[numBakedLods][];
 
-        for (VertexBuffer lod : lods) {
+        for (int[] lod : lods) {
             if (lod != null) {
                 result[index] = lod;
                 index++;
@@ -603,66 +594,44 @@ public class LodGenerator {
      * some meshes cannot be decimated, so the result of this method can vary
      * depending on the given mesh. Also, the reduction values are approximate, and
      * the algorithm won't always achieve the specified reduction.
+     * <p>
+     * The LODs are packed into a new host-writable index buffer, which replaces the
+     * mesh's index buffer. The replaced index buffer is destroyed.
      *
+     * @param allocator allocates the new index buffer
      * @param reductionMethod the reduction method to use
      * @param reductionValues the reduction value to use for each LOD level.
      */
-    public void bakeLods(TriangleReductionMethod reductionMethod, float... reductionValues) {
-        mesh.setLodLevels(computeLods(reductionMethod, reductionValues));
+    public void bakeLods(MemoryAllocator allocator, TriangleReductionMethod reductionMethod, float... reductionValues) {
+        IdxBuffer old = mesh.getIndexBuffer();
+        mesh.setIndexBuffer(MeshBuffers.createLodIndices(allocator, computeLods(reductionMethod, reductionValues)));
+        old.getBuffer().destroy();
+    }
+
+    private static int[] readIndices(IdxBuffer indexBuffer) {
+        int[] indices = new int[indexBuffer.getIndexCount(0)];
+        for (int i = 0; i < indices.length; i++) {
+            indices[i] = indexBuffer.get(0, i);
+        }
+        return indices;
     }
     
-    private VertexBuffer makeLod(Mesh mesh) {
-        VertexBuffer indexBuffer = mesh.getBuffer(VertexBuffer.Type.Index);
-        
-        boolean isShortBuffer = indexBuffer.getFormat() == VertexBuffer.Format.UnsignedShort;
-        // Create buffers.
-        VertexBuffer lodBuffer = new VertexBuffer(VertexBuffer.Type.Index);
-        int bufsize = indexCount == 0 ? 3 : indexCount;
-        
-        if (isShortBuffer) {
-            lodBuffer.setupData(VertexBuffer.Usage.Static, 3, VertexBuffer.Format.UnsignedShort, BufferUtils.createShortBuffer(bufsize));
-        } else {
-            lodBuffer.setupData(VertexBuffer.Usage.Static, 3, VertexBuffer.Format.UnsignedInt, BufferUtils.createIntBuffer(bufsize));
-        }
-        
-        
-        
-        lodBuffer.getData().rewind();
-        //Check if we should fill it with a "dummy" triangle.
+    private int[] makeLod() {
+        //Check if we should fill it with a "dummy" triangle, since LODs cannot be empty.
         if (indexCount == 0) {
-            if (isShortBuffer) {
-                for (int m = 0; m < 3; m++) {
-                    ((ShortBuffer) lodBuffer.getData()).put((short) 0);
-                }
-            } else {
-                for (int m = 0; m < 3; m++) {
-                    ((IntBuffer) lodBuffer.getData()).put(0);
-                }
-            }
+            return new int[3];
         }
 
-        // Fill buffers.       
-        Buffer buf = lodBuffer.getData();
-        buf.rewind();
+        int[] indices = new int[indexCount];
+        int i = 0;
         for (Triangle triangle : triangleList) {
             if (!triangle.isRemoved) {
-            //    assert (indexCount != 0);
-                if (isShortBuffer) {
-                    for (int m = 0; m < 3; m++) {
-                        ((ShortBuffer) buf).put((short) triangle.vertexId[m]);
-                        
-                    }
-                } else {
-                    for (int m = 0; m < 3; m++) {
-                        ((IntBuffer) buf).put(triangle.vertexId[m]);
-                    }
-                    
+                for (int m = 0; m < 3; m++) {
+                    indices[i++] = triangle.vertexId[m];
                 }
             }
         }
-        buf.clear();
-        lodBuffer.updateData(buf);
-        return lodBuffer;
+        return indices;
     }
     
     private int calcLodTriCount(TriangleReductionMethod reductionMethod, float reductionValue) {

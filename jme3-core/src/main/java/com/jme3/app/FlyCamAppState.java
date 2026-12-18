@@ -31,61 +31,135 @@
  */
 package com.jme3.app;
 
-import com.jme3.app.state.AbstractAppState;
-import com.jme3.app.state.AppStateManager;
 import com.jme3.input.FlyByCamera;
+import com.jme3.input.InputManager;
+import com.jme3.renderer.camera.Camera;
+import com.jme3.window.App;
+import com.jme3.window.AppRunner;
 
 /**
  *  Manages a FlyByCamera.
+ * <p>
+ * The FlyByCamera is registered with the state's input manager when the state is initialized,
+ * and unregistered when it is destroyed. Without an input manager, the camera is not
+ * controlled.
  *
  * @author Paul Speed
  */
-public class FlyCamAppState extends AbstractAppState {
+public class FlyCamAppState implements App {
 
-    private Application app;
     private FlyByCamera flyCam;
+    private InputManager inputManager;
+    // whether the controller is registered with the input manager, if there is one
+    private boolean initialized = false;
 
-    public FlyCamAppState() {
+    /**
+     * Creates a state controlling {@code cam} with input from {@code inputManager}.
+     *
+     * @param cam the camera to control (not null)
+     * @param inputManager the input controlling the camera, or null for none
+     */
+    public FlyCamAppState(Camera cam, InputManager inputManager) {
+        this(new FlyByCamera(cam), inputManager);
     }
 
     /**
-     * This is called by SimpleApplication during initialize().
+     * Creates a state managing {@code flyCam} with input from {@code inputManager}.
+     *
+     * @param flyCam the controller to manage (not null)
+     * @param inputManager the input controlling the camera, or null for none
      */
-    void setCamera(FlyByCamera cam) {
+    public FlyCamAppState(FlyByCamera flyCam, InputManager inputManager) {
+        this.flyCam = flyCam;
+        this.inputManager = inputManager;
+    }
+
+    /**
+     * Sets the controller to manage. If the state is initialized, the replaced controller is
+     * unregistered from the input manager, and {@code cam} is registered in its place.
+     *
+     * @param cam the controller to manage (not null)
+     */
+    public void setCamera(FlyByCamera cam) {
+        unregister();
         this.flyCam = cam;
+        register();
     }
 
     public FlyByCamera getCamera() {
         return flyCam;
     }
 
-    @Override
-    public void initialize(AppStateManager stateManager, Application app) {
-        super.initialize(stateManager, app);
-
-        this.app = app;
-
-        if (app.getInputManager() != null) {
-
-            if (flyCam == null) {
-                flyCam = new FlyByCamera(app.getCamera());
-            }
-
-            flyCam.registerWithInput(app.getInputManager());
-        }
+    /**
+     * Sets the input controlling the camera. If the state is initialized, the controller is
+     * unregistered from the replaced input manager, and registered with {@code inputManager}.
+     *
+     * @param inputManager the input controlling the camera, or null for none
+     */
+    public void setInputManager(InputManager inputManager) {
+        unregister();
+        this.inputManager = inputManager;
+        register();
     }
 
-    @Override
+    /**
+     * @return the input controlling the camera, or null for none
+     */
+    public InputManager getInputManager() {
+        return inputManager;
+    }
+
+    /**
+     * Enables or disables the camera's controller. While disabled, it ignores input.
+     *
+     * @param enabled true to enable, false to disable
+     */
     public void setEnabled(boolean enabled) {
-        super.setEnabled(enabled);
         flyCam.setEnabled(enabled);
     }
 
-    @Override
-    public void cleanup() {
-        super.cleanup();
+    /**
+     * @return true if the camera's controller is enabled
+     */
+    public boolean isEnabled() {
+        return flyCam.isEnabled();
+    }
 
-        if (app.getInputManager() != null) {
+    @Override
+    public void initialize(AppRunner runner) {
+        initialized = true;
+        register();
+    }
+
+    /**
+     * Does nothing: the camera is moved as input arrives.
+     */
+    @Override
+    public void update(AppRunner runner) {
+    }
+
+    @Override
+    public void requestClose(AppRunner runner) {
+    }
+
+    @Override
+    public void destroy(AppRunner runner) {
+        unregister();
+        initialized = false;
+    }
+
+    @Override
+    public void handleAppError(AppRunner runner, Thread thread, Throwable error) {
+    }
+
+    private void register() {
+        if (initialized && inputManager != null) {
+            flyCam.registerWithInput(inputManager);
+        }
+    }
+
+    private void unregister() {
+        if (initialized && inputManager != null) {
             flyCam.unregisterInput();
         }
     }

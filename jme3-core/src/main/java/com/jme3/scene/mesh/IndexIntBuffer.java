@@ -31,58 +31,40 @@
  */
 package com.jme3.scene.mesh;
 
-import java.nio.Buffer;
-import java.nio.IntBuffer;
-
-import com.jme3.scene.VertexBuffer.Format;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.mesh.IndexType;
 
 /**
- * IndexBuffer implementation for {@link IntBuffer}s.
+ * IndexBuffer implementation for unsigned int indices.
  * 
  * @author lex
  */
 public class IndexIntBuffer extends IndexBuffer {
 
-    private final IntBuffer buf;
-
-    public IndexIntBuffer(IntBuffer buffer) {
-        buf = buffer;
-        buf.rewind();
+    /**
+     * Instantiate an IndexBuffer using the specified buffer.
+     *
+     * @param buffer a pre-existing buffer (not null, alias created)
+     */
+    public IndexIntBuffer(GpuBuffer buffer) {
+        super(IndexType.UInt32, buffer);
     }
 
-    @Override
-    public int get() {
-        return buf.get();
-    }
     @Override
     public int get(int i) {
-        return buf.get(i);
+        return data().getInt(i * Integer.BYTES);
     }
 
     @Override
     public IndexIntBuffer put(int i, int value) {
-        buf.put(i, value);
+        data().put(i * Integer.BYTES, value);
         return this;
     }
-    
+
     @Override
     public IndexIntBuffer put(int value) {
-        buf.put(value);
+        super.put(value);
         return this;
     }
 
-    @Override
-    public int size() {
-        return buf.limit();
-    }
-
-    @Override
-    public Buffer getBuffer() {
-        return buf;
-    }
-    
-    @Override
-    public Format getFormat () {
-        return Format.UnsignedInt;
-    }
 }

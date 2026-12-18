@@ -32,8 +32,8 @@
 package com.jme3.font;
 
 import com.jme3.export.*;
-import com.jme3.util.IntMap;
-import com.jme3.util.IntMap.Entry;
+import com.jme3.util.collections.IntMap;
+import com.jme3.util.collections.IntMap.Entry;
 import java.io.IOException;
 
 public class BitmapCharacterSet implements Savable {
@@ -113,7 +113,7 @@ public class BitmapCharacterSet implements Savable {
     }
 
     public BitmapCharacterSet() {
-        characters = new IntMap<IntMap<BitmapCharacter>>();
+        characters = new IntMap<>();
     }
 
     public BitmapCharacter getCharacter(int index) {

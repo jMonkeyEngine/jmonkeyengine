@@ -47,7 +47,7 @@ public class LoadShaderSourceTest {
         assetManager.registerLoader(GLSLLoader.class, "frag");
         assetManager.registerLoader(GLSLLoader.class, "glsllib");
         assetManager.registerLoader(GLSLLoader.class, "glsl");
-        String showNormals = (String) assetManager.loadAsset("Common/MatDefs/Misc/ShowNormals.frag");
+        String showNormals = (String) assetManager.loadImmutableAsync("Common/MatDefs/Misc/ShowNormals.frag");
         System.out.println(showNormals);
     }
     

@@ -33,57 +33,80 @@ package com.jme3.ui;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.TextureKey;
-import com.jme3.material.Material;
-import com.jme3.material.RenderState.BlendMode;
 import com.jme3.math.ColorRGBA;
-import com.jme3.math.Vector3f;
-import com.jme3.renderer.queue.RenderQueue.Bucket;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Quad;
-import com.jme3.texture.Texture2D;
+import com.jme3.texture.Texture;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.scene.CullHint;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.NodeType;
+import com.jme3.vulkan.scene.properties.BaseColor;
+import com.jme3.vulkan.scene.properties.ColorMap;
 
 /**
- * A <code>Picture</code> represents a 2D image drawn on the screen.
+ * A <code>Picture</code> is a node type representing a 2D image drawn on the screen.
  * It can be used to represent sprites or other background elements.
+ * <p>
+ * Every setter only takes effect once the picture is {@link #onAssigned(Node) assigned} to
+ * a node, and is applied to the node at that point if it was called before.
  *
  * @author Kirill Vainer
  */
-public class Picture extends Geometry {
+public class Picture implements NodeType {
 
+    private final MemoryAllocator allocator;
+    private final boolean flipY;
     private float width  = 1f;
     private float height = 1f;
+    private float x = 0f;
+    private float y = 0f;
+    private Texture texture;
+    private Node node;
 
     /**
-     * Create a named picture. 
+     * Creates a picture.
      * 
      * By default, a picture's width and height are 1,
      * and its position is 0, 0.
-     * 
-     * @param name the name of the picture in the scene graph
+     *
      * @param flipY If true, the Y coordinates of the texture will be flipped.
      */
-    public Picture(String name, boolean flipY){
-        super(name, new Quad(1, 1, flipY));
-        setQueueBucket(Bucket.Gui);
-        setCullHint(CullHint.Never);
+    public Picture(MemoryAllocator allocator, boolean flipY){
+        this.allocator = allocator;
+        this.flipY = flipY;
     }
 
     /**
-     * Creates a named picture.
+     * Creates a picture.
      * By default, a picture's width and height are 1,
      * and its position is 0, 0.
      * The image texture coordinates will not be flipped.
-     * 
-     * @param name the name of the picture in the scene graph 
      */
-    public Picture(String name){
-        this(name, false);
+    public Picture(MemoryAllocator allocator) {
+        this(allocator, false);
     }
 
-    /**
-     * Serialization only. Do not use.
-     */
-    protected Picture(){
+    @Override
+    public Node getNode() {
+        return node;
+    }
+
+    @Override
+    public void onAssigned(Node node) {
+        this.node = node;
+        node.setMesh(new Quad(allocator, 1, 1, flipY));
+        node.setCullHint(CullHint.Never);
+        node.setTag("gui");
+        node.setScale(width, height, 1f);
+        node.setTranslation(x, y, node.getLocalTranslation().getZ());
+        if (texture != null) {
+            applyTexture();
+        }
+    }
+
+    @Override
+    public void onDestroyed() {
+        node = null;
     }
 
     /**
@@ -113,7 +136,9 @@ public class Picture extends Geometry {
      */
     public void setWidth(float width){
         this.width = width;
-        setLocalScale(width, height, 1f);
+        if (node != null) {
+            node.setScale(width, height, 1f);
+        }
     }
 
     /**
@@ -125,7 +150,9 @@ public class Picture extends Geometry {
      */
     public void setHeight(float height){
         this.height = height;
-        setLocalScale(width, height, 1f);
+        if (node != null) {
+            node.setScale(width, height, 1f);
+        }
     }
 
     /**
@@ -136,8 +163,11 @@ public class Picture extends Geometry {
      * @param y The y coordinate
      */
     public void setPosition(float x, float y){
-        float z = getLocalTranslation().getZ();
-        setLocalTranslation(x, y, z);
+        this.x = x;
+        this.y = y;
+        if (node != null) {
+            node.setTranslation(x, y, node.getLocalTranslation().getZ());
+        }
     }
 
     /**
@@ -151,27 +181,30 @@ public class Picture extends Geometry {
      */
     public void setImage(AssetManager assetManager, String imgName, boolean useAlpha){
         TextureKey key = new TextureKey(imgName, true);
-        Texture2D tex = (Texture2D) assetManager.loadTexture(key);
-        setTexture(assetManager, tex, useAlpha);
+        Texture tex = assetManager.loadImmutable(key);
+        setTexture(tex, useAlpha);
     }
 
     /**
      * Set the texture to put on the picture.
-     * 
-     * @param assetManager The {@link AssetManager} to use to load the material.
+     *
      * @param tex The texture
      * @param useAlpha If true, the picture will appear transparent and allow
      * objects behind it to appear through. If false, the transparent
      * portions will be the image's color at that pixel.
      */
-    public void setTexture(AssetManager assetManager, Texture2D tex, boolean useAlpha){
-        if (getMaterial() == null){
-            Material mat = new Material(assetManager, "Common/MatDefs/Gui/Gui.j3md");
-            mat.setColor("Color", ColorRGBA.White);
-            setMaterial(mat);
+    public void setTexture(Texture tex, boolean useAlpha) {
+        texture = tex;
+        //this.useAlpha = useAlpha;
+        if (node != null) {
+            applyTexture();
         }
-        material.getAdditionalRenderState().setBlendMode(useAlpha ? BlendMode.Alpha : BlendMode.Off);
-        material.setTexture("Texture", tex);
+    }
+
+    private void applyTexture() {
+        node.set(BaseColor.class, ColorRGBA.White);
+        node.set(ColorMap.class, texture);
+        //node.set(Blend.class, useAlpha ? Alpha : Off);
     }
 
 }

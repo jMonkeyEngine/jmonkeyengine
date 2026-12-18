@@ -31,12 +31,13 @@
  */
 package com.jme3.app;
 
-import com.jme3.profile.*;
-import com.jme3.renderer.Caps;
-import com.jme3.renderer.Renderer;
+import com.jme3.profile.AppProfiler;
+import com.jme3.profile.AppStep;
+import com.jme3.profile.SpStep;
+import com.jme3.profile.VpStep;
 import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue;
 
+import javax.swing.*;
 import java.util.*;
 
 /**
@@ -51,8 +52,6 @@ public class DetailedProfiler implements AppProfiler {
     private static int currentFrame = 0;
     private String prevPath = null;
     private boolean frameEnded = false;
-    private Renderer renderer;
-    private boolean ongoingGpuProfiling = false;
 
 
     private String curAppPath = null;
@@ -63,7 +62,6 @@ public class DetailedProfiler implements AppProfiler {
     private final StringBuilder path = new StringBuilder(256);
     private final StringBuilder vpPath = new StringBuilder(256);
 
-    private final Deque<Integer> idsPool = new ArrayDeque<>(100);
 
     StatLine frameTime;
 
@@ -87,19 +85,6 @@ public class DetailedProfiler implements AppProfiler {
             frameTime.setNewFrameValueCpu(System.nanoTime());
 
             frameEnded = false;
-            if (renderer != null) {
-                for (StatLine statLine : data.values()) {
-                    for (Iterator<Integer> i = statLine.taskIds.iterator(); i.hasNext(); ) {
-                        int id = i.next();
-                        if (renderer.isTaskResultAvailable(id)) {
-                            long val = renderer.getProfilingTime(id);
-                            statLine.setValueGpu(val);
-                            i.remove();
-                            idsPool.push(id);
-                        }
-                    }
-                }
-            }
             data.clear();
         }
 
@@ -137,10 +122,6 @@ public class DetailedProfiler implements AppProfiler {
     private void closeFrame() {
         //close frame
         if (data != null) {
-            if (ongoingGpuProfiling && renderer != null) {
-                renderer.stopProfiling();
-                ongoingGpuProfiling = false;
-            }
             prevPath = null;
 
             for (StatLine statLine : data.values()) {
@@ -151,12 +132,13 @@ public class DetailedProfiler implements AppProfiler {
     }
 
     @Override
-    public void vpStep(VpStep step, ViewPort vp, RenderQueue.Bucket bucket) {
+    public void vpStep(VpStep step, ViewPort vp, String bucket) {
 
         if (data != null) {
             vpPath.setLength(0);
-            vpPath.append(vp.getName()).append("/")
-                    .append((bucket == null ? step.name() : bucket.name() + " Bucket"));
+            // todo: unique viewport names
+            vpPath.append("viewport").append("/")
+                    .append((bucket == null ? step.name() : bucket + " Bucket"));
             path.setLength(0);
             if ((lastVpStep == VpStep.PostQueue || lastVpStep == VpStep.PostFrame) && bucket != null) {
                 path.append(curAppPath).append("/").append(curVpPath).append(curSpPath).append("/")
@@ -165,7 +147,7 @@ public class DetailedProfiler implements AppProfiler {
             } else {
                 if (bucket != null) {
                     path.append(curAppPath).append("/").append(curVpPath).append("/")
-                        .append(bucket.name() + " Bucket");
+                        .append(bucket + " Bucket");
                 } else {
                     path.append(curAppPath).append("/").append(vpPath);
                     curVpPath = vpPath.toString();
@@ -202,11 +184,6 @@ public class DetailedProfiler implements AppProfiler {
 
 
     private void addStep(String path, long value) {
-        if (ongoingGpuProfiling && renderer != null) {
-            renderer.stopProfiling();
-            ongoingGpuProfiling = false;
-        }
-
         if (prevPath != null) {
             StatLine prevLine = data.get(prevPath);
             if (prevLine != null) {
@@ -221,12 +198,6 @@ public class DetailedProfiler implements AppProfiler {
         }
         data.put(path, line);
         line.setNewFrameValueCpu(value);
-        if (renderer != null) {
-            int id = getUnusedTaskId();
-            line.taskIds.add(id);
-            renderer.startProfiling(id);
-            ongoingGpuProfiling = true;
-        }
         prevPath = path;
 
     }
@@ -239,31 +210,6 @@ public class DetailedProfiler implements AppProfiler {
             }
         }
         return path.toString();
-    }
-
-    public void setRenderer(Renderer renderer) {
-        idsPool.clear();
-        if (renderer != null && renderer.getCaps().contains(Caps.GpuTimerQuery)) {
-            this.renderer = renderer;
-            poolTaskIds(renderer);
-        } else {
-            this.renderer = null;
-        }
-    }
-
-    private void poolTaskIds(Renderer renderer) {
-        int[] ids = renderer.generateProfilingTasks(100);
-        for (int id : ids) {
-            idsPool.push(id);
-        }
-    }
-
-    private int getUnusedTaskId() {
-        if (idsPool.isEmpty()) {
-            poolTaskIds(renderer);
-        }
-
-        return idsPool.pop();
     }
 
     public static class StatLine {

@@ -31,7 +31,7 @@
  */
 package com.jme3.input.dummy;
 
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 
 /**
  * DummyKeyInput as an implementation of <code>KeyInput</code> that raises no

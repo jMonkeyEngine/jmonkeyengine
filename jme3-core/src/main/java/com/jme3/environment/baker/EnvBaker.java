@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2023 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -29,61 +29,52 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package com.jme3.environment.baker;
 
-import java.util.function.Predicate;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Spatial;
-import com.jme3.texture.TextureCubeMap;
+import com.jme3.texture.Texture;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.material.experimental.ShadingTechnique;
+import com.jme3.vulkan.scene.Scene;
+
+import java.util.Collection;
 
 /**
- * An environment baker to bake a 3d environment into a cubemap
+ * An environment baker to bake a 3d environment into a cube map.
+ * <p>
+ * Baking is recorded into a command buffer like any other rendering, so it happens when the
+ * command buffer is submitted, and the baked textures are ready for whatever is recorded after.
  *
  * @author Riccardo Balbo
  */
 public interface EnvBaker {
-    /**
-     * Bakes the environment.
-     * 
-     * @param scene
-     *            The scene to bake
-     * @param position
-     *            The position of the camera
-     * @param frustumNear
-     *            The near frustum
-     * @param frustumFar
-     *            The far frustum
-     * @param filter
-     *            A filter to select which geometries to bake
-     */
-    public void bakeEnvironment(Spatial scene, Vector3f position, float frustumNear, float frustumFar, Predicate<Geometry> filter);
 
     /**
-     * Gets the environment map.
-     * 
-     * @return The environment map
+     * Records rendering {@code scene} into the {@link #getEnvMap() environment map}, from
+     * {@code position}, one face at a time.
+     *
+     * @param cmd command buffer to record into, with no frame buffer being rendered to
+     * @param scene scene to render
+     * @param techniques techniques to render the scene with, as a viewport renders them; nodes
+     *                   are baked only if one of them renders the node
+     * @param position position the environment is seen from
+     * @param frustumNear distance to the near plane
+     * @param frustumFar distance to the far plane
      */
-    public TextureCubeMap getEnvMap();
+    void bakeEnvironment(CommandBuffer cmd, Scene scene, Collection<Class<? extends ShadingTechnique>> techniques,
+                         Vector3f position, float frustumNear, float frustumFar);
 
     /**
-     * Cleans the environment baker This method should be called when the baker
-     * is no longer needed It will clean up all the resources.
+     * Gets the environment map, which is filled once {@link #bakeEnvironment baked}.
+     *
+     * @return the environment cube map, in linear color space
      */
-    public void clean();
+    Texture getEnvMap();
 
     /**
-     * Specifies whether textures should be pulled from the GPU.
-     * 
-     * @param v
+     * Destroys the textures and other resources of this baker. It must no longer be used, and
+     * the command buffers it recorded into must have finished executing.
      */
-    public void setTexturePulling(boolean v);
+    void clean();
 
-    /**
-     * Gets if textures should be pulled from the GPU.
-     * 
-     * @return
-     */
-    public boolean isTexturePulling();
 }

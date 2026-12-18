@@ -33,7 +33,9 @@
 package com.jme3.app.state;
 
 import com.jme3.app.Application;
-import com.jme3.renderer.RenderManager;
+import com.jme3.renderer.ViewPort;
+import com.jme3.vulkan.commands.CommandBuffer;
+
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -69,10 +71,12 @@ import java.util.logging.Logger;
  *
  *  @author    Paul Speed
  */
+@Deprecated
 public abstract class BaseAppState implements AppState {
     private static final Logger log = Logger.getLogger(BaseAppState.class.getName());
 
     private Application app;
+    private AppStateManager stateManager;
     private boolean initialized;
     private boolean enabled = true;
     private String id;
@@ -125,6 +129,7 @@ public abstract class BaseAppState implements AppState {
         log.log(Level.FINEST, "initialize():{0}", this);
 
         this.app = app;
+        this.stateManager = stateManager;
         initialized = true;
         initialize(app);
         if (isEnabled()) {
@@ -133,7 +138,6 @@ public abstract class BaseAppState implements AppState {
         }
     }
 
-    @Override
     public final boolean isInitialized() {
         return initialized;
     }
@@ -149,7 +153,6 @@ public abstract class BaseAppState implements AppState {
         this.id = id;
     }
 
-    @Override
     public String getId() {
         return id;
     }
@@ -159,7 +162,7 @@ public abstract class BaseAppState implements AppState {
     }
 
     public final AppStateManager getStateManager() {
-        return app.getStateManager();
+        return stateManager;
     }
 
     public final <T extends AppState> T getState(Class<T> type) {
@@ -181,7 +184,6 @@ public abstract class BaseAppState implements AppState {
         return getStateManager().getState(id, type);
     }
 
-    @Override
     public final void setEnabled(boolean enabled) {
         if (this.enabled == enabled)
             return;
@@ -197,29 +199,27 @@ public abstract class BaseAppState implements AppState {
         }
     }
 
-    @Override
     public final boolean isEnabled() {
         return enabled;
     }
 
     @Override
-    public void stateAttached(AppStateManager stateManager) {
+    public void attached(AppStateManager stateManager) {
     }
 
     @Override
-    public void stateDetached(AppStateManager stateManager) {
+    public void detached(AppStateManager stateManager) {
     }
 
     @Override
     public void update(float tpf) {
     }
 
-    @Override
-    public void render(RenderManager rm) {
+    public void postRender() {
     }
 
     @Override
-    public void postRender() {
+    public void render(CommandBuffer cmd, ViewPort vp) {
     }
 
     /**
@@ -239,4 +239,5 @@ public abstract class BaseAppState implements AppState {
         cleanup(app);
         initialized = false;
     }
+
 }

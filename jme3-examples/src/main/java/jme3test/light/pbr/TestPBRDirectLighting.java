@@ -32,14 +32,11 @@
 package jme3test.light.pbr;
 
 import com.jme3.app.ChaseCameraAppState;
-import com.jme3.app.SimpleApplication;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.*;
-import com.jme3.scene.*;
 import com.jme3.scene.shape.Sphere;
 
 /**

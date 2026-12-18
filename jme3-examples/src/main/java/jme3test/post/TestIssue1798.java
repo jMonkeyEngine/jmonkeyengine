@@ -31,18 +31,13 @@
  */
 package jme3test.post;
 
-import com.jme3.app.SimpleApplication;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.CartoonEdgeFilter;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
 import com.jme3.system.AppSettings;
-import com.jme3.texture.Texture;
+import com.jme3.texture.GlTexture;
 
 /**
  * Test case for JME issue #1798: filtered scenes are squeezed by resizable
@@ -98,7 +93,7 @@ public class TestIssue1798 extends SimpleApplication {
             Geometry g = (Geometry) spatial;
             Material m = g.getMaterial();
             if (m.getMaterialDef().getMaterialParam("UseMaterialColors") != null) {
-                Texture t = assetManager.loadTexture("Textures/ColorRamp/toon.png");
+                GlTexture t = assetManager.loadTexture("Textures/ColorRamp/toon.png");
                 m.setTexture("ColorRamp", t);
                 m.setBoolean("UseMaterialColors", true);
                 m.setColor("Specular", ColorRGBA.Black);

@@ -33,7 +33,7 @@
 package com.jme3.input.lwjgl;
 
 import com.jme3.cursors.plugins.JmeCursor;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.MouseButtonEvent;
 import com.jme3.input.event.MouseMotionEvent;

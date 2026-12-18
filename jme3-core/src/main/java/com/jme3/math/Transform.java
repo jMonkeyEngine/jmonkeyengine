@@ -33,6 +33,7 @@ package com.jme3.math;
 
 import com.jme3.export.*;
 import com.jme3.util.TempVars;
+import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.io.IOException;
 
@@ -46,6 +47,17 @@ import java.io.IOException;
  * @author Joshua Slack
  */
 public final class Transform implements Savable, Cloneable, java.io.Serializable {
+
+    public static final int TRANSLATION_X = 0;
+    public static final int TRANSLATION_Y = 1;
+    public static final int TRANSLATION_Z = 2;
+    public static final int ROTATION_X = 3;
+    public static final int ROTATION_Y = 4;
+    public static final int ROTATION_Z = 5;
+    public static final int ROTATION_W = 6;
+    public static final int SCALE_X = 7;
+    public static final int SCALE_Y = 8;
+    public static final int SCALE_Z = 9;
 
     static final long serialVersionUID = 1;
     /**
@@ -395,6 +407,30 @@ public final class Transform implements Savable, Cloneable, java.io.Serializable
     }
 
     /**
+     * Computes matrix4 {@code i2}, stored row-major, from transform {@code i1}.
+     *
+     * @param d1 transform data array
+     * @param i1 transform index
+     * @param d2 target matrix4 data array
+     * @param i2 target matrix4 index
+     */
+    public static void matrix(float[] d1, int i1, float[] d2, int i2) {
+        // translation
+        d2[i2 + 3] = d1[i1 + TRANSLATION_X];
+        d2[i2 + 7] = d1[i1 + TRANSLATION_Y];
+        d2[i2 + 11] = d1[i1 + TRANSLATION_Z];
+        // bottom row of an affine transform
+        d2[i2 + 12] = 0f;
+        d2[i2 + 13] = 0f;
+        d2[i2 + 14] = 0f;
+        d2[i2 + 15] = 1f;
+        // rotation
+        Quaternion.matrix(d1, i1 + ROTATION_X, d2, i2);
+        // scale
+        Matrix4f.scale(d2, i2, d1[i1 + SCALE_X], d1[i1 + SCALE_Y], d1[i1 + SCALE_Z]);
+    }
+
+    /**
      * Sets the current instance from a transform matrix. Any reflection or shear in the
      * matrix is lost -- in other words, it may not be possible to recreate the
      * original matrix from the result.
@@ -566,4 +602,53 @@ public final class Transform implements Savable, Cloneable, java.io.Serializable
             throw new AssertionError();
         }
     }
+
+    public static Transform storage(Transform store) {
+        return store != null ? store : new Transform();
+    }
+
+    /**
+     * Computes transform {@code i3} as a world transform of transform {@code i2} relative to transform {@code i1}.
+     *
+     * @param d1 first input transform data array
+     * @param i1 first input transform index
+     * @param d2 second input transform data array
+     * @param i2 second input transform index
+     * @param d3 output transform data array
+     * @param i3 output transform index
+     */
+    public static void combineWithParent(float[] d1, int i1, float[] d2, int i2, float[] d3, int i3) {
+        Vector3f.mult(d1, i1 + SCALE_X, d2, i2 + SCALE_X, d3, i3 + SCALE_X);
+        Quaternion.multQuat(d1, i1 + ROTATION_X, d2, i2 + ROTATION_X, d3, i3 + ROTATION_X);
+        Vector3f.mult(d2, i2 + TRANSLATION_X, d1, i1 + SCALE_X, d3, i3 + TRANSLATION_X);
+        Quaternion.multVector3(d1, i1 + ROTATION_X, d3, i3 + TRANSLATION_X, d3, i3 + TRANSLATION_X);
+        Vector3f.add(d1, i1 + TRANSLATION_X, d3, i3 + TRANSLATION_X, d3, i3 + TRANSLATION_X);
+    }
+
+    /**
+     * Copies transform {@code i1} to transform {@code i2}.
+     *
+     * @param d1 input transform data array
+     * @param i1 input transform index
+     * @param d2 output transform data array
+     * @param i2 output transform index
+     */
+    public static void copy(float[] d1, int i1, float[] d2, int i2) {
+        System.arraycopy(d1, i1, d2, i2, 10);
+    }
+
+    public static Transform extract(float[] d, int i, @Nullable Transform store) {
+        store = storage(store);
+        Vector3f.extract(d, i, store.getTranslation());
+        Quaternion.extract(d, i + ROTATION_X, store.getRotation());
+        Vector3f.extract(d, i + SCALE_X, store.getScale());
+        return store;
+    }
+
+    public static void inject(float[] d, int i, Transform t) {
+        Vector3f.inject(d, i, t.translation);
+        Quaternion.inject(d, i + ROTATION_X, t.rot);
+        Vector3f.inject(d, i + SCALE_X, t.scale);
+    }
+
 }

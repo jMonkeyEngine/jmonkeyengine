@@ -1,0 +1,12 @@
+package com.jme3.vulkan.scene.properties;
+
+import com.jme3.texture.Texture;
+import com.jme3.util.collections.DynamicObjectArray;
+import com.jme3.vulkan.scene.Scene;
+
+public class ColorMap extends Property<Texture> {
+
+    public ColorMap(Scene scene) {
+        super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
+    }
+}

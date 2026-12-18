@@ -32,7 +32,7 @@
 
 package com.jme3.input.android;
 
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import java.util.logging.Logger;
 
 /**

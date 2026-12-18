@@ -31,10 +31,10 @@
  */
 package com.jme3.system.lwjgl;
 
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
-import com.jme3.input.TouchInput;
+import com.jme3.window.input.JoyInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
 import com.jme3.input.awt.AwtKeyInput;
 import com.jme3.input.awt.AwtMouseInput;
 import com.jme3.input.lwjgl.SdlJoystickInput;
@@ -121,7 +121,7 @@ public class LwjglCanvas extends LwjglWindow implements JmeCanvasContext, Runnab
 
         The 'COMPATIBILITY' profile is used for operational reasons on different
         platforms.
-    
+
         see the discussion:
         https://github.com/jMonkeyEngine/jmonkeyengine/pull/2153#issuecomment-1860913192
     */
@@ -682,7 +682,7 @@ public class LwjglCanvas extends LwjglWindow implements JmeCanvasContext, Runnab
             return;
         }
         /*
-         * Note that JME does not run on a thread parallel to the AWT EDT; 
+         * Note that JME does not run on a thread parallel to the AWT EDT;
          * this applies only to macOS.
          */
         this.parallel.set(Platform.get() != Platform.MACOSX);
@@ -703,7 +703,7 @@ public class LwjglCanvas extends LwjglWindow implements JmeCanvasContext, Runnab
             LOGGER.log(Level.WARNING, "create(true) is not supported for AWT!");
         }
     }
-    
+
     /**
      * (non-Javadoc)
      * @see com.jme3.system.lwjgl.LwjglWindow#destroyContext()
@@ -1092,7 +1092,7 @@ public class LwjglCanvas extends LwjglWindow implements JmeCanvasContext, Runnab
                     .append('\n').append(" * Therefore, version ")
                     .append(AppSettings.LWJGL_OPENGL32)
                     .append("(3.2) will be used for the GL context.");
-            
+
             LOGGER.log(Level.WARNING, String.valueOf(buffer));
             settings.setRenderer(AppSettings.LWJGL_OPENGL32);
         }

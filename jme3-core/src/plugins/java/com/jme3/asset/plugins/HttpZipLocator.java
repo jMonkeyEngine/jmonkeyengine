@@ -361,7 +361,7 @@ public class HttpZipLocator implements AssetLocator {
 
     @Override
     public AssetInfo locate(AssetManager manager, AssetKey key){
-        final ZipEntry2 entry = entries.get(key.getName());
+        final ZipEntry2 entry = entries.get(key.getPath());
         if (entry == null)
             return null;
 
@@ -376,6 +376,12 @@ public class HttpZipLocator implements AssetLocator {
                 }
             }
         };
+    }
+
+    @Override
+    public AssetInfo locate(AssetKey<?> key) {
+        // the manager attaches itself to the located info
+        return locate(null, key);
     }
 
 }

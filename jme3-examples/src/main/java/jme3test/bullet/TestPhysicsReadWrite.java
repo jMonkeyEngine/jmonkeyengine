@@ -33,7 +33,6 @@
 package jme3test.bullet;
 
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.bullet.BulletAppState;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.bullet.collision.shapes.*;
@@ -43,8 +42,6 @@ import com.jme3.export.binary.BinaryExporter;
 import com.jme3.export.binary.BinaryImporter;
 import com.jme3.math.Plane;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Node;
 import com.jme3.scene.shape.Sphere;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;

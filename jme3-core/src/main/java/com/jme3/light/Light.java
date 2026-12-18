@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2021 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -31,288 +31,192 @@
  */
 package com.jme3.light;
 
-import com.jme3.bounding.BoundingBox;
-import com.jme3.bounding.BoundingSphere;
-import com.jme3.export.*;
 import com.jme3.math.ColorRGBA;
-import com.jme3.renderer.Camera;
-import com.jme3.scene.Spatial;
-import com.jme3.util.TempVars;
-import java.io.IOException;
+import com.jme3.math.Vector3f;
 
 /**
- * Abstract class for representing a light source.
+ * A light source whose properties are stored in the data buffer of the {@link LightBuffer}
+ * that {@link LightBuffer#create created} it. Setters write straight into that buffer and
+ * getters read from it, so a light holds no copy of its own properties.
  * <p>
- * All light source types have a color.
+ * Positions and directions are in world space. Which properties a light uses depends on its
+ * {@link Type type}:
+ * <ul>
+ *     <li>{@link Type#Directional}: color and direction;</li>
+ *     <li>{@link Type#Point}: color, position and radius;</li>
+ *     <li>{@link Type#Spot}: color, position, radius, direction and angles;</li>
+ *     <li>{@link Type#Ambient}: color.</li>
+ * </ul>
+ * Once {@link #remove() removed}, a light is no longer {@link #isValid() valid}, and its
+ * methods other than {@link #isValid()} and {@link #getBuffer()} throw.
  */
-public abstract class Light implements Savable, Cloneable {
+public interface Light {
 
     /**
      * Describes the light type.
      */
-    public enum Type {
+    enum Type {
 
-        /**
-         * Directional light
-         * 
-         * @see DirectionalLight
-         */
         Directional(0),
-        
-        /**
-         * Point light
-         * 
-         * @see PointLight
-         */
         Point(1),
-        
-        /**
-         * Spot light.
-         * 
-         * @see SpotLight
-         */
         Spot(2),
-        
-        /**
-         * Ambient light
-         * 
-         * @see AmbientLight
-         */
         Ambient(3),
-        
-        /**
-         * Light probe
-         * @see LightProbe
-         */
         Probe(4);
-                
 
         private final int typeId;
 
-        Type(int type){
+        Type(int type) {
             this.typeId = type;
         }
 
         /**
-         * Returns an index for the light type
-         * @return an index for the light type
+         * @return the id of the type, as shaders see it
          */
-        public int getId(){
+        public int getId() {
             return typeId;
         }
-    }
 
-    protected ColorRGBA color = new ColorRGBA(ColorRGBA.White);
-    
-    /**
-     * Used in LightList for caching the distance 
-     * to the owner spatial. Should be reset after the sorting.
-     */
-    protected transient float lastDistance = -1;
-
-    protected boolean enabled = true;
-
-    /** 
-     * The light name. 
-     */
-    protected String name;
-    protected boolean global = false;
-    
-    boolean frustumCheckNeeded = true;
-    boolean intersectsFrustum  = false;
-
-    protected Light() {
-    }
-
-
-    protected Light(boolean global) {
-        this.global = global;
-    }
-    
-    protected Light(ColorRGBA color, boolean global) {
-        setColor(color);
-        this.global = global;
-    }
-
-    protected Light(ColorRGBA color) {
-        setColor(color);
-    }
-
-
-    /**
-     * Returns true if this light affects the entire tree from the root node,
-     * otherwise returns false, meaning it only affects the children of the node
-     * in which it is attached.
-     * @return true if the light is global, otherwise false.
-     */
-    public boolean isGlobal() {
-        return global;
     }
 
     /**
-     * Returns the color of the light.
-     * 
-     * @return The color of the light.
+     * @return the buffer this light is stored in
      */
-    public ColorRGBA getColor() {
-        return color;
-    }
+    LightBuffer getBuffer();
 
     /**
-     * This method sets the light name.
-     * 
-     * @param name the light name
+     * @return false once this light has been {@link #remove() removed} from its buffer
      */
-    public void setName(String name) {
-        this.name = name;
-    }
+    boolean isValid();
 
     /**
-     * Return the light name.
-     * 
-     * @return the light name
+     * Removes this light from its buffer, after which it no longer lights anything. Does
+     * nothing if it was already removed.
      */
-    public String getName() {
-        return name;
-    }
+    void remove();
 
-    /*
-    public void setLastDistance(float lastDistance){
-        this.lastDistance = lastDistance;
-    }
+    Light setType(Type type);
 
-    public float getLastDistance(){
-        return lastDistance;
-    }
-    */
+    Type getType();
 
     /**
-     * Sets the light color.
-     * 
-     * @param color the light color.
-     */
-    public void setColor(ColorRGBA color){
-        this.color.set(color);
-    }
-
-
-    /**
-     * Returns true if this light is enabled.
-     * @return true if enabled, otherwise false.
-     */
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    /**
-     * Set to false in order to disable a light and have it filtered out from being included in rendering.
+     * Sets the color of this light, in linear space. The color may exceed 1, to make the light
+     * brighter.
      *
-     * @param enabled true to enable and false to disable the light.
+     * @param color color (not null, unaffected)
+     * @return this light
      */
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
+    Light setColor(ColorRGBA color);
+
+    default Light setColor(float r, float g, float b) {
+        return setColor(new ColorRGBA(r, g, b, getColor().a));
     }
 
-    public boolean isFrustumCheckNeeded() {
-      return frustumCheckNeeded;
-    }
+    ColorRGBA getColor(ColorRGBA store);
 
-    public void setFrustumCheckNeeded(boolean frustumCheckNeeded) {
-      this.frustumCheckNeeded = frustumCheckNeeded;
-    }
-
-    public boolean isIntersectsFrustum() {
-      return intersectsFrustum;
-    }
-
-    public void setIntersectsFrustum(boolean intersectsFrustum) {
-      this.intersectsFrustum = intersectsFrustum;
-    }
-    
-    /**
-     * Determines if the light intersects with the given bounding box.
-     * <p>
-     * For non-local lights, such as {@link DirectionalLight directional lights},
-     * {@link AmbientLight ambient lights}, or {@link PointLight point lights}
-     * without influence radius, this method should always return true.
-     * 
-     * @param box The box to check intersection against.
-     * @param vars TempVars in case it is needed.
-     * 
-     * @return True if the light intersects the box, false otherwise.
-     */
-    public abstract boolean intersectsBox(BoundingBox box, TempVars vars);
-    
-    /**
-     * Determines if the light intersects with the given bounding sphere.
-     * <p>
-     * For non-local lights, such as {@link DirectionalLight directional lights},
-     * {@link AmbientLight ambient lights}, or {@link PointLight point lights}
-     * without influence radius, this method should always return true.
-     * 
-     * @param sphere The sphere to check intersection against.
-     * @param vars TempVars in case it is needed.
-     * 
-     * @return True if the light intersects the sphere, false otherwise.
-     */
-    public abstract boolean intersectsSphere(BoundingSphere sphere, TempVars vars);
-
-    /**
-     * Determines if the light intersects with the given camera frustum.
-     * 
-     * For non-local lights, such as {@link DirectionalLight directional lights},
-     * {@link AmbientLight ambient lights}, or {@link PointLight point lights}
-     * without influence radius, this method should always return true.
-     * 
-     * @param camera The camera frustum to check intersection against.
-     * @param vars TempVars in case it is needed.
-     * @return True if the light intersects the frustum, false otherwise.
-     */
-    public abstract boolean intersectsFrustum(Camera camera, TempVars vars);
-    
-    @Override
-    public Light clone(){
-        try {
-            Light l = (Light) super.clone();
-            l.color = color.clone();
-            return l;
-        } catch (CloneNotSupportedException ex) {
-            throw new AssertionError();
-        }
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(color, "color", null);
-        oc.write(enabled, "enabled", true);
-        oc.write(name, "name", null);
-        oc.write(global, "global", false);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        color = (ColorRGBA) ic.readSavable("color", null);
-        enabled = ic.readBoolean("enabled", true);
-        name = ic.readString("name", null);
-        global = ic.readBoolean("global", false);
+    default ColorRGBA getColor() {
+        return getColor(new ColorRGBA());
     }
 
     /**
-     * Used internally to compute the last distance value.
+     * @param position world position (not null, unaffected)
+     * @return this light
+     */
+    Light setPosition(Vector3f position);
+
+    default Light setPosition(float x, float y, float z) {
+        return setPosition(new Vector3f(x, y, z));
+    }
+
+    Vector3f getPosition(Vector3f store);
+
+    default Vector3f getPosition() {
+        return getPosition(new Vector3f());
+    }
+
+    /**
+     * Sets the direction this light shines in, which is stored normalized.
      *
-     * @param owner the Spatial whose distance is to be determined
+     * @param direction world direction (not null, not zero, unaffected)
+     * @return this light
      */
-    protected abstract void computeLastDistance(Spatial owner);
-    
+    Light setDirection(Vector3f direction);
+
+    default Light setDirection(float x, float y, float z) {
+        return setDirection(new Vector3f(x, y, z));
+    }
+
+    Vector3f getDirection(Vector3f store);
+
+    default Vector3f getDirection() {
+        return getDirection(new Vector3f());
+    }
+
     /**
-     * Returns the light type
-     * 
-     * @return the light type
-     * 
-     * @see Type
+     * Sets the distance beyond which this light has no effect.
+     *
+     * @param radius radius (greater than 0)
+     * @return this light
      */
-    public abstract Type getType();
+    Light setRadius(float radius);
+
+    float getRadius();
+
+    /**
+     * Sets the angle from this light's direction within which a spot light shines at full
+     * intensity.
+     *
+     * @param innerAngle angle in radians, from 0 to the {@link #getOuterAngle() outer angle}
+     * @return this light
+     */
+    default Light setInnerAngle(float innerAngle) {
+        return setAngles(innerAngle, getOuterAngle());
+    }
+
+    /**
+     * Sets the angle from this light's direction beyond which a spot light does not shine.
+     *
+     * @param outerAngle angle in radians, from the {@link #getInnerAngle() inner angle} to
+     *                   less than π/2
+     * @return this light
+     */
+    default Light setOuterAngle(float outerAngle) {
+        return setAngles(getInnerAngle(), outerAngle);
+    }
+
+    /**
+     * Sets the inner and outer angles of a spot light at once.
+     *
+     * @param inner inner angle in radians, from 0 to {@code outer}
+     * @param outer outer angle in radians, less than π/2
+     * @return this light
+     * @see #setInnerAngle(float)
+     * @see #setOuterAngle(float)
+     */
+    Light setAngles(float inner, float outer);
+
+    /**
+     * Sets both angles of a spot light to {@code angle}, giving it a hard edge.
+     *
+     * @param angle angle in radians
+     * @return this light
+     */
+    default Light setAngles(float angle) {
+        return setAngles(angle, angle);
+    }
+
+    /**
+     * Sets the angles of a spot light to {@code inner} and {@code inner + add}.
+     *
+     * @param inner inner angle in radians
+     * @param add difference between the outer and inner angles
+     * @return this light
+     */
+    default Light setAnglesAdd(float inner, float add) {
+        return setAngles(inner, inner + add);
+    }
+
+    float getInnerAngle();
+
+    float getOuterAngle();
 
 }

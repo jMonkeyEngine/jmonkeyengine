@@ -31,211 +31,56 @@
  */
 package com.jme3.post;
 
-import com.jme3.asset.AssetManager;
-import com.jme3.export.*;
-import com.jme3.material.Material;
-import com.jme3.renderer.Caps;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.Renderer;
-import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.Image.Format;
+import com.jme3.backend.Engine;
+import com.jme3.renderer.ViewPortArea;
 import com.jme3.texture.Texture;
-import com.jme3.texture.Texture2D;
-import com.jme3.texture.FrameBuffer.FrameBufferTarget;
-import java.io.IOException;
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.List;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.newimage.BasicTexture;
+import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.vulkan.material.experimental.PipelineKey;
+import com.jme3.vulkan.material.shader.ShaderModule;
+import com.jme3.vulkan.pipeline.CompareOp;
+import com.jme3.vulkan.pipeline.CullMode;
+import com.jme3.vulkan.pipeline.PipelineLayout;
+import com.jme3.vulkan.pipeline.SpecializationConstants;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+import com.jme3.vulkan.pipeline.graphics.DepthTest;
+import com.jme3.vulkan.pipeline.Pipeline;
+import com.jme3.vulkan.shadergen.Sampler;
+import com.jme3.vulkan.shadergen.vars.Sampler2D;
+import com.jme3.vulkan.util.Flag;
+
+import java.awt.Point;
+import java.util.*;
 
 /**
  * Filters are 2D effects applied to the rendered scene.<br>
- * The filter is fed with the rendered scene image rendered in an offscreen frame buffer.<br>
- * This texture is applied on a full-screen quad with a special material.<br>
- * This material uses a shader that applies the desired effect to the scene texture.<br>
+ * The filter is fed with the color and depth textures of the scene given to
+ * {@link FilterPostProcessor#render}, or with the output of the previous filter.<br>
+ * Its {@link FilterShader shader} draws a triangle covering the target, sampling the scene
+ * texture to apply the desired effect.<br>
  * <br>
  * This class is abstract, any Filter must extend it.<br>
- * Any filter holds a frameBuffer and a texture<br>
- * The getMaterial must return a Material that use a GLSL shader implementing the desired effect<br>
+ * Any filter holds a frame buffer and a texture it renders to, unless it is the last filter
+ * rendered, which renders straight to the output given to the processor.<br>
+ * {@link #createShader()} must return the shader implementing the desired effect.<br>
  *
  * @author Rémy Bouquet aka Nehon
  */
-public abstract class Filter implements Savable {
-
+public abstract class Filter {
 
     private String name;
     protected Pass defaultPass;
-    protected List<Pass> postRenderPasses;
-    protected Material material;
+    protected final List<Pass> postRenderPasses = new ArrayList<>();
     protected boolean enabled = true;
     protected FilterPostProcessor processor;
 
     public Filter(String name) {
         this.name = name;
-    }
-
-    /**
-     * Passes are like filters within filters.
-     * Some filters will need multiple passes before the final render.
-     */
-    public class Pass {
-
-        protected FrameBuffer renderFrameBuffer;
-        protected Texture2D renderedTexture;
-        protected Texture2D depthTexture;
-        protected Material passMaterial;
-        protected String name;
-
-        public Pass(String name) {
-            this.name = name;
-        }
-
-        public Pass() {
-        }
-
-        /**
-         * init the pass called internally
-         *
-         * @param renderer (not null)
-         * @param width the width (in pixels, &ge;0)
-         * @param height the height (in pixels, &ge;0)
-         * @param textureFormat format of the rendered texture
-         * @param depthBufferFormat format of the depth buffer
-         * @param numSamples the number of samples per pixel (for multisampling)
-         * @param renderDepth true to create a depth texture, false for none
-         */
-        public void init(Renderer renderer, int width, int height, Format textureFormat, Format depthBufferFormat, int numSamples, boolean renderDepth) {
-            Collection<Caps> caps = renderer.getCaps();
-            if (numSamples > 1 && caps.contains(Caps.FrameBufferMultisample) && caps.contains(Caps.OpenGL31)) {
-                renderFrameBuffer = new FrameBuffer(width, height, numSamples);
-                renderedTexture = new Texture2D(width, height, numSamples, textureFormat);
-                renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthBufferFormat));
-                if (renderDepth) {
-                    depthTexture = new Texture2D(width, height, numSamples, depthBufferFormat);
-                    renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthTexture));
-                }
-            } else {
-                renderFrameBuffer = new FrameBuffer(width, height, 1);
-                renderedTexture = new Texture2D(width, height, textureFormat);
-                renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthBufferFormat));
-                if (renderDepth) {
-                    depthTexture = new Texture2D(width, height, depthBufferFormat);
-                    renderFrameBuffer.setDepthTarget(FrameBufferTarget.newTarget(depthTexture));
-                }
-            }
-
-            renderFrameBuffer.addColorTarget(FrameBufferTarget.newTarget(renderedTexture));
-            renderFrameBuffer.setName(getClass().getSimpleName());      
-
-        }
-
-        /**
-         *  init the pass called internally
-         *
-         * @param renderer (not null)
-         * @param width the image width (in pixels, &ge;0)
-         * @param height the image height (in pixels, &ge;0)
-         * @param textureFormat the format of the rendered texture
-         * @param depthBufferFormat the format of the depth buffer
-         */
-        public void init(Renderer renderer, int width, int height, Format textureFormat, Format depthBufferFormat) {
-            init(renderer, width, height, textureFormat, depthBufferFormat, 1);
-        }
-
-        public void init(Renderer renderer, int width, int height, Format textureFormat, Format depthBufferFormat, int numSamples) {
-            init(renderer, width, height, textureFormat, depthBufferFormat, numSamples, false);
-        }
-
-        /**
-         *  init the pass called internally
-         *
-         * @param renderer (not null)
-         * @param width the image width (in pixels, &ge;0)
-         * @param height the image height (in pixels, &ge;0)
-         * @param textureFormat the format of the rendered texture
-         * @param depthBufferFormat the format of the depth buffer
-         * @param numSample the number of samples per pixel (for multisampling)
-         * @param material the Material for this pass
-         */
-        public void init(Renderer renderer, int width, int height, Format textureFormat, Format depthBufferFormat, int numSample, Material material) {
-            init(renderer, width, height, textureFormat, depthBufferFormat, numSample);
-            passMaterial = material;
-        }
-
-        public boolean requiresSceneAsTexture() {
-            return false;
-        }
-
-        public boolean requiresDepthAsTexture() {
-            return false;
-        }
-
-        public void beforeRender() {
-        }
-
-        public FrameBuffer getRenderFrameBuffer() {
-            return renderFrameBuffer;
-        }
-
-        public void setRenderFrameBuffer(FrameBuffer renderFrameBuffer) {
-            this.renderFrameBuffer = renderFrameBuffer;
-        }
-
-        public Texture2D getDepthTexture() {
-            return depthTexture;
-        }
-
-        public Texture2D getRenderedTexture() {
-            return renderedTexture;
-        }
-
-        public void setRenderedTexture(Texture2D renderedTexture) {
-            this.renderedTexture = renderedTexture;
-        }
-
-        public Material getPassMaterial() {
-            return passMaterial;
-        }
-
-        public void setPassMaterial(Material passMaterial) {
-            this.passMaterial = passMaterial;
-        }
-
-        public void cleanup(Renderer r) {
-            if (renderFrameBuffer != null) {
-                renderFrameBuffer.dispose();
-                renderFrameBuffer = null;
-            }
-            if (renderedTexture != null && renderedTexture.getImage() != null) {
-                renderedTexture.getImage().dispose();
-                renderedTexture = null;
-            }
-            if (depthTexture != null && depthTexture.getImage() != null) {
-                depthTexture.getImage().dispose();
-                depthTexture = null;
-            }
-        }
-
-        @Override
-        public String toString() {
-            return name == null ? super.toString() : name;
-        }
-    }
-
-    /**
-     * @return the default pass texture format
-     */
-    protected Format getDefaultPassTextureFormat() {
-        return processor.getDefaultPassTextureFormat();
-    }
-
-    /**
-     * returns the default pass depth format
-     * @return the enum value
-     */
-    protected Format getDefaultPassDepthFormat() {
-        return Format.Depth;
     }
 
     /**
@@ -246,129 +91,355 @@ public abstract class Filter implements Savable {
     }
 
     /**
+     * Passes are like filters within filters.
+     * Some filters will need multiple passes before the final render.
+     * <p>
+     * A pass draws its {@link FilterShader shader} over a whole target. Its shader is compiled
+     * the first time the pass is initialized and kept until the device is destroyed, so a pass
+     * can be cleaned up and initialized again, e.g. when the processor is resized.
+     */
+    public class Pass {
+
+        private final String name;
+        private final FilterShader shader;
+        private Collection<ShaderModule> stages;
+        private final Map<PipelineKey, Pipeline> pipelines = new HashMap<>();
+        // targets are few and live long, so pipelines are looked up by target without building a key,
+        // unless the shader's specialization changed since the target's pipeline was made
+        private final Map<FrameBuffer, TargetPipeline> targetPipelines = new IdentityHashMap<>();
+        private PipelineLayout layout;
+        private EngineImage renderedImage;
+        private FrameBuffer renderFrameBuffer;
+        private Texture renderedTexture, renderedTextureBilinear;
+
+        public Pass(String name, FilterShader shader) {
+            this.name = name;
+            this.shader = Objects.requireNonNull(shader);
+        }
+
+        public Pass(FilterShader shader) {
+            this(null, shader);
+        }
+
+        /**
+         * init the pass, called internally: creates the texture this pass renders to, replacing
+         * any created before, and compiles the shader if it is not compiled yet. Must be called
+         * once the filter is attached to a processor.
+         *
+         * @param engine engine to create resources with (not null)
+         * @param width the width (in pixels, &gt;0)
+         * @param height the height (in pixels, &gt;0)
+         * @param textureFormat format of the rendered texture
+         */
+        public void init(Engine engine, int width, int height, Format textureFormat) {
+            compile(engine);
+            cleanup();
+            renderedImage = FilterPostProcessor.createTargetImage(engine, width, height, textureFormat, 1,
+                    Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.Sampled));
+            ImageView view = engine.createImageView(renderedImage);
+            renderFrameBuffer = new FrameBuffer();
+            renderFrameBuffer.addColorTarget(RenderTarget.createColorTarget(view));
+            renderedTexture = new BasicTexture(view, processor.getSampler(false));
+            renderedTextureBilinear = new BasicTexture(view, processor.getSampler(true));
+        }
+
+        /**
+         * Initializes a pass that has no texture of its own, and only renders to the targets it
+         * is given: compiles the shader if it is not compiled yet. Must be called once the filter
+         * is attached to a processor.
+         *
+         * @param engine engine to create resources with (not null)
+         */
+        public void init(Engine engine) {
+            compile(engine);
+        }
+
+        private void compile(Engine engine) {
+            if (layout != null) {
+                return;
+            }
+            shader.compile(engine, processor.getFrameCycle(), 1);
+            stages = shader.getModules().values();
+            layout = engine.createPipelineLayout(shader.getSetLayouts(), shader.getPushConstantRanges());
+        }
+
+        /**
+         * @return true if the shader samples the scene texture
+         * @throws IllegalStateException if the pass was never initialized
+         */
+        public boolean requiresSceneAsTexture() {
+            return uses(shader.getSceneTexture());
+        }
+
+        /**
+         * @return true if the shader samples the depth texture
+         * @throws IllegalStateException if the pass was never initialized
+         */
+        public boolean requiresDepthAsTexture() {
+            return uses(shader.getDepthTexture());
+        }
+
+        private boolean uses(Sampler<Sampler2D> input) {
+            if (layout == null) {
+                throw new IllegalStateException("Pass is not initialized.");
+            }
+            return shader.getBinding(input) >= 0;
+        }
+
+        /**
+         * Override to change the pipeline state this pass renders with, e.g. to enable blending.
+         * By default, culling, depth testing, and blending are disabled. Called once per target,
+         * and again whenever the values of the shader's specialization constants change.
+         *
+         * @param key pipeline state, with the attachments and push constants already set
+         */
+        protected void configurePipeline(PipelineKey key) {
+        }
+
+        /**
+         * Override to set the shader's push constants and descriptors before each draw. Called
+         * with the pipeline bound, before the descriptors are bound; use this pass as the key of
+         * descriptor resources.
+         *
+         * @param cmd command buffer being recorded
+         */
+        protected void beforeRender(CommandBuffer cmd) {
+        }
+
+        /**
+         * Renders this pass to {@code target}. If {@code target} is this pass's own frame buffer,
+         * the rendered texture is ready to be sampled afterward.
+         *
+         * @param cmd command buffer to record into
+         * @param target frame buffer to render to, whose rendering is begun and ended here
+         * @param area area of {@code target} to render to, or null to cover all of it
+         * @param loadStore load and store operations of {@code target}'s attachments
+         * @param sceneTexture texture to sample as the scene, if the shader samples one
+         * @param depthTexture texture to sample as depth, if the shader samples one
+         */
+        public void render(CommandBuffer cmd, FrameBuffer target, ViewPortArea area, LoadStorePolicy loadStore,
+                           Texture sceneTexture, Texture depthTexture) {
+            cmd.cmdBeginFrameBufferDynamic(target, loadStore);
+            cmd.cmdBindPipeline(getPipeline(target));
+            if (area != null) {
+                cmd.cmdSetViewPort(area);
+            } else {
+                Point size = target.getArea();
+                cmd.cmdSetViewport(0, 0, size.x, size.y, 0, 1);
+                cmd.cmdSetScissor(0, 0, size.x, size.y);
+            }
+            setInput(shader.getSceneTexture(), sceneTexture, "scene");
+            setInput(shader.getDepthTexture(), depthTexture, "depth");
+            beforeRender(cmd);
+            shader.bindDescriptors(cmd, this);
+            cmd.cmdDraw(3, 1);
+            cmd.cmdEndFrameBuffer();
+            if (target == renderFrameBuffer) {
+                renderedImage.transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+            }
+        }
+
+        private void setInput(Sampler<Sampler2D> input, Texture texture, String what) {
+            if (shader.getBinding(input) < 0) {
+                return;
+            }
+            if (texture == null) {
+                throw new IllegalStateException(this + " samples the " + what + " texture, but none is available.");
+            }
+            input.set(this, texture);
+        }
+
+        private Pipeline getPipeline(FrameBuffer target) {
+            SpecializationConstants specialization = shader.getSpecializationConstants();
+            TargetPipeline cached = targetPipelines.get(target);
+            if (cached == null || !cached.specialization.equals(specialization)) {
+                PipelineKey key = new PipelineKey();
+                key.setCullMode(CullMode.None);
+                key.setDepthTest(new DepthTest(false, false, CompareOp.Always, false));
+                key.setPushConstants(layout.getPushConstantRanges());
+                key.setSpecialization(specialization);
+                key.setAttachments(target);
+                configurePipeline(key);
+                cached = new TargetPipeline(specialization,
+                        pipelines.computeIfAbsent(key, k -> layout.createGraphicsPipeline(stages, k)));
+                targetPipelines.put(target, cached);
+            }
+            return cached.pipeline;
+        }
+
+        public FilterShader getShader() {
+            return shader;
+        }
+
+        public FrameBuffer getRenderFrameBuffer() {
+            return renderFrameBuffer;
+        }
+
+        /**
+         * @return texture this pass renders to, sampled with nearest filtering, or null if not initialized
+         */
+        public Texture getRenderedTexture() {
+            return renderedTexture;
+        }
+
+        /**
+         * @param bilinear true to sample with bilinear filtering, false for nearest filtering
+         * @return texture this pass renders to, or null if not initialized
+         */
+        public Texture getRenderedTexture(boolean bilinear) {
+            return bilinear ? renderedTextureBilinear : renderedTexture;
+        }
+
+        /**
+         * Destroys the texture this pass renders to. The compiled shader and pipelines are kept,
+         * so the pass may be initialized again.
+         */
+        public void cleanup() {
+            if (renderedImage != null) {
+                renderedImage.destroy(); // also destroys the view
+                renderedImage = null;
+            }
+            renderFrameBuffer = null;
+            renderedTexture = null;
+            renderedTextureBilinear = null;
+            targetPipelines.clear();
+            if (layout != null) {
+                shader.releaseDescriptors(this);
+            }
+        }
+
+        @Override
+        public String toString() {
+            return name == null ? super.toString() : name;
+        }
+    }
+
+    /**
+     * A pipeline a pass renders to a target with, and the specialization it was made with.
+     */
+    private static final class TargetPipeline {
+
+        private final SpecializationConstants specialization;
+        private final Pipeline pipeline;
+
+        private TargetPipeline(SpecializationConstants specialization, Pipeline pipeline) {
+            this.specialization = specialization;
+            this.pipeline = pipeline;
+        }
+
+    }
+
+    /**
+     * @return the default pass texture format
+     */
+    protected Format getDefaultPassTextureFormat() {
+        return processor.getDefaultPassTextureFormat();
+    }
+
+    /**
      *
      * initialize this filter
      * use InitFilter for overriding filter initialization
-     * @param manager the assetManager
-     * @param renderManager the renderManager
-     * @param vp the viewport
+     * @param engine the engine to create resources with
      * @param w the width
      * @param h the height
      */
-    protected final void init(AssetManager manager, RenderManager renderManager, ViewPort vp, int w, int h) {
-        //  cleanup(renderManager.getRenderer());
-        defaultPass = new Pass();
-        defaultPass.init(renderManager.getRenderer(), w, h, getDefaultPassTextureFormat(), getDefaultPassDepthFormat());
-        initFilter(manager, renderManager, vp, w, h);
+    protected final void init(Engine engine, int w, int h) {
+        if (defaultPass == null) {
+            defaultPass = new Pass(name, createShader()) {
+                @Override
+                protected void configurePipeline(PipelineKey key) {
+                    Filter.this.configurePipeline(key);
+                }
+                @Override
+                protected void beforeRender(CommandBuffer cmd) {
+                    Filter.this.beforeRender(cmd);
+                }
+            };
+        }
+        defaultPass.init(engine, w, h, getDefaultPassTextureFormat());
+        initFilter(engine, w, h);
     }
 
     /**
      * cleanup this filter
-     *
-     * @param r the Renderer
      */
-    protected final void cleanup(Renderer r) {   
-        processor = null;
+    protected final void cleanup() {
         if (defaultPass != null) {
-            defaultPass.cleanup(r);
+            defaultPass.cleanup();
         }
-        if (postRenderPasses != null) {
-            for (Iterator<Pass> it = postRenderPasses.iterator(); it.hasNext();) {
-                Pass pass = it.next();
-                pass.cleanup(r);
-            }
+        for (Pass pass : postRenderPasses) {
+            pass.cleanup();
         }
-        cleanUpFilter(r);
+        cleanUpFilter();
+        processor = null;
     }
+
+    /**
+     * Creates the shader of this filter's final pass. Called once, the first time the filter is
+     * initialized.
+     *
+     * @return the shader implementing this filter's effect
+     */
+    protected abstract FilterShader createShader();
 
     /**
      * Initialization of filter subclasses.
-     * This method is called once when the filter is added to the FilterPostProcessor
-     * It should contain Material initializations and extra passes initialization
-     * @param manager the assetManager
-     * @param renderManager the renderManager
-     * @param vp the viewPort where this filter is rendered
+     * This method is called when the filter is added to an initialized FilterPostProcessor, when
+     * the processor is initialized, and whenever it is resized. It should initialize extra
+     * passes, and add them to {@link #getPostRenderPasses()} the first time. Filters that need
+     * the camera, e.g. for its near and far planes, should be given it directly.
+     * @param engine the engine to create resources with
      * @param w the width of the filter
      * @param h the height of the filter
      */
-    protected abstract void initFilter(AssetManager manager, RenderManager renderManager, ViewPort vp, int w, int h);
+    protected void initFilter(Engine engine, int w, int h) {
+    }
 
     /**
      * override this method if you have some cleanup to do
-     * @param r the renderer
      */
-    protected void cleanUpFilter(Renderer r) {
+    protected void cleanUpFilter() {
     }
 
     /**
-     * Must return the material used for this filter.
-     * this method is called every frame.
+     * Override to change the pipeline state this filter's final pass renders with.
      *
-     * @return the material used for this filter.
+     * @param key pipeline state
+     * @see Pass#configurePipeline(PipelineKey)
      */
-    protected abstract Material getMaterial();
-    
-    /**
-     * Override if you want to do something special with the depth texture;
-     *
-     * @param depthTexture the desired Texture
-     */
-    protected void setDepthTexture(Texture depthTexture){
-        getMaterial().setTexture("DepthTexture", depthTexture);
+    protected void configurePipeline(PipelineKey key) {
     }
 
     /**
-     * Override this method if you want to make a pre pass, before the actual rendering of the frame
+     * Override to set the push constants and descriptors of {@link #getShader() this filter's
+     * shader} before it is drawn. Descriptor resources are keyed by {@link #getDefaultPass()}.
      *
-     * @param queue the RenderQueue
+     * @param cmd command buffer being recorded
+     * @see Pass#beforeRender(CommandBuffer)
      */
-    protected void postQueue(RenderQueue queue) {
+    protected void beforeRender(CommandBuffer cmd) {
     }
 
     /**
-     * Override this method if you want to modify parameters according to tpf before the rendering of the frame.
-     * This is useful for animated filters
-     * Also it can be the place to render pre passes
+     * Override this method if you want to modify parameters according to tpf before the filters
+     * are rendered. Called by {@link FilterPostProcessor#render} for each enabled filter, before
+     * any filter is rendered. This is useful for animated filters.
      * @param tpf the time used to render the previous frame
      */
     protected void preFrame(float tpf) {
     }
 
     /**
-     * Override this method if you want to make a pass just after the frame has been rendered and just before the filter rendering
+     * Override this method if you want to make a pass after the extra passes of this filter
+     * and just before its default pass is rendered
      *
-     * @param renderManager for rendering
-     * @param viewPort for rendering
-     * @param prevFilterBuffer the FrameBuffer of the previous filter
-     * @param sceneBuffer the FrameBuffer of the scene
+     * @param cmd command buffer being recorded, with no frame buffer being rendered to
+     * @param prevFilterBuffer the FrameBuffer of the previous filter, or null if this is the
+     *                         first filter rendered, which reads the scene textures given to
+     *                         the processor
      */
-    protected void postFrame(RenderManager renderManager, ViewPort viewPort, FrameBuffer prevFilterBuffer, FrameBuffer sceneBuffer) {
-    }
-
-    /**
-     * Override this method if you want to save extra properties when the filter is saved else only basic properties of the filter will be saved
-     * This method should always begin by super.write(ex);
-     *
-     * @param ex the exporter (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(name, "name", "");
-        oc.write(enabled, "enabled", true);
-    }
-
-    /**
-     * Override this method if you want to load extra properties when the filter
-     * is loaded else only basic properties of the filter will be loaded
-     * This method should always begin by super.read(im);
-     */
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        name = ic.readString("name", "");
-        enabled = ic.readBoolean("enabled", true);
+    protected void postFrame(CommandBuffer cmd, FrameBuffer prevFilterBuffer) {
     }
 
     /**
@@ -389,71 +460,71 @@ public abstract class Filter implements Savable {
     }
 
     /**
+     * returns the default pass, which renders this filter's shader
+     * @return the default pass, or null if the filter was never initialized
+     */
+    protected Pass getDefaultPass() {
+        return defaultPass;
+    }
+
+    /**
+     * returns the shader of the default pass
+     * @return the shader, or null if the filter was never initialized
+     */
+    protected FilterShader getShader() {
+        return defaultPass != null ? defaultPass.getShader() : null;
+    }
+
+    /**
      * returns the default pass frame buffer
      * @return the pre-existing buffer
      */
     protected FrameBuffer getRenderFrameBuffer() {
-        return defaultPass.renderFrameBuffer;
-    }
-
-    /**
-     * sets the default pass frame buffer
-     *
-     * @param renderFrameBuffer the buffer to use (alias created)
-     */
-    protected void setRenderFrameBuffer(FrameBuffer renderFrameBuffer) {
-        this.defaultPass.renderFrameBuffer = renderFrameBuffer;
+        return defaultPass.getRenderFrameBuffer();
     }
 
     /**
      * returns the rendered texture of this filter
+     * @param bilinear true to sample with bilinear filtering, false for nearest filtering
      * @return the pre-existing texture
      */
-    protected Texture2D getRenderedTexture() {
-        return defaultPass.renderedTexture;
+    protected Texture getRenderedTexture(boolean bilinear) {
+        return defaultPass.getRenderedTexture(bilinear);
     }
 
     /**
-     * sets the rendered texture of this filter
-     * @param renderedTexture the desired Texture (alias created)
-     */
-    protected void setRenderedTexture(Texture2D renderedTexture) {
-        this.defaultPass.renderedTexture = renderedTexture;
-    }
-
-    /**
-     * Override this method and return true if your Filter needs the depth texture
+     * Returns true if any pass of this filter samples the depth texture. Only valid once the
+     * filter is initialized.
      *
-     * @return true if your Filter need the depth texture
+     * @return true if your Filter needs the depth texture
      */
     protected boolean isRequiresDepthTexture() {
+        if (defaultPass.requiresDepthAsTexture()) {
+            return true;
+        }
+        for (Pass pass : postRenderPasses) {
+            if (pass.requiresDepthAsTexture()) {
+                return true;
+            }
+        }
         return false;
-    }
-
-    /**
-     * Override this method and return false if your Filter does not need the scene texture
-     *
-     * @return false if your Filter does not need the scene texture
-     */
-    protected boolean isRequiresSceneTexture() {
-        return true;
     }
 
     /**
      * Override this method and return true if you want the scene (input) texture
      * to use bilinear filtering or false to use nearest filtering.
-     * 
+     *
      * Typically, filters that perform samples <em>in between</em> pixels
      * should enable bilinear filtering.
-     * 
+     *
      * @return true to use linear filtering, false to use nearest filtering.
      */
     protected boolean isRequiresBilinear() {
         return false;
     }
-    
+
     /**
-     * returns the list of the postRender passes
+     * returns the list of the postRender passes, rendered in order before the default pass
      * @return the pre-existing List
      */
     protected List<Pass> getPostRenderPasses() {
@@ -490,13 +561,12 @@ public abstract class Filter implements Savable {
     }
 
     /**
-     * This method is called right after the filter has been rendered to the 
+     * This method is called right after the filter has been rendered to the
      * framebuffer.
-     * Note that buffer will be null if the filter is the last one in the stack 
-     * and has been rendered to screen
-     * @param r the renderer
-     * @param buffer the framebuffer on which the filter has been rendered.
+     * @param cmd command buffer being recorded, with no frame buffer being rendered to
+     * @param buffer the framebuffer on which the filter has been rendered, which is the
+     *               output given to the processor if this is the last filter rendered
      */
-    protected void postFilter(Renderer r, FrameBuffer buffer){        
+    protected void postFilter(CommandBuffer cmd, FrameBuffer buffer) {
     }
 }

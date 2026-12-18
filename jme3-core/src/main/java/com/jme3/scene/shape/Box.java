@@ -32,19 +32,33 @@
 // $Id: Box.java 4131 2009-03-19 20:15:28Z blaine.dev $
 package com.jme3.scene.shape;
 
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.util.BufferUtils;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.BufferType;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.buffer.BasicIndexBuffer;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.IndexType;
+import com.jme3.vulkan.mesh.VertexAttr;
 
-import java.nio.FloatBuffer;
+import java.nio.ByteBuffer;
 
 /**
  * A box with solid (filled) faces.
+ * <p>
+ * Each vertex holds a {@link CommonAttributes#position position}, {@link CommonAttributes#normal normal}
+ * and {@link CommonAttributes#texCoord texture coordinate}, interleaved in a single vertex buffer.
  * 
  * @author Mark Powell
  * @version $Revision: 4131 $, $Date: 2009-03-19 16:15:28 -0400 (Thu, 19 Mar 2009) $
  */
 public class Box extends AbstractBox {
+
+    private static final int VERTICES = 24;
     
     private static final short[] GEOMETRY_INDICES_DATA = {
          2,  1,  0,  3,  2,  0, // back
@@ -73,6 +87,15 @@ public class Box extends AbstractBox {
         1, 0, 0, 0, 0, 1, 1, 1  // bottom
     };
 
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vector3f()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+    }
+
+    private final MemoryAllocator allocator;
+    private final StructList<Vertex> vertices;
+
     /**
      * Creates a new box.
      * <p>
@@ -80,12 +103,13 @@ public class Box extends AbstractBox {
      * the given amount in <em>each</em> direction. So, for example, a box
      * with extent of 0.5 would be the unit cube.
      *
+     * @param allocator allocates the box's vertex and index buffers
      * @param x the size of the box along the x axis, in both directions.
      * @param y the size of the box along the y axis, in both directions.
      * @param z the size of the box along the z axis, in both directions.
      */
-    public Box(float x, float y, float z) {
-        super();
+    public Box(MemoryAllocator allocator, float x, float y, float z) {
+        this(allocator);
         updateGeometry(Vector3f.ZERO, x, y, z);
     }
 
@@ -99,14 +123,15 @@ public class Box extends AbstractBox {
      * @deprecated Due to constant confusion of geometry centers and the center
      * of the box mesh this method has been deprecated.
      * 
+     * @param allocator allocates the box's vertex and index buffers
      * @param center the center of the box.
      * @param x the size of the box along the x axis, in both directions.
      * @param y the size of the box along the y axis, in both directions.
      * @param z the size of the box along the z axis, in both directions.
      */
     @Deprecated
-    public Box(Vector3f center, float x, float y, float z) {
-        super();
+    public Box(MemoryAllocator allocator, Vector3f center, float x, float y, float z) {
+        this(allocator);
         updateGeometry(center, x, y, z);
     }
 
@@ -114,72 +139,78 @@ public class Box extends AbstractBox {
      * Constructor instantiates a new <code>Box</code> object.
      * <p>
      * The minimum and maximum point are provided, these two points define the
-     * shape and size of the box but not its orientation or position. You should
-     * use the {@link com.jme3.scene.Spatial#setLocalTranslation(com.jme3.math.Vector3f) }
-     * and {@link com.jme3.scene.Spatial#setLocalRotation(com.jme3.math.Quaternion) }
-     * methods to define those properties.
+     * shape and size of the box but not its orientation or position.
      * 
+     * @param allocator allocates the box's vertex and index buffers
      * @param min the minimum point that defines the box.
      * @param max the maximum point that defines the box.
      */
-    public Box(Vector3f min, Vector3f max) {
-        super();
+    public Box(MemoryAllocator allocator, Vector3f min, Vector3f max) {
+        this(allocator);
         updateGeometry(min, max);
     }
 
-    /**
-     * Empty constructor for serialization only. Do not use.
-     */
-    protected Box(){
-        super();
+    private Box(MemoryAllocator allocator) {
+        this.allocator = allocator;
+        vertices = new StructList<>(new Vertex(), VERTICES,
+                bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Vertex));
+        vertices.setupLayout(StructLayout.optimal);
+        vertices.ensureLength(VERTICES);
+        addVertexBuffer(vertices);
     }
 
     /**
-     * Creates a clone of this box.
-     * <p>
-     * The cloned box will have '_clone' appended to its name, but all other
-     * properties will be the same as this box.
+     * Creates a clone of this box, with its own buffers.
      */
     @Override
     public Box clone() {
-        return new Box(center.clone(), xExtent, yExtent, zExtent);
+        return new Box(allocator, center.clone(), xExtent, yExtent, zExtent);
     }
 
     @Override
     protected void doUpdateGeometryIndices() {
-        if (getBuffer(Type.Index) == null){
-            setBuffer(Type.Index, 3, BufferUtils.createShortBuffer(GEOMETRY_INDICES_DATA));
+        // the indices never change, so they are only written once
+        if (getIndexBuffer() != null) {
+            return;
         }
+        GpuBuffer buf = allocator.createBuffer(BufferType.Dynamic,
+                GEOMETRY_INDICES_DATA.length * Short.BYTES, GpuBuffer.Role.Index);
+        ByteBuffer bytes = buf.cache().getBytes();
+        for (int i = 0; i < GEOMETRY_INDICES_DATA.length; i++) {
+            bytes.putShort(i * Short.BYTES, GEOMETRY_INDICES_DATA[i]);
+        }
+        buf.flushCache();
+        setIndexBuffer(new BasicIndexBuffer(IndexType.UInt16, buf));
     }
 
     @Override
     protected void doUpdateGeometryNormals() {
-        if (getBuffer(Type.Normal) == null){
-            setBuffer(Type.Normal, 3, BufferUtils.createFloatBuffer(GEOMETRY_NORMALS_DATA));
+        Vector3f normal = new Vector3f();
+        for (int i = 0; i < VERTICES; i++) {
+            int j = i * 3;
+            vertices.index(i).normal.set(normal.set(GEOMETRY_NORMALS_DATA[j], GEOMETRY_NORMALS_DATA[j + 1], GEOMETRY_NORMALS_DATA[j + 2]));
         }
+        vertices.getBuffer().flushCache();
     }
 
     @Override
     protected void doUpdateGeometryTextures() {
-        if (getBuffer(Type.TexCoord) == null){
-            setBuffer(Type.TexCoord, 2, BufferUtils.createFloatBuffer(GEOMETRY_TEXTURE_DATA));
+        Vector2f texCoord = new Vector2f();
+        for (int i = 0; i < VERTICES; i++) {
+            int j = i * 2;
+            vertices.index(i).texCoord.set(texCoord.set(GEOMETRY_TEXTURE_DATA[j], GEOMETRY_TEXTURE_DATA[j + 1]));
         }
+        vertices.getBuffer().flushCache();
     }
 
     @Override
     protected void doUpdateGeometryVertices() {
-        FloatBuffer fpb = BufferUtils.createVector3Buffer(24);
         Vector3f[] v = computeVertices();
-        fpb.put(new float[] {
-                v[0].x, v[0].y, v[0].z, v[1].x, v[1].y, v[1].z, v[2].x, v[2].y, v[2].z, v[3].x, v[3].y, v[3].z, // back
-                v[1].x, v[1].y, v[1].z, v[4].x, v[4].y, v[4].z, v[6].x, v[6].y, v[6].z, v[2].x, v[2].y, v[2].z, // right
-                v[4].x, v[4].y, v[4].z, v[5].x, v[5].y, v[5].z, v[7].x, v[7].y, v[7].z, v[6].x, v[6].y, v[6].z, // front
-                v[5].x, v[5].y, v[5].z, v[0].x, v[0].y, v[0].z, v[3].x, v[3].y, v[3].z, v[7].x, v[7].y, v[7].z, // left
-                v[2].x, v[2].y, v[2].z, v[6].x, v[6].y, v[6].z, v[7].x, v[7].y, v[7].z, v[3].x, v[3].y, v[3].z, // top
-                v[0].x, v[0].y, v[0].z, v[5].x, v[5].y, v[5].z, v[4].x, v[4].y, v[4].z, v[1].x, v[1].y, v[1].z  // bottom
-        });
-        setBuffer(Type.Position, 3, fpb);
-        updateBound();
+        int[] corners = {0, 1, 2, 3, 1, 4, 6, 2, 4, 5, 7, 6, 5, 0, 3, 7, 2, 6, 7, 3, 0, 5, 4, 1};
+        for (int i = 0; i < VERTICES; i++) {
+            vertices.index(i).position.set(v[corners[i]]);
+        }
+        vertices.getBuffer().flushCache();
     }
 
 }

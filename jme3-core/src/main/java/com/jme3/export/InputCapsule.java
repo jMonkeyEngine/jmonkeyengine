@@ -31,7 +31,7 @@
  */
 package com.jme3.export;
 
-import com.jme3.util.IntMap;
+import com.jme3.util.collections.IntMap;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -155,5 +155,15 @@ public interface InputCapsule {
     // enums
 
     public <T extends Enum<T>> T readEnum(String name, Class<T> enumType, T defVal) throws IOException;
+    @SuppressWarnings("unchecked")
+    default <T extends Enum<T>> T[] readEnumArray(String name, T[] enumValues, T[] defVal) throws IOException {
+        int[] ordinals = readIntArray(name, null);
+        if (ordinals == null) return defVal;
+        T[] value = (T[])new Enum[ordinals.length];
+        for (int i = 0; i < value.length; i++) {
+            value[i] = enumValues[ordinals[i]];
+        }
+        return value;
+    }
 
 }

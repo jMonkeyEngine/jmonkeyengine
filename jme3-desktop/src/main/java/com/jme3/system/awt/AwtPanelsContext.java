@@ -31,13 +31,13 @@
  */
 package com.jme3.system.awt;
 
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
-import com.jme3.input.TouchInput;
+import com.jme3.window.input.JoyInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
 import com.jme3.input.awt.AwtKeyInput;
 import com.jme3.input.awt.AwtMouseInput;
-import com.jme3.renderer.Renderer;
+import com.jme3.opencl.Context;
 import com.jme3.system.*;
 import java.util.ArrayList;
 import java.util.logging.Logger;
@@ -168,7 +168,7 @@ public class AwtPanelsContext implements JmeContext {
     }
 
     @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return actualContext.getTimer();
     }
 

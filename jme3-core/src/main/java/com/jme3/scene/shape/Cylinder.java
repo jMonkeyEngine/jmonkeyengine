@@ -32,16 +32,16 @@
 // $Id: Cylinder.java 4131 2009-03-19 20:15:28Z blaine.dev $
 package com.jme3.scene.shape;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.FastMath;
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.util.BufferUtils;
-import java.io.IOException;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 
 /**
  * A simple cylinder, defined by its height and radius.
@@ -50,7 +50,16 @@ import java.io.IOException;
  * @author Mark Powell
  * @version $Revision: 4131 $, $Date: 2009-03-19 16:15:28 -0400 (Thu, 19 Mar 2009) $
  */
-public class Cylinder extends Mesh {
+public class Cylinder extends BasicMesh {
+
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vector3f()));
+    }
+
+    private final MemoryAllocator allocator;
+    private final StructList<Vertex> vertices;
 
     private int axisSamples;
 
@@ -64,16 +73,12 @@ public class Cylinder extends Mesh {
     private boolean inverted;
 
     /**
-     * constructor for serialization only. Do not use.
-     */
-    protected Cylinder() {
-    }
-
-    /**
      * Creates a Cylinder. By default, its center is the origin. More
      * samples create a better looking cylinder, at the cost
      * of more vertex data.
      *
+     * @param allocator
+     *            Allocates the cylinder's vertex and index buffers.
      * @param axisSamples
      *            Number of triangle samples along the axis.
      * @param radialSamples
@@ -83,9 +88,9 @@ public class Cylinder extends Mesh {
      * @param height
      *            The cylinder's height.
      */
-    public Cylinder(int axisSamples, int radialSamples,
+    public Cylinder(MemoryAllocator allocator, int axisSamples, int radialSamples,
             float radius, float height) {
-        this(axisSamples, radialSamples, radius, height, false);
+        this(allocator, axisSamples, radialSamples, radius, height, false);
     }
 
     /**
@@ -97,6 +102,8 @@ public class Cylinder extends Mesh {
      * and the rest of the texture is used for the cylinder wall. The middle of the top is
      * mapped to texture coordinates (0.5, 1), bottom to (0.5, 0). Thus, it requires
      *
+     * @param allocator
+     *            Allocates the cylinder's vertex and index buffers.
      * @param axisSamples
      *            Number of triangle samples along the axis.
      * @param radialSamples
@@ -108,9 +115,9 @@ public class Cylinder extends Mesh {
      * @param closed
      *            true to create a cylinder with top and bottom surface
      */
-    public Cylinder(int axisSamples, int radialSamples,
+    public Cylinder(MemoryAllocator allocator, int axisSamples, int radialSamples,
             float radius, float height, boolean closed) {
-        this(axisSamples, radialSamples, radius, height, closed, false);
+        this(allocator, axisSamples, radialSamples, radius, height, closed, false);
     }
 
     /**
@@ -122,6 +129,7 @@ public class Cylinder extends Mesh {
      * and the rest of the texture is used for the cylinder wall. The middle of the top is
      * mapped to texture coordinates (0.5, 1), bottom to (0.5, 0). Thus, it requires
      *
+     * @param allocator Allocates the cylinder's vertex and index buffers.
      * @param axisSamples The number of vertices samples along the axis. It is equal to the number of segments + 1; so
      * that, for instance, 4 samples mean the cylinder will be made of 3 segments.
      * @param radialSamples The number of triangle samples along the radius. For instance, 4 means that the sides of the
@@ -136,14 +144,16 @@ public class Cylinder extends Mesh {
      *            true to create a cylinder that is meant to be viewed from the
      *            interior.
      */
-    public Cylinder(int axisSamples, int radialSamples,
+    public Cylinder(MemoryAllocator allocator, int axisSamples, int radialSamples,
             float radius, float height, boolean closed, boolean inverted) {
-        this(axisSamples, radialSamples, radius, radius, height, closed, inverted);
+        this(allocator, axisSamples, radialSamples, radius, radius, height, closed, inverted);
     }
 
-    public Cylinder(int axisSamples, int radialSamples,
+    public Cylinder(MemoryAllocator allocator, int axisSamples, int radialSamples,
             float radius, float radius2, float height, boolean closed, boolean inverted) {
-        super();
+        this.allocator = allocator;
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), vertexCount(axisSamples, radialSamples, closed));
+        addVertexBuffer(vertices);
         updateGeometry(axisSamples, radialSamples, radius, radius2, height, closed, inverted);
     }
 
@@ -211,11 +221,7 @@ public class Cylinder extends Mesh {
     public void updateGeometry(int axisSamples, int radialSamples,
             float topRadius, float bottomRadius, float height, boolean closed, boolean inverted) {
         // Ensure there's at least two axis samples and 3 radial samples, and positive dimensions.
-        if (axisSamples < 2
-            || radialSamples < 3
-            || topRadius <= 0
-            || bottomRadius <= 0
-            || height <= 0) {
+        if (axisSamples < 2 || radialSamples < 3 || topRadius <= 0 || bottomRadius <= 0 || height <= 0) {
             throw new IllegalArgumentException("Cylinders must have at least 2 axis samples and 3 radial samples, and positive dimensions.");
         }
 
@@ -227,16 +233,7 @@ public class Cylinder extends Mesh {
         this.closed = closed;
         this.inverted = inverted;
 
-        // Vertices : One per radial sample plus one duplicate for texture closing around the sides.
-        int verticesCount = axisSamples * (radialSamples +1);
-        // Triangles: Two per side rectangle, which is the product of numbers of samples.
-        int trianglesCount = axisSamples * radialSamples * 2 ;
-        if (closed) {
-            // If there are caps, add two additional rims and two summits.
-            verticesCount += 2 + 2 * (radialSamples +1);
-            // Add one triangle per radial sample, twice, to form the caps.
-            trianglesCount += 2 * radialSamples ;
-        }
+        int verticesCount = vertexCount(axisSamples, radialSamples, closed);
 
         // Compute the points along a unit circle:
         float[][] circlePoints = new float[radialSamples+1][2];
@@ -271,182 +268,109 @@ public class Cylinder extends Mesh {
             circleNormals[circlePoint] = normal.normalizeLocal();
         }
 
-        float[] vertices = new float[verticesCount * 3];
-        float[] normals = new float[verticesCount * 3];
-        float[] textureCoords = new float[verticesCount * 2];
-        int currentIndex = 0;
-
-        // Add a circle of points for each axis sample.
+        // the old contents are discarded, so growing doesn't need to copy them
+        vertices.clear();
+        vertices.ensureLength(verticesCount);
+        Vector3f pos = new Vector3f();
+        Vector3f norm = new Vector3f();
+        Vector2f tex = new Vector2f();
+        int i = 0;
         for (int axisSample = 0; axisSample < axisSamples; axisSample++) {
             float currentHeight = -height / 2 + height * axisSample / (axisSamples - 1);
             float currentRadius = bottomRadius + (topRadius - bottomRadius) * axisSample / (axisSamples - 1);
 
             for (int circlePoint = 0; circlePoint < radialSamples + 1; circlePoint++) {
-                // Position, by multiplying the position on a unit circle with the current radius.
-                vertices[currentIndex*3] = circlePoints[circlePoint][0] * currentRadius;
-                vertices[currentIndex*3 +1] = circlePoints[circlePoint][1] * currentRadius;
-                vertices[currentIndex*3 +2] = currentHeight;
-
-                // Normal
-                Vector3f currentNormal = circleNormals[circlePoint];
-                normals[currentIndex*3] = currentNormal.x;
-                normals[currentIndex*3+1] = currentNormal.y;
-                normals[currentIndex*3+2] = currentNormal.z;
-
                 // Texture
                 // The X is the angular position of the point.
-                textureCoords[currentIndex * 2] = (float) circlePoint / radialSamples;
                 // Depending on whether there is a cap, the Y is either the height scaled to [0,1], or the radii of
                 // the cap count as well.
-                if (closed)
-                    textureCoords[currentIndex * 2 + 1] = (bottomRadius + height / 2 + currentHeight)
-                            / (bottomRadius + height + topRadius);
-                else
-                    textureCoords[currentIndex * 2 + 1] = height / 2 + currentHeight;
-
-                currentIndex++;
+                float texY;
+                if (closed) {
+                    texY = (bottomRadius + height / 2 + currentHeight) / (bottomRadius + height + topRadius);
+                } else {
+                    texY = height / 2 + currentHeight;
+                }
+                // Position, by multiplying the position on a unit circle with the current radius.
+                putVertex(i++, pos.set(circlePoints[circlePoint][0] * currentRadius, circlePoints[circlePoint][1] * currentRadius, currentHeight),
+                        norm.set(circleNormals[circlePoint]), tex.set((float)circlePoint / radialSamples, texY), inverted);
             }
         }
-
-        // If closed, add duplicate rims on top and bottom, with normals facing up and down.
+        // fill in top and bottom caps if closed
         if (closed) {
             // Bottom
             for (int circlePoint = 0; circlePoint < radialSamples + 1; circlePoint++) {
-                vertices[currentIndex*3] = circlePoints[circlePoint][0] * bottomRadius;
-                vertices[currentIndex*3 +1] = circlePoints[circlePoint][1] * bottomRadius;
-                vertices[currentIndex*3 +2] = -height/2;
-
-                normals[currentIndex*3] = 0;
-                normals[currentIndex*3+1] = 0;
-                normals[currentIndex*3+2] = -1;
-
-                textureCoords[currentIndex *2] = (float) circlePoint / radialSamples;
-                textureCoords[currentIndex *2 +1] = bottomRadius / (bottomRadius + height + topRadius);
-
-                currentIndex++;
+                putVertex(i++, pos.set(circlePoints[circlePoint][0] * bottomRadius, circlePoints[circlePoint][1] * bottomRadius, -height/2),
+                        norm.set(0, 0, -1), tex.set((float)circlePoint / radialSamples, bottomRadius / (bottomRadius + height + topRadius)), inverted);
             }
             // Top
             for (int circlePoint = 0; circlePoint < radialSamples + 1; circlePoint++) {
-                vertices[currentIndex*3] = circlePoints[circlePoint][0] * topRadius;
-                vertices[currentIndex*3 +1] = circlePoints[circlePoint][1] * topRadius;
-                vertices[currentIndex*3 +2] = height/2;
-
-                normals[currentIndex*3] = 0;
-                normals[currentIndex*3+1] = 0;
-                normals[currentIndex*3+2] = 1;
-
-                textureCoords[currentIndex *2] = (float) circlePoint / radialSamples;
-                textureCoords[currentIndex *2 +1] = (bottomRadius + height) / (bottomRadius + height + topRadius);
-
-                currentIndex++;
+                putVertex(i++, pos.set(circlePoints[circlePoint][0] * topRadius, circlePoints[circlePoint][1] * topRadius, height/2),
+                        norm.set(0, 0, 1), tex.set((float)circlePoint / radialSamples, (bottomRadius + height) / (bottomRadius + height + topRadius)), inverted);
             }
 
             // Add the centers of the caps.
-            vertices[currentIndex*3] = 0;
-            vertices[currentIndex*3 +1] = 0;
-            vertices[currentIndex*3 +2] = -height/2;
-
-            normals[currentIndex*3] = 0;
-            normals[currentIndex*3+1] = 0;
-            normals[currentIndex*3+2] = -1;
-
-            textureCoords[currentIndex *2] = 0.5f;
-            textureCoords[currentIndex *2+1] = 0f;
-
-            currentIndex++;
-
-            vertices[currentIndex*3] = 0;
-            vertices[currentIndex*3 +1] = 0;
-            vertices[currentIndex*3 +2] = height/2;
-
-            normals[currentIndex*3] = 0;
-            normals[currentIndex*3+1] = 0;
-            normals[currentIndex*3+2] = 1;
-
-            textureCoords[currentIndex *2] = 0.5f;
-            textureCoords[currentIndex *2+1] = 1f;
+            putVertex(i++, pos.set(0, 0, -height/2), norm.set(0, 0, -1), tex.set(0.5f, 0f), inverted);
+            putVertex(i, pos.set(0, 0, height/2), norm.set(0, 0, 1), tex.set(0.5f, 1f), inverted);
         }
+        vertices.getBuffer().flushCache();
 
-        // Add the triangles indexes.
-        short[] indices = new short[trianglesCount * 3];
-        currentIndex = 0;
-        for (short axisSample = 0; axisSample < axisSamples - 1; axisSample++) {
+        // Add the triangles indexes: two per side rectangle, plus one per radial sample, twice,
+        // to form the caps.
+        int[] indices = new int[(axisSamples - 1) * radialSamples * 6 + (closed ? radialSamples * 6 : 0)];
+        int n = 0;
+        for (int axisSample = 0; axisSample < axisSamples - 1; axisSample++) {
             for (int circlePoint = 0; circlePoint < radialSamples; circlePoint++) {
-                indices[currentIndex++] = (short) (axisSample * (radialSamples + 1) + circlePoint);
-                indices[currentIndex++] =  (short) (axisSample * (radialSamples + 1) + circlePoint + 1);
-                indices[currentIndex++] =  (short) ((axisSample + 1) * (radialSamples + 1) + circlePoint);
-
-                indices[currentIndex++] =  (short) ((axisSample + 1) * (radialSamples + 1) + circlePoint);
-                indices[currentIndex++] =  (short) (axisSample * (radialSamples + 1) + circlePoint + 1);
-                indices[currentIndex++] =  (short) ((axisSample + 1) * (radialSamples + 1) + circlePoint + 1);
+                indices[n++] = axisSample * (radialSamples + 1) + circlePoint;
+                indices[n++] = axisSample * (radialSamples + 1) + circlePoint + 1;
+                indices[n++] = (axisSample + 1) * (radialSamples + 1) + circlePoint;
+                indices[n++] = (axisSample + 1) * (radialSamples + 1) + circlePoint;
+                indices[n++] = axisSample * (radialSamples + 1) + circlePoint + 1;
+                indices[n++] = (axisSample + 1) * (radialSamples + 1) + circlePoint + 1;
             }
         }
         // Add caps if needed.
-        if(closed) {
-            short bottomCapIndex = (short) (verticesCount - 2);
-            short topCapIndex = (short) (verticesCount - 1);
-
-            int bottomRowOffset = (axisSamples) * (radialSamples +1 );
-            int topRowOffset = (axisSamples+1) * (radialSamples +1 );
-
+        if (closed) {
+            int bottomCapIndex = verticesCount - 2;
+            int topCapIndex = verticesCount - 1;
+            int bottomRowOffset = (axisSamples) * (radialSamples + 1);
+            int topRowOffset = (axisSamples+1) * (radialSamples + 1);
             for (int circlePoint = 0; circlePoint < radialSamples; circlePoint++) {
-                indices[currentIndex++] =  (short) (bottomRowOffset + circlePoint +1);
-                indices[currentIndex++] = (short) (bottomRowOffset + circlePoint);
-                indices[currentIndex++] =  bottomCapIndex;
-
-
-                indices[currentIndex++] = (short) (topRowOffset + circlePoint);
-                indices[currentIndex++] =  (short) (topRowOffset + circlePoint +1);
-                indices[currentIndex++] =  topCapIndex;
+                indices[n++] = bottomRowOffset + circlePoint + 1;
+                indices[n++] = bottomRowOffset + circlePoint;
+                indices[n++] = bottomCapIndex;
+                indices[n++] = topRowOffset + circlePoint;
+                indices[n++] = topRowOffset + circlePoint + 1;
+                indices[n++] = topCapIndex;
             }
         }
-
-        // If inverted, the triangles and normals are all reverted.
-        if (inverted) {
-            for (int i = 0; i < indices.length / 2; i++) {
-                short temp = indices[i];
-                indices[i] = indices[indices.length - 1 - i];
-                indices[indices.length - 1 - i] = temp;
-            }
-
-            for (int i = 0; i< normals.length; i++) {
-                normals[i] = -normals[i];
-            }
+        // reversing the indices reverses the winding of every triangle
+        if (inverted) for (int j = 0; j < indices.length / 2; j++) {
+            int temp = indices[j];
+            indices[j] = indices[indices.length - 1 - j];
+            indices[indices.length - 1 - j] = temp;
         }
-
-        // Fill in the buffers.
-        setBuffer(Type.Position, 3, BufferUtils.createFloatBuffer(vertices));
-        setBuffer(Type.Normal, 3, BufferUtils.createFloatBuffer(normals));
-        setBuffer(Type.TexCoord, 2, BufferUtils.createFloatBuffer(textureCoords));
-        setBuffer(Type.Index, 3, BufferUtils.createShortBuffer(indices));
+        MeshBuffers.replaceIndices(this, allocator, indices);
 
         updateBound();
-        setStatic();
     }
 
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        axisSamples = capsule.readInt("axisSamples", 0);
-        radialSamples = capsule.readInt("radialSamples", 0);
-        radius = capsule.readFloat("radius", 0);
-        radius2 = capsule.readFloat("radius2", 0);
-        height = capsule.readFloat("height", 0);
-        closed = capsule.readBoolean("closed", false);
-        inverted = capsule.readBoolean("inverted", false);
+    private void putVertex(int index, Vector3f position, Vector3f normal, Vector2f texCoord, boolean inverted) {
+        Vertex v = vertices.index(index);
+        v.position.set(position);
+        v.normal.set(inverted ? normal.negateLocal() : normal);
+        v.texCoord.set(texCoord);
     }
 
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(axisSamples, "axisSamples", 0);
-        capsule.write(radialSamples, "radialSamples", 0);
-        capsule.write(radius, "radius", 0);
-        capsule.write(radius2, "radius2", 0);
-        capsule.write(height, "height", 0);
-        capsule.write(closed, "closed", false);
-        capsule.write(inverted, "inverted", false);
+    /**
+     * Vertices: one per radial sample plus one duplicate for texture closing around the sides,
+     * and if there are caps, two additional rims and two summits.
+     */
+    private static int vertexCount(int axisSamples, int radialSamples, boolean closed) {
+        int count = axisSamples * (radialSamples + 1);
+        if (closed) {
+            count += 2 + 2 * (radialSamples + 1);
+        }
+        return count;
     }
+
 }

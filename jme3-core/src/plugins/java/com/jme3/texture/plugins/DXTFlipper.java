@@ -32,8 +32,9 @@
 package com.jme3.texture.plugins;
 
 import com.jme3.math.FastMath;
-import com.jme3.texture.Image.Format;
 import com.jme3.util.BufferUtils;
+import com.jme3.vulkan.formats.Format;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.logging.Logger;
@@ -205,7 +206,7 @@ public class DXTFlipper {
     }
 
     public static ByteBuffer flipDXT(ByteBuffer img, int w, int h, Format format) {
-        if (format == Format.ETC1 || format == Format.ETC2 || format == Format.ETC2_ALPHA1) {
+        if (format == Format.ETC2_RGB8_UNorm || format == Format.ETC2_RGBA8_UNorm || format == Format.ETC2_RGB8A1_UNorm) {
             logger.warning("This is not a DXT format, but ETC. Use flipETC instead.");
             return ETCFlipper.flipETC(img, w, h, format);
         }
@@ -215,22 +216,22 @@ public class DXTFlipper {
 
         int type;
         switch (format){
-            case DXT1:
-            case DXT1A:
+            case BC1_RGB_UNorm:
+            case BC1_RGBA_UNorm:
                 type = 1;
                 break;
-            case DXT3:
+            case BC2_UNorm:
                 type = 2;
                 break;
-            case DXT5:
+            case BC3_UNorm:
                 type = 3;
                 break;
-            case RGTC2:
-            case SIGNED_RGTC2:
+            case BC5_UNorm:
+            case BC5_SNorm:
                 type = 4;
                 break;                
-            case RGTC1:
-            case SIGNED_RGTC1:
+            case BC4_UNorm:
+            case BC4_SNorm:
                 type = 5;
                 break;
             default:

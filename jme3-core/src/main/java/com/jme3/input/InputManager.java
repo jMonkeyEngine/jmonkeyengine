@@ -37,9 +37,14 @@ import com.jme3.input.controls.*;
 import com.jme3.input.event.*;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
-import com.jme3.util.IntMap;
-import com.jme3.util.IntMap.Entry;
-import com.jme3.util.SafeArrayList;
+import com.jme3.util.collections.IntMap;
+import com.jme3.util.collections.IntMap.Entry;
+import com.jme3.util.collections.SafeArrayList;
+import com.jme3.window.input.JoyInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
+import com.jme3.window.input.TouchInput;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -294,6 +299,7 @@ public class InputManager implements RawInputListener {
      */
     @Override
     public void beginInput() {
+        System.out.println("beginning input");
     }
 
     /**

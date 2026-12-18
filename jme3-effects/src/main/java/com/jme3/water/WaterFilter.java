@@ -38,19 +38,14 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
-import com.jme3.light.DirectionalLight;
 import com.jme3.light.Light;
 import com.jme3.material.Material;
 import com.jme3.math.*;
 import com.jme3.post.Filter;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.Renderer;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.texture.Image.Format;
-import com.jme3.texture.Texture.WrapMode;
+import com.jme3.texture.GlImage.Format;
+import com.jme3.texture.GlTexture.WrapMode;
 import com.jme3.texture.Texture2D;
 import com.jme3.util.clone.Cloner;
 import com.jme3.util.clone.JmeCloneable;
@@ -325,16 +320,16 @@ public class WaterFilter extends Filter implements JmeCloneable, Cloneable {
         final AssetKey normalTextureKey = normalTexture.getKey();
         final AssetKey foamTextureKey = foamTexture.getKey();
 
-        if (causticsTextureKey != null && !DEFAULT_CAUSTICS.equals(causticsTextureKey.getName())) {
+        if (causticsTextureKey != null && !DEFAULT_CAUSTICS.equals(causticsTextureKey.getPath())) {
             oc.write(causticsTextureKey, "causticsTexture", null);
         }
-        if (heightTextureKey != null && !DEFAULT_HEIGHT_MAP.equals(heightTextureKey.getName())) {
+        if (heightTextureKey != null && !DEFAULT_HEIGHT_MAP.equals(heightTextureKey.getPath())) {
             oc.write(heightTextureKey, "heightTexture", null);
         }
-        if (normalTextureKey != null && !DEFAULT_NORMAL_MAP.equals(normalTextureKey.getName())) {
+        if (normalTextureKey != null && !DEFAULT_NORMAL_MAP.equals(normalTextureKey.getPath())) {
             oc.write(normalTextureKey, "normalTexture", null);
         }
-        if (foamTextureKey != null && !DEFAULT_FOAM.equals(foamTextureKey.getName())) {
+        if (foamTextureKey != null && !DEFAULT_FOAM.equals(foamTextureKey.getPath())) {
             oc.write(foamTextureKey, "foamTexture", null);
         }
 

@@ -32,10 +32,11 @@
 package com.jme3.util;
 
 import com.jme3.bounding.BoundingBox;
+import com.jme3.bounding.BoundingSphere;
 import com.jme3.collision.CollisionResults;
 import com.jme3.collision.bih.BIHNode.BIHStackData;
 import com.jme3.math.*;
-import com.jme3.scene.Spatial;
+
 import java.io.Closeable;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
@@ -152,6 +153,7 @@ public class TempVars implements Closeable {
      * BoundingVolumes (for shadows etc.)
      */
     public final BoundingBox bbox = new BoundingBox();
+    public final BoundingSphere bsphere = new BoundingSphere();
     /**
      * Skinning buffers
      */
@@ -192,6 +194,15 @@ public class TempVars implements Closeable {
     public final Vector2f vect2d = new Vector2f();
     public final Vector2f vect2d2 = new Vector2f();
     /**
+     * Integer vectors.
+     */
+    public final Vector2i vect2i1 = new Vector2i();
+    public final Vector2i vect2i2 = new Vector2i();
+    public final Vector3i vect3i1 = new Vector3i();
+    public final Vector3i vect3i2 = new Vector3i();
+    public final Vector4i vect4i1 = new Vector4i();
+    public final Vector4i vect4i2 = new Vector4i();
+    /**
      * General matrices.
      */
     public final Matrix3f tempMat3 = new Matrix3f();
@@ -224,10 +235,6 @@ public class TempVars implements Closeable {
     public final float[] fDdU = new float[3];
     public final float[] fADdU = new float[3];
     public final float[] fAWxDdU = new float[3];
-    /**
-     * Maximum tree depth .. 32 levels??
-     */
-    public final Spatial[] spatialStack = new Spatial[32];
     public final float[] matrixWrite = new float[16];
     /**
      * BIHTree
@@ -247,7 +254,6 @@ public class TempVars implements Closeable {
     private void clear() {
         collisionResults.clear();
         bihStack.clear();
-        Arrays.fill(spatialStack, null);
     }
 
     @Override

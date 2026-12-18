@@ -36,6 +36,7 @@ import com.jme3.anim.tween.Tween;
 import com.jme3.anim.util.HasLocalTransform;
 import com.jme3.math.Transform;
 import com.jme3.util.clone.Cloner;
+
 import java.util.Collection;
 
 public abstract class BlendableAction extends Action {
@@ -169,7 +170,6 @@ public abstract class BlendableAction extends Action {
     }
 
     private class TransitionTween extends AbstractTween {
-
 
         public TransitionTween(double length) {
             super(length);

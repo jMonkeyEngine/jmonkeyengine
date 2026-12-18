@@ -38,20 +38,24 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
+import com.jme3.export.Savable;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Node;
 import com.jme3.util.PlaceholderAssets;
 import com.jme3.util.clone.Cloner;
+import com.jme3.util.clone.JmeCloneable;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.NodeType;
 import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * An <code>AudioNode</code> is a scene Node which can play audio assets.
+ * An <code>AudioNode</code> is a {@link NodeType node type} which can play audio assets,
+ * positioned at the node it is assigned to.
  *
  * An AudioNode is either positional or ambient, with positional being the
  * default. Once a positional node is attached to the scene, its location and
- * velocity relative to the {@link Listener} affect how it sounds when played.
+ * velocity relative to the {@link AudioListener} affect how it sounds when played.
  * Positional nodes can only play monaural (single-channel) assets, not stereo
  * ones.
  *
@@ -65,7 +69,7 @@ import java.util.logging.Logger;
  * @author normenhansen
  * @author Kirill Vainer
  */
-public class AudioNode extends Node implements AudioSource {
+public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
 
     // Version #1 : AudioKey is now stored into "audio_key" instead of "key"
     public static final int SAVABLE_VERSION = 1;
@@ -73,7 +77,7 @@ public class AudioNode extends Node implements AudioSource {
     protected float volume = 1;
     protected float pitch = 1;
     protected float timeOffset = 0;
-    protected Filter dryFilter;
+    protected AudioFilter dryFilter;
     protected AudioKey audioKey;
     protected transient AudioData data = null;
     protected transient volatile AudioSource.Status status = AudioSource.Status.Stopped;
@@ -83,7 +87,7 @@ public class AudioNode extends Node implements AudioSource {
     protected boolean reverbEnabled = false;
     protected float maxDistance = 200; // 200 meters
     protected float refDistance = 10; // 10 meters
-    protected Filter reverbFilter;
+    protected AudioFilter reverbFilter;
     private boolean directional = false;
     protected Vector3f direction = new Vector3f(0, 0, 1);
     protected float innerAngle = 360;
@@ -91,6 +95,7 @@ public class AudioNode extends Node implements AudioSource {
     protected boolean positional = true;
     protected boolean velocityFromTranslation = false;
     protected float lastTpf;
+    private Node node;
 
     /**
      * <code>Status</code> indicates the current status of the audio node.
@@ -163,7 +168,7 @@ public class AudioNode extends Node implements AudioSource {
     @Deprecated
     public AudioNode(AssetManager assetManager, String name, boolean stream, boolean streamCache) {
         this.audioKey = new AudioKey(name, stream, streamCache);
-        this.data = assetManager.loadAsset(audioKey);
+        this.data = assetManager.loadImmutable(audioKey);
     }
 
     /**
@@ -276,10 +281,10 @@ public class AudioNode extends Node implements AudioSource {
 
     /**
      * @return The {#link Filter dry filter} that is set.
-     * @see AudioNode#setDryFilter(com.jme3.audio.Filter)
+     * @see AudioNode#setDryFilter(AudioFilter)
      */
     @Override
-    public Filter getDryFilter() {
+    public AudioFilter getDryFilter() {
         return dryFilter;
     }
 
@@ -290,12 +295,12 @@ public class AudioNode extends Node implements AudioSource {
      * the dry filter will only influence the "dry" portion of the audio,
      * e.g. not the reverberated parts of the AudioNode playing.
      *
-     * See the relevant documentation for the {@link Filter} to determine the
+     * See the relevant documentation for the {@link AudioFilter} to determine the
      * effect.
      *
      * @param dryFilter The filter to set, or null to disable dry filter.
      */
-    public void setDryFilter(Filter dryFilter) {
+    public void setDryFilter(AudioFilter dryFilter) {
         this.dryFilter = dryFilter;
         if (channel >= 0)
             getRenderer().updateSourceParam(this, AudioParam.DryFilter);
@@ -477,9 +482,13 @@ public class AudioNode extends Node implements AudioSource {
             return 0;
     }
 
+    /**
+     * @return the world translation of the node this type is assigned to, or zero if
+     * it is not assigned to a node
+     */
     @Override
     public Vector3f getPosition() {
-        return getWorldTranslation();
+        return node != null ? node.getWorldTranslation() : Vector3f.ZERO;
     }
 
     /**
@@ -535,10 +544,10 @@ public class AudioNode extends Node implements AudioSource {
     /**
      * @return Filter for the reverberations of this audio node.
      *
-     * @see AudioNode#setReverbFilter(com.jme3.audio.Filter)
+     * @see AudioNode#setReverbFilter(AudioFilter)
      */
     @Override
-    public Filter getReverbFilter() {
+    public AudioFilter getReverbFilter() {
         return reverbFilter;
     }
 
@@ -550,9 +559,9 @@ public class AudioNode extends Node implements AudioSource {
      * reverb is enabled.
      *
      * @param reverbFilter The reverb filter to set.
-     * @see AudioNode#setDryFilter(com.jme3.audio.Filter)
+     * @see AudioNode#setDryFilter(AudioFilter)
      */
-    public void setReverbFilter(Filter reverbFilter) {
+    public void setReverbFilter(AudioFilter reverbFilter) {
         this.reverbFilter = reverbFilter;
         if (channel >= 0)
             getRenderer().updateSourceParam(this, AudioParam.ReverbFilter);
@@ -750,17 +759,30 @@ public class AudioNode extends Node implements AudioSource {
     }
 
     @Override
-    public void updateLogicalState(float tpf) {
-        super.updateLogicalState(tpf);
+    public Node getNode() {
+        return node;
+    }
+
+    @Override
+    public void onAssigned(Node node) {
+        this.node = node;
+    }
+
+    @Override
+    public void onDestroyed() {
+        node = null;
+    }
+
+    @Override
+    public void update(float tpf) {
         lastTpf = tpf;
     }
 
     @Override
-    public void updateGeometricState() {
-        super.updateGeometricState();
+    public void onTransformChanged() {
         if (channel < 0)
             return;
-        Vector3f currentWorldTranslation = worldTransform.getTranslation();
+        Vector3f currentWorldTranslation = node.getWorldTranslation();
         if (!previousWorldTranslation.equals(currentWorldTranslation)) {
             getRenderer().updateSourceParam(this, AudioParam.Position);
             if (velocityFromTranslation && !Float.isNaN(previousWorldTranslation.x)) {
@@ -772,10 +794,29 @@ public class AudioNode extends Node implements AudioSource {
         }
     }
 
+    /**
+     * Creates a copy of this audio node, which is not assigned to any node.
+     *
+     * @return a new instance
+     */
     @Override
     public AudioNode clone() {
-        AudioNode clone = (AudioNode) super.clone();
-        return clone;
+        return Cloner.deepClone(this);
+    }
+
+    /**
+     * Called internally by com.jme3.util.clone.Cloner. Do not call directly.
+     */
+    @Override
+    public AudioNode jmeClone() {
+        try {
+            AudioNode clone = (AudioNode) super.clone();
+            // a type belongs to at most one node
+            clone.node = null;
+            return clone;
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError(e);
+        }
     }
 
     /**
@@ -783,8 +824,6 @@ public class AudioNode extends Node implements AudioSource {
      */
     @Override
     public void cloneFields(Cloner cloner, Object original) {
-        super.cloneFields(cloner, original);
-
         this.direction = cloner.clone(direction);
         this.velocity = velocityFromTranslation ? new Vector3f() : cloner.clone(velocity);
         this.previousWorldTranslation = Vector3f.NAN.clone();
@@ -805,7 +844,6 @@ public class AudioNode extends Node implements AudioSource {
 
     @Override
     public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
         OutputCapsule oc = ex.getCapsule(this);
         oc.write(audioKey, "audio_key", null);
         oc.write(loop, "looping", false);
@@ -831,7 +869,6 @@ public class AudioNode extends Node implements AudioSource {
 
     @Override
     public void read(JmeImporter im) throws IOException {
-        super.read(im);
         InputCapsule ic = im.getCapsule(this);
 
         // NOTE: In previous versions of jME3, audioKey was actually
@@ -847,11 +884,11 @@ public class AudioNode extends Node implements AudioSource {
         volume = ic.readFloat("volume", 1);
         pitch = ic.readFloat("pitch", 1);
         timeOffset = ic.readFloat("time_offset", 0);
-        dryFilter = (Filter) ic.readSavable("dry_filter", null);
+        dryFilter = (AudioFilter) ic.readSavable("dry_filter", null);
 
         velocity = (Vector3f) ic.readSavable("velocity", null);
         reverbEnabled = ic.readBoolean("reverb_enabled", false);
-        reverbFilter = (Filter) ic.readSavable("reverb_filter", null);
+        reverbFilter = (AudioFilter) ic.readSavable("reverb_filter", null);
         maxDistance = ic.readFloat("max_distance", 20);
         refDistance = ic.readFloat("ref_distance", 10);
 
@@ -865,10 +902,10 @@ public class AudioNode extends Node implements AudioSource {
 
         if (audioKey != null) {
             try {
-                data = im.getAssetManager().loadAsset(audioKey);
+                data = im.getAssetManager().loadImmutable(audioKey);
             } catch (AssetNotFoundException ex) {
                 Logger.getLogger(AudioNode.class.getName())
-                        .log(Level.FINE, "Cannot locate {0} for audio node {1}", new Object[]{audioKey, key});
+                        .log(Level.FINE, "Cannot locate {0} for audio node {1}", new Object[]{audioKey, this});
                 data = PlaceholderAssets.getPlaceholderAudio();
             }
         }

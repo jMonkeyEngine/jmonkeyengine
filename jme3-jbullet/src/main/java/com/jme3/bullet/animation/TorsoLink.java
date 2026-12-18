@@ -42,7 +42,6 @@ import com.jme3.export.Savable;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Node;
 import com.jme3.util.clone.Cloner;
 import java.io.IOException;
 import java.util.logging.Logger;
@@ -236,7 +235,7 @@ public class TorsoLink extends PhysicsLink {
         }
 
         for (Joint managedBone : managedBones) {
-            managedBone.updateModelTransforms();
+            managedBone.updateTransforms();
         }
     }
 
@@ -304,7 +303,7 @@ public class TorsoLink extends PhysicsLink {
              * Update the managed bone.
              */
             managedBone.setLocalTransform(transform);
-            managedBone.updateModelTransforms();
+            managedBone.updateTransforms();
         }
 
         super.kinematicUpdate(tpf);

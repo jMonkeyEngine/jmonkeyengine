@@ -31,33 +31,28 @@
  */
 package com.jme3.scene.control;
 
-import com.jme3.bounding.BoundingVolume;
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
+import com.jme3.bounding.BoundingBox;
 import com.jme3.math.FastMath;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Geometry;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Spatial;
-import com.jme3.util.clone.JmeCloneable;
-import java.io.IOException;
+import com.jme3.util.AreaUtils;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Node;
 
 /**
- * Determines what Level of Detail a spatial should be, based on how many pixels
- * on the screen the spatial is taking up. The more pixels covered, the more
- * detailed the spatial should be. It calculates the area of the screen that the
- * spatial covers by using its bounding box. When initializing, it will ask the
- * spatial for how many triangles it has for each LOD. It then uses that, along
- * with the trisPerPixel value to determine what LOD it should be at. It
- * requires the camera to do this. The controlRender method is called each frame
- * and will update the spatial's LOD if the camera has moved by a specified
+ * Determines what Level of Detail a node should be, based on how many pixels
+ * on the screen the node is taking up. The more pixels covered, the more
+ * detailed the node should be. It calculates the area of the screen that the
+ * node covers by using its bounding box. It asks the node's mesh for how many
+ * triangles it has for each LOD, and uses that, along with the trisPerPixel
+ * value, to determine what LOD it should be at. It requires the camera to do
+ * this. The render method is called each time a viewport renders the scene
+ * and will update the node's LOD if the camera has moved by a specified
  * amount.
  */
-public class LodControl extends AbstractControl implements Cloneable, JmeCloneable {
+public class LodControl implements Controller {
 
     private float trisPerPixel = 1f;
     private float distTolerance = 1f;
@@ -65,6 +60,10 @@ public class LodControl extends AbstractControl implements Cloneable, JmeCloneab
     private int lastLevel = 0;
     private int numLevels;
     private int[] numTris;
+    private Node node;
+    // the mesh numTris was counted from, which is recounted if the node's mesh changes
+    private Mesh lodMesh;
+    private final BoundingBox worldBound = new BoundingBox();
 
     /**
      * Creates a new
@@ -86,7 +85,7 @@ public class LodControl extends AbstractControl implements Cloneable, JmeCloneab
 
     /**
      * Specifies the distance tolerance for changing the LOD level on the
-     * geometry. The LOD level will only get changed if the geometry has moved
+     * node. The LOD level will only get changed if the node has moved
      * this distance beyond the current LOD level.
      *
      * @param distTolerance distance tolerance for changing LOD
@@ -109,7 +108,7 @@ public class LodControl extends AbstractControl implements Cloneable, JmeCloneab
     /**
      * Sets the triangles per pixel value. The
      * <code>LodControl</code> will use this value as an error metric to
-     * determine which LOD level to use based on the geometry's area on the
+     * determine which LOD level to use based on the node's area on the
      * screen.
      *
      * @param trisPerPixel triangles per pixel
@@ -119,48 +118,40 @@ public class LodControl extends AbstractControl implements Cloneable, JmeCloneab
     }
 
     @Override
-    public void setSpatial(Spatial spatial) {
-        if (spatial != null && !(spatial instanceof Geometry)) {
-            throw new IllegalArgumentException("LodControl can only be attached to Geometry!");
-        }
-
-        super.setSpatial(spatial);
-        
-        if(spatial != null) {
-            Geometry geom = (Geometry) spatial;
-            Mesh mesh = geom.getMesh();
-            numLevels = mesh.getNumLodLevels();
-            numTris = new int[numLevels];
-            for (int i = numLevels - 1; i >= 0; i--) {
-                numTris[i] = mesh.getTriangleCount(i);
-            }
-        } else {
-            numLevels = 0;
-            numTris = null;
-        }
+    public void onAttached(Node node) {
+        this.node = node;
+        lastDistance = 0;
+        lastLevel = 0;
     }
 
     @Override
-    public Object jmeClone() {
-        LodControl clone = (LodControl)super.jmeClone();
-        clone.lastDistance = 0;
-        clone.lastLevel = 0;
-        clone.numTris = numTris != null ? numTris.clone() : null;
-        return clone;
-    }     
-
-    @Override
-    protected void controlUpdate(float tpf) {
+    public void onDetached(Node node) {
+        this.node = null;
+        lodMesh = null;
+        numLevels = 0;
+        numTris = null;
     }
 
     @Override
-    protected void controlRender(RenderManager rm, ViewPort vp) {
-        BoundingVolume bv = spatial.getWorldBound();
+    public void update(Node node, float tpf) {
+    }
+
+    @Override
+    public void render(CommandBuffer cmd, ViewPort vp) {
+        if (node == null || !countTriangles()) {
+            return;
+        }
+
+        node.getWorldBounds(worldBound);
 
         Camera cam = vp.getCamera();
-        float atanNH = FastMath.atan(cam.getFrustumNear() * cam.getFrustumTop());
+        // near * top of the frustum: the projection's y scale is near / top, and is negated
+        // when the projection flips y
+        float near = cam.getNearDistance();
+        float frustumTop = near / FastMath.abs(cam.getProjectionMatrix().m11);
+        float atanNH = FastMath.atan(near * frustumTop);
         float ratio = (FastMath.PI / (8f * atanNH));
-        float newDistance = bv.distanceTo(vp.getCamera().getLocation()) / ratio;
+        float newDistance = worldBound.getCenter().distance(cam.getLocation()) / ratio;
         int level;
 
         if (Math.abs(newDistance - lastDistance) <= distTolerance) {
@@ -173,7 +164,7 @@ public class LodControl extends AbstractControl implements Cloneable, JmeCloneab
             lastDistance = newDistance;
 
             // estimate area of polygon via bounding volume
-            float area = AreaUtils.calcScreenArea(bv, lastDistance, cam.getWidth());
+            float area = AreaUtils.calcScreenArea(worldBound, lastDistance, vp.getOutputFrameBuffer().getArea().x);
             float trisToDraw = area * trisPerPixel;
             level = numLevels - 1;
             for (int i = numLevels; --i >= 0;) {
@@ -184,27 +175,34 @@ public class LodControl extends AbstractControl implements Cloneable, JmeCloneab
             }
             lastLevel = level;
         }
-
-        spatial.setLodLevel(level);
+        // the level is applied by the mesh's LOD selector, set in countTriangles()
     }
 
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(trisPerPixel, "trisPerPixel", 1f);
-        oc.write(distTolerance, "distTolerance", 1f);
-        oc.write(numLevels, "numLevels", 0);
-        oc.write(numTris, "numTris", null);
+    /**
+     * Counts the triangles of each LOD level of the node's mesh, if the node's mesh is not the
+     * one last counted.
+     *
+     * @return true if the node has a mesh with at least one LOD level
+     */
+    private boolean countTriangles() {
+        Mesh mesh = node.hasMesh() ? node.getMesh() : null;
+        if (mesh != lodMesh) {
+            lodMesh = mesh;
+            lastDistance = 0;
+            lastLevel = 0;
+            if (mesh != null) {
+                numLevels = mesh.getNumLodLevels();
+                numTris = new int[numLevels];
+                for (int i = numLevels - 1; i >= 0; i--) {
+                    numTris[i] = mesh.getIndexBuffer().getIndexCount(i) / 3;
+                }
+                mesh.setLodSelector((indices, ctx) -> lastLevel);
+            } else {
+                numLevels = 0;
+                numTris = null;
+            }
+        }
+        return numLevels > 0;
     }
 
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        super.read(im);
-        InputCapsule ic = im.getCapsule(this);
-        trisPerPixel = ic.readFloat("trisPerPixel", 1f);
-        distTolerance = ic.readFloat("distTolerance", 1f);
-        numLevels = ic.readInt("numLevels", 0);
-        numTris = ic.readIntArray("numTris", null);
-    }
 }

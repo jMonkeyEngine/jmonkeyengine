@@ -78,9 +78,9 @@ public interface AudioSource {
 
     /**
      * @return The {#link Filter dry filter} that is set.
-     * @see AudioNode#setDryFilter(com.jme3.audio.Filter) 
+     * @see AudioNode#setDryFilter(AudioFilter)
      */
-    public Filter getDryFilter();
+    public AudioFilter getDryFilter();
 
     /**
      * @return The {@link AudioData} set previously with 
@@ -156,9 +156,9 @@ public interface AudioSource {
     /**
      * @return Filter for the reverberations of this audio source.
      * 
-     * @see AudioNode#setReverbFilter(com.jme3.audio.Filter) 
+     * @see AudioNode#setReverbFilter(AudioFilter)
      */
-    public Filter getReverbFilter();
+    public AudioFilter getReverbFilter();
 
     /**
      * @return Maximum distance for this audio source.

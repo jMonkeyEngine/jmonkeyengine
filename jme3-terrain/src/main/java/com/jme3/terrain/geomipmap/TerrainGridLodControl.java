@@ -32,10 +32,10 @@
 package com.jme3.terrain.geomipmap;
 
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.terrain.Terrain;
 import com.jme3.terrain.geomipmap.lodcalc.LodCalculator;
-import com.jme3.util.SafeArrayList;
+import com.jme3.util.collections.SafeArrayList;
 
 /**
  * Updates grid offsets and cell positions.

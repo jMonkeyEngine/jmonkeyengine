@@ -32,14 +32,6 @@
 package com.jme3.anim;
 
 import com.jme3.anim.tween.action.Action;
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import com.jme3.export.Savable;
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
-import java.io.IOException;
 
 /**
  * A named portion of an AnimComposer that can run (at most) one Action at a
@@ -54,7 +46,7 @@ import java.io.IOException;
  * <p>Animation time may advance at a different rate from application time,
  * based on speedup factors in the composer and the current Action.
  */
-public class AnimLayer implements JmeCloneable, Savable {
+public class AnimLayer {
     /**
      * The Action currently running on this layer, or null if none.
      */
@@ -84,13 +76,6 @@ public class AnimLayer implements JmeCloneable, Savable {
     private String name;
 
     private boolean loop = true;
-    
-    /**
-    * For serialization only. Do not use.
-    */
-    protected AnimLayer() {
-        
-    }
 
     /**
      * Instantiates a layer without a manager or a current Action, owned by the
@@ -285,46 +270,4 @@ public class AnimLayer implements JmeCloneable, Savable {
         }
     }
 
-    /**
-     * Converts this shallow-cloned layer into a deep-cloned one, using the
-     * specified Cloner and original to resolve copied fields.
-     *
-     * <p>The clone's current Action gets nulled out. Its manager and mask get
-     * aliased to the original's manager and mask.
-     *
-     * @param cloner the Cloner that's cloning this layer (not null)
-     * @param original the instance from which this layer was shallow-cloned
-     *     (not null, unaffected)
-     */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        currentAction = null;
-        currentActionName = null;
-    }
-
-    @Override
-    public Object jmeClone() {
-        try {
-            AnimLayer clone = (AnimLayer) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException exception) {
-            throw new AssertionError();
-        }
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(name, "name", null);
-        if (mask instanceof Savable) {
-            oc.write((Savable) mask, "mask", null);
-        }
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        name = ic.readString("name", null);
-        mask = (AnimationMask) ic.readSavable("mask", null);
-    }
 }

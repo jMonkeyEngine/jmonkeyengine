@@ -6,7 +6,6 @@ import java.util.Map;
 
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetKey;
-import com.jme3.scene.Spatial;
 
 /**
  * Caching mesh loader for Ogre scene files.

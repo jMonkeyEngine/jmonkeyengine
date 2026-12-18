@@ -31,10 +31,6 @@
  */
 package com.jme3.export;
 
-import com.jme3.animation.Animation;
-import com.jme3.effect.shapes.*;
-import com.jme3.material.MatParamTexture;
-
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -65,16 +61,6 @@ public class SavableClassUtil {
     }
 
     static {
-        addRemapping("com.jme3.effect.EmitterSphereShape", EmitterSphereShape.class);
-        addRemapping("com.jme3.effect.EmitterBoxShape", EmitterBoxShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshConvexHullShape", EmitterMeshConvexHullShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshFaceShape", EmitterMeshFaceShape.class);
-        addRemapping("com.jme3.effect.EmitterMeshVertexShape", EmitterMeshVertexShape.class);
-        addRemapping("com.jme3.effect.EmitterPointShape", EmitterPointShape.class);
-        addRemapping("com.jme3.material.Material$MatParamTexture", MatParamTexture.class);
-        addRemapping("com.jme3.animation.BoneAnimation", Animation.class);
-        addRemapping("com.jme3.animation.SpatialAnimation", Animation.class);
-
         // Even though we no longer include Blender loading as part of the engine,
         // we leave this line in so that old j3os will still work and just not
         // load that data.  -pspeed:2020-04-19
@@ -140,7 +126,22 @@ public class SavableClassUtil {
 
     public static int getSavedSavableVersion(Object savable,
             Class<? extends Savable> desiredClass, int[] versions, int formatVersion) {
-        Class thisClass = savable.getClass();
+        return getSavedSavableVersion(savable.getClass(), desiredClass, versions, formatVersion);
+    }
+
+    /**
+     * Gets the version of {@code desiredClass} a savable of {@code savableType} was saved with,
+     * for importers that know the type before the savable is constructed.
+     *
+     * @param savableType class of the saved savable
+     * @param desiredClass class in the hierarchy of {@code savableType} to get the version of
+     * @param versions saved versions of the savable classes in the hierarchy
+     * @param formatVersion version of the format the savable was saved in
+     * @return the saved version
+     */
+    public static int getSavedSavableVersion(Class<?> savableType,
+            Class<? extends Savable> desiredClass, int[] versions, int formatVersion) {
+        Class thisClass = savableType;
         int count = 0;
 
         while (thisClass != desiredClass) {
@@ -153,14 +154,14 @@ public class SavableClassUtil {
         }
 
         if (thisClass == null) {
-            throw new IllegalArgumentException(savable.getClass().getName() +
+            throw new IllegalArgumentException(savableType.getName() +
                                                " does not extend " +
                                                desiredClass.getName() + "!");
         } else if (count >= versions.length) {
             if (formatVersion <= 1) {
                 return 0; // for buggy versions of j3o
             } else {
-                throw new IllegalArgumentException(savable.getClass().getName() +
+                throw new IllegalArgumentException(savableType.getName() +
                                                    " cannot access version of " +
                                                    desiredClass.getName() +
                                                    " because it doesn't implement Savable");
@@ -274,6 +275,84 @@ public class SavableClassUtil {
     @SuppressWarnings("unchecked")
     private static Constructor findNoArgConstructor(String className, Collection<ClassLoader> additionalClassLoaders)
             throws ClassNotFoundException, InstantiationException {
+        Class clazz = findSavableClass(className, additionalClassLoaders);
+        Constructor result;
+        try {
+            result = clazz.getDeclaredConstructor();
+        } catch (NoSuchMethodException e) {
+            throw new InstantiationException(
+                    "Loading requires a no-arg constructor, but class "
+                    + className + " lacks one.");
+        }
+
+        return result;
+    }
+
+    /**
+     * Loads the savable class named {@code className}, after remapping the name and checking it
+     * against {@code classFilter}.
+     *
+     * @param className name of the class, as saved
+     * @param classFilter policy controlling whether the class may be loaded (not null)
+     * @param additionalClassLoaders class loaders to try if the class is not found otherwise,
+     *                               or null
+     * @return the class
+     * @throws ClassNotFoundException if the class is not found
+     * @throws InstantiationException if the class does not implement Savable
+     * @throws SecurityException if the filter rejects the class name
+     */
+    public static Class<?> loadSavableClass(String className, SavableClassFilter classFilter,
+            Collection<ClassLoader> additionalClassLoaders) throws ClassNotFoundException, InstantiationException {
+        className = remapClass(className);
+        if (classFilter == null) {
+            throw new NullPointerException("classFilter");
+        }
+        if (!classFilter.isAllowed(className)) {
+            throw new SecurityException("Savable class rejected by filter: " + className);
+        }
+        return findSavableClass(className, additionalClassLoaders);
+    }
+
+    /**
+     * Creates a savable of {@code type}, passing {@code capsule} to its constructor if it has one
+     * accepting an {@link InputCapsule}, otherwise using its parameterless constructor.
+     *
+     * @param capsule capsule the savable is read from
+     * @param type savable class to create
+     * @return the new savable, not yet read
+     * @throws InstantiationException if the class has neither constructor, or is abstract
+     * @throws IllegalAccessException if the constructor is not accessible
+     * @throws InvocationTargetException if the constructor throws an exception
+     */
+    public static Savable fromName(InputCapsule capsule, Class<?> type)
+            throws IllegalAccessException, InstantiationException, InvocationTargetException {
+        Constructor constructor;
+        Object[] args;
+        try {
+            constructor = type.getDeclaredConstructor(InputCapsule.class);
+            args = new Object[] {capsule};
+        } catch (NoSuchMethodException e) {
+            try {
+                constructor = type.getDeclaredConstructor();
+                args = new Object[0];
+            } catch (NoSuchMethodException ex) {
+                throw new InstantiationException("Savable class " + type.getName() + " must have a constructor accepting an "
+                        + InputCapsule.class.getName() + " or a parameterless constructor.");
+            }
+        }
+        constructor.setAccessible(true);
+        try {
+            return (Savable) constructor.newInstance(args);
+        } catch (InvocationTargetException | InstantiationException | IllegalAccessException e) {
+            Logger.getLogger(SavableClassUtil.class.getName()).log(
+                    Level.SEVERE, "Could not construct class \"{0}\". "
+                    + "Some types need to have the BinaryImporter set up in a special way. Please double-check the setup.", type.getName());
+            throw e;
+        }
+    }
+
+    private static Class findSavableClass(String className, Collection<ClassLoader> additionalClassLoaders)
+            throws ClassNotFoundException, InstantiationException {
         Class clazz = null;
         
         try {
@@ -300,16 +379,6 @@ public class SavableClassUtil {
         if (!SavableClassUtil.isImplementingSavable(clazz)) {
             throw new InstantiationException("Class " + className + " does not implement Savable.");
         }
-
-        Constructor result;
-        try {
-            result = clazz.getDeclaredConstructor();
-        } catch (NoSuchMethodException e) {
-            throw new InstantiationException(
-                    "Loading requires a no-arg constructor, but class "
-                    + className + " lacks one.");
-        }
-
-        return result;
+        return clazz;
     }
 }

@@ -39,12 +39,8 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.control.Control;
+
 import java.io.IOException;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
@@ -98,7 +94,7 @@ public class RagUtils {
      * @return a new map from bone/torso names to sets of vertex coordinates
      */
     static Map<String, VectorSet> coordsMap(Mesh[] meshes,
-            String[] managerMap) {
+                                            String[] managerMap) {
         float[] wArray = new float[4];
         int[] iArray = new int[4];
         Vector3f bindPosition = new Vector3f();
@@ -113,7 +109,7 @@ public class RagUtils {
                     set = new VectorSet(1);
                     coordsMap.put(managerName, set);
                 }
-                vertexVector3f(mesh, VertexBuffer.Type.BindPosePosition,
+                vertexVector3f(mesh, GlVertexBuffer.Type.BindPosePosition,
                         vertexI, bindPosition);
                 set.add(bindPosition);
             }
@@ -134,9 +130,9 @@ public class RagUtils {
         if (subtree instanceof Geometry) {
             Geometry geometry = (Geometry) subtree;
             Mesh mesh = geometry.getMesh();
-            VertexBuffer indices = mesh.getBuffer(VertexBuffer.Type.BoneIndex);
+            GlVertexBuffer indices = mesh.getBuffer(GlVertexBuffer.Type.BoneIndex);
             boolean hasIndices = indices != null;
-            VertexBuffer weights = mesh.getBuffer(VertexBuffer.Type.BoneWeight);
+            GlVertexBuffer weights = mesh.getBuffer(GlVertexBuffer.Type.BoneWeight);
             boolean hasWeights = weights != null;
             if (hasIndices && hasWeights) {
                 result = geometry;
@@ -218,7 +214,7 @@ public class RagUtils {
      * @return an expanded list (either storeResult or a new instance)
      */
     static List<Mesh> listAnimatedMeshes(Spatial subtree,
-            List<Mesh> storeResult) {
+                                         List<Mesh> storeResult) {
         if (storeResult == null) {
             storeResult = new ArrayList<>(10);
         }
@@ -226,9 +222,9 @@ public class RagUtils {
         if (subtree instanceof Geometry) {
             Geometry geometry = (Geometry) subtree;
             Mesh mesh = geometry.getMesh();
-            VertexBuffer indices = mesh.getBuffer(VertexBuffer.Type.BoneIndex);
+            GlVertexBuffer indices = mesh.getBuffer(GlVertexBuffer.Type.BoneIndex);
             boolean hasIndices = indices != null;
-            VertexBuffer weights = mesh.getBuffer(VertexBuffer.Type.BoneWeight);
+            GlVertexBuffer weights = mesh.getBuffer(GlVertexBuffer.Type.BoneWeight);
             boolean hasWeights = weights != null;
             if (hasIndices && hasWeights && !storeResult.contains(mesh)) {
                 storeResult.add(mesh);
@@ -404,14 +400,14 @@ public class RagUtils {
         assert maxWeightsPerVert > 0 : maxWeightsPerVert;
         assert maxWeightsPerVert <= 4 : maxWeightsPerVert;
 
-        VertexBuffer biBuf = mesh.getBuffer(VertexBuffer.Type.BoneIndex);
+        GlVertexBuffer biBuf = mesh.getBuffer(GlVertexBuffer.Type.BoneIndex);
         Buffer boneIndexBuffer = biBuf.getDataReadOnly();
         boneIndexBuffer.rewind();
         int numBoneIndices = boneIndexBuffer.remaining();
         assert numBoneIndices % 4 == 0 : numBoneIndices;
         int numVertices = boneIndexBuffer.remaining() / 4;
 
-        VertexBuffer wBuf = mesh.getBuffer(VertexBuffer.Type.BoneWeight);
+        GlVertexBuffer wBuf = mesh.getBuffer(GlVertexBuffer.Type.BoneWeight);
         FloatBuffer weightBuffer = (FloatBuffer) wBuf.getDataReadOnly();
         weightBuffer.rewind();
         int numWeights = weightBuffer.remaining();
@@ -440,7 +436,7 @@ public class RagUtils {
      * @return a bone/torso name
      */
     private static String findManager(Mesh mesh, int vertexIndex, int[] iArray,
-            float[] wArray, String[] managerMap) {
+                                      float[] wArray, String[] managerMap) {
         vertexBoneIndices(mesh, vertexIndex, iArray);
         vertexBoneWeights(mesh, vertexIndex, wArray);
         Map<String, Float> weightMap = weightMap(iArray, wArray, managerMap);
@@ -569,7 +565,7 @@ public class RagUtils {
      * @return the data vector (either storeResult or a new instance)
      */
     private static int[] vertexBoneIndices(Mesh mesh,
-            int vertexIndex, int[] storeResult) {
+                                           int vertexIndex, int[] storeResult) {
         if (storeResult == null) {
             storeResult = new int[4];
         } else {
@@ -581,7 +577,7 @@ public class RagUtils {
             maxWeightsPerVert = 1;
         }
 
-        VertexBuffer biBuf = mesh.getBuffer(VertexBuffer.Type.BoneIndex);
+        GlVertexBuffer biBuf = mesh.getBuffer(GlVertexBuffer.Type.BoneIndex);
         Buffer boneIndexBuffer = biBuf.getDataReadOnly();
         boneIndexBuffer.position(4 * vertexIndex);
         for (int wIndex = 0; wIndex < maxWeightsPerVert; ++wIndex) {
@@ -608,7 +604,7 @@ public class RagUtils {
      * @return the data vector (either storeResult or a new instance)
      */
     private static float[] vertexBoneWeights(Mesh mesh,
-            int vertexIndex, float[] storeResult) {
+                                             int vertexIndex, float[] storeResult) {
         if (storeResult == null) {
             storeResult = new float[4];
         } else {
@@ -620,7 +616,7 @@ public class RagUtils {
             maxWeightsPerVert = 1;
         }
 
-        VertexBuffer wBuf = mesh.getBuffer(VertexBuffer.Type.BoneWeight);
+        GlVertexBuffer wBuf = mesh.getBuffer(GlVertexBuffer.Type.BoneWeight);
         FloatBuffer weightBuffer = (FloatBuffer) wBuf.getDataReadOnly();
         weightBuffer.position(4 * vertexIndex);
         for (int wIndex = 0; wIndex < maxWeightsPerVert; ++wIndex) {
@@ -651,18 +647,18 @@ public class RagUtils {
      * @return the data vector (either storeResult or a new instance)
      */
     private static Vector3f vertexVector3f(Mesh mesh,
-            VertexBuffer.Type bufferType, int vertexIndex,
-            Vector3f storeResult) {
-        assert bufferType == VertexBuffer.Type.BindPoseNormal
-                || bufferType == VertexBuffer.Type.BindPosePosition
-                || bufferType == VertexBuffer.Type.Binormal
-                || bufferType == VertexBuffer.Type.Normal
-                || bufferType == VertexBuffer.Type.Position : bufferType;
+                                           GlVertexBuffer.Type bufferType, int vertexIndex,
+                                           Vector3f storeResult) {
+        assert bufferType == GlVertexBuffer.Type.BindPoseNormal
+                || bufferType == GlVertexBuffer.Type.BindPosePosition
+                || bufferType == GlVertexBuffer.Type.Binormal
+                || bufferType == GlVertexBuffer.Type.Normal
+                || bufferType == GlVertexBuffer.Type.Position : bufferType;
         if (storeResult == null) {
             storeResult = new Vector3f();
         }
 
-        VertexBuffer vertexBuffer = mesh.getBuffer(bufferType);
+        GlVertexBuffer vertexBuffer = mesh.getBuffer(bufferType);
         FloatBuffer floatBuffer = (FloatBuffer) vertexBuffer.getDataReadOnly();
         floatBuffer.position(3 * vertexIndex);
         storeResult.x = floatBuffer.get();

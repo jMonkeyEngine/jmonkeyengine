@@ -1,14 +1,12 @@
 package jme3test.helloworld;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.audio.AudioData.DataType;
 import com.jme3.audio.AudioNode;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Box;
 
 /** Sample 11 - playing 3D audio. */
@@ -77,8 +75,8 @@ public class HelloAudio extends SimpleApplication {
   /** Move the listener with the camera - for 3-D audio. */
   @Override
   public void simpleUpdate(float tpf) {
-    listener.setLocation(cam.getLocation());
-    listener.setRotation(cam.getRotation());
+    audioListener.setLocation(cam.getLocation());
+    audioListener.setRotation(cam.getRotation());
   }
 
 }

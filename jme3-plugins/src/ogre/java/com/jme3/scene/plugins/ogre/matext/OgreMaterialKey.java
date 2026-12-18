@@ -32,7 +32,6 @@
 package com.jme3.scene.plugins.ogre.matext;
 
 import com.jme3.asset.AssetKey;
-import com.jme3.material.MaterialList;
 
 /**
  * <code>OgreMaterialKey</code> allows specifying material extensions, which map

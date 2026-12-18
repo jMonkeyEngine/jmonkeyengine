@@ -31,19 +31,18 @@
  */
 package com.jme3.scene.shape;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.CurveAndSurfaceMath;
 import com.jme3.math.FastMath;
 import com.jme3.math.Spline.SplineType;
 import com.jme3.math.Vector3f;
 import com.jme3.math.Vector4f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.util.BufferUtils;
-import java.io.IOException;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -56,7 +55,13 @@ import java.util.Map;
  * a) NURBS
  * @author Marcin Roguski (Kealthas)
  */
-public class Surface extends Mesh {
+public class Surface extends BasicMesh {
+
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vector3f()));
+    }
+
     private SplineType           type;                // the type of the surface
     private List<List<Vector4f>> controlPoints;       // space control points and their weights
     private List<Float>[]        knots;               // knots of the surface
@@ -67,6 +72,7 @@ public class Surface extends Mesh {
 
     /**
      * Constructor. Constructs required surface.
+     * @param allocator allocates the surface's vertex and index buffers
      * @param controlPoints space control points
      * @param nurbKnots knots of the surface
      * @param uSegments the amount of U segments
@@ -75,7 +81,7 @@ public class Surface extends Mesh {
      * @param basisVFunctionDegree the degree of basis V function
      * @param smooth defines if the mesh should be smooth (true) or flat (false)
      */
-    private Surface(List<List<Vector4f>> controlPoints, List<Float>[] nurbKnots, int uSegments, int vSegments, int basisUFunctionDegree, int basisVFunctionDegree, boolean smooth) {
+    private Surface(MemoryAllocator allocator, List<List<Vector4f>> controlPoints, List<Float>[] nurbKnots, int uSegments, int vSegments, int basisUFunctionDegree, int basisVFunctionDegree, boolean smooth) {
         this.validateInputData(controlPoints, nurbKnots, uSegments, vSegments);
         type = SplineType.Nurb;
         this.uSegments = uSegments;
@@ -89,17 +95,13 @@ public class Surface extends Mesh {
             CurveAndSurfaceMath.prepareNurbsKnots(nurbKnots[1], basisVFunctionDegree);
         }
 
-        this.buildSurface(smooth);
-    }
-
-    /**
-     * For serialization only. Do not use.
-     */
-    protected Surface() {
+        this.buildSurface(allocator, smooth);
     }
 
     /**
      * This method creates a NURBS surface. The created mesh is smooth by default.
+     * @param allocator
+     *            allocates the surface's vertex and index buffers
      * @param controlPoints
      *            space control points
      * @param nurbKnots
@@ -114,12 +116,13 @@ public class Surface extends Mesh {
      *            the degree of basis V function
      * @return an instance of NURBS surface
      */
-    public static final Surface createNurbsSurface(List<List<Vector4f>> controlPoints, List<Float>[] nurbKnots, int uSegments, int vSegments, int basisUFunctionDegree, int basisVFunctionDegree) {
-        return Surface.createNurbsSurface(controlPoints, nurbKnots, uSegments, vSegments, basisUFunctionDegree, basisVFunctionDegree, true);
+    public static final Surface createNurbsSurface(MemoryAllocator allocator, List<List<Vector4f>> controlPoints, List<Float>[] nurbKnots, int uSegments, int vSegments, int basisUFunctionDegree, int basisVFunctionDegree) {
+        return Surface.createNurbsSurface(allocator, controlPoints, nurbKnots, uSegments, vSegments, basisUFunctionDegree, basisVFunctionDegree, true);
     }
 
     /**
      * This method creates a NURBS surface.
+     * @param allocator allocates the surface's vertex and index buffers
      * @param controlPoints space control points
      * @param nurbKnots knots of the surface
      * @param uSegments the amount of U segments
@@ -129,8 +132,8 @@ public class Surface extends Mesh {
      * @param smooth true for a smooth mesh
      * @return an instance of NURBS surface
      */
-    public static final Surface createNurbsSurface(List<List<Vector4f>> controlPoints, List<Float>[] nurbKnots, int uSegments, int vSegments, int basisUFunctionDegree, int basisVFunctionDegree, boolean smooth) {
-        Surface result = new Surface(controlPoints, nurbKnots, uSegments, vSegments, basisUFunctionDegree, basisVFunctionDegree, smooth);
+    public static final Surface createNurbsSurface(MemoryAllocator allocator, List<List<Vector4f>> controlPoints, List<Float>[] nurbKnots, int uSegments, int vSegments, int basisUFunctionDegree, int basisVFunctionDegree, boolean smooth) {
+        Surface result = new Surface(allocator, controlPoints, nurbKnots, uSegments, vSegments, basisUFunctionDegree, basisVFunctionDegree, smooth);
         result.type = SplineType.Nurb;
         return result;
     }
@@ -140,7 +143,7 @@ public class Surface extends Mesh {
      * @param smooth
      *            defines if the mesh should be smooth (true) or flat (false)
      */
-    private void buildSurface(boolean smooth) {
+    private void buildSurface(MemoryAllocator allocator, boolean smooth) {
         float minUKnot = this.getMinUNurbKnot();
         float maxUKnot = this.getMaxUNurbKnot();
         float deltaU = (maxUKnot - minUKnot) / uSegments;
@@ -238,21 +241,17 @@ public class Surface extends Mesh {
             this.addNormal(n, normalMap, smooth, verticesArray[indices[i]],
                     verticesArray[indices[i + 1]], verticesArray[indices[i + 2]]);
         }
-        // preparing normal list (the order of normals must match the order of vertices)
-        float[] normals = new float[verticesArray.length * 3];
-        arrayIndex = 0;
+        // the order of normals must match the order of vertices
+        StructList<Vertex> vertexList = MeshBuffers.createVertices(allocator, new Vertex(), verticesArray.length);
         for (int i = 0; i < verticesArray.length; ++i) {
-            Vector3f n = normalMap.get(verticesArray[i]);
-            normals[arrayIndex++] = n.x;
-            normals[arrayIndex++] = n.y;
-            normals[arrayIndex++] = n.z;
+            Vertex vertex = vertexList.index(i);
+            vertex.position.set(verticesArray[i]);
+            vertex.normal.set(normalMap.get(verticesArray[i]));
         }
-
-        this.setBuffer(VertexBuffer.Type.Position, 3, BufferUtils.createFloatBuffer(verticesArray));
-        this.setBuffer(VertexBuffer.Type.Index, 3, indices);
-        this.setBuffer(VertexBuffer.Type.Normal, 3, normals);
+        vertexList.getBuffer().flushCache();
+        this.addVertexBuffer(vertexList);
+        this.setIndexBuffer(MeshBuffers.createIndices(allocator, indices));
         this.updateBound();
-        this.updateCounts();
     }
 
     public List<List<Vector4f>> getControlPoints() {
@@ -307,88 +306,6 @@ public class Surface extends Mesh {
      */
     public SplineType getType() {
         return type;
-    }
-
-    /**
-     * De-serializes from the specified importer, for example when loading from
-     * a J3O file.
-     *
-     * @param importer the importer to use (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    @SuppressWarnings("unchecked")
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-
-        type = capsule.readEnum("type", SplineType.class, null);
-        basisUFunctionDegree = capsule.readInt("basisUFunctionDegree", 0);
-        basisVFunctionDegree = capsule.readInt("basisVFunctionDegree", 0);
-        uSegments = capsule.readInt("uSegments", 0);
-        vSegments = capsule.readInt("vSegments", 0);
-
-        float[][] knotArray2D = capsule.readFloatArray2D("knotArray2D", null);
-        int numKnotArrayLists = knotArray2D.length;
-        knots = new ArrayList[numKnotArrayLists];
-        for (int i = 0; i < numKnotArrayLists; ++i) {
-            float[] knotArray = knotArray2D[i];
-            knots[i] = new ArrayList<>(knotArray.length);
-            for (float knot : knotArray) {
-                knots[i].add(knot);
-            }
-        }
-
-        List[] listArray = capsule.readSavableArrayListArray("listArray", null);
-        int numControlPointLists = listArray.length;
-        controlPoints = new ArrayList<>(numControlPointLists);
-        for (int i = 0; i < numControlPointLists; ++i) {
-            List<Vector4f> list = listArray[i];
-            controlPoints.add(list);
-        }
-    }
-
-    /**
-     * Serializes to the specified exporter, for example when saving to a J3O
-     * file. The current instance is unaffected.
-     *
-     * @param exporter the exporter to use (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    @SuppressWarnings("unchecked")
-    public void write(JmeExporter exporter) throws IOException {
-        super.write(exporter);
-        OutputCapsule capsule = exporter.getCapsule(this);
-
-        capsule.write(type, "type", null);
-        capsule.write(basisUFunctionDegree, "basisUFunctionDegree", 0);
-        capsule.write(basisVFunctionDegree, "basisVFunctionDegree", 0);
-        capsule.write(uSegments, "uSegments", 0);
-        capsule.write(vSegments, "vSegments", 0);
-
-        int numKnotArrayLists = knots.length;
-        float[][] knotArray2D = new float[numKnotArrayLists][];
-        for (int i = 0; i < numKnotArrayLists; ++i) {
-            List<Float> list = knots[i];
-            int numKnots = list.size();
-            float[] array = new float[numKnots];
-            for (int j = 0; j < numKnots; ++j) {
-                array[j] = list.get(j);
-            }
-            knotArray2D[i] = array;
-        }
-        capsule.write(knotArray2D, "knotArray2D", null);
-
-        int numControlPointLists = controlPoints.size();
-        ArrayList[] listArray = new ArrayList[numControlPointLists];
-        for (int i = 0; i < numControlPointLists; ++i) {
-            List<Vector4f> list = controlPoints.get(i);
-            int numVectors = list.size();
-            listArray[i] = new ArrayList<>(numVectors);
-            listArray[i].addAll(list);
-        }
-        capsule.writeSavableArrayListArray(listArray, "listArray", null);
     }
 
     /**

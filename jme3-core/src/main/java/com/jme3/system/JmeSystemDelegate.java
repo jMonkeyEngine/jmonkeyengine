@@ -31,6 +31,8 @@
  */
 package com.jme3.system;
 
+import com.jme3.asset.AssetConfig;
+import com.jme3.asset.AssetLoadException;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.DesktopAssetManager;
 import com.jme3.audio.AudioRenderer;
@@ -175,11 +177,19 @@ public abstract class JmeSystemDelegate implements HapticDevice {
     }
 
     public final AssetManager newAssetManager(URL configFile) {
-        return new DesktopAssetManager(configFile);
+        AssetManager manager = new DesktopAssetManager();
+        if (configFile != null) {
+            try {
+                AssetConfig.loadText(manager, configFile);
+            } catch (IOException ex) {
+                throw new AssetLoadException("Failed to load asset config " + configFile, ex);
+            }
+        }
+        return manager;
     }
 
     public final AssetManager newAssetManager() {
-        return new DesktopAssetManager(null);
+        return newAssetManager(null);
     }
     
     public abstract void writeImageFile(OutputStream outStream, String format, ByteBuffer imageData, int width, int height) throws IOException;
@@ -235,7 +245,7 @@ public abstract class JmeSystemDelegate implements HapticDevice {
     }
 
 
-    private boolean is64Bit(String arch) {
+    private static boolean is64Bit(String arch) {
         switch (arch) {
             case "amd64":
             case "x86_64":
@@ -257,11 +267,11 @@ public abstract class JmeSystemDelegate implements HapticDevice {
         }
     }
 
-    private boolean isArmArchitecture(String arch) {
+    private static boolean isArmArchitecture(String arch) {
         return arch.startsWith("arm") || arch.startsWith("aarch");
     }
 
-    private boolean isX86Architecture(String arch) {
+    private static boolean isX86Architecture(String arch) {
         return arch.equals("x86")
                 || arch.equals("amd64")
                 || arch.equals("x86_64")
@@ -270,11 +280,11 @@ public abstract class JmeSystemDelegate implements HapticDevice {
                 || arch.equals("universal");
     }
 
-    private UnsupportedOperationException unsupported32Bit(String osName) {
+    private static UnsupportedOperationException unsupported32Bit(String osName) {
         return new UnsupportedOperationException("32-bit " + osName + " is not supported.");
     }
 
-    private Platform getWindowsPlatform(String arch, boolean is64) {
+    private static Platform getWindowsPlatform(String arch, boolean is64) {
         if (!is64) {
             // no 32-bit version
             throw unsupported32Bit("Windows");
@@ -284,7 +294,7 @@ public abstract class JmeSystemDelegate implements HapticDevice {
         throw new UnsupportedOperationException("Unsupported architecture: " + arch);
     }
 
-    private Platform getLinuxPlatform(String arch, boolean is64) {
+    private static Platform getLinuxPlatform(String arch, boolean is64) {
         if (!is64) {
             // no 32-bit version
             throw unsupported32Bit("Linux");
@@ -294,7 +304,7 @@ public abstract class JmeSystemDelegate implements HapticDevice {
         throw new UnsupportedOperationException("Unsupported architecture: " + arch);
     }
 
-    private Platform getMacPlatform(String arch, boolean is64) {
+    private static Platform getMacPlatform(String arch, boolean is64) {
         if (!is64) {
             // no 32-bit version
             throw unsupported32Bit("macOS");
@@ -305,6 +315,17 @@ public abstract class JmeSystemDelegate implements HapticDevice {
     }
 
     public Platform getPlatform() {
+        return detectPlatform();
+    }
+
+    /**
+     * Detects the platform from the {@code os.name} and {@code os.arch} system properties,
+     * as desktop delegates do. Used when no delegate is available.
+     *
+     * @return the platform (not null)
+     * @throws UnsupportedOperationException if the platform is not supported
+     */
+    static Platform detectPlatform() {
         String os = System.getProperty("os.name").toLowerCase();
         String arch = System.getProperty("os.arch").toLowerCase();
         boolean is64 = is64Bit(arch);

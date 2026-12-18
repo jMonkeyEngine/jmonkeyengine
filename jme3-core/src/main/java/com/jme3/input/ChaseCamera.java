@@ -31,28 +31,25 @@
  */
 package com.jme3.input;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
 import com.jme3.input.controls.*;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.control.Control;
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
-import java.io.IOException;
+import com.jme3.renderer.camera.Camera;
+import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.window.input.MouseInput;
 
 /**
- * A camera that follows a spatial and can turn around it by dragging the mouse
+ * A camera that follows a node and can turn around it by dragging the mouse.
+ * <p>
+ * The camera follows the node it is {@link Node#addController(Controller) added} to as a
+ * controller, and is moved each time the node's scene updates its controllers. A chase camera
+ * follows one node at a time.
  * @author nehon
  */
-public class ChaseCamera implements ActionListener, AnalogListener, Control, JmeCloneable, JoystickConnectionListener {
+public class ChaseCamera implements ActionListener, AnalogListener, Controller, JoystickConnectionListener {
 
-    protected Spatial target = null;
+    protected Node target = null;
     protected float minVerticalRotation = 0.00f;
     protected float maxVerticalRotation = FastMath.PI / 2;
     protected float minDistance = 1.0f;
@@ -150,17 +147,17 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     /**
      * Constructs the chase camera
      * @param cam the application camera
-     * @param target the spatial to follow
+     * @param target the node to follow
      */
-    public ChaseCamera(Camera cam, final Spatial target) {
+    public ChaseCamera(Camera cam, final Node target) {
         this(cam);
-        target.addControl(this);
+        target.addController(this);
     }
 
     /**
      * Constructs the chase camera
-     * if you use this constructor you have to attach the cam later to a spatial
-     * doing spatial.addControl(chaseCamera);
+     * if you use this constructor you have to attach the cam later to a node
+     * doing node.addController(chaseCamera);
      * @param cam the application camera
      */
     public ChaseCamera(Camera cam) {
@@ -170,8 +167,8 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
 
     /**
      * Constructs the chase camera, and registers inputs
-     * if you use this constructor you have to attach the cam later to a spatial
-     * doing spatial.addControl(chaseCamera);
+     * if you use this constructor you have to attach the cam later to a node
+     * doing node.addController(chaseCamera);
      * @param cam the application camera
      * @param inputManager the inputManager of the application to register inputs
      */
@@ -183,10 +180,10 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     /**
      * Constructs the chase camera, and registers inputs
      * @param cam the application camera
-     * @param target the spatial to follow
+     * @param target the node to follow
      * @param inputManager the inputManager of the application to register inputs
      */
-    public ChaseCamera(Camera cam, final Spatial target, InputManager inputManager) {
+    public ChaseCamera(Camera cam, final Node target, InputManager inputManager) {
         this(cam, target);
         registerWithInput(inputManager);
     }
@@ -708,92 +705,39 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
-     * clone this camera for a spatial
+     * Starts following {@code node}, placing the camera at its current distance and rotation
+     * from it. Called when this camera is added to {@code node}; should only be used internally.
      *
-     * @param spatial ignored
-     * @return never
+     * @param node the node to follow
      */
-    @Deprecated
     @Override
-    public Control cloneForSpatial(Spatial spatial) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public Object jmeClone() {
-        ChaseCamera cc = new ChaseCamera(cam, inputManager);
-        cc.target = target;
-        cc.setMaxDistance(getMaxDistance());
-        cc.setMinDistance(getMinDistance());
-        return cc;
-    }
-
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        this.target = cloner.clone(target);
+    public void onAttached(Node node) {
+        target = node;
         computePosition();
         prevPos = new Vector3f(target.getWorldTranslation());
         cam.setLocation(pos);
     }
 
     /**
-     * Sets the spatial for the camera control, should only be used internally
+     * Stops following {@code node}. Called when this camera is removed from {@code node},
+     * including when the node is destroyed; should only be used internally.
      *
-     * @param spatial the desired camera target, or null for none
+     * @param node the node no longer followed
      */
     @Override
-    public void setSpatial(Spatial spatial) {
-        target = spatial;
-        if (spatial == null) {
-            return;
-        }
-        computePosition();
-        prevPos = new Vector3f(target.getWorldTranslation());
-        cam.setLocation(pos);
+    public void onDetached(Node node) {
+        target = null;
     }
 
     /**
      * update the camera control, should only be used internally
      *
+     * @param node the node followed
      * @param tpf time per frame (in seconds)
      */
     @Override
-    public void update(float tpf) {
+    public void update(Node node, float tpf) {
         updateCamera(tpf);
-    }
-
-    /**
-     * renders the camera control, should only be used internally
-     *
-     * @param rm ignored
-     * @param vp ignored
-     */
-    @Override
-    public void render(RenderManager rm, ViewPort vp) {
-        //nothing to render
-    }
-
-    /**
-     * Write the camera
-     * @param ex the exporter
-     * @throws IOException from the exporter
-     */
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        throw new UnsupportedOperationException("remove ChaseCamera before saving");
-    }
-
-    /**
-     * Read the camera
-     *
-     * @param im the importer (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        maxDistance = ic.readFloat("maxDistance", 40);
-        minDistance = ic.readFloat("minDistance", 1);
     }
 
     /**
@@ -1033,7 +977,7 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
 
     /**
      * @param rotateOnlyWhenClose When this flag is set to false the chase
-     * camera will always rotate around its spatial independently of their
+     * camera will always rotate around its node independently of their
      * distance to one another. If set to true, the chase camera will only
      * be allowed to rotated below the "horizon" when the distance is smaller
      * than minDistance + 1.0f (when fully zoomed-in).
@@ -1043,7 +987,7 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
-     * @return True if rotation below the vertical plane of the spatial tied
+     * @return True if rotation below the vertical plane of the node tied
      * to the camera is allowed only when zoomed in at minDistance + 1.0f.
      * False if vertical rotation is always allowed.
      */

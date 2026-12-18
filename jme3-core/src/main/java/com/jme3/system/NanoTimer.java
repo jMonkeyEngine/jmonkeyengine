@@ -37,15 +37,15 @@ package com.jme3.system;
  * 
  * @author Matthew D. Hicks
  */
-public class NanoTimer extends Timer {
+public class NanoTimer implements SystemTimer {
     
     private static final long TIMER_RESOLUTION = 1000000000L;
-    private static final float INVERSE_TIMER_RESOLUTION = 1f/1000000000L;
+    private static final double INVERSE_TIMER_RESOLUTION = 1.0/1000000000L;
     
     private long startTime;
     private long previousTime;
-    private float tpf;
-    private float fps;
+    private double tpf;
+    private double fps;
     
     public NanoTimer() {
         startTime = System.nanoTime();
@@ -59,7 +59,7 @@ public class NanoTimer extends Timer {
      */
     @Override
     public float getTimeInSeconds() {
-        return getTime() * INVERSE_TIMER_RESOLUTION;
+        return (float)(getTime() * INVERSE_TIMER_RESOLUTION);
     }
 
     @Override
@@ -74,18 +74,18 @@ public class NanoTimer extends Timer {
 
     @Override
     public float getFrameRate() {
-        return fps;
+        return (float)fps;
     }
 
     @Override
     public float getTimePerFrame() {
-        return tpf;
+        return (float)tpf;
     }
 
     @Override
     public void update() {
-        tpf = (getTime() - previousTime) * (1.0f / TIMER_RESOLUTION);
-        fps = 1.0f / tpf;
+        tpf = (double)(getTime() - previousTime) / TIMER_RESOLUTION;
+        fps = 1.0 / tpf;
         previousTime = getTime();
     }
     

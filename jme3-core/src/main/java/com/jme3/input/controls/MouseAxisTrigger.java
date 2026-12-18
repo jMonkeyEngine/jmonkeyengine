@@ -31,7 +31,7 @@
  */
 package com.jme3.input.controls;
 
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 
 /**
  * A <code>MouseAxisTrigger</code> is used as a mapping to mouse axis,

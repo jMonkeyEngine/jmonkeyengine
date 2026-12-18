@@ -31,7 +31,8 @@
  */
 package com.jme3.audio;
 
-import com.jme3.util.NativeObject;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
 
 /**
  * <code>AudioData</code> is an abstract representation
@@ -41,23 +42,102 @@ import com.jme3.util.NativeObject;
  *
  * @author Kirill Vainer
  */
-public abstract class AudioData extends NativeObject {
+public abstract class AudioData implements Destructable {
 
     protected int sampleRate;
     protected int channels;
     protected int bitsPerSample;
+    protected int id = -1;
+    protected boolean updateNeeded = true;
+    private final Handle handle = new Handle();
+    // the destroyer must not reference this, or the leak backstop could never see it
+    private final ResourceLifecycle lifecycle = new ResourceLifecycle(this, handle::delete);
 
     public enum DataType {
         Buffer,
         Stream
     }
 
-    public AudioData() {
-        super();
+    /**
+     * Holds the logic deleting the audio renderer's native objects, which is set by the renderer
+     * when it creates them, so the lifecycle's destroyer can reach it without referencing the data.
+     */
+    private static class Handle {
+
+        private Runnable deleter;
+
+        private void delete() {
+            if (deleter != null) {
+                deleter.run();
+                deleter = null;
+            }
+        }
+
     }
 
-    protected AudioData(int id) {
-        super(id);
+    public AudioData() {}
+
+    @Override
+    public ResourceLifecycle getLifecycle() {
+        return lifecycle;
+    }
+
+    /**
+     * Sets the logic deleting the native objects the audio renderer created for this data, which
+     * runs when this data is {@link #destroy() destroyed}, unless {@link #resetObject()} is
+     * called first. Called by the audio renderer.
+     *
+     * @param deleter deletes the native objects; must not reference this data
+     */
+    public void setDeleter(Runnable deleter) {
+        handle.deleter = deleter;
+    }
+
+    /**
+     * Forgets the native objects without deleting them, e.g. after the audio renderer deleted
+     * them itself. They are created again on the next update.
+     */
+    public void resetObject() {
+        id = -1;
+        handle.deleter = null;
+        setUpdateNeeded();
+    }
+
+    /**
+     * @return the native id, or -1 if no native object is created yet
+     */
+    public int getId() {
+        return id;
+    }
+
+    /**
+     * Do not use. Called by the audio renderer.
+     *
+     * @param id the native id
+     */
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    /**
+     * Marks the native objects as needing to be updated from this data.
+     */
+    public void setUpdateNeeded() {
+        updateNeeded = true;
+    }
+
+    /**
+     * Marks the native objects as up to date. Called by the audio renderer.
+     */
+    public void clearUpdateNeeded() {
+        updateNeeded = false;
+    }
+
+    /**
+     * @return true if the native objects need to be updated from this data
+     */
+    public boolean isUpdateNeeded() {
+        return updateNeeded;
     }
 
     /**
@@ -105,4 +185,5 @@ public abstract class AudioData extends NativeObject {
         this.bitsPerSample = bitsPerSample;
         this.sampleRate = sampleRate;
     }
+
 }

@@ -35,7 +35,7 @@ import android.opengl.GLSurfaceView;
 import android.view.MotionEvent;
 import android.view.View;
 import com.jme3.input.InputManager;
-import com.jme3.input.JoyInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.input.Joystick;
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.InputEvent;

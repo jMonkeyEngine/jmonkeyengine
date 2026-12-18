@@ -35,19 +35,12 @@ package com.jme3.system.lwjgl;
 import com.jme3.input.lwjgl.JInputJoyInput;
 import com.jme3.input.lwjgl.LwjglKeyInput;
 import com.jme3.input.lwjgl.LwjglMouseInput;
-import com.jme3.renderer.Renderer;
 import com.jme3.renderer.RendererException;
 import com.jme3.renderer.lwjgl.LwjglGL;
 import com.jme3.renderer.lwjgl.LwjglGLExt;
 import com.jme3.renderer.lwjgl.LwjglGLFboEXT;
 import com.jme3.renderer.lwjgl.LwjglGLFboGL3;
-import com.jme3.renderer.opengl.GL;
-import com.jme3.renderer.opengl.GL2;
-import com.jme3.renderer.opengl.GL3;
-import com.jme3.renderer.opengl.GL4;
 import com.jme3.renderer.opengl.GLDebug;
-import com.jme3.renderer.opengl.GLExt;
-import com.jme3.renderer.opengl.GLFbo;
 import com.jme3.renderer.opengl.GLRenderer;
 import com.jme3.renderer.opengl.GLTiming;
 import com.jme3.renderer.opengl.GLTimingState;
@@ -77,9 +70,9 @@ public abstract class LwjglContext implements JmeContext {
     protected LwjglKeyInput keyInput;
     protected LwjglMouseInput mouseInput;
     protected JInputJoyInput joyInput;
-    protected Timer timer;
+    protected SystemTimer timer;
     protected SystemListener listener;
-    
+
     /**
      * Accesses the listener that receives events related to this context.
      *
@@ -405,7 +398,7 @@ public abstract class LwjglContext implements JmeContext {
     }
 
     @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return timer;
     }
 

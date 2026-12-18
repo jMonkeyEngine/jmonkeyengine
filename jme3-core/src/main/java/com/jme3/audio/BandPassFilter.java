@@ -35,14 +35,13 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
-import com.jme3.util.NativeObject;
 
 import java.io.IOException;
 
 /**
  * Represents an OpenAL EFX Band-Pass Filter.
  */
-public class BandPassFilter extends Filter {
+public class BandPassFilter extends AudioFilter {
 
     // Default values based on OpenAL EFX specification defaults
     protected float volume = 1.0f;
@@ -54,10 +53,6 @@ public class BandPassFilter extends Filter {
      * Required for jME deserialization
      */
     public BandPassFilter() {}
-
-    protected BandPassFilter(int id) {
-        super(id);
-    }
 
     public BandPassFilter(float volume, float highFreqVolume, float lowFreqVolume) {
         super();
@@ -115,21 +110,6 @@ public class BandPassFilter extends Filter {
 
         this.lowFreqVolume = lowFreqVolume;
         this.updateNeeded = true;
-    }
-
-    @Override
-    public NativeObject createDestructableClone() {
-        return new BandPassFilter(this.id);
-    }
-
-    /**
-     * Retrieves a unique identifier for this filter. Used internally for native object management.
-     *
-     * @return a unique long identifier.
-     */
-    @Override
-    public long getUniqueId() {
-        return ((long) OBJTYPE_FILTER << 32) | (0xffffffffL & (long) id);
     }
 
     @Override

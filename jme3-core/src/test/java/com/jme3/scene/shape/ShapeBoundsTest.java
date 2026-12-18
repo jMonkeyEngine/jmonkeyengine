@@ -35,8 +35,6 @@ import com.jme3.bounding.BoundingBox;
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.bounding.BoundingVolume;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.VertexBuffer;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -149,9 +147,9 @@ public class ShapeBoundsTest {
         assertNotNull(bv);
 
         for (int e = 0; e < geometry.getVertexCount(); e++) {
-            float x = (Float) geometry.getMesh().getBuffer(VertexBuffer.Type.Position).getElementComponent(e, 0);
-            float y = (Float) geometry.getMesh().getBuffer(VertexBuffer.Type.Position).getElementComponent(e, 1);
-            float z = (Float) geometry.getMesh().getBuffer(VertexBuffer.Type.Position).getElementComponent(e, 2);
+            float x = (Float) geometry.getMesh().getBuffer(GlVertexBuffer.Type.Position).getElementComponent(e, 0);
+            float y = (Float) geometry.getMesh().getBuffer(GlVertexBuffer.Type.Position).getElementComponent(e, 1);
+            float z = (Float) geometry.getMesh().getBuffer(GlVertexBuffer.Type.Position).getElementComponent(e, 2);
             Vector3f vertex = new Vector3f(x, y, z);
             assertTrue(bv.intersects(vertex), "Vertex outside world bound: " + vertex);
         }

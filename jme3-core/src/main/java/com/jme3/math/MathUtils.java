@@ -31,7 +31,7 @@
  */
 package com.jme3.math;
 
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.util.TempVars;
 
 /**

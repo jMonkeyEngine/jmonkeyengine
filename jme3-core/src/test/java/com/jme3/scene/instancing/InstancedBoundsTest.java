@@ -35,7 +35,6 @@ import com.jme3.asset.DesktopAssetManager;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.light.DefaultLightFilter;
 import com.jme3.light.LightList;
-import com.jme3.light.PointLight;
 import com.jme3.material.Material;
 import com.jme3.material.MaterialDef;
 import com.jme3.math.Vector3f;

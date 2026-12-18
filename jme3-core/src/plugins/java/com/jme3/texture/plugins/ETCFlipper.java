@@ -1,9 +1,9 @@
 package com.jme3.texture.plugins;
 
+import com.jme3.vulkan.formats.Format;
+
 import java.nio.ByteBuffer;
 import java.util.logging.Logger;
-
-import com.jme3.texture.Image.Format;
 
 /**
  * A place-holder for future implementation of ETC texture flipping.

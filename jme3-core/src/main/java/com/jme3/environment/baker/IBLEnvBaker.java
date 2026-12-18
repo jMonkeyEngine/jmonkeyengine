@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2023 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -29,46 +29,53 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package com.jme3.environment.baker;
 
-import com.jme3.texture.Texture2D;
-import com.jme3.texture.TextureCubeMap;
+import com.jme3.texture.Texture;
+import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
- * An environment baker, but this one is for Imaged Base Lighting.
+ * An environment baker, but this one is for Image Based Lighting: it bakes the specular and
+ * irradiance cube maps of the environment map, and the BRDF lookup table.
  *
  * @author Riccardo Balbo
  */
 public interface IBLEnvBaker extends EnvBaker {
-    /**
-     * Generates the BRDF texture.
-     * 
-     * @return The BRDF texture
-     */
-    public Texture2D genBRTF();
 
     /**
-     * Bakes the irradiance map.
+     * Records rendering the split sum BRDF lookup table, which depends on nothing but its size.
+     *
+     * @param cmd command buffer to record into, with no frame buffer being rendered to
+     * @return the BRDF lookup table, indexed by (N·V, roughness), with the scale and bias of the
+     *         Fresnel term in red and green
      */
-    public void bakeIrradiance();
+    Texture genBRTF(CommandBuffer cmd);
 
     /**
-     * Bakes the specular IBL map.
+     * Records baking the irradiance map from the environment map, which must have been baked.
+     *
+     * @param cmd command buffer to record into, with no frame buffer being rendered to
      */
-    public void bakeSpecularIBL();
+    void bakeIrradiance(CommandBuffer cmd);
 
     /**
-     * Gets the specular IBL map.
-     * 
-     * @return The specular IBL map
+     * Records baking the specular map from the environment map, which must have been baked.
+     *
+     * @param cmd command buffer to record into, with no frame buffer being rendered to
      */
-    public TextureCubeMap getSpecularIBL();
+    void bakeSpecularIBL(CommandBuffer cmd);
 
     /**
-     * Gets the irradiance map.
-     * 
-     * @return The irradiance map
+     * Gets the prefiltered specular cube map: mip level {@code m} of {@code n} is filtered for
+     * the roughness {@code (m / (n - 1))²}.
+     *
+     * @return the specular cube map
      */
-    public TextureCubeMap getIrradiance();
+    Texture getSpecularIBL();
+
+    /**
+     * @return the diffuse irradiance cube map
+     */
+    Texture getIrradiance();
+
 }

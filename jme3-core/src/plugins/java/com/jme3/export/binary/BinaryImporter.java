@@ -35,12 +35,12 @@ import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetManager;
 import com.jme3.export.*;
 import com.jme3.math.FastMath;
-import com.jme3.util.IntMap;
 import java.io.*;
 import java.net.URL;
 import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -56,7 +56,7 @@ public final class BinaryImporter implements JmeImporter {
     private SavableClassFilter classFilter = SavableClassFilter.ACCEPT_ALL;
 
     //Key - alias, object - bco
-    private final IntMap<BinaryClassObject> classes = new IntMap<>();
+    private final Map<Integer, BinaryClassObject> classes = new HashMap<>();
     //Key - id, object - the savable
     private final HashMap<Integer, Savable> contentTable
             = new HashMap<>();
@@ -214,7 +214,7 @@ public final class BinaryImporter implements JmeImporter {
             if (!classFilter.isAllowed(SavableClassUtil.remapClass(className))) {
                 throw new IOException("J3O class rejected by filter: " + className);
             }
-            
+
             BinaryClassObject bco = new BinaryClassObject();
             bco.className = className;
             bco.classHierarchyVersions = classHierarchyVersions;
@@ -391,7 +391,7 @@ public final class BinaryImporter implements JmeImporter {
 
     public Savable readObject(int id) {
 
-        if(contentTable.get(id) != null) {
+        if (contentTable.get(id) != null) {
             return contentTable.get(id);
         }
 
@@ -424,10 +424,11 @@ public final class BinaryImporter implements JmeImporter {
                 throw new IOException("Invalid J3O object data length: " + dataLength);
             }
 
-            Savable  out = SavableClassUtil.fromName(bco.className, classFilter, assetManager == null ? null : assetManager.getClassLoaders());
-
-            BinaryInputCapsule cap = new BinaryInputCapsule(this, out, bco);
+            Class<?> savableType = SavableClassUtil.loadSavableClass(bco.className, classFilter, null);
+            BinaryInputCapsule cap = new BinaryInputCapsule(this, savableType, bco);
             cap.setContent(dataArray, loc, loc+dataLength);
+
+            Savable out = SavableClassUtil.fromName(cap, savableType);
 
             capsuleTable.put(out, cap);
             contentTable.put(id, out);

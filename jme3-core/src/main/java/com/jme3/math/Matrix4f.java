@@ -34,7 +34,11 @@ package com.jme3.math;
 import com.jme3.export.*;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.TempVars;
+import org.checkerframework.checker.nullness.qual.Nullable;
+import org.lwjgl.system.MemoryUtil;
+
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.logging.Logger;
 
@@ -472,6 +476,38 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
                 m23 = column[2];
                 m33 = column[3];
                 break;
+            default:
+                logger.warning("Invalid column index.");
+                throw new IllegalArgumentException("Invalid column index. " + i);
+        }
+    }
+
+    public void setColumn(int i, float m0, float m1, float m2, float m3) {
+        switch (i) {
+            case 0: {
+                m00 = m0;
+                m10 = m1;
+                m20 = m2;
+                m30 = m3;
+            } break;
+            case 1: {
+                m01 = m0;
+                m11 = m1;
+                m21 = m2;
+                m31 = m3;
+            } break;
+            case 2: {
+                m02 = m0;
+                m12 = m1;
+                m22 = m2;
+                m32 = m3;
+            } break;
+            case 3: {
+                m03 = m0;
+                m13 = m1;
+                m23 = m2;
+                m33 = m3;
+            } break;
             default:
                 logger.warning("Invalid column index.");
                 throw new IllegalArgumentException("Invalid column index. " + i);
@@ -1925,6 +1961,32 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Sets the scale of matrix4 {@code i}, stored row-major.
+     *
+     * @param d matrix4 data array
+     * @param i matrix4 index
+     * @param x x scale
+     * @param y y scale
+     * @param z z scale
+     */
+    public static void scale(float[] d, int i, float x, float y, float z) {
+        // each column of the upper 3x3 is scaled to the given length
+        scaleColumn(d, i, x);
+        scaleColumn(d, i + 1, y);
+        scaleColumn(d, i + 2, z);
+    }
+
+    private static void scaleColumn(float[] d, int c, float scale) {
+        float length = d[c] * d[c] + d[c + 4] * d[c + 4] + d[c + 8] * d[c + 8];
+        if (length != 0f) {
+            length = length == 1 ? scale : (scale / FastMath.sqrt(length));
+            d[c] *= length;
+            d[c + 4] *= length;
+            d[c + 8] *= length;
+        }
+    }
+
+    /**
      * Alters the scale component of the coordinate transform.
      *
      * @param scale the desired scale factors (not null, unaffected)
@@ -2381,6 +2443,89 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Writes this matrix directly to the memory at the address. It is not recommended
+     * to use this method as it can lead to memory corruption.
+     *
+     * @param address memory address
+     * @deprecated can lead to memory corruption
+     */
+    @Deprecated
+    public Matrix4f writeToStdMemory(long address) {
+        MemoryUtil.memPutFloat(address, m00);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m10);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m20);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m30);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m01);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m11);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m21);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m31);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m02);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m12);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m22);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m32);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m03);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m13);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m23);
+        MemoryUtil.memPutFloat(address + Float.BYTES, m33);
+        return this;
+    }
+
+    public Matrix4f writeToBuffer(ByteBuffer buffer) {
+        buffer.putFloat(m00).putFloat(m10).putFloat(m20).putFloat(m30);
+        buffer.putFloat(m01).putFloat(m11).putFloat(m21).putFloat(m31);
+        buffer.putFloat(m02).putFloat(m12).putFloat(m22).putFloat(m32);
+        buffer.putFloat(m03).putFloat(m13).putFloat(m23).putFloat(m33);
+        return this;
+    }
+
+    /**
+     * Reads to this matrix directly to the memory at the address.
+     *
+     * @param address memory address
+     * @deprecated can lead to unexpected values
+     */
+    @Deprecated
+    public Matrix4f readFromStdMemory(long address) {
+        m00 = MemoryUtil.memGetFloat(address);
+        m10 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m20 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m30 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m01 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m11 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m21 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m31 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m02 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m12 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m22 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m32 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m03 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m13 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m23 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m33 = MemoryUtil.memGetFloat(address + Float.BYTES);
+        return this;
+    }
+
+    public Matrix4f readFromBuffer(ByteBuffer buffer) {
+        m00 = buffer.getFloat();
+        m10 = buffer.getFloat();
+        m20 = buffer.getFloat();
+        m30 = buffer.getFloat();
+        m01 = buffer.getFloat();
+        m11 = buffer.getFloat();
+        m21 = buffer.getFloat();
+        m31 = buffer.getFloat();
+        m02 = buffer.getFloat();
+        m12 = buffer.getFloat();
+        m22 = buffer.getFloat();
+        m32 = buffer.getFloat();
+        m03 = buffer.getFloat();
+        m13 = buffer.getFloat();
+        m23 = buffer.getFloat();
+        m33 = buffer.getFloat();
+        return this;
+    }
+
+    /**
      * Test for exact identity.
      *
      * @return true if this is an exact identity, otherwise false
@@ -2560,4 +2705,80 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
             throw new AssertionError(); // can not happen
         }
     }
+
+    /**
+     * Remaps the depth of a projection matrix from OpenGL's clip space, where depth
+     * runs from -w to w, to Vulkan's, where it runs from 0 to w, as if multiplied
+     * by a matrix scaling z by 0.5 and offsetting it by 0.5w.
+     *
+     * @return this instance
+     * @see #toNegativeOneToOneDepth()
+     */
+    public Matrix4f toZeroToOneDepth() {
+        m20 = 0.5f * (m20 + m30);
+        m21 = 0.5f * (m21 + m31);
+        m22 = 0.5f * (m22 + m32);
+        m23 = 0.5f * (m23 + m33);
+        return this;
+    }
+
+    /**
+     * Reverses {@link #toZeroToOneDepth()}, remapping the depth of a projection matrix
+     * from Vulkan's clip space back to OpenGL's.
+     *
+     * @return this instance
+     */
+    public Matrix4f toNegativeOneToOneDepth() {
+        m20 = 2f * m20 - m30;
+        m21 = 2f * m21 - m31;
+        m22 = 2f * m22 - m32;
+        m23 = 2f * m23 - m33;
+        return this;
+    }
+
+    /**
+     * Flips the sign of the Y scalar component (m11) to make Vulkan renderings
+     * appear upright in clip space.
+     *
+     * @return this instance
+     */
+    public Matrix4f flipYScalarForVulkan() {
+        m11 = -m11;
+        return this;
+    }
+
+    public static Matrix4f storage(Matrix4f store) {
+        return store != null ? store : new Matrix4f();
+    }
+
+    /**
+     * Reads matrix4 {@code i}, stored row-major, as written by
+     * {@link Transform#matrix(float[], int, float[], int)}.
+     *
+     * @param d matrix4 data array
+     * @param i matrix4 index
+     * @param store storage for the result, or null for a new matrix
+     * @return the matrix
+     */
+    public static Matrix4f extract(float[] d, int i, @Nullable Matrix4f store) {
+        store = storage(store);
+        store.m00 = d[i];
+        store.m01 = d[i + 1];
+        store.m02 = d[i + 2];
+        store.m03 = d[i + 3];
+        store.m10 = d[i + 4];
+        store.m11 = d[i + 5];
+        store.m12 = d[i + 6];
+        store.m13 = d[i + 7];
+        store.m20 = d[i + 8];
+        store.m21 = d[i + 9];
+        store.m22 = d[i + 10];
+        store.m23 = d[i + 11];
+        store.m30 = d[i + 12];
+        store.m31 = d[i + 13];
+        store.m32 = d[i + 14];
+        store.m33 = d[i + 15];
+        return store;
+    }
+
 }

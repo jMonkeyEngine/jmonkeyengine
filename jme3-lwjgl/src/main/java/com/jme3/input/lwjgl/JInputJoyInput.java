@@ -36,7 +36,7 @@ import com.jme3.input.AbstractJoystick;
 import com.jme3.input.DefaultJoystickAxis;
 import com.jme3.input.DefaultJoystickButton;
 import com.jme3.input.InputManager;
-import com.jme3.input.JoyInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.input.Joystick;
 import com.jme3.input.JoystickAxis;
 import com.jme3.input.JoystickButton;
@@ -274,8 +274,8 @@ public class JInputJoyInput implements JoyInput {
         private Map<Component, JoystickAxis> axisIndex = new HashMap<>();
         private Map<Component, JoystickButton> buttonIndex = new HashMap<>();
     
-        public JInputJoystick( InputManager inputManager, JoyInput joyInput, Controller controller,
-                               int joyId, String name ) {
+        public JInputJoystick(InputManager inputManager, JoyInput joyInput, Controller controller,
+                              int joyId, String name ) {
             super( inputManager, joyInput, joyId, name );
 
             this.controller = controller;

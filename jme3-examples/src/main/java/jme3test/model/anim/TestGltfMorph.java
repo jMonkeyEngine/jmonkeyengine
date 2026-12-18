@@ -32,14 +32,9 @@
 package jme3test.model.anim;
 
 import com.jme3.anim.AnimComposer;
-import com.jme3.app.*;
-import com.jme3.light.AmbientLight;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.*;
 import com.jme3.renderer.Limits;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.scene.*;
 import com.jme3.scene.plugins.gltf.GltfModelKey;
 import com.jme3.scene.shape.Quad;
 import com.jme3.shadow.DirectionalLightShadowRenderer;

@@ -39,7 +39,6 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 
 import com.jme3.renderer.Caps;
-import com.jme3.renderer.Renderer;
 import com.jme3.renderer.RendererException;
 import java.lang.reflect.Proxy;
 import org.junit.jupiter.api.Test;

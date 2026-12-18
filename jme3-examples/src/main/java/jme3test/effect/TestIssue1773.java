@@ -31,8 +31,7 @@
  */
 package jme3test.effect;
 
-import com.jme3.animation.LoopMode;
-import com.jme3.app.SimpleApplication;
+import com.jme3.anim.util.LoopMode;
 import com.jme3.cinematic.MotionPath;
 import com.jme3.cinematic.events.MotionEvent;
 import com.jme3.effect.ParticleEmitter;
@@ -40,14 +39,11 @@ import com.jme3.effect.ParticleMesh.Type;
 import com.jme3.effect.shapes.EmitterMeshVertexShape;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.input.controls.Trigger;
-import com.jme3.light.AmbientLight;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
-import com.jme3.material.Materials;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
@@ -55,14 +51,11 @@ import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.BloomFilter;
 import com.jme3.post.filters.FXAAFilter;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
 import com.jme3.scene.shape.CenterQuad;
 import com.jme3.scene.shape.Torus;
 import com.jme3.shadow.DirectionalLightShadowFilter;
 import com.jme3.system.AppSettings;
-import com.jme3.texture.Texture;
+import com.jme3.texture.GlTexture;
 import java.util.Arrays;
 
 /**
@@ -249,8 +242,8 @@ public class TestIssue1773 extends SimpleApplication implements ActionListener {
         quad.scaleTextureCoordinates(new Vector2f(2, 2));
         Geometry floor = new Geometry("Floor", quad);
         Material mat = new Material(assetManager, Materials.LIGHTING);
-        Texture tex = assetManager.loadTexture("Interface/Logo/Monkey.jpg");
-        tex.setWrap(Texture.WrapMode.Repeat);
+        GlTexture tex = assetManager.loadTexture("Interface/Logo/Monkey.jpg");
+        tex.setWrap(GlTexture.WrapMode.Repeat);
         mat.setTexture("DiffuseMap", tex);
         floor.setMaterial(mat);
         floor.rotate(-FastMath.HALF_PI, 0, 0);

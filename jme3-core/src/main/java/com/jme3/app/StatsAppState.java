@@ -31,66 +31,87 @@
  */
 package com.jme3.app;
 
-import com.jme3.app.state.AbstractAppState;
-import com.jme3.app.state.AppStateManager;
+import com.jme3.asset.AssetKey;
+import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
-import com.jme3.material.Material;
-import com.jme3.material.RenderState.BlendMode;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial.CullHint;
+import com.jme3.renderer.Statistics;
 import com.jme3.scene.shape.Quad;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.material.experimental.UnshadedTechnique;
+import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.vulkan.scene.CullHint;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.BaseColor;
+import com.jme3.vulkan.scene.properties.Blend;
+import com.jme3.window.App;
+import com.jme3.window.AppRunner;
+
+import java.util.concurrent.CompletableFuture;
 
 /**
- *  Displays stats in SimpleApplication's GUI node or
- *  using the node and font parameters provided.
+ *  Displays the frame rate and renderer statistics in a GUI scene.
+ *
+ *  <p>The statistics are a root node of the scene given to the state,
+ *  which should be rendered on top of everything else with a camera
+ *  whose units are pixels, the origin at the bottom left corner, and
+ *  y pointing up. The dark backgrounds behind the text are tagged
+ *  {@link UnshadedTechnique#TAG}, so the scene must render that
+ *  technique. How the text itself is drawn is up to the scene, as
+ *  for any {@link BitmapText}.</p>
  *
  * @author Paul Speed
  */
-public class StatsAppState extends AbstractAppState {
+public class StatsAppState implements App {
 
-    private Application app;
-    protected StatsView statsView;
+    private static final float DARKEN_WIDTH = 200;
+
+    private final Scene guiScene;
+    private final MemoryAllocator allocator;
+    private final AssetManager assetManager;
+    private final Statistics statistics;
+    protected CompletableFuture<Void> loadingComplete;
+
+    private boolean enabled = true;
     protected boolean showSettings = true;
     private boolean showFps = true;
     private boolean showStats = true;
     private boolean darkenBehind = true;
 
-    protected Node guiNode;
     protected float secondCounter = 0.0f;
     protected int frameCounter = 0;
+    private Node root;
     protected BitmapText fpsText;
-    protected BitmapFont guiFont;
-    protected Geometry darkenFps;
-    protected Geometry darkenStats;
+    protected StatsView statsView;
+    protected Node darkenFps;
+    protected Node darkenStats;
+    private Quad darkenMesh;
 
-    public StatsAppState() {
-    }
-
-    public StatsAppState(Node guiNode, BitmapFont guiFont) {
-        this.guiNode = guiNode;
-        this.guiFont = guiFont;
+    /**
+     * @param guiScene scene to display the statistics in
+     * @param allocator allocates the buffers of the text and background meshes
+     * @param assetManager loads the fonts
+     * @param statistics renderer statistics to display
+     */
+    public StatsAppState(Scene guiScene, MemoryAllocator allocator, AssetManager assetManager, Statistics statistics) {
+        this.guiScene = guiScene;
+        this.allocator = allocator;
+        this.assetManager = assetManager;
+        this.statistics = statistics;
     }
 
     /**
-     *  Called by SimpleApplication to provide an early font
-     *  so that the fpsText can be created before init.  This
-     *  is because several applications expect to directly access
-     *  fpsText... unfortunately.
-     *
-     * @param guiFont the desired font (not null, alias created)
+     * @return the frame rate text, or null if the state is not initialized
      */
-    public void setFont(BitmapFont guiFont) {
-        this.guiFont = guiFont;
-        this.fpsText = new BitmapText(guiFont);
-    }
-
     public BitmapText getFpsText() {
         return fpsText;
     }
 
+    /**
+     * @return the statistics view, or null if the state is not initialized
+     */
     public StatsView getStatsView() {
         return statsView;
     }
@@ -106,144 +127,118 @@ public class StatsAppState extends AbstractAppState {
 
     public void setDisplayFps(boolean show) {
         showFps = show;
-        if (fpsText != null) {
-            fpsText.setCullHint(show ? CullHint.Never : CullHint.Always);
-            if (darkenFps != null) {
-                darkenFps.setCullHint(showFps && darkenBehind ? CullHint.Never : CullHint.Always);
-            }
-
-        }
+        refreshVisibility();
     }
 
     public void setDisplayStatView(boolean show) {
         showStats = show;
-        if (statsView != null) {
-            statsView.setEnabled(show);
-            statsView.setCullHint(show ? CullHint.Never : CullHint.Always);
-            if (darkenStats != null) {
-                darkenStats.setCullHint(showStats && darkenBehind ? CullHint.Never : CullHint.Always);
-            }
-        }
+        refreshVisibility();
     }
 
     public void setDarkenBehind(boolean darkenBehind) {
         this.darkenBehind = darkenBehind;
-        setEnabled(isEnabled());
+        refreshVisibility();
     }
 
     public boolean isDarkenBehind() {
         return darkenBehind;
     }
 
-    @Override
-    public void initialize(AppStateManager stateManager, Application app) {
-        super.initialize(stateManager, app);
-        this.app = app;
-
-        if (app instanceof SimpleApplication) {
-            SimpleApplication simpleApp = (SimpleApplication) app;
-            if (guiNode == null) {
-                guiNode = simpleApp.guiNode;
-            }
-            if (guiFont == null) {
-                guiFont = simpleApp.guiFont;
-            }
-        }
-
-        if (guiNode == null) {
-            throw new RuntimeException("No guiNode specific and cannot be automatically determined.");
-        }
-
-        if (guiFont == null) {
-            guiFont = app.getAssetManager().loadFont("Interface/Fonts/Default.j3o");
-        }
-
-        loadFpsText();
-        loadStatsView();
-        loadDarken();
-
-        // Apply any enabled state set before initialization
-        setEnabled(isEnabled());
-    }
-
     /**
-     * Attaches FPS statistics to guiNode and displays it on the screen.
+     * Shows or hides all statistics. The frame rate is not counted while disabled.
      *
+     * @param enabled true to show the statistics
      */
-    public void loadFpsText() {
-        if (fpsText == null) {
-            fpsText = new BitmapText(guiFont);
-        }
-
-        fpsText.setLocalTranslation(0, fpsText.getLineHeight(), 0);
-        fpsText.setText("Frames per second");
-        fpsText.setCullHint(showFps ? CullHint.Never : CullHint.Always);
-        guiNode.attachChild(fpsText);
-
-    }
-
-    /**
-     * Attaches Statistics View to guiNode and displays it on the screen
-     * above FPS statistics line.
-     *
-     */
-    public void loadStatsView() {
-        statsView = new StatsView("Statistics View",
-                app.getAssetManager(),
-                app.getRenderer().getStatistics());
-        // move it up so it appears above fps text
-        statsView.setLocalTranslation(0, fpsText.getLineHeight(), 0);
-        statsView.setEnabled(showStats);
-        statsView.setCullHint(showStats ? CullHint.Never : CullHint.Always);
-        guiNode.attachChild(statsView);
-    }
-
-    public void loadDarken() {
-        Material mat = new Material(app.getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
-        mat.setColor("Color", new ColorRGBA(0, 0, 0, 0.5f));
-        mat.getAdditionalRenderState().setBlendMode(BlendMode.Alpha);
-
-        darkenFps = new Geometry("StatsDarken", new Quad(200, fpsText.getLineHeight()));
-        darkenFps.setMaterial(mat);
-        darkenFps.setLocalTranslation(0, 0, -1);
-        darkenFps.setCullHint(showFps && darkenBehind ? CullHint.Never : CullHint.Always);
-        guiNode.attachChild(darkenFps);
-
-        darkenStats = new Geometry("StatsDarken", new Quad(200, statsView.getHeight()));
-        darkenStats.setMaterial(mat);
-        darkenStats.setLocalTranslation(0, fpsText.getHeight(), -1);
-        darkenStats.setCullHint(showStats && darkenBehind ? CullHint.Never : CullHint.Always);
-        guiNode.attachChild(darkenStats);
-    }
-
-    @Override
     public void setEnabled(boolean enabled) {
-        super.setEnabled(enabled);
+        this.enabled = enabled;
+        refreshVisibility();
+    }
 
-        if (fpsText == null) {
-            // Not yet initialized; the enabled state will be applied in initialize()
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    @Override
+    public void initialize(AppRunner runner) {
+        root = guiScene.createNode();
+        root.makeRoot();
+
+        loadingComplete = assetManager.loadImmutableAsync(new AssetKey<BitmapFont>("Interface/Fonts/Default.j3o")).thenAccept(f -> {
+            loadFpsText(f);
+            loadStatsView();
+            loadDarken();
+            refreshVisibility();
+        });
+
+    }
+
+    /**
+     * Attaches the frame rate text to the statistics' root.
+     */
+    protected void loadFpsText(BitmapFont f) {
+        fpsText = guiScene.createNode(new BitmapText(f, allocator));
+        fpsText.setText("Frames per second");
+        fpsText.getNode().setTranslation(0, fpsText.getLineHeight(), 0);
+        root.attachChild(fpsText.getNode());
+    }
+
+    /**
+     * Attaches the statistics view to the statistics' root, above the frame rate text.
+     */
+    protected void loadStatsView() {
+        statsView = guiScene.createNode(new StatsView(allocator, assetManager, statistics));
+        // move it up so it appears above fps text
+        statsView.getNode().setTranslation(0, fpsText.getLineHeight(), 0);
+        root.attachChild(statsView.getNode());
+    }
+
+    /**
+     * Attaches the dark backgrounds behind the frame rate text and the statistics view.
+     */
+    protected void loadDarken() {
+        // one unit quad, scaled to the size of each background
+        darkenMesh = new Quad(allocator, 1, 1);
+        darkenFps = createDarken(fpsText.getLineHeight());
+        darkenFps.setTranslation(0, 0, -1);
+        darkenStats = createDarken(statsView.getHeight());
+        darkenStats.setTranslation(0, fpsText.getHeight(), -1);
+    }
+
+    private Node createDarken(float height) {
+        Node darken = guiScene.createNode();
+        darken.setMesh(darkenMesh);
+        darken.setTag(UnshadedTechnique.TAG);
+        darken.set(BaseColor.class, new ColorRGBA(0, 0, 0, 0.5f));
+        darken.set(Blend.class, new ColorBlendAttachment(ColorBlendAttachment.Mode.Alpha));
+        darken.setScale(DARKEN_WIDTH, height, 1);
+        root.attachChild(darken);
+        return darken;
+    }
+
+    private void refreshVisibility() {
+        if (statsView != null) {
+            // statistics are only gathered while they are displayed
+            statsView.setEnabled(enabled && showStats);
+        }
+        if (root == null) {
+            // not yet initialized; applied in initialize()
             return;
         }
+        root.setCullHint(enabled ? CullHint.Inherit : CullHint.Always);
+        fpsText.getNode().setCullHint(cull(showFps));
+        darkenFps.setCullHint(cull(showFps && darkenBehind));
+        statsView.getNode().setCullHint(cull(showStats));
+        darkenStats.setCullHint(cull(showStats && darkenBehind));
+    }
 
-        if (enabled) {
-            fpsText.setCullHint(showFps ? CullHint.Never : CullHint.Always);
-            darkenFps.setCullHint(showFps && darkenBehind ? CullHint.Never : CullHint.Always);
-            statsView.setEnabled(showStats);
-            statsView.setCullHint(showStats ? CullHint.Never : CullHint.Always);
-            darkenStats.setCullHint(showStats && darkenBehind ? CullHint.Never : CullHint.Always);
-        } else {
-            fpsText.setCullHint(CullHint.Always);
-            darkenFps.setCullHint(CullHint.Always);
-            statsView.setEnabled(false);
-            statsView.setCullHint(CullHint.Always);
-            darkenStats.setCullHint(CullHint.Always);
-        }
+    private static CullHint cull(boolean show) {
+        return show ? CullHint.Inherit : CullHint.Always;
     }
 
     @Override
-    public void update(float tpf) {
-        if (showFps) {
-            secondCounter += app.getTimer().getTimePerFrame();
+    public void update(AppRunner runner) {
+        if (enabled && showFps && loadingComplete.isDone()) {
+            secondCounter += runner.getTimer().getTimePerFrame();
             frameCounter++;
             if (secondCounter >= 1.0f) {
                 int fps = (int) (frameCounter / secondCounter);
@@ -255,12 +250,24 @@ public class StatsAppState extends AbstractAppState {
     }
 
     @Override
-    public void cleanup() {
-        super.cleanup();
+    public void requestClose(AppRunner runner) {}
 
-        guiNode.detachChild(statsView);
-        guiNode.detachChild(fpsText);
-        guiNode.detachChild(darkenFps);
-        guiNode.detachChild(darkenStats);
+    @Override
+    public void destroy(AppRunner runner) {
+        loadingComplete.join(); // wait for asset loading to complete
+        // destroying the tree also destroys the text pages' buffers
+        guiScene.destroyTree(root.getId());
+        darkenMesh.getVertexBuffers().forEach(b -> b.getBuffer().destroy());
+        darkenMesh.getIndexBuffer().getBuffer().destroy();
+        root = darkenFps = darkenStats = null;
+        fpsText = null;
+        statsView = null;
+        darkenMesh = null;
+        secondCounter = 0.0f;
+        frameCounter = 0;
     }
+
+    @Override
+    public void handleAppError(AppRunner runner, Thread thread, Throwable error) {}
+
 }

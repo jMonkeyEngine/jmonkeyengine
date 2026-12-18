@@ -31,7 +31,7 @@
  */
 package com.jme3.input.controls;
 
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 
 /**
  * A <code>KeyTrigger</code> is used as a mapping to keyboard keys.

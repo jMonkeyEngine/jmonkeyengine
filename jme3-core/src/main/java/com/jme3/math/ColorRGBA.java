@@ -36,7 +36,11 @@ import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
 import com.jme3.export.Savable;
 
+import com.jme3.export.*;
+import org.lwjgl.system.MemoryStack;
+
 import java.io.IOException;
+import java.nio.FloatBuffer;
 
 /**
  * <code>ColorRGBA</code> defines a color made from a collection of red, green
@@ -830,4 +834,20 @@ public final class ColorRGBA implements Savable, Cloneable, java.io.Serializable
         int a = ((int) (c4 * 255) & 0xFF);
         return (r << 24) | (g << 16) | (b << 8) | a;
     }
+
+    /**
+     * Creates a new FloatBuffer under the MemoryStack containing
+     * 4 floats for R, G, B, and A.
+     *
+     * @param stack stack to allocate from
+     * @return FloatBuffer containing the color data
+     */
+    public FloatBuffer toBuffer(MemoryStack stack) {
+        return stack.floats(r, g, b, a);
+    }
+
+    public static ColorRGBA storage(ColorRGBA store) {
+        return store != null ? store : new ColorRGBA();
+    }
+
 }

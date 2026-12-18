@@ -37,7 +37,7 @@ import com.jme3.export.Savable;
 import com.jme3.export.SavableClassFilter;
 import com.jme3.export.SavableClassUtil;
 import com.jme3.util.BufferUtils;
-import com.jme3.util.IntMap;
+import com.jme3.util.collections.IntMap;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.ByteBuffer;

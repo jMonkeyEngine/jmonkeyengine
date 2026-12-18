@@ -34,7 +34,10 @@ package com.jme3.math;
 import com.jme3.export.*;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.TempVars;
+import org.lwjgl.system.MemoryUtil;
+
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.logging.Logger;
 
@@ -552,6 +555,38 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
             default:
                 logger.warning("Invalid column index.");
                 throw new IllegalArgumentException("Invalid column index. " + i);
+        }
+        return this;
+    }
+
+    /**
+     * Sets the specified column.
+     *
+     * @param i column index (0, 1, or 2)
+     * @param m0 first row value
+     * @param m1 second row value
+     * @param m2 third row value
+     * @return this current instance
+     * @throws IllegalArgumentException if {@code i} is not 0, 1, or 2
+     */
+    public Matrix3f setColumn(int i, float m0, float m1, float m2) {
+        switch (i) {
+            case 0: {
+                m00 = m0;
+                m10 = m1;
+                m20 = m2;
+            } break;
+            case 1: {
+                m01 = m0;
+                m11 = m1;
+                m21 = m2;
+            } break;
+            case 2: {
+                m02 = m0;
+                m12 = m1;
+                m22 = m2;
+            } break;
+            default: throw new IllegalArgumentException("Invalid column index. " + i);
         }
         return this;
     }
@@ -1429,6 +1464,120 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Writes this matrix directly to the memory at the address.
+     *
+     * @param address memory address
+     * @deprecated can lead to memory corruption
+     */
+    @SuppressWarnings("DeprecatedIsStillUsed")
+    @Deprecated
+    public Matrix3f writeToStdMemory(long address) {
+        MemoryUtil.memPutFloat(address, m00);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m10);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m20);
+        MemoryUtil.memPutFloat(address += Float.BYTES << 1, m01);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m11);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m21);
+        MemoryUtil.memPutFloat(address += Float.BYTES << 1, m02);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m12);
+        MemoryUtil.memPutFloat(address + Float.BYTES, m22);
+        return this;
+    }
+
+    public Matrix3f writeToStdBuffer(ByteBuffer buffer) {
+        buffer.putFloat(m00).putFloat(m10).putFloat(m20);
+        buffer.position(buffer.position() + Float.BYTES);
+        buffer.putFloat(m01).putFloat(m11).putFloat(m21);
+        buffer.position(buffer.position() + Float.BYTES);
+        buffer.putFloat(m02).putFloat(m12).putFloat(m22);
+        return this;
+    }
+
+    @Deprecated
+    public Matrix3f writeToPackedMemory(long address) {
+        MemoryUtil.memPutFloat(address, m00);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m10);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m20);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m01);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m11);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m21);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m02);
+        MemoryUtil.memPutFloat(address += Float.BYTES, m12);
+        MemoryUtil.memPutFloat(address + Float.BYTES, m22);
+        return this;
+    }
+
+    public Matrix3f writeToPackedBuffer(ByteBuffer buffer) {
+        buffer.putFloat(m00).putFloat(m10).putFloat(m20);
+        buffer.putFloat(m01).putFloat(m11).putFloat(m21);
+        buffer.putFloat(m02).putFloat(m12).putFloat(m22);
+        return this;
+    }
+
+    /**
+     * Reads to this matrix directly to the memory at the address.
+     *
+     * @param address memory address
+     * @deprecated can lead to unexpected values
+     */
+    @SuppressWarnings("DeprecatedIsStillUsed")
+    @Deprecated
+    public Matrix3f readFromStdMemory(long address) {
+        m00 = MemoryUtil.memGetFloat(address);
+        m10 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m20 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m01 = MemoryUtil.memGetFloat(address += Float.BYTES << 1);
+        m11 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m21 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m02 = MemoryUtil.memGetFloat(address += Float.BYTES << 1);
+        m12 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m22 = MemoryUtil.memGetFloat(address + Float.BYTES);
+        return this;
+    }
+
+    public Matrix3f readFromStdBuffer(ByteBuffer buffer) {
+        m00 = buffer.getFloat();
+        m10 = buffer.getFloat();
+        m20 = buffer.getFloat();
+        buffer.position(buffer.position() + Float.BYTES);
+        m01 = buffer.getFloat();
+        m11 = buffer.getFloat();
+        m21 = buffer.getFloat();
+        buffer.position(buffer.position() + Float.BYTES);
+        m02 = buffer.getFloat();
+        m12 = buffer.getFloat();
+        m22 = buffer.getFloat();
+        return this;
+    }
+
+    @Deprecated
+    public Matrix3f readFromPackedMemory(long address) {
+        m00 = MemoryUtil.memGetFloat(address);
+        m10 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m20 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m01 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m11 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m21 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m02 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m12 = MemoryUtil.memGetFloat(address += Float.BYTES);
+        m22 = MemoryUtil.memGetFloat(address + Float.BYTES);
+        return this;
+    }
+
+    public Matrix3f readFromPackedBuffer(ByteBuffer buffer) {
+        m00 = buffer.getFloat();
+        m10 = buffer.getFloat();
+        m20 = buffer.getFloat();
+        m01 = buffer.getFloat();
+        m11 = buffer.getFloat();
+        m21 = buffer.getFloat();
+        m02 = buffer.getFloat();
+        m12 = buffer.getFloat();
+        m22 = buffer.getFloat();
+        return this;
+    }
+
+    /**
      * Scales each column by the corresponding element of the argument.
      *
      * @param scale the scale factors: X scales column 0, Y scales column 1, Z
@@ -1500,4 +1649,23 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
             throw new AssertionError(); // can not happen
         }
     }
+
+    public static Matrix3f storage(Matrix3f store) {
+        return store != null ? store : new Matrix3f();
+    }
+
+    /**
+     * Computes matrix3 {@code i2} as the absolute value of matrix3 {@code i1}.
+     *
+     * @param d1 input matrix3 data array
+     * @param i1 input matrix3 index
+     * @param d2 output matrix3 data array
+     * @param i2 output matrix3 index
+     */
+    public static void absolute(float[] d1, int i1, float[] d2, int i2) {
+        for (int j = 0; j < 9; j++) {
+            d2[i2 + j] = Math.abs(d1[i1 + j]);
+        }
+    }
+
 }

@@ -35,7 +35,6 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
-import com.jme3.util.NativeObject;
 
 import java.io.IOException;
 
@@ -44,7 +43,7 @@ import java.io.IOException;
  * frequencies to pass through with less attenuation. Commonly used to simulate effects
  * such as muffling or underwater acoustics.
  */
-public class LowPassFilter extends Filter {
+public class LowPassFilter extends AudioFilter {
 
     /**
      * The overall volume scaling of the filtered sound
@@ -76,14 +75,6 @@ public class LowPassFilter extends Filter {
         super();
         setVolume(volume);
         setHighFreqVolume(highFreqVolume);
-    }
-
-    /**
-     * For internal cloning
-     * @param id the native object ID
-     */
-    protected LowPassFilter(int id) {
-        super(id);
     }
 
     /**
@@ -146,25 +137,5 @@ public class LowPassFilter extends Filter {
         InputCapsule ic = im.getCapsule(this);
         volume = ic.readFloat("volume", 1f);
         highFreqVolume = ic.readFloat("hf_volume", 1f);
-    }
-
-    /**
-     * Creates a native object clone of this filter for internal usage.
-     *
-     * @return a new {@code LowPassFilter} instance with the same native ID.
-     */
-    @Override
-    public NativeObject createDestructableClone() {
-        return new LowPassFilter(id);
-    }
-
-    /**
-     * Retrieves a unique identifier for this filter. Used internally for native object management.
-     *
-     * @return a unique long identifier.
-     */
-    @Override
-    public long getUniqueId() {
-        return ((long) OBJTYPE_FILTER << 32) | (0xffffffffL & (long) id);
     }
 }

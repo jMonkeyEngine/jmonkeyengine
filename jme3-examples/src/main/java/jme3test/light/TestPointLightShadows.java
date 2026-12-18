@@ -31,17 +31,11 @@
  */
 package jme3test.light;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.input.controls.ActionListener;
-import com.jme3.light.AmbientLight;
-import com.jme3.light.PointLight;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
 import com.jme3.scene.shape.Box;
 import com.jme3.scene.shape.Sphere;
 import com.jme3.shadow.EdgeFilteringMode;

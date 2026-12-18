@@ -32,33 +32,30 @@
 // $Id: Box.java 4131 2009-03-19 20:15:28Z blaine.dev $
 package com.jme3.scene.shape;
 
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.util.BufferUtils;
-
-import java.nio.FloatBuffer;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
- * A box with solid (filled) faces.
+ * A box with solid (filled) faces, drawn as a single triangle strip over its
+ * eight corners.
  * 
  * @author Mark Powell
  * @version $Revision: 4131 $, $Date: 2009-03-19 16:15:28 -0400 (Thu, 19 Mar 2009) $
  */
 public class StripBox extends AbstractBox {
-    
-    private static final short[] GEOMETRY_INDICES_DATA = 
-        { 0, 1, 4,
-        2,
-        6,
-        7,
-        4,
-        5,
-        0,
-        7,
-        3,
-        2,
-        0,
-        1};
+
+    private static final int VERTICES = 8;
+
+    private static final int[] GEOMETRY_INDICES_DATA = {
+        0, 1, 4, 2, 6, 7, 4, 5, 0, 7, 3, 2, 0, 1
+    };
     
     private static final float[] GEOMETRY_TEXTURE_DATA = {
         1, 0,
@@ -71,6 +68,16 @@ public class StripBox extends AbstractBox {
         1, 1,
         0, 1
     };
+
+    private static class Vertex extends Struct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vector3f()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+    }
+
+    private final MemoryAllocator allocator;
+    private final StructList<Vertex> vertices;
+    private boolean normalsSet = false;
     
     /**
      * Creates a new box.
@@ -79,12 +86,13 @@ public class StripBox extends AbstractBox {
      * the given amount in <em>each</em> direction. So, for example, a box
      * with extent of 0.5 would be the unit cube.
      *
+     * @param allocator allocates the box's vertex and index buffers
      * @param x the size of the box along the x axis, in both directions.
      * @param y the size of the box along the y axis, in both directions.
      * @param z the size of the box along the z axis, in both directions.
      */
-    public StripBox(float x, float y, float z) {
-        super();
+    public StripBox(MemoryAllocator allocator, float x, float y, float z) {
+        this(allocator);
         updateGeometry(Vector3f.ZERO, x, y, z);
     }
 
@@ -95,13 +103,14 @@ public class StripBox extends AbstractBox {
      * the given amount in <em>each</em> direction. So, for example, a box
      * with extent of 0.5 would be the unit cube.
      * 
+     * @param allocator allocates the box's vertex and index buffers
      * @param center the center of the box.
      * @param x the size of the box along the x axis, in both directions.
      * @param y the size of the box along the y axis, in both directions.
      * @param z the size of the box along the z axis, in both directions.
      */
-    public StripBox(Vector3f center, float x, float y, float z) {
-        super();
+    public StripBox(MemoryAllocator allocator, Vector3f center, float x, float y, float z) {
+        this(allocator);
         updateGeometry(center, x, y, z);
     }
 
@@ -109,87 +118,70 @@ public class StripBox extends AbstractBox {
      * Constructor instantiates a new <code>Box</code> object.
      * <p>
      * The minimum and maximum point are provided, these two points define the
-     * shape and size of the box but not it’s orientation or position. You should
-     * use the {@link com.jme3.scene.Spatial#setLocalTranslation(com.jme3.math.Vector3f) } and {@link com.jme3.scene.Spatial#setLocalRotation(com.jme3.math.Quaternion) }
-     * methods to define those properties.
+     * shape and size of the box but not its orientation or position.
      * 
+     * @param allocator allocates the box's vertex and index buffers
      * @param min the minimum point that defines the box.
      * @param max the maximum point that defines the box.
      */
-    public StripBox(Vector3f min, Vector3f max) {
-        super();
+    public StripBox(MemoryAllocator allocator, Vector3f min, Vector3f max) {
+        this(allocator);
         updateGeometry(min, max);
     }
 
-    /**
-     * Empty constructor for serialization only. Do not use.
-     */
-    protected StripBox(){
-        super();
+    private StripBox(MemoryAllocator allocator) {
+        this.allocator = allocator;
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), VERTICES);
+        addVertexBuffer(vertices);
+        setTopology(Topology.TriangleStrip);
     }
 
     /**
-     * Creates a clone of this box.
-     * <p>
-     * The cloned box will have ‘_clone’ appended to it’s name, but all other
-     * properties will be the same as this box.
+     * Creates a clone of this box, with its own buffers.
      */
     @Override
     public StripBox clone() {
-        return new StripBox(center.clone(), xExtent, yExtent, zExtent);
+        return new StripBox(allocator, center.clone(), xExtent, yExtent, zExtent);
     }
 
     @Override
     protected void doUpdateGeometryIndices() {
-        if (getBuffer(Type.Index) == null){
-            setBuffer(Type.Index, 3, BufferUtils.createShortBuffer(GEOMETRY_INDICES_DATA));
+        // the indices never change, so they are only written once
+        if (getIndexBuffer() == null) {
+            setIndexBuffer(MeshBuffers.createIndices(allocator, GEOMETRY_INDICES_DATA));
         }
     }
 
     @Override
     protected void doUpdateGeometryNormals() {
-        if (getBuffer(Type.Normal) == null){
-            float[] normals = new float[8 * 3];
-            
-            Vector3f[] vert = computeVertices();
-            Vector3f norm = new Vector3f();
-            
-            for (int i = 0; i < 8; i++) {
-                norm.set(vert[i]).normalizeLocal();
-                
-                normals[i * 3 + 0] = norm.x;
-                normals[i * 3 + 1] = norm.y;
-                normals[i * 3 + 2] = norm.z;
-            }
-            
-            setBuffer(Type.Normal, 3, BufferUtils.createFloatBuffer(normals));
+        // the normals point from the center to the corners of the first geometry and are kept after
+        if (normalsSet) {
+            return;
         }
+        Vector3f[] vert = computeVertices();
+        for (int i = 0; i < VERTICES; i++) {
+            vertices.index(i).normal.set(vert[i].normalizeLocal());
+        }
+        vertices.getBuffer().flushCache();
+        normalsSet = true;
     }
 
     @Override
     protected void doUpdateGeometryTextures() {
-        if (getBuffer(Type.TexCoord) == null){
-            setBuffer(Type.TexCoord, 2, BufferUtils.createFloatBuffer(GEOMETRY_TEXTURE_DATA));
+        Vector2f texCoord = new Vector2f();
+        for (int i = 0; i < VERTICES; i++) {
+            vertices.index(i).texCoord.set(texCoord.set(GEOMETRY_TEXTURE_DATA[i * 2], GEOMETRY_TEXTURE_DATA[i * 2 + 1]));
         }
+        vertices.getBuffer().flushCache();
     }
 
     @Override
     protected void doUpdateGeometryVertices() {
-        FloatBuffer fpb = BufferUtils.createVector3Buffer(8 * 3);
         Vector3f[] v = computeVertices();
-        fpb.put(new float[] {
-                v[0].x, v[0].y, v[0].z, 
-                v[1].x, v[1].y, v[1].z, 
-                v[2].x, v[2].y, v[2].z, 
-                v[3].x, v[3].y, v[3].z,
-                v[4].x, v[4].y, v[4].z, 
-                v[5].x, v[5].y, v[5].z, 
-                v[6].x, v[6].y, v[6].z, 
-                v[7].x, v[7].y, v[7].z, 
-        });
-        setBuffer(Type.Position, 3, fpb);
-        setMode(Mode.TriangleStrip);
-        updateBound();
+        for (int i = 0; i < VERTICES; i++) {
+            vertices.index(i).position.set(v[i]);
+        }
+        vertices.getBuffer().flushCache();
     }
 
 }

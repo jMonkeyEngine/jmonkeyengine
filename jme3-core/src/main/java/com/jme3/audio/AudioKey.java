@@ -32,9 +32,6 @@
 package com.jme3.audio;
 
 import com.jme3.asset.AssetKey;
-import com.jme3.asset.AssetProcessor;
-import com.jme3.asset.cache.AssetCache;
-import com.jme3.asset.cache.WeakRefAssetCache;
 import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
@@ -89,7 +86,7 @@ public class AudioKey extends AssetKey<AudioData> {
 
     @Override
     public String toString() {
-        return name + (stream
+        return getPath() + (stream
                 ? (streamCache ? " (Stream/Cache)" : " (Stream)")
                 : " (Buffer)");
     }
@@ -113,17 +110,6 @@ public class AudioKey extends AssetKey<AudioData> {
      */
     public boolean useStreamCache() {
         return streamCache;
-    }
-
-    @Override
-    public Class<? extends AssetCache> getCacheType() {
-        if ((stream && streamCache) || !stream) {
-            // Use non-cloning cache
-            return WeakRefAssetCache.class;
-        } else {
-            // Disable caching for streaming audio
-            return null;
-        }
     }
 
     @Override
@@ -154,11 +140,6 @@ public class AudioKey extends AssetKey<AudioData> {
         hash = 67 * hash + (this.stream ? 1 : 0);
         hash = 67 * hash + (this.streamCache ? 1 : 0);
         return hash;
-    }
-
-    @Override
-    public Class<? extends AssetProcessor> getProcessorType() {
-        return null;
     }
 
     @Override

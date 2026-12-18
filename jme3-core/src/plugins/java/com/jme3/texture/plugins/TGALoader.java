@@ -36,9 +36,10 @@ import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
 import com.jme3.export.binary.ByteUtils;
 import com.jme3.math.FastMath;
-import com.jme3.texture.Image;
-import com.jme3.texture.Image.Format;
+import com.jme3.texture.GlImage;
 import com.jme3.util.BufferUtils;
+import com.jme3.vulkan.formats.Format;
+
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -91,7 +92,7 @@ public final class TGALoader implements AssetLoader {
         InputStream in = null;
         try {
             in = info.openStream();
-            Image img = load(in, flip);
+            GlImage img = load(in, flip);
             return img;
         } finally {
             if (in != null) {
@@ -114,7 +115,7 @@ public final class TGALoader implements AssetLoader {
      *         image, either as a RGB888 or RGBA8888
      * @throws java.io.IOException if an I/O error occurs
      */
-    public static Image load(InputStream in, boolean flip) throws IOException {
+    public static GlImage load(InputStream in, boolean flip) throws IOException {
         boolean flipH = false;
 
         // open a stream to the file
@@ -250,7 +251,7 @@ public final class TGALoader implements AssetLoader {
                     }
                 }
 
-                format = dl == 4 ? Format.RGBA8 : Format.RGB8;
+                format = dl == 4 ? Format.RGBA8_SRGB : Format.RGB8_SRGB;
             } else if (pixelDepth == 24) {
                 for (int y = 0; y < height; y++) {
                     if (!flip) {
@@ -270,8 +271,8 @@ public final class TGALoader implements AssetLoader {
 //                        rawData[rawDataIndex++] = blue;
 //                    }
                 }
+                format = Format.BGR8_SRGB;
                 convertBGRtoRGB(rawData, dl);
-                format = Format.RGB8;
             } else if (pixelDepth == 32) {
                 for (int i = 0; i <= (height - 1); i++) {
                     if (!flip) {
@@ -289,7 +290,7 @@ public final class TGALoader implements AssetLoader {
                         rawData[rawDataIndex++] = alpha;
                     }
                 }
-                format = Format.RGBA8;
+                format = Format.RGBA8_SRGB;
             } else {
                 throw new IOException("Unsupported TGA true color depth: " + pixelDepth);
             }
@@ -339,7 +340,7 @@ public final class TGALoader implements AssetLoader {
                         }
                     }
                 }
-                format = Format.RGBA8;
+                format = Format.RGBA8_SRGB;
             } else if (pixelDepth == 24) {
                 for (int i = 0; i <= (height - 1); i++) {
                     if (!flip) {
@@ -374,7 +375,7 @@ public final class TGALoader implements AssetLoader {
                         }
                     }
                 }
-                format = Format.RGB8;
+                format = Format.RGBA8_SRGB;
             } else if (pixelDepth == 16) {
                 byte[] data = new byte[2];
                 float scalar = 255f / 31f;
@@ -415,7 +416,7 @@ public final class TGALoader implements AssetLoader {
                         }
                     }
                 }
-                format = Format.RGB8;
+                format = Format.RGBA8_SRGB;
             } else {
                 throw new IOException("Unsupported TGA true color depth: " + pixelDepth);
             }
@@ -468,7 +469,7 @@ public final class TGALoader implements AssetLoader {
                 throw new IOException("TGA: unknown colormap indexing size used: " + bytesPerIndex);
             }
 
-            format = dl == 4 ? Format.RGBA8 : Format.RGB8;
+            format = dl == 4 ? Format.RGBA8_SRGB : Format.RGB8_SRGB;
         } else {
             throw new IOException("Monochrome and RLE colormapped images are not supported");
         }
@@ -481,7 +482,7 @@ public final class TGALoader implements AssetLoader {
         scratch.put(rawData);
         scratch.rewind();
         // Create the Image object
-        Image textureImage = new Image();
+        GlImage textureImage = new GlImage();
         textureImage.setFormat(format);
         textureImage.setWidth(width);
         textureImage.setHeight(height);
