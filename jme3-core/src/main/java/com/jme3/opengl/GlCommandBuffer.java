@@ -178,13 +178,17 @@ public abstract class GlCommandBuffer implements CommandBuffer {
             return location;
         }
         if (VulkanCommandBuffer.isPerformHostBufferCopy(src, dst, location)) {
+            // regions are absolute: the caches are shared, so their positions may be anywhere; a
+            // copy within one cache selects its destination region in a duplicate
             DataBuffer srcCache = src.cache().mark();
-            DataBuffer dstCache = dst.cache().mark();
+            DataBuffer dstCache = (dst.cache() == srcCache ? srcCache.duplicate() : dst.cache()).mark();
             for (BufferCopy.Region r : copy.getRegions()) {
-                srcCache.reset().offset(r.getSrcOffset() + src.offset(), r.getSize());
-                dstCache.reset().offset(r.getDstOffset() + dst.offset(), r.getSize());
+                srcCache.region(r.getSrcOffset() + src.offset(), r.getSize());
+                dstCache.region(r.getDstOffset() + dst.offset(), r.getSize());
                 srcCache.copyTo(dstCache);
             }
+            srcCache.reset();
+            dstCache.reset();
             return OpLocation.Host;
         }
         GlBuffer s = glBuffer(src), d = glBuffer(dst);

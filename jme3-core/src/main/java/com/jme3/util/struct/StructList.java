@@ -103,7 +103,7 @@ public class StructList <T extends Struct> implements StructArray<T> {
 
     @Override
     public DataBuffer cache() {
-        return buffer.cache().slice(0, length * stride);
+        return buffer.cache().range(0, length * stride);
     }
 
     @Override

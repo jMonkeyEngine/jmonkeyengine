@@ -104,6 +104,7 @@ public interface LightBuffer extends Iterable<Light>, BufferDescription {
      *
      * @return the device buffer
      */
+    @Override
     GpuBuffer getBuffer();
 
     /**

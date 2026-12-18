@@ -13,7 +13,8 @@ public abstract class StructPipe <T extends Struct> implements Component {
 
     private final Scene scene;
     private final StructList<T> array;
-    private final Map<Integer, Integer> slotMapping = new HashMap<>();
+    // slot of each node plus one, by node id; 0 for nodes without a slot
+    private int[] slotMapping = new int[0];
     private final BitSet filledSlots = new BitSet();
     private final Collection<PropertyReceiver> receivers = new ArrayList<>();
 
@@ -49,7 +50,10 @@ public abstract class StructPipe <T extends Struct> implements Component {
     private int acquireSlot(int node) {
         int slot = filledSlots.nextClearBit(0);
         filledSlots.set(slot);
-        slotMapping.put(node, slot);
+        if (node >= slotMapping.length) {
+            slotMapping = Arrays.copyOf(slotMapping, Math.max(node + 1, slotMapping.length * 2));
+        }
+        slotMapping[node] = slot + 1;
         array.ensureLength(slot + 1);
         for (PropertyReceiver r : receivers) {
             r.update(node);
@@ -70,14 +74,22 @@ public abstract class StructPipe <T extends Struct> implements Component {
      * @return element index of {@code node}
      */
     public int getSlot(int node) {
-        Integer slot = slotMapping.get(node);
-        return slot != null ? slot : acquireSlot(node);
+        int slot = slotOf(node);
+        return slot >= 0 ? slot : acquireSlot(node);
+    }
+
+    /**
+     * @return slot of {@code node}, or -1 if it has none
+     */
+    private int slotOf(int node) {
+        return node < slotMapping.length ? slotMapping[node] - 1 : -1;
     }
 
     @Override
     public void onNodeDestroyed(int node) {
-        Integer slot = slotMapping.remove(node);
-        if (slot != null) {
+        int slot = slotOf(node);
+        if (slot >= 0) {
+            slotMapping[node] = 0;
             filledSlots.clear(slot);
         }
     }
@@ -109,13 +121,13 @@ public abstract class StructPipe <T extends Struct> implements Component {
 
         @Override
         public void onPropertyChanged(Property<E> property, int node) {
-            Integer slot = slotMapping.get(node);
+            int slot = slotOf(node);
             E value = property.get(node);
             if (value == null) {
                 // without a default, the field keeps its old value, which shaders should not read
                 value = defaultValue;
             }
-            if (slot != null && value != null) {
+            if (slot >= 0 && value != null) {
                 field.apply(array.index(slot)).set(value);
             }
         }

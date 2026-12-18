@@ -126,7 +126,7 @@ public class InstanceBuffer <T extends Struct> implements BufferDescription {
 
     @Override
     public DataBuffer cache() {
-        return slot().buffer.cache().slice(0, size());
+        return slot().buffer.cache().range(0, size());
     }
 
     @Override

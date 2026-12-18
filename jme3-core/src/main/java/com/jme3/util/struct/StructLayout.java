@@ -109,7 +109,7 @@ public abstract class StructLayout {
             }
             @Override
             public Boolean read(DataBuffer buffer, Boolean store) {
-                return buffer.getByte() != 0;
+                return buffer.getInt() != 0;
             }
         }, boolean.class, Boolean.class);
         addToAllLayouts(new ObjectDesc<Integer>(Float.BYTES, Float.BYTES) {

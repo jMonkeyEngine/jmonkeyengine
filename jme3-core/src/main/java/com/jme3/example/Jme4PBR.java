@@ -144,9 +144,10 @@ public class Jme4PBR implements App {
                     ball.setMesh(sphere);
                     ball.setTag(UnshadedTechnique.TAG);
                     ball.setTag(PBRTechnique.TAG);
-                    ball.set(BaseColor.class, new ColorRGBA(1f, 0.77f, 0.34f, 1f));
+                    ball.set(BaseColor.class, ColorRGBA.randomColor());
                     ball.set(Metallic.class, i / (count - 1f));
                     ball.set(Roughness.class, Math.max(j / (count - 1f), 0.05f));
+                    ball.set(RotationAxis.class, FastMath.randomUnitVector());
                 }
             }
         }

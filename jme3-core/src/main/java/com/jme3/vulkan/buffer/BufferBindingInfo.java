@@ -1,5 +1,8 @@
 package com.jme3.vulkan.buffer;
 
+/**
+ * The region of a buffer a {@link BufferDescription} is bound to.
+ */
 public class BufferBindingInfo {
 
     private GpuBuffer buffer;
@@ -7,8 +10,15 @@ public class BufferBindingInfo {
 
     public BufferBindingInfo() {}
 
+    /**
+     * Gets the cache of the bound buffer with its position and limit set to the bound region, for
+     * reading and writing it with relative operations. The cache is shared by everything bound to
+     * the buffer, so its position and limit only hold until something else moves them.
+     *
+     * @return cache of the bound buffer
+     */
     public DataBuffer cache() {
-        return buffer.cache().slice(offset, limit);
+        return buffer.cache().range(offset, limit);
     }
 
     public void unbind() {

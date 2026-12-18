@@ -98,18 +98,37 @@ public class DataBuffer implements GpuBuffer {
         return this;
     }
 
+    // the limit is set before the position throughout, so a region past the current limit can be
+    // selected: a position beyond the limit is rejected, whereas a limit below the position only
+    // pulls the position back to it
+
+    /**
+     * Sets the position to {@code p} and the limit to {@code l}, whatever they were before.
+     *
+     * @param p position
+     * @param l limit, at least {@code p}
+     * @return this buffer
+     */
     public DataBuffer range(int p, int l) {
-        buffer.position(p).limit(l);
+        buffer.limit(l).position(p);
         return this;
     }
 
+    /**
+     * Sets the position to {@code p} and the limit to {@code p + size}, whatever they were before.
+     *
+     * @param p position
+     * @param size bytes between the position and the limit
+     * @return this buffer
+     */
     public DataBuffer region(int p, int size) {
-        buffer.position(p).limit(p + size);
+        buffer.limit(p + size).position(p);
         return this;
     }
 
     public DataBuffer offset(int offset, int size) {
-        buffer.position(buffer.position() + offset).limit(buffer.position() + size);
+        int p = buffer.position() + offset;
+        buffer.limit(p + size).position(p);
         return this;
     }
 
@@ -151,7 +170,7 @@ public class DataBuffer implements GpuBuffer {
     }
 
     public DataBuffer reset() {
-        buffer.position(markedPos).limit(markedLim);
+        buffer.limit(markedLim).position(markedPos);
         return this;
     }
 

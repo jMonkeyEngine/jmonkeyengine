@@ -63,7 +63,7 @@ public class ArrayField <T> implements StructField {
     }
 
     private DataBuffer elementCache(int i) {
-        return binding.getBuffer().cache().slice(binding.getOffset() + stride * i, binding.getOffset() + stride * (i + 1));
+        return binding.getBuffer().cache().region(binding.getOffset() + stride * i, stride);
     }
 
     public void set(int i, T value) {
