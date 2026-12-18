@@ -33,6 +33,7 @@ package com.jme3.environment.baker;
 
 import com.jme3.backend.Engine;
 import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.frames.FrameCycle;
@@ -79,12 +80,12 @@ public class IBLGLEnvBaker extends GenericEnvBaker implements IBLEnvBaker {
     }
 
     @Override
-    public ImageTexture getSpecularIBL() {
+    public Texture getSpecularIBL() {
         return specular.getTexture();
     }
 
     @Override
-    public ImageTexture getIrradiance() {
+    public Texture getIrradiance() {
         return irradiance.getTexture();
     }
 

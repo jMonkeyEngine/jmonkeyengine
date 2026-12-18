@@ -16,6 +16,7 @@ import com.jme3.renderer.camera.PerspectiveCamera;
 import com.jme3.scene.Mesh;
 import com.jme3.scene.shape.Box;
 import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.VulkanInstance;
@@ -24,11 +25,11 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.ImageKey;
 import com.jme3.vulkan.images.VulkanImageLoader;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
 import com.jme3.vulkan.images.newimage.ImageView;
-import com.jme3.vulkan.images.newimage.Sampler;
 import com.jme3.vulkan.images.newimage.SamplerInfo;
 import com.jme3.vulkan.material.experimental.UnshadedTechnique;
 import com.jme3.vulkan.pipeline.PipelineStage;
@@ -43,9 +44,7 @@ import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.util.Flag;
 import com.jme3.window.*;
-import com.jme3.window.Window;
 
-import java.awt.*;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -66,8 +65,7 @@ public class Jme4Demo implements App {
     private CommandPool graphicsPool;
     private CommandPool loadingPool;
     private Format depthFormat;
-    private Sampler sampler;
-    private ImageTexture texture;
+    private Texture texture;
 
     private PerspectiveCamera cam;
     private ViewPort viewport;
@@ -111,12 +109,9 @@ public class Jme4Demo implements App {
         scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 4));
 
         // loaded to the device by the image loader, and shared by every box; flipped, since the
-        // box's texture coordinates put v = 0 at the bottom of the image. Loaded as a mutable
-        // asset, so the image is the demo's own, and the texture may own and destroy it.
-        EngineImage image = assetManager.loadMutable(
-                new VulkanImageLoader.ImageKey("Common/Textures/MissingTexture.png", true), false);
-        sampler = engine.createSampler(new SamplerInfo());
-        texture = new ImageTexture(engine.createImageView(image), sampler);
+        // box's texture coordinates put v = 0 at the bottom of the image.
+        EngineImage image = assetManager.loadImmutable(new ImageKey("Common/Textures/MissingTexture.png", true));
+        texture = new ImageTexture(engine.createImageView(image), engine.createSampler(new SamplerInfo()));
 
         Mesh mesh = new Box(engine, 1f, 1f, 1f);
         for (int i = 0; i < 4; i++) {
@@ -160,29 +155,13 @@ public class Jme4Demo implements App {
 
     @Override
     public void destroy(AppRunner runner) {
+        logger.info("Closing application!");
         if (engine != null) {
-            engine.waitIdle();
-            // the presenter's swapchain is destroyed before the device it was created on
-            if (presenter != null) {
-                presenter.destroy();
-            }
-            if (scheduler != null) {
-                scheduler.destroy();
-            }
-            if (texture != null) {
-                texture.destroy();
-            }
-            if (sampler != null) {
-                sampler.destroy();
-            }
-            if (loadingPool != null) {
-                loadingPool.destroy();
-            }
             engine.destroy();
         }
         // completes once the window destroys its surface, which depends on the instance
         instance.destroy();
-        ResourceLifecycle.flush();
+        ResourceLifecycle.close();
     }
 
     @Override

@@ -1,7 +1,5 @@
 package com.jme3.texture;
 
-import com.jme3.util.destruction.Destructable;
-import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.images.newimage.*;
 
 import java.util.Objects;
@@ -20,7 +18,7 @@ import java.util.Objects;
  * To pair a sampler with a view the texture should not own, such as a view of a frame
  * buffer's attachment, use {@link BasicTexture}.
  */
-public class ImageTexture implements Texture, Destructable {
+public class ImageTexture implements Texture {
 
     private final ImageView view;
     private final Sampler sampler;
@@ -45,16 +43,6 @@ public class ImageTexture implements Texture, Destructable {
     @Override
     public ImageView getView() {
         return view;
-    }
-
-    /**
-     * Gets the lifecycle of the image, which destroys the view along with it.
-     *
-     * @return lifecycle of the image
-     */
-    @Override
-    public ResourceLifecycle getLifecycle() {
-        return view.getImage().getLifecycle();
     }
 
 }

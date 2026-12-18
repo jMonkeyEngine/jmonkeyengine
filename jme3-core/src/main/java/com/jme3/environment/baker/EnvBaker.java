@@ -32,7 +32,7 @@
 package com.jme3.environment.baker;
 
 import com.jme3.math.Vector3f;
-import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.material.experimental.ShadingTechnique;
 import com.jme3.vulkan.scene.Scene;
@@ -69,7 +69,7 @@ public interface EnvBaker {
      *
      * @return the environment cube map, in linear color space
      */
-    ImageTexture getEnvMap();
+    Texture getEnvMap();
 
     /**
      * Destroys the textures and other resources of this baker. It must no longer be used, and

@@ -35,7 +35,7 @@ import com.jme3.backend.Engine;
 import com.jme3.environment.baker.IBLGLEnvBakerLight;
 import com.jme3.light.LightProbe;
 import com.jme3.math.Vector3f;
-import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.commands.Commands;
@@ -91,7 +91,7 @@ public class FastLightProbeFactory {
             LightProbe probe = new LightProbe();
             probe.setPosition(pos);
             probe.setShCoeffs(baker.getSphericalHarmonicsCoefficients());
-            ImageTexture specular = baker.detachSpecularIBL();
+            Texture specular = baker.detachSpecularIBL();
             probe.setPrefilteredMap(specular);
             probe.setNbMipMaps(specular.getImage().getMipLevels());
             probe.setReady(true);

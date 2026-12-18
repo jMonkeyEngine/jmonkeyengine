@@ -31,7 +31,7 @@
  */
 package com.jme3.environment.baker;
 
-import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
@@ -49,7 +49,7 @@ public interface IBLEnvBaker extends EnvBaker {
      * @return the BRDF lookup table, indexed by (N·V, roughness), with the scale and bias of the
      *         Fresnel term in red and green
      */
-    ImageTexture genBRTF(CommandBuffer cmd);
+    Texture genBRTF(CommandBuffer cmd);
 
     /**
      * Records baking the irradiance map from the environment map, which must have been baked.
@@ -71,11 +71,11 @@ public interface IBLEnvBaker extends EnvBaker {
      *
      * @return the specular cube map
      */
-    ImageTexture getSpecularIBL();
+    Texture getSpecularIBL();
 
     /**
      * @return the diffuse irradiance cube map
      */
-    ImageTexture getIrradiance();
+    Texture getIrradiance();
 
 }

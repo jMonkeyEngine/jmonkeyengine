@@ -515,7 +515,6 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
     public void onAnalog(String name, float value, float tpf) {
         if (!enabled)
             return;
-        System.out.println("analog flybycamera event: " + name);
         if (name.equals(CameraInput.FLYCAM_LEFT)) {
             rotateCamera(value, initialUpVec);
         } else if (name.equals(CameraInput.FLYCAM_RIGHT)) {

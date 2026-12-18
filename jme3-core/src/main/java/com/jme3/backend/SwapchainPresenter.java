@@ -23,7 +23,9 @@ import java.util.Optional;
  * the swapchain when the window is created, rebuilds it when the window is
  * resized, and destroys it when the window is
  * destroyed, after waiting for the device to be idle. The device itself is
- * not owned by the presenter and survives window restarts.</p>
+ * not owned by the presenter and survives window restarts. The swapchain is a
+ * dependent of the device, so destroying the device destroys it too; the
+ * presenter is then unavailable for good, and ignores window events.</p>
  *
  * <p>Override {@link #configureSwapchain(Swapchain.Builder)} to change the
  * format, present mode or image count.</p>
@@ -37,7 +39,6 @@ public class SwapchainPresenter implements Presenter, WindowListener {
     private final int preferredImageCount;
 
     private Swapchain swapchain;
-    private boolean destroyed = false;
 
     /**
      * Creates a presenter for the window. If the window is already created,
@@ -65,12 +66,19 @@ public class SwapchainPresenter implements Presenter, WindowListener {
 
     @Override
     public boolean isAvailable() {
-        return swapchain != null;
+        return swapchain != null && !isDeviceDestroyed();
+    }
+
+    /**
+     * @return true once the device's destruction has begun, which also destroys the swapchain
+     */
+    private boolean isDeviceDestroyed() {
+        return device.getLifecycle().isDestroying();
     }
 
     @Override
     public Optional<PresentTarget> acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
-        if (swapchain == null) {
+        if (!isAvailable()) {
             return Optional.empty();
         }
         // null while the swapchain is being rebuilt
@@ -79,7 +87,7 @@ public class SwapchainPresenter implements Presenter, WindowListener {
 
     @Override
     public void present(PresentTarget target, Semaphore... waits) {
-        if (swapchain == null) {
+        if (!isAvailable()) {
             throw new IllegalStateException("Presenter is not available.");
         }
         if (!(target instanceof Swapchain.PresentImage)) {
@@ -87,19 +95,6 @@ public class SwapchainPresenter implements Presenter, WindowListener {
         }
         // also rejects images of a swapchain this presenter has since replaced
         swapchain.present(presentQueue, (Swapchain.PresentImage)target, waits);
-    }
-
-    /**
-     * Destroys the swapchain. The presenter ignores window events
-     * afterwards. Must be called before the device is destroyed.
-     */
-    @Override
-    public void destroy() {
-        if (destroyed) {
-            return;
-        }
-        destroyed = true;
-        destroySwapchain();
     }
 
     /**
@@ -118,7 +113,7 @@ public class SwapchainPresenter implements Presenter, WindowListener {
 
     @Override
     public void windowCreated() {
-        if (!destroyed) {
+        if (!isDeviceDestroyed()) {
             createSwapchain();
         }
     }
@@ -130,7 +125,7 @@ public class SwapchainPresenter implements Presenter, WindowListener {
 
     @Override
     public void reshape(int width, int height) {
-        if (swapchain != null) {
+        if (isAvailable()) {
             // rebuilt on the next acquire
             swapchain.setUpdateNeeded();
         }
@@ -161,8 +156,12 @@ public class SwapchainPresenter implements Presenter, WindowListener {
         if (swapchain == null) {
             return;
         }
-        device.waitIdle();
-        swapchain.destroy();
+        // once the device is being destroyed, it has destroyed the swapchain itself, and its
+        // handle may already be freed, so it must not be waited on
+        if (!isDeviceDestroyed()) {
+            device.waitIdle();
+            swapchain.destroy();
+        }
         swapchain = null;
     }
 

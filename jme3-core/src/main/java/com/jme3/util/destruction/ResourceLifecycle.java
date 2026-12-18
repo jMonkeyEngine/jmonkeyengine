@@ -49,7 +49,7 @@ public class ResourceLifecycle {
 
     private enum Initiator {
 
-        Explicit(Level.FINEST), GC(Level.WARNING), Close(Level.FINE);
+        Explicit(Level.INFO), GC(Level.WARNING), Close(Level.INFO);
 
         private final Level loggingLevel;
 
@@ -90,7 +90,6 @@ public class ResourceLifecycle {
 
     public static void close() {
         for (ResourceLifecycle node : alive.values().toArray(ResourceLifecycle[]::new)) {
-            logger.log(Level.INFO, "Resource destroyed by lifecycle close: {0}", node.getDebugName());
             node.destroy(Initiator.Close);
         }
         flush();
@@ -136,7 +135,7 @@ public class ResourceLifecycle {
     }
 
     public ResourceLifecycle(Object referent, BooleanSupplier condition, Runnable destructor) {
-        this(referent, null, condition, destructor);
+        this(referent, referent.getClass().getName(), condition, destructor);
     }
 
     public ResourceLifecycle(Object referent, String debugName, Runnable destructor) {
@@ -144,7 +143,7 @@ public class ResourceLifecycle {
     }
 
     public ResourceLifecycle(Object referent, Runnable destructor) {
-        this(referent, null, TRUE, destructor);
+        this(referent, referent.getClass().getName(), TRUE, destructor);
     }
 
     /**
@@ -183,7 +182,7 @@ public class ResourceLifecycle {
             alive.remove(leakRef);
             leakRef.clear();
             for (ResourceLifecycle dependent : dependents) {
-                dependent.destroy();
+                dependent.destroy(source);
             }
             scheduled.add(this);
         }

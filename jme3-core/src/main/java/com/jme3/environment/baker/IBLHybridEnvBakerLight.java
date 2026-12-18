@@ -33,7 +33,7 @@ package com.jme3.environment.baker;
 
 import com.jme3.backend.Engine;
 import com.jme3.math.Vector3f;
-import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.texture.image.ImageRaster;
 import com.jme3.texture.image.ImageStaging;
 import com.jme3.vulkan.commands.CommandBuffer;
@@ -88,7 +88,7 @@ public class IBLHybridEnvBakerLight extends GenericEnvBaker implements IBLEnvBak
      * @return the specular map, or null if it was {@link #detachSpecularIBL() detached}
      */
     @Override
-    public ImageTexture getSpecularIBL() {
+    public Texture getSpecularIBL() {
         return specular != null ? specular.getTexture() : null;
     }
 
@@ -99,11 +99,11 @@ public class IBLHybridEnvBakerLight extends GenericEnvBaker implements IBLEnvBak
      * @return the specular map
      * @throws IllegalStateException if it was already detached
      */
-    public ImageTexture detachSpecularIBL() {
+    public Texture detachSpecularIBL() {
         if (specular == null) {
             throw new IllegalStateException("The specular map was already detached.");
         }
-        ImageTexture texture = specular.getTexture();
+        Texture texture = specular.getTexture();
         specular = null;
         return texture;
     }

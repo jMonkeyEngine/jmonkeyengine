@@ -10,7 +10,7 @@ import java.util.function.IntPredicate;
  * Ordered set of node ids to render, built to be kept from pass to pass without allocating.
  * <p>
  * Each node is in the list at most once. Membership is tracked with one bit per node id, so
- * contains(int) is constant time and {@link #add(int)} skips nodes already present.
+ * {@link #contains(int)} is constant time and {@link #add(int)} skips nodes already present.
  * Instead of being cleared and refilled each pass, which would lose the order the previous pass
  * sorted the nodes in, the list is meant to be updated: {@link #removeIf(IntPredicate)} drops the
  * nodes no longer to be rendered while keeping the order of the rest, and {@link #add(int)} appends
@@ -44,10 +44,12 @@ import java.util.function.IntPredicate;
 public final class RenderList {
 
     private static final int[] EMPTY = new int[0];
+    private static final long[] EMPTY_BITS = new long[0];
 
     private int[] nodes;
     private int size = 0;
     private int[] scratch = EMPTY;
+    private long[] members = EMPTY_BITS; // bit per node id
 
     public RenderList() {
         this(64);
@@ -64,6 +66,9 @@ public final class RenderList {
      * @return true if {@code node} was added
      */
     public boolean add(int node) {
+        if (!addMember(node)) {
+            return false;
+        }
         if (size == nodes.length) {
             nodes = Arrays.copyOf(nodes, Math.max(16, size << 1));
         }
@@ -85,7 +90,9 @@ public final class RenderList {
         try {
             for (; read < size; read++) {
                 int node = a[read];
-                if (!filter.test(node)) {
+                if (filter.test(node)) {
+                    removeMember(node);
+                } else {
                     a[write++] = node;
                 }
             }
@@ -120,7 +127,44 @@ public final class RenderList {
      * instead.
      */
     public void clear() {
+        for (int i = 0; i < size; i++) {
+            removeMember(nodes[i]);
+        }
         size = 0;
+    }
+
+    /**
+     * @param node node id
+     * @return true if {@code node} is in the list
+     */
+    public boolean contains(int node) {
+        int word = node >>> 6; // negative ids land far out of range
+        return word < members.length && (members[word] & (1L << node)) != 0;
+    }
+
+    /**
+     * Sets {@code node}'s membership bit.
+     *
+     * @return false if it was already set
+     */
+    private boolean addMember(int node) {
+        if (node < 0) {
+            throw new IllegalArgumentException("Node id must be at least 0: " + node);
+        }
+        int word = node >>> 6;
+        if (word >= members.length) {
+            members = Arrays.copyOf(members, Math.max(word + 1, members.length << 1));
+        }
+        long bit = 1L << node;
+        if ((members[word] & bit) != 0) {
+            return false;
+        }
+        members[word] |= bit;
+        return true;
+    }
+
+    private void removeMember(int node) {
+        members[node >>> 6] &= ~(1L << node);
     }
 
     /**

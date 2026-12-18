@@ -36,6 +36,7 @@ import com.jme3.util.clone.JmeCloneable;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
@@ -49,7 +50,14 @@ public class DesktopAssetManager implements AssetManager {
 
     private static final Logger logger = Logger.getLogger(DesktopAssetManager.class.getName());
 
-    private final ExecutorService threads = Executors.newCachedThreadPool();
+    private static final AtomicInteger THREAD_COUNT = new AtomicInteger();
+
+    // daemon threads, so idle loader threads don't keep the application alive after it ends
+    private final ExecutorService threads = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "jME asset loader " + THREAD_COUNT.incrementAndGet());
+        t.setDaemon(true);
+        return t;
+    });
     private final ThreadLocal<LoadingContext> context = ThreadLocal.withInitial(LoadingContext::new);
     private final Map<AssetKey, CompletableFuture<Object>> inProgress = new ConcurrentHashMap<>();
     private final List<Supplier<AssetLocator>> locators = new CopyOnWriteArrayList<>();

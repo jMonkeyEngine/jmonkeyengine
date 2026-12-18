@@ -38,6 +38,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.ViewPortArea;
 import com.jme3.renderer.camera.PerspectiveCamera;
 import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.formats.Format;
@@ -45,12 +46,7 @@ import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.images.AddressMode;
 import com.jme3.vulkan.images.FilterMode;
 import com.jme3.vulkan.images.MipmapMode;
-import com.jme3.vulkan.images.newimage.BasicTexture;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageInfo;
-import com.jme3.vulkan.images.newimage.ImageView;
-import com.jme3.vulkan.images.newimage.Sampler;
-import com.jme3.vulkan.images.newimage.SamplerInfo;
+import com.jme3.vulkan.images.newimage.*;
 import com.jme3.vulkan.material.experimental.ShadingTechnique;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
@@ -214,7 +210,7 @@ public abstract class GenericEnvBaker implements EnvBaker {
     }
 
     @Override
-    public ImageTexture getEnvMap() {
+    public Texture getEnvMap() {
         return envMap.getTexture();
     }
 

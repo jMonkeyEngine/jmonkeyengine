@@ -200,7 +200,8 @@ public class JmeSystem {
      */
     public static Platform getPlatform() {
         checkDelegate();
-        return systemDelegate.getPlatform();
+        // the platform can be detected without a delegate, e.g. by applications that only use jme3-core
+        return systemDelegate != null ? systemDelegate.getPlatform() : JmeSystemDelegate.detectPlatform();
     }
 
     public static JmeContext newContext(AppSettings settings, JmeContext.Type contextType) {

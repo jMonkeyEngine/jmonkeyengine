@@ -137,11 +137,6 @@ public class GlPresenter implements Presenter {
         }
     }
 
-    @Override
-    public void destroy() {
-        destroyTargets();
-    }
-
     public FrameScheduler getScheduler() {
         return scheduler;
     }

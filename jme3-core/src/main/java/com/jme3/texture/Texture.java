@@ -20,4 +20,9 @@ public interface Texture {
         return getView().getImage();
     }
 
+    default void destroy() {
+        getSampler().destroy();
+        getView().destroy();
+    }
+
 }

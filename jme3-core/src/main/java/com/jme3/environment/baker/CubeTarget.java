@@ -33,6 +33,7 @@ package com.jme3.environment.baker;
 
 import com.jme3.backend.Engine;
 import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.ColorSwizzle;
 import com.jme3.vulkan.images.newimage.EngineImage;
@@ -50,7 +51,7 @@ import com.jme3.vulkan.util.Flag;
 final class CubeTarget {
 
     private final Engine engine;
-    private final ImageTexture texture;
+    private final Texture texture;
     private final FrameBuffer[][] frameBuffers;
 
     /**
@@ -108,7 +109,7 @@ final class CubeTarget {
         return frameBuffers.length;
     }
 
-    ImageTexture getTexture() {
+    Texture getTexture() {
         return texture;
     }
 

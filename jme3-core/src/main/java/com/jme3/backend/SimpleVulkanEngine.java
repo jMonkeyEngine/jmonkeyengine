@@ -8,12 +8,7 @@ import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.commands.VulkanCommandPool;
-import com.jme3.vulkan.descriptors.DescriptorPlaceholders;
-import com.jme3.vulkan.descriptors.DescriptorPool;
-import com.jme3.vulkan.descriptors.DescriptorSetLayout;
-import com.jme3.vulkan.descriptors.PoolSize;
-import com.jme3.vulkan.descriptors.VulkanDescriptorPool;
-import com.jme3.vulkan.descriptors.VulkanDescriptorSetLayout;
+import com.jme3.vulkan.descriptors.*;
 import com.jme3.vulkan.devices.DeviceFeature;
 import com.jme3.vulkan.devices.GeneralPhysicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
@@ -24,12 +19,10 @@ import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.material.shader.VulkanShaderModule;
 import com.jme3.vulkan.pipeline.PipelineLayout;
-import com.jme3.vulkan.pipeline.VulkanPipelineLayout;
 import com.jme3.vulkan.pipeline.PushConstantRange;
+import com.jme3.vulkan.pipeline.VulkanPipelineLayout;
 import com.jme3.vulkan.surface.Swapchain;
 import com.jme3.vulkan.sync.*;
-
-
 import com.jme3.vulkan.util.Flag;
 import com.jme3.window.SdlVulkanWindow;
 import com.jme3.window.VulkanWindow;

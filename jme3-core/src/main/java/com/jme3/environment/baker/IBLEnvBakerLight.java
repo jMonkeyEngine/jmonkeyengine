@@ -32,7 +32,7 @@
 package com.jme3.environment.baker;
 
 import com.jme3.math.Vector3f;
-import com.jme3.texture.ImageTexture;
+import com.jme3.texture.Texture;
 import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
@@ -64,7 +64,7 @@ public interface IBLEnvBakerLight extends EnvBaker {
      * @return the prefiltered specular cube map
      * @see IBLEnvBaker#getSpecularIBL()
      */
-    ImageTexture getSpecularIBL();
+    Texture getSpecularIBL();
 
     /**
      * Gets the spherical harmonics coefficients last baked, prepared for shaders with

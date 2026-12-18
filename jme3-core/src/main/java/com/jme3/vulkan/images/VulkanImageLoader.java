@@ -28,7 +28,7 @@ import java.util.Objects;
 /**
  * Loads images that {@link ImageIO} can decode. What is loaded depends on the key:
  * <ul>
- * <li>{@link Key Key&lt;ImageData&gt;} loads the decoded texels into host memory, as
+ * <li>{@link ImageKey Key&lt;ImageData&gt;} loads the decoded texels into host memory, as
  * {@link ImageData}, e.g. to read them with an {@link com.jme3.texture.image.ImageRaster};</li>
  * <li>{@link ImageKey} loads them all the way to a new sampled {@link EngineImage} on the device,
  * in {@link EngineImage.Layout#ShaderReadOnlyOptimal}, owned by the caller. This takes a loader
@@ -53,14 +53,6 @@ public class VulkanImageLoader implements AssetLoader {
     private CommandBuffer commands;
 
     /**
-     * Creates a loader that loads images into host memory only, i.e. with {@link Key}.
-     */
-    public VulkanImageLoader() {
-        this.allocator = null;
-        this.pool = null;
-    }
-
-    /**
      * Creates a loader that also transfers images to the device, for {@link ImageKey}.
      *
      * @param allocator allocates the images and the staging memory to upload them through
@@ -76,22 +68,20 @@ public class VulkanImageLoader implements AssetLoader {
     @Override
     public Object load(AssetInfo info) throws IOException {
         AssetKey<?> key = info.getKey();
+        if (!(key instanceof ImageKey)) {
+            throw new ClassCastException("Key must be " + ImageKey.class.getName());
+        }
         if (!ImageIO.getImageReadersBySuffix(key.getExtension()).hasNext()) {
             throw new AssetLoadException("Image extension " + key.getExtension() + " is not supported.");
         }
-        if (key instanceof ImageKey && pool == null) {
-            throw new AssetLoadException("Cannot load " + key + " to the device: the loader registered for \""
-                    + key.getExtension() + "\" was not given a command pool.");
-        }
-        boolean flip = key instanceof Key && ((Key<?>)key).isFlip();
         ImageData data;
         try (InputStream stream = info.openStream(); BufferedInputStream bin = new BufferedInputStream(stream)) {
-            data = load(bin, flip);
+            data = load(bin, ((ImageKey)key).isFlip());
         }
         if (data == null) {
             throw new AssetLoadException("The given image cannot be loaded " + key);
         }
-        return key instanceof ImageKey ? transfer(data) : data;
+        return transfer(data);
     }
 
     /**
@@ -294,70 +284,10 @@ public class VulkanImageLoader implements AssetLoader {
 
     /**
      * @param name path of the image
-     * @return key loading the image into host memory
-     */
-    public static Key<ImageData> key(String name) {
-        return new Key<>(name);
-    }
-
-    /**
-     * @param name path of the image
      * @return key loading the image to the device
      */
     public static ImageKey imageKey(String name) {
         return new ImageKey(name);
-    }
-
-    public static class Key <T> extends AssetKey<T> {
-
-        private boolean flip;
-
-        public Key(String name) {
-            this(name, false);
-        }
-
-        public Key(String name, boolean flip) {
-            super(name);
-            this.flip = flip;
-        }
-
-        public void setFlip(boolean flip) {
-            this.flip = flip;
-        }
-
-        public boolean isFlip() {
-            return flip;
-        }
-
-        // flipped and unflipped loads of the same image are different assets
-        @Override
-        public boolean equals(Object o) {
-            return super.equals(o) && flip == ((Key<?>)o).flip;
-        }
-
-        @Override
-        public int hashCode() {
-            return 31 * super.hashCode() + Boolean.hashCode(flip);
-        }
-
-    }
-
-    /**
-     * Key that loads an image all the way to an {@link EngineImage} on the device, which takes
-     * the loader registered for its extension to have a command pool. Each load returns the
-     * same image while cached, so it must not be destroyed while the asset manager may still
-     * give it out.
-     */
-    public static class ImageKey extends Key<EngineImage> {
-
-        public ImageKey(String name) {
-            this(name, false);
-        }
-
-        public ImageKey(String name, boolean flip) {
-            super(name, flip);
-        }
-
     }
 
     public static class ImageData {
