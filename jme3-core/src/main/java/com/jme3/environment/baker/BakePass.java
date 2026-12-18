@@ -119,7 +119,7 @@ final class BakePass {
         cmd.cmdSetViewport(0, 0, size.x, size.y, 0, 1);
         cmd.cmdSetScissor(0, 0, size.x, size.y);
         if (!layout.getPushConstantRanges().isEmpty()) {
-            shader.getConstants().set(cmd, constants.cache().getBytes());
+            shader.getPushConstants().set(cmd, constants.cache().getBytes());
         }
         shader.bindDescriptors(cmd, this);
         cmd.cmdDraw(3, 1);

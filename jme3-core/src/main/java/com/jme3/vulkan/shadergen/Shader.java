@@ -354,23 +354,30 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     private void compileGlobals(Shader host) {
+        // push constants come only from getPushConstants(), so an override replaces them entirely
+        makeAvailable(host, getPushConstants());
         try {
             for (Class clazz = getClass(); clazz != Object.class; clazz = clazz.getSuperclass()) {
                 for (Field f : clazz.getDeclaredFields()) {
                     if (Global.class.isAssignableFrom(f.getType())) {
                         f.setAccessible(true);
                         Global g = (Global)f.get(this);
-                        if (g != null) {
-                            // a global hidden by another at the same location must not write to that location
-                            if (host.availableGlobals.putIfAbsent(g.getKey(), g) == null) {
-                                g.setShader(host);
-                            }
+                        // fields holding push constants are left to getPushConstants() to supply
+                        if (g != null && !(g instanceof PushConstants)) {
+                            makeAvailable(host, g);
                         }
                     }
                 }
             }
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private static void makeAvailable(Shader host, Global<?, ?> g) {
+        // a global hidden by another at the same location must not write to that location
+        if (g != null && host.availableGlobals.putIfAbsent(g.getKey(), g) == null) {
+            g.setShader(host);
         }
     }
 
@@ -525,14 +532,29 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Gets the push constants this shader declares. This is the only way a shader declares push
+     * constants: unlike other globals, fields holding push constants are not picked up. Shaders
+     * declaring push constants override this to return their own, which replace any a superclass
+     * returns, and may narrow the return type to their struct.
+     * <p>
+     * Called whenever a stage is generated, so it must return the same instance every time, and
+     * must not depend on state set after construction.
+     *
+     * @return push constants, or null to declare none (the default)
+     */
+    public PushConstants<?> getPushConstants() {
+        return null;
+    }
+
+    /**
      * Gets the push constants used by the compiled stages, from which the pipeline layout's push
      * constant range is made: {@link PushConstants#getSize() size} bytes at offset 0, visible to
      * the {@link Global#getStages() stages} that use it.
      *
-     * @return push constants, or null if no stage uses any
+     * @return {@link #getPushConstants() push constants}, or null if no stage uses them
      * @throws IllegalStateException if this shader is not {@link #compile compiled}
      */
-    public PushConstants<?> getPushConstants() {
+    public PushConstants<?> getUsedPushConstants() {
         checkCompiled();
         // push constants are keyed by their class, as a shader has only one block of them
         return (PushConstants<?>)usedGlobals.get(PushConstants.class);
@@ -540,13 +562,13 @@ public abstract class Shader implements SpecializationTarget {
 
     /**
      * Gets the push constant ranges a pipeline layout needs for this shader: one covering the
-     * {@link #getPushConstants() push constants}, if any stage uses them.
+     * {@link #getUsedPushConstants() push constants}, if any stage uses them.
      *
      * @return push constant ranges, empty if no stage uses push constants
      * @throws IllegalStateException if this shader is not {@link #compile compiled}
      */
     public List<PushConstantRange> getPushConstantRanges() {
-        PushConstants<?> pc = getPushConstants();
+        PushConstants<?> pc = getUsedPushConstants();
         return pc != null ? Collections.singletonList(new PushConstantRange(pc.getStages(), 0, pc.getSize()))
                 : Collections.emptyList();
     }

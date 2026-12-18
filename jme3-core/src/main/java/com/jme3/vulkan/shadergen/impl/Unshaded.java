@@ -7,8 +7,6 @@ import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.vars.*;
 
-import java.util.function.Supplier;
-
 /**
  * Shader implementation for {@link UnshadedTechnique}: a color made from the vertex color,
  * material color and color map, each enabled by its own specialization constant, with optional
@@ -67,16 +65,6 @@ public class Unshaded extends InstancedShader {
      */
     public Unshaded(String name) {
         super(name);
-    }
-
-    /**
-     * @param name tag of the entry points to compile
-     * @param constants creates the struct of the values pushed before each draw, for subclasses
-     *                  pushing more values
-     * @see InstancedShader#InstancedShader(String, Supplier)
-     */
-    protected Unshaded(String name, Supplier<? extends DrawConstants> constants) {
-        super(name, constants);
     }
 
     @EntryPoint(stage = ShaderStage.Vertex)

@@ -27,6 +27,14 @@ public class Node implements Collidable {
         return scene.collideWith(id, other, results);
     }
 
+    public void destroy() {
+        scene.destroyNode(id);
+    }
+
+    public void destroyTree() {
+        scene.destroyTree(id);
+    }
+
     private void requireSameScene(Node n) {
         assert scene == n.scene : "Nodes must belong to the same scene.";
     }

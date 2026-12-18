@@ -46,7 +46,7 @@ public class PBRPreShadowTechnique extends PBRTechnique {
     }
 
     @Override
-    protected void configureKey(ViewPort vp, int node, RenderKey<Object> key) {
+    protected void configureKey(ViewPort vp, int node, RenderKey<Key> key) {
         super.configureKey(vp, node, key);
         ShadowViewPort.passOf(vp).setupCasterPipeline(key.getPipeline());
     }

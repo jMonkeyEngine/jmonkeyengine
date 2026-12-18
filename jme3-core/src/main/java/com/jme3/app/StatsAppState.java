@@ -48,7 +48,6 @@ import com.jme3.vulkan.scene.properties.BaseColor;
 import com.jme3.vulkan.scene.properties.Blend;
 import com.jme3.window.App;
 import com.jme3.window.AppRunner;
-import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -91,27 +90,12 @@ public class StatsAppState implements App {
     private Quad darkenMesh;
 
     /**
-     * Creates the state, displaying the frame rate with the default GUI font.
-     *
      * @param guiScene scene to display the statistics in
      * @param allocator allocates the buffers of the text and background meshes
      * @param assetManager loads the fonts
      * @param statistics renderer statistics to display
      */
-    public StatsAppState(Scene guiScene, MemoryAllocator allocator, AssetManager assetManager,
-                         Statistics statistics) {
-        this(guiScene, allocator, assetManager, statistics, null);
-    }
-
-    /**
-     * @param guiScene scene to display the statistics in
-     * @param allocator allocates the buffers of the text and background meshes
-     * @param assetManager loads the fonts
-     * @param statistics renderer statistics to display
-     * @param guiFont font to display the frame rate with, or null for the default GUI font
-     */
-    public StatsAppState(Scene guiScene, MemoryAllocator allocator, AssetManager assetManager,
-                         Statistics statistics, @Nullable BitmapFont guiFont) {
+    public StatsAppState(Scene guiScene, MemoryAllocator allocator, AssetManager assetManager, Statistics statistics) {
         this.guiScene = guiScene;
         this.allocator = allocator;
         this.assetManager = assetManager;

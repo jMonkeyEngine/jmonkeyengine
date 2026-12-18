@@ -18,13 +18,14 @@ import com.jme3.vulkan.shadergen.vars.*;
 @ShadingLangs(glsl = 460)
 public class PBRShadows extends PBR {
 
+    private final PushConstants<ShadowDrawConstants> constants = Global.pushConstants(new ShadowDrawConstants());
     private final ShadowLibrary shadows = new ShadowLibrary();
 
     /**
      * @param name tag of the entry points to compile
      */
     public PBRShadows(String name) {
-        super(name, ShadowDrawConstants::new);
+        super(name);
     }
 
     /**
@@ -53,9 +54,17 @@ public class PBRShadows extends PBR {
     public void postShadowFragment(@In(0) Vec3 worldPosition,
                                    @In(1) Vec3 worldNormal,
                                    @Out(0) Vec4 fragColor) {
-        Int pass = ShadowDrawConstants.shadowPass(this).declare();
+        Int pass = getPushConstants().use().shadowPass.use().declare();
         shadows.discardBackFace(pass, worldNormal, worldPosition);
         fragColor.set(shadows.getShadowColor(shadows.computeShadow(pass, worldPosition)));
+    }
+
+    /**
+     * @return the push constants, of {@link ShadowDrawConstants}
+     */
+    @Override
+    public PushConstants<ShadowDrawConstants> getPushConstants() {
+        return constants;
     }
 
     /**

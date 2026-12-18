@@ -22,8 +22,28 @@ public abstract class StructPipe <T extends Struct> implements Component {
         this.array = array;
     }
 
+    /**
+     * Writes {@code property} of each node into {@code field} of the node's struct. A node
+     * without the property keeps whatever the field last held, so shaders should not read it.
+     *
+     * @param property property to write
+     * @param field field of the struct to write it into
+     */
     protected final <E, P extends Property<E>> void map(Class<P> property, Function<T, ValueField<E>> field) {
-        receivers.add(new PropertyReceiver<>(property, field).register());
+        map(property, field, null);
+    }
+
+    /**
+     * Writes {@code property} of each node into {@code field} of the node's struct, or
+     * {@code defaultValue} if the node does not have the property.
+     *
+     * @param property property to write
+     * @param field field of the struct to write it into
+     * @param defaultValue value written for nodes without the property, or null to leave the
+     *                     field as it is
+     */
+    protected final <E, P extends Property<E>> void map(Class<P> property, Function<T, ValueField<E>> field, E defaultValue) {
+        receivers.add(new PropertyReceiver<>(property, field, defaultValue).register());
     }
 
     private int acquireSlot(int node) {
@@ -70,10 +90,12 @@ public abstract class StructPipe <T extends Struct> implements Component {
 
         private final Class<P> type;
         private final Function<T, ValueField<E>> field;
+        private final E defaultValue;
 
-        public PropertyReceiver(Class<P> type, Function<T, ValueField<E>> field) {
+        public PropertyReceiver(Class<P> type, Function<T, ValueField<E>> field, E defaultValue) {
             this.type = type;
             this.field = field;
+            this.defaultValue = defaultValue;
         }
 
         public PropertyReceiver<E, P> register() {
@@ -89,7 +111,10 @@ public abstract class StructPipe <T extends Struct> implements Component {
         public void onPropertyChanged(Property<E> property, int node) {
             Integer slot = slotMapping.get(node);
             E value = property.get(node);
-            // a node without the property keeps the field's old value; shaders should not read it
+            if (value == null) {
+                // without a default, the field keeps its old value, which shaders should not read
+                value = defaultValue;
+            }
             if (slot != null && value != null) {
                 field.apply(array.index(slot)).set(value);
             }

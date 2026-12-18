@@ -103,6 +103,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
         int instance = writeInstances(buckets);
         materials.getArray().getBuffer().flushCache();
         constants.viewProjection.set(vp.getCamera().getViewProjectionMatrix());
+        constants.cameraPosition.set(vp.getCamera().getLocation());
         PipelineKey boundPipeline = null;
         // a flag rather than a null descriptor, since a descriptor may be null
         boolean descriptorsAssigned = false;
@@ -120,7 +121,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
             }
             prepareDraw(cmd, vp);
             constants.firstInstance.set(instance);
-            shader.getConstants().set(cmd, constants.cache().getBytes());
+            shader.getPushConstants().set(cmd, constants.cache().getBytes());
             shader.bindDescriptors(cmd, key.getDescriptor());
             draw(cmd, key, bucket.size());
             instance += bucket.size();

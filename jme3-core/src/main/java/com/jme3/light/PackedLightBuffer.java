@@ -176,7 +176,7 @@ public class PackedLightBuffer implements LightBuffer {
         }
         if (slotVersions[slot] != version) {
             ByteBuffer dst = buffer.cache().getBytes();
-            MemoryUtil.memCopy(MemoryUtil.memAddress0(data), MemoryUtil.memAddress0(dst), HEADER + size * STRIDE);
+            MemoryUtil.memCopy(MemoryUtil.memAddress0(data), MemoryUtil.memAddress0(dst), getDataSize());
             buffer.flushCache();
             slotVersions[slot] = version;
         }
@@ -243,6 +243,15 @@ public class PackedLightBuffer implements LightBuffer {
     public ByteBuffer getData() {
         checkNotDestroyed();
         return data;
+    }
+
+    /**
+     * Gets the number of bytes of the device buffers shaders read: the header and every light.
+     *
+     * @return size of the lights' data in bytes
+     */
+    public int getDataSize() {
+        return HEADER + size * STRIDE;
     }
 
     /**

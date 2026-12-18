@@ -10,7 +10,8 @@ import java.nio.ByteBuffer;
  * A shader's push constants: a small block of values recorded directly into the command buffer
  * instead of being read through a descriptor, suited to values that change every draw, such as
  * per-node transforms. It occupies no descriptor binding. A shader has at most one, keyed by
- * {@code PushConstants.class}.
+ * {@code PushConstants.class}, which it declares by returning it from
+ * {@link Shader#getPushConstants()} rather than holding it in a field.
  * <p>
  * Vulkan declares it as a {@code push_constant} block in the layout of its struct, which may be
  * std140 or std430. Vulkan only guarantees 128 bytes of push constants, so larger blocks need the

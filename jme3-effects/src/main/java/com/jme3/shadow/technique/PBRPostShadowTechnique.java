@@ -68,13 +68,13 @@ public class PBRPostShadowTechnique extends PBRTechnique {
     }
 
     @Override
-    protected void setDescriptors(ViewPort vp, RenderKey<Object> key) {
+    protected void setDescriptors(ViewPort vp, RenderKey<Key> key) {
         super.setDescriptors(vp, key);
         ShadowViewPort.passOf(vp).setReceiverDescriptors(shadowShader.getShadows(), key.getDescriptor());
     }
 
     @Override
-    protected void configureKey(ViewPort vp, int node, RenderKey<Object> key) {
+    protected void configureKey(ViewPort vp, int node, RenderKey<Key> key) {
         super.configureKey(vp, node, key);
         ShadowPass pass = ShadowViewPort.passOf(vp);
         pass.specializeReceivers(shadowShader.getShadows(), key);

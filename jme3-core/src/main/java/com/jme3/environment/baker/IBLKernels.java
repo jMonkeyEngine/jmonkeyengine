@@ -124,7 +124,7 @@ public class IBLKernels extends Shader {
     @EntryPoint(stage = ShaderStage.Fragment, tags = SPECULAR)
     public void specular(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         declareFunctions();
-        Constants c = constants.use();
+        Constants c = getPushConstants().use();
         fragColor.set(new Vec4(String.format("vec4(jme_iblPrefilter(%s,jme_iblFaceDir(%s,%s),%s),1.0)",
                 envMap.use(), c.face.use(), texCoord, c.roughness.use())));
     }
@@ -133,7 +133,7 @@ public class IBLKernels extends Shader {
     public void irradiance(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         declareFunctions();
         fragColor.set(new Vec4(String.format("vec4(jme_iblIrradiance(%s,jme_iblFaceDir(%s,%s)),1.0)",
-                envMap.use(), constants.use().face.use(), texCoord)));
+                envMap.use(), getPushConstants().use().face.use(), texCoord)));
     }
 
     @EntryPoint(stage = ShaderStage.Fragment, tags = BRDF)
@@ -145,7 +145,7 @@ public class IBLKernels extends Shader {
     @EntryPoint(stage = ShaderStage.Fragment, tags = SPHERICAL_HARMONICS)
     public void sphericalHarmonics(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         declareFunctions();
-        Constants c = constants.use();
+        Constants c = getPushConstants().use();
         fragColor.set(new Vec4(String.format("jme_iblSh(%s,int(gl_FragCoord.x),%s!=0,%s,%s)",
                 envMap.use(), c.fastSphericalHarmonics.use(), c.sampleCount.use(), c.remapMaxValue.use())));
     }
@@ -251,7 +251,12 @@ public class IBLKernels extends Shader {
         logic.endBlock();
     }
 
-    public PushConstants<Constants> getConstants() {
+    /**
+     * @return the push constants, which subclasses pushing more values may replace with push
+     *         constants of their own subclass of {@link Constants}
+     */
+    @Override
+    public PushConstants<? extends Constants> getPushConstants() {
         return constants;
     }
 

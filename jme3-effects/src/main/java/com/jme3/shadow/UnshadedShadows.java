@@ -21,13 +21,14 @@ import com.jme3.vulkan.shadergen.vars.*;
 @ShadingLangs(glsl = 460)
 public class UnshadedShadows extends Unshaded {
 
+    private final PushConstants<ShadowDrawConstants> constants = Global.pushConstants(new ShadowDrawConstants());
     private final ShadowLibrary shadows = new ShadowLibrary();
 
     /**
      * @param name tag of the entry points to compile
      */
     public UnshadedShadows(String name) {
-        super(name, ShadowDrawConstants::new);
+        super(name);
     }
 
     /**
@@ -65,7 +66,15 @@ public class UnshadedShadows extends Unshaded {
         If(DISCARD_ALPHA.use(), () -> {
             computeColor(texCoord, vertColor, material);
         });
-        fragColor.set(shadows.getShadowColor(shadows.computeShadow(ShadowDrawConstants.shadowPass(this), worldPosition)));
+        fragColor.set(shadows.getShadowColor(shadows.computeShadow(getPushConstants().use().shadowPass.use(), worldPosition)));
+    }
+
+    /**
+     * @return the push constants, of {@link ShadowDrawConstants}
+     */
+    @Override
+    public PushConstants<ShadowDrawConstants> getPushConstants() {
+        return constants;
     }
 
     /**

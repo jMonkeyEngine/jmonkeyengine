@@ -1,13 +1,11 @@
 package com.jme3.vulkan.shadergen.impl;
 
 import com.jme3.math.Matrix4f;
+import com.jme3.math.Vector3f;
 import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.material.experimental.InstancedTechnique;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.vars.*;
-
-import java.util.Objects;
-import java.util.function.Supplier;
 
 /**
  * Base of shaders drawn instanced by an {@link InstancedTechnique}. Everything that differs
@@ -26,8 +24,9 @@ import java.util.function.Supplier;
  * {@link #modelMatrix} and {@link #materialIndex}.
  * <p>
  * The values pushed before each draw are a {@link DrawConstants}. Shaders reading more push
- * constants extend it with fields of their own, and give the shader a factory of the extended
- * struct, which the technique also {@link #createConstants() creates} its values from.
+ * constants extend it with fields of their own, and override {@link #getPushConstants()} to
+ * return push constants of the extended struct, which the technique also
+ * {@link #createConstants() creates} its values from.
  */
 public abstract class InstancedShader extends Shader {
 
@@ -53,6 +52,10 @@ public abstract class InstancedShader extends Shader {
          * the draw's first instance, since OpenGL does not add that to the instance index.
          */
         public final Field<Integer, Int> firstInstance = add(new Field<>(0, Int::new));
+        /**
+         * World location of the camera rendering the draw, e.g. for lighting.
+         */
+        public final Field<Vector3f, Vec3> cameraPosition = add(new Field<>(new Vector3f(), Vec3::new));
         { setupLayout(StructLayout.std140); }
     }
 
@@ -70,8 +73,7 @@ public abstract class InstancedShader extends Shader {
         { setupLayout(StructLayout.std430); }
     }
 
-    private final Supplier<? extends DrawConstants> constantsFactory;
-    private final PushConstants<DrawConstants> constants;
+    private final PushConstants<DrawConstants> constants = Global.pushConstants(new DrawConstants());
     private final Storage<WorldMatrixBlock> worldMatrices = Global.storage(INSTANCE_SET, new WorldMatrixBlock());
     private final Storage<InstanceIndexBlock> instanceIndices = Global.storage(INSTANCE_SET, new InstanceIndexBlock());
     private final Storage<BoneMatrixBlock> boneMatrices = Global.storage(INSTANCE_SET, new BoneMatrixBlock());
@@ -81,18 +83,7 @@ public abstract class InstancedShader extends Shader {
      * @param name tag of the entry points to compile
      */
     protected InstancedShader(String name) {
-        this(name, DrawConstants::new);
-    }
-
-    /**
-     * @param name tag of the entry points to compile
-     * @param constants creates the struct of the values pushed before each draw: a
-     *                  {@link DrawConstants}, or a subclass of it adding values
-     */
-    protected InstancedShader(String name, Supplier<? extends DrawConstants> constants) {
         super(name);
-        this.constantsFactory = Objects.requireNonNull(constants, "Push constant factory cannot be null.");
-        this.constants = Global.pushConstants(constants.get());
     }
 
     /**
@@ -101,7 +92,7 @@ public abstract class InstancedShader extends Shader {
      * @return declared variable of the instance index
      */
     protected Int instance() {
-        return constants.use().firstInstance.use().add(gl.instanceIndex).declare();
+        return getPushConstants().use().firstInstance.use().add(gl.instanceIndex).declare();
     }
 
     /**
@@ -140,30 +131,40 @@ public abstract class InstancedShader extends Shader {
     }
 
     /**
-     * @return the view projection matrix shared by the draw's instances
+     * @return the world location of the camera rendering the draw
      */
-    protected Mat4 viewProjection() {
-        return constants.use().viewProjection.use();
+    protected Vec3 cameraPosition() {
+        return getPushConstants().use().cameraPosition.use();
     }
 
     /**
-     * Gets the push constants. Their struct is of the class the shader's factory creates, so
-     * subclasses that extended {@link DrawConstants} may cast {@link PushConstants#use()} to it.
+     * @return the view projection matrix shared by the draw's instances
+     */
+    protected Mat4 viewProjection() {
+        return getPushConstants().use().viewProjection.use();
+    }
+
+    /**
+     * Gets the push constants, which are of {@link DrawConstants} by default. Subclasses pushing
+     * more values override this to return push constants of their own subclass of
+     * {@link DrawConstants}, narrowing the return type to it.
      *
      * @return the push constants
      */
-    public PushConstants<DrawConstants> getConstants() {
+    @Override
+    public PushConstants<? extends DrawConstants> getPushConstants() {
         return constants;
     }
 
     /**
      * Creates a struct of the values pushed before each draw, of the same class and layout as the
-     * shader's push constants, for a technique to write them with.
+     * struct of the shader's {@link #getPushConstants() push constants}, for a technique to write
+     * them with. The struct class needs a no-arg constructor.
      *
      * @return new, unbound struct
      */
     public DrawConstants createConstants() {
-        return constantsFactory.get();
+        return (DrawConstants)getPushConstants().getValue().create(null);
     }
 
     public Storage<WorldMatrixBlock> getWorldMatrices() {

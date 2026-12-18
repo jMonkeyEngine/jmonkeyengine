@@ -36,9 +36,9 @@ public class ShadowFilterShader extends FilterShader {
     @EntryPoint(stage = ShaderStage.Fragment)
     public void fragment(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         Vec4 color = getSceneTexture().use().sample(texCoord).declare();
-        If(constants.use().enabled.use().eq(1), () -> {
+        If(getPushConstants().use().enabled.use().eq(1), () -> {
             Flt depth = getDepthTexture().use().sample(texCoord).r().declare();
-            Int pass = constants.use().shadowPass.use().declare();
+            Int pass = getPushConstants().use().shadowPass.use().declare();
             // texture coordinates start at the top left, where the scene's y is up
             Vec4 clip = new Vec4(String.format("vec4(%1$s.x*2.0-1.0,1.0-%1$s.y*2.0,%2$s,1.0)", texCoord, depth));
             Vec3 world = shadows.getWorldPosition(pass, clip).declare();
@@ -55,9 +55,11 @@ public class ShadowFilterShader extends FilterShader {
     }
 
     /**
-     * @return the push constants telling which shadow pass is rendered
+     * @return the push constants telling which shadow pass is rendered, which subclasses pushing
+     *         more values may replace with push constants of their own subclass of {@link Constants}
      */
-    public PushConstants<Constants> getConstants() {
+    @Override
+    public PushConstants<? extends Constants> getPushConstants() {
         return constants;
     }
 
