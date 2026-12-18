@@ -34,8 +34,8 @@ package com.jme3.scene.shape;
 
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
+import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructLayout;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
@@ -152,9 +152,8 @@ public class Box extends AbstractBox {
 
     private Box(MemoryAllocator allocator) {
         this.allocator = allocator;
-        vertices = new StructList<>(new Vertex(), VERTICES,
+        vertices = StructArray.listOptimal(new Vertex(), VERTICES,
                 bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Vertex));
-        vertices.setupLayout(StructLayout.optimal);
         vertices.ensureLength(VERTICES);
         addVertexBuffer(vertices);
     }

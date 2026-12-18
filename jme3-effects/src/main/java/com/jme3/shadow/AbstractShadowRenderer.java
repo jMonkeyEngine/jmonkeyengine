@@ -42,6 +42,7 @@ import com.jme3.renderer.ViewPortArea;
 import com.jme3.renderer.camera.Camera;
 import com.jme3.texture.Texture;
 import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.Struct430;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.formats.Format;
@@ -900,19 +901,19 @@ public abstract class AbstractShadowRenderer {
      * The data of a post shadow pass, read by {@link ShadowLibrary} as
      * {@value ShadowLibrary#PASS_VECTORS} vectors, a matrix taking four, one per column.
      */
-    static class PassData extends Struct {
-        final Field<Vector4f> params = add(new Field<>(new Vector4f()));
-        final Field<Vector4f> fade = add(new Field<>(new Vector4f()));
-        final Field<Vector4f> cameraLocation = add(new Field<>(new Vector4f()));
-        final Field<Vector4f> cameraDirection = add(new Field<>(new Vector4f()));
-        final Field<Vector4f> splits = add(new Field<>(new Vector4f()));
-        final Field<Vector4f> lightPosition = add(new Field<>(new Vector4f()));
-        final Field<Vector4f> lightDirection = add(new Field<>(new Vector4f()));
-        final Field<Matrix4f> inverseViewProjection = add(new Field<>(new Matrix4f()));
-        final List<Field<Matrix4f>> lightViewProjections = new ArrayList<>(ShadowLibrary.MAX_SHADOW_MAPS);
+    static class PassData extends Struct430 {
+        final Vec4Field params = add(new Vec4Field());
+        final Vec4Field fade = add(new Vec4Field());
+        final Vec4Field cameraLocation = add(new Vec4Field());
+        final Vec4Field cameraDirection = add(new Vec4Field());
+        final Vec4Field splits = add(new Vec4Field());
+        final Vec4Field lightPosition = add(new Vec4Field());
+        final Vec4Field lightDirection = add(new Vec4Field());
+        final Mat4Field inverseViewProjection = add(new Mat4Field());
+        final List<Mat4Field> lightViewProjections = new ArrayList<>(ShadowLibrary.MAX_SHADOW_MAPS);
         {
             for (int i = 0; i < ShadowLibrary.MAX_SHADOW_MAPS; i++) {
-                lightViewProjections.add(add(new Field<>(new Matrix4f())));
+                lightViewProjections.add(add(new Mat4Field()));
             }
         }
     }

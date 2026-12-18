@@ -5,6 +5,7 @@ import com.jme3.vulkan.buffer.BufferBindingInfo;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -26,31 +27,40 @@ import java.util.stream.Collectors;
  * stated by an implementation) are initialized without a StructLayout assigned. Attempting to access
  * statistics or fields of a struct without a layout results in undefined behavior.</p>
  */
-public class Struct implements StructField {
+public abstract class Struct implements StructField {
 
     private final List<StructField> fields = new LinkedList<>();
     private final BufferBindingInfo binding = new BufferBindingInfo();
-    private StructLayout layout;
     private int alignment, size;
 
-    public Struct() {}
-
-    public Struct(StructLayout layout) {
-        this.layout = layout;
-    }
-
-    @Override
-    public void setupLayout(StructLayout layout) {
-        this.layout = layout;
+    protected final void setupLayout() {
         alignment = size = 0;
         for (StructField f : fields) {
-            f.setupLayout(layout);
             alignment = Math.max(alignment, f.alignment());
-            size = FastMath.toMultipleOfPow2(size, f.alignment()) + f.size();
+            size = FastMath.alignToPowerOfTwo(size, f.alignment()) + f.size();
         }
-        alignment = layout.getStructAlignment(alignment);
-        size = layout.getStructSize(alignment, size);
+        alignment = getStructAlignment(alignment);
+        size = getStructSize(alignment, size);
     }
+
+    /**
+     * Gets the alignment of this struct from the greatest alignment of its fields. Subclasses
+     * with a fixed layout, such as {@link Struct430}, override this to ignore {@code layout}.
+     *
+     * @param minAlignment greatest alignment of this struct's fields
+     * @return alignment of this struct
+     */
+    protected abstract int getStructAlignment(int minAlignment);
+
+    /**
+     * Gets the size of this struct from the end of its last field. Subclasses with a fixed
+     * layout, such as {@link Struct430}, override this to ignore {@code layout}.
+     *
+     * @param alignment alignment of this struct, from {@link #getStructAlignment}
+     * @param minSize end of this struct's last field
+     * @return size of this struct
+     */
+    protected abstract int getStructSize(int alignment, int minSize);
 
     @Override
     public void bind(GpuBuffer buffer, int offset) {
@@ -58,7 +68,7 @@ public class Struct implements StructField {
         binding.setOffset(offset);
         binding.setLimit(offset + size);
         for (StructField f : fields) {
-            f.bind(buffer, offset = FastMath.toMultipleOfPow2(offset, f.alignment()));
+            f.bind(buffer, offset = FastMath.alignToPowerOfTwo(offset, f.alignment()));
             offset += f.size();
         }
     }
@@ -111,10 +121,6 @@ public class Struct implements StructField {
         return field;
     }
 
-    public StructLayout getLayout() {
-        return layout;
-    }
-
     public List<StructField> getFields() {
         return Collections.unmodifiableList(fields);
     }
@@ -150,72 +156,136 @@ public class Struct implements StructField {
         throw new IllegalArgumentException(field + " is not a field of this struct.");
     }
 
-    public static class Field <T> implements ValueField<T> {
+    /**
+     * A plain value member of a struct, such as a float, vector or matrix.
+     *
+     * <p>Unlike the deprecated {@link StructLayout} descriptions, a field decides its own
+     * layout and serialization through the hooks {@link #alignment()}, {@link #size()},
+     * {@link #write} and {@link #read}. Concrete field classes, such as those nested in
+     * {@link Struct140}, {@link Struct430} and {@link StructOptimal}, implement each hook for one
+     * type in one layout, so {@link #set} and {@link #get} on such a field compile to a
+     * monomorphic call the JIT can inline, instead of an interface call through a description
+     * looked up by type.</p>
+     *
+     * <p>Fields read and write with absolute operations at {@link #offset()}. Because the bound
+     * buffer's cache is shared, and other bindings narrow its limit, a field widens the limit to
+     * the cache's capacity before handing the cache to a hook. The position is never moved.</p>
+     *
+     * @param <T> value type
+     */
+    public static abstract class Field <T> implements ValueField<T> {
 
-        private final BufferBindingInfo binding = new BufferBindingInfo();
-        private FieldDescription<T> desc;
+        private GpuBuffer buffer;
+        private int offset;
         private T alias;
 
-        public Field(T alias) {
+        /**
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
+        protected Field(T alias) {
             assert alias != null : "Alias cannot be null.";
             this.alias = alias;
         }
 
-        @Override
-        public void setupLayout(StructLayout layout) {
-            desc = layout.getFieldDescription(alias.getClass());
-        }
+        /**
+         * Writes {@code value} to {@code buffer} at the absolute byte {@code position}.
+         * The limit of {@code buffer} is its capacity, but its position is whatever was left by
+         * the last thing bound to the buffer, so implementations should not depend on it.
+         *
+         * @param buffer buffer to write to
+         * @param position absolute byte position of this field in {@code buffer}
+         * @param value value to write
+         */
+        protected abstract void write(DataBuffer buffer, int position, T value);
+
+        /**
+         * Reads a value from {@code buffer} at the absolute byte {@code position}.
+         * The limit of {@code buffer} is its capacity, but its position is whatever was left by
+         * the last thing bound to the buffer, so implementations should not depend on it.
+         *
+         * @param buffer buffer to read from
+         * @param position absolute byte position of this field in {@code buffer}
+         * @param store object to read into, if the type is mutable (may be null)
+         * @return the value read, {@code store} if it was used
+         */
+        protected abstract T read(DataBuffer buffer, int position, T store);
 
         @Override
         public void bind(GpuBuffer buffer, int offset) {
-            binding.setBuffer(buffer);
-            binding.setOffset(offset);
-            binding.setLimit(offset + desc.getSize());
+            this.buffer = buffer;
+            this.offset = offset;
         }
 
         @Override
         public void unbind() {
-            binding.unbind();
+            buffer = null;
+        }
+
+        /**
+         * Gets the bound buffer's cache, with its limit widened to its capacity, for reading and
+         * writing this field with absolute operations at {@link #offset()}. Absolute operations
+         * are checked against the limit, which other bindings of the shared cache narrow.
+         *
+         * @return cache of the bound buffer
+         */
+        protected final DataBuffer data() {
+            DataBuffer data = buffer.cache();
+            ByteBuffer bytes = data.getBytes();
+            bytes.limit(bytes.capacity());
+            return data;
+        }
+
+        /**
+         * Marks this field's whole region of the bound buffer as written and gets the bound
+         * buffer's bytes, for writing this field with absolute operations at {@link #offset()}.
+         * Lets a field write several values with only one call to the buffer's tracker.
+         *
+         * @return bytes of the bound buffer's cache
+         */
+        protected final ByteBuffer writeBytes() {
+            DataBuffer data = data();
+            data.getTracker().add(offset, size());
+            return data.getBytes();
+        }
+
+        /**
+         * Gets the bound buffer's bytes, for reading this field with absolute operations at
+         * {@link #offset()}.
+         *
+         * @return bytes of the bound buffer's cache
+         */
+        protected final ByteBuffer readBytes() {
+            return data().getBytes();
         }
 
         @Override
         public DataBuffer cache() {
-            return binding.cache();
+            return buffer.cache().region(offset, size());
         }
 
         @Override
         public GpuBuffer getBuffer() {
-            return binding.getBuffer();
+            return buffer;
         }
 
         @Override
-        public int offset() {
-            return binding.getOffset();
+        public final int offset() {
+            return offset;
         }
 
         @Override
-        public int alignment() {
-            return desc.getAlignment();
+        public final void set(T value) {
+            write(data(), offset, value);
         }
 
         @Override
-        public int size() {
-            return desc.getSize();
+        public final T get(T store) {
+            return read(data(), offset, store);
         }
 
         @Override
-        public void set(T value) {
-            desc.write(binding.cache(), value);
-        }
-
-        @Override
-        public T get(T store) {
-            return desc.read(binding.cache(), store);
-        }
-
-        @Override
-        public T get() {
-            return alias = desc.read(binding.cache(), alias);
+        public final T get() {
+            return alias = read(data(), offset, alias);
         }
 
     }

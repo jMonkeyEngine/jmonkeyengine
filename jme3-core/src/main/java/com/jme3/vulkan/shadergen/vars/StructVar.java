@@ -1,5 +1,6 @@
 package com.jme3.vulkan.shadergen.vars;
 
+import com.jme3.util.struct.LayoutField;
 import com.jme3.util.struct.SingletonStructArray;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
@@ -211,13 +212,13 @@ public abstract class StructVar extends Struct implements Var {
 
     /**
      * A leaf struct member: a plain value (such as a float or vector) both describable
-     * for buffer binding (through the inherited {@link Struct.Field} alias) and usable
+     * for buffer binding (through the inherited {@link LayoutField} alias) and usable
      * as a {@link Var} expression (through {@code var}).
      *
      * @param <T> CPU-side value type
      * @param <V> GLSL variable type
      */
-    public class Field <T, V extends Var> extends Struct.Field<T> implements Var, Member {
+    public class Field <T, V extends Var> extends LayoutField<T> implements Var, Member {
 
         private final String name;
         private final V var;

@@ -13,19 +13,10 @@ public class ConcurrentStructArray <T extends Struct> extends SingletonStructArr
 
     private final Supplier<T> factory;
     private final Queue<ConcurrentElement<T>> available = new ConcurrentLinkedQueue<>();
-    private StructLayout layout;
-    private long currentLayoutVersion = 0;
 
-    public ConcurrentStructArray(int length, Supplier<T> factory) {
-        super(length, new ConcurrentElement<>(factory.get(), e -> {}));
+    public ConcurrentStructArray(int length, int strideAlignment, Supplier<T> factory) {
+        super(length, strideAlignment, new ConcurrentElement<>(factory.get(), e -> {}));
         this.factory = factory;
-    }
-
-    @Override
-    public void setupLayout(StructLayout layout, int offsetAlignment) {
-        this.layout = layout;
-        currentLayoutVersion++;
-        super.setupLayout(layout, offsetAlignment);
     }
 
     @Override
@@ -37,7 +28,7 @@ public class ConcurrentStructArray <T extends Struct> extends SingletonStructArr
         if (struct == null) {
             struct = new ConcurrentElement<>(factory.get(), this::releaseElement);
         }
-        struct.bind(layout, currentLayoutVersion, binding.getBuffer(), binding.getOffset() + stride * i);
+        struct.bind(binding.getBuffer(), binding.getOffset() + stride() * i);
         return struct;
     }
 

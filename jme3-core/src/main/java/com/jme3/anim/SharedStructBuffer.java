@@ -1,7 +1,7 @@
 package com.jme3.anim;
 
+import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructLayout;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
@@ -27,9 +27,8 @@ public class SharedStructBuffer <T extends Struct> {
     private final BufferTracker used = new ExactBufferTracker();
 
     public SharedStructBuffer(T struct, int initialCapacity, MemoryAllocator allocator) {
-        list = new StructList<>(struct, initialCapacity,
+        list = StructArray.listStd430(struct, initialCapacity,
                 bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Storage));
-        list.setupLayout(StructLayout.std430, allocator.getMinStorageOffsetAlignment());
     }
 
     /**

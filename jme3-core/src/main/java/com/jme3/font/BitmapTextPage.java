@@ -35,8 +35,8 @@ import com.jme3.math.ColorRGBA8;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.texture.Texture;
+import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructLayout;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
@@ -98,9 +98,8 @@ class BitmapTextPage extends AbstractNodeType {
 
     @Override
     protected void assigned() {
-        vertices = new StructList<>(new TextVertex(), 64 * VERTS_PER_QUAD,
+        vertices = StructArray.listOptimal(new TextVertex(), 64 * VERTS_PER_QUAD,
                 bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Vertex));
-        vertices.setupLayout(StructLayout.optimal);
         mesh.addVertexBuffer(vertices);
         node.set(ColorMap.class, texture);
         // whatever was assembled before assignment is built on the next flush

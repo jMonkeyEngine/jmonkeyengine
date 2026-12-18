@@ -6,8 +6,9 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector2i;
 import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Mesh;
+import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.Struct430;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
@@ -89,9 +90,8 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
     protected static <T extends Struct, P extends StructPipe<T>> P materialPipe(Scene scene, MemoryAllocator allocator, int memberCount,
             Class<P> type, T struct, BiFunction<Scene, StructList<T>, P> factory) {
         return scene.getComponent(type, s -> {
-            StructList<T> list = new StructList<>(struct, memberCount,
+            StructList<T> list = StructArray.listStd430(struct, memberCount,
                     bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Storage));
-            list.setupLayout(StructLayout.std430);
             return factory.apply(s, list);
         });
     }
@@ -192,16 +192,16 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
         return firstInstance;
     }
 
-    private static class WorldMatrix extends Struct {
-        final Field<Matrix4f> matrix = add(new Field<>(new Matrix4f()));
+    private static class WorldMatrix extends Struct430 {
+        final Mat4Field matrix = add(new Mat4Field());
     }
 
     /**
      * The indices of an instance's material and first bone, read by the shader as an ivec2.
      */
-    private static class InstanceIndices extends Struct {
-        final Field<Integer> material = add(new Field<>(0));
-        final Field<Integer> firstBone = add(new Field<>(0));
+    private static class InstanceIndices extends Struct430 {
+        final IntField material = add(new IntField());
+        final IntField firstBone = add(new IntField());
     }
 
 }

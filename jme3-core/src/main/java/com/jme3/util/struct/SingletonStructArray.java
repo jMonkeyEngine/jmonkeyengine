@@ -9,21 +9,14 @@ import java.util.Iterator;
 
 public class SingletonStructArray <T extends Struct> implements StructArray<T> {
 
-    private final int length;
+    private final int length, stride;
     private final T struct;
     protected final BufferBindingInfo binding = new BufferBindingInfo();
-    protected int alignment, stride;
 
-    public SingletonStructArray(int length, T struct) {
+    public SingletonStructArray(int length, int strideAlignment, T struct) {
         this.length = length;
         this.struct = struct;
-    }
-
-    @Override
-    public void setupLayout(StructLayout layout, int offsetAlignment) {
-        struct.setupLayout(layout);
-        alignment = FastMath.toMultipleOfPow2(layout.getArrayElementAlignment(struct.alignment()), offsetAlignment);
-        stride = layout.getArrayElementSize(alignment, struct.size());
+        this.stride = FastMath.alignToPowerOfTwo(struct.size(), strideAlignment);
     }
 
     @Override

@@ -10,13 +10,6 @@ import com.jme3.vulkan.buffer.BufferDescription;
 public interface StructField extends BufferDescription {
 
     /**
-     * Sets this field up to use {@code layout}.
-     *
-     * @param layout layout to use
-     */
-    void setupLayout(StructLayout layout);
-
-    /**
      * Gets the alignment in bytes of this field.
      *
      * @return alignment in bytes

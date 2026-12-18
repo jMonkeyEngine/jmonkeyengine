@@ -1,0 +1,1167 @@
+package com.jme3.util.struct;
+
+import com.jme3.math.*;
+import com.jme3.vulkan.buffer.DataBuffer;
+
+import java.nio.ByteBuffer;
+
+/**
+ * A {@link Struct} laid out by the GLSL {@code std430} rules, the layout of shader storage
+ * blocks and push constants. Members are declared with the nested field classes, for example
+ * {@code final Vec3Field position = add(new Vec3Field());}.
+ *
+ * <p>Each field class has its size, alignment, reading and writing fixed at compile time, so
+ * calls to {@link Field#set} and {@link Field#get} on a field held by its own type can be
+ * inlined by the JIT. Each also reads and writes plain primitives, as arguments and as
+ * primitive arrays at an offset, so data kept in arrays can be copied to the buffer without
+ * going through math objects.</p>
+ *
+ * <p>The struct is aligned to its most aligned member and padded to a multiple of that
+ * alignment.</p>
+ */
+public class Struct430 extends Struct {
+
+    @Override
+    protected int getStructAlignment(int minAlignment) {
+        return minAlignment;
+    }
+
+    @Override
+    protected int getStructSize(int alignment, int minSize) {
+        return FastMath.toMultipleOfPow2(minSize, alignment);
+    }
+
+    /**
+     * Field holding a {@code bool}, laid out by the std430 rules: a 4-byte integer, nonzero when
+     * true.
+     */
+    public static class BoolField extends Field<Boolean> {
+
+        public static final int SIZE = Integer.BYTES;
+        public static final int ALIGNMENT = Integer.BYTES;
+
+        public BoolField() {
+            this(false);
+        }
+
+        public BoolField(Boolean alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Boolean value) {
+            buffer.put(position, value ? Integer.MAX_VALUE : 0);
+        }
+
+        @Override
+        protected final Boolean read(DataBuffer buffer, int position, Boolean store) {
+            return buffer.getInt(position) != 0;
+        }
+
+        public void set(boolean value) {
+            data().put(offset(), value ? Integer.MAX_VALUE : 0);
+        }
+
+        public boolean getBoolean() {
+            return data().getInt(offset()) != 0;
+        }
+
+        /**
+         * Writes {@code src[srcOffset]}.
+         */
+        public void set(boolean[] src, int srcOffset) {
+            set(src[srcOffset]);
+        }
+
+        /**
+         * Reads into {@code dst[dstOffset]}.
+         *
+         * @return {@code dst}
+         */
+        public boolean[] get(boolean[] dst, int dstOffset) {
+            dst[dstOffset] = getBoolean();
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding an {@code int}, laid out by the std430 rules.
+     */
+    public static class IntField extends Field<Integer> {
+
+        public static final int SIZE = Integer.BYTES;
+        public static final int ALIGNMENT = Integer.BYTES;
+
+        public IntField() {
+            this(0);
+        }
+
+        public IntField(Integer alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Integer value) {
+            buffer.put(position, (int)value);
+        }
+
+        @Override
+        protected final Integer read(DataBuffer buffer, int position, Integer store) {
+            return buffer.getInt(position);
+        }
+
+        public void set(int value) {
+            data().put(offset(), (int)value);
+        }
+
+        public int getInt() {
+            return data().getInt(offset());
+        }
+
+        /**
+         * Writes {@code src[srcOffset]}.
+         */
+        public void set(int[] src, int srcOffset) {
+            set(src[srcOffset]);
+        }
+
+        /**
+         * Reads into {@code dst[dstOffset]}.
+         *
+         * @return {@code dst}
+         */
+        public int[] get(int[] dst, int dstOffset) {
+            dst[dstOffset] = getInt();
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a {@code float}, laid out by the std430 rules.
+     */
+    public static class FloatField extends Field<Float> {
+
+        public static final int SIZE = Float.BYTES;
+        public static final int ALIGNMENT = Float.BYTES;
+
+        public FloatField() {
+            this(0f);
+        }
+
+        public FloatField(Float alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Float value) {
+            buffer.put(position, (float)value);
+        }
+
+        @Override
+        protected final Float read(DataBuffer buffer, int position, Float store) {
+            return buffer.getFloat(position);
+        }
+
+        public void set(float value) {
+            data().put(offset(), (float)value);
+        }
+
+        public float getFloat() {
+            return data().getFloat(offset());
+        }
+
+        /**
+         * Writes {@code src[srcOffset]}.
+         */
+        public void set(float[] src, int srcOffset) {
+            set(src[srcOffset]);
+        }
+
+        /**
+         * Reads into {@code dst[dstOffset]}.
+         *
+         * @return {@code dst}
+         */
+        public float[] get(float[] dst, int dstOffset) {
+            dst[dstOffset] = getFloat();
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a 64-bit integer, laid out by the std430 rules.
+     */
+    public static class LongField extends Field<Long> {
+
+        public static final int SIZE = Long.BYTES;
+        public static final int ALIGNMENT = Long.BYTES;
+
+        public LongField() {
+            this(0L);
+        }
+
+        public LongField(Long alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Long value) {
+            buffer.put(position, (long)value);
+        }
+
+        @Override
+        protected final Long read(DataBuffer buffer, int position, Long store) {
+            return buffer.getLong(position);
+        }
+
+        public void set(long value) {
+            data().put(offset(), (long)value);
+        }
+
+        public long getLong() {
+            return data().getLong(offset());
+        }
+
+        /**
+         * Writes {@code src[srcOffset]}.
+         */
+        public void set(long[] src, int srcOffset) {
+            set(src[srcOffset]);
+        }
+
+        /**
+         * Reads into {@code dst[dstOffset]}.
+         *
+         * @return {@code dst}
+         */
+        public long[] get(long[] dst, int dstOffset) {
+            dst[dstOffset] = getLong();
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a {@code vec2}, laid out by the std430 rules.
+     */
+    public static class Vec2Field extends Field<Vector2f> {
+
+        public static final int SIZE = 2 * Float.BYTES;
+        public static final int ALIGNMENT = 8;
+
+        public Vec2Field() {
+            this(new Vector2f());
+        }
+
+        public Vec2Field(Vector2f alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, float x, float y) {
+            bytes.putFloat(p, x);
+            bytes.putFloat(p + 4, y);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Vector2f value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position, value.x, value.y);
+        }
+
+        @Override
+        protected final Vector2f read(DataBuffer buffer, int position, Vector2f store) {
+            if (store == null) {
+                store = new Vector2f();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            store.x = bytes.getFloat(position);
+            store.y = bytes.getFloat(position + 4);
+            return store;
+        }
+
+        /**
+         * Writes x and y.
+         */
+        public void set(float x, float y) {
+            put(writeBytes(), offset(), x, y);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 1]} as x and y.
+         */
+        public void set(float[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1]);
+        }
+
+        /**
+         * Reads into 2 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(float[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public float[] get(float[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getFloat(p);
+            dst[dstOffset + 1] = bytes.getFloat(p + 4);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a {@code vec3}, laid out by the std430 rules.
+     */
+    public static class Vec3Field extends Field<Vector3f> {
+
+        public static final int SIZE = 3 * Float.BYTES;
+        public static final int ALIGNMENT = 16;
+
+        public Vec3Field() {
+            this(new Vector3f());
+        }
+
+        public Vec3Field(Vector3f alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, float x, float y, float z) {
+            bytes.putFloat(p, x);
+            bytes.putFloat(p + 4, y);
+            bytes.putFloat(p + 8, z);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Vector3f value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position, value.x, value.y, value.z);
+        }
+
+        @Override
+        protected final Vector3f read(DataBuffer buffer, int position, Vector3f store) {
+            if (store == null) {
+                store = new Vector3f();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            store.x = bytes.getFloat(position);
+            store.y = bytes.getFloat(position + 4);
+            store.z = bytes.getFloat(position + 8);
+            return store;
+        }
+
+        /**
+         * Writes x, y and z.
+         */
+        public void set(float x, float y, float z) {
+            put(writeBytes(), offset(), x, y, z);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 2]} as x, y and z.
+         */
+        public void set(float[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2]);
+        }
+
+        /**
+         * Reads into 3 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(float[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public float[] get(float[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getFloat(p);
+            dst[dstOffset + 1] = bytes.getFloat(p + 4);
+            dst[dstOffset + 2] = bytes.getFloat(p + 8);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a {@code vec4}, laid out by the std430 rules.
+     */
+    public static class Vec4Field extends Field<Vector4f> {
+
+        public static final int SIZE = 4 * Float.BYTES;
+        public static final int ALIGNMENT = 16;
+
+        public Vec4Field() {
+            this(new Vector4f());
+        }
+
+        public Vec4Field(Vector4f alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, float x, float y, float z, float w) {
+            bytes.putFloat(p, x);
+            bytes.putFloat(p + 4, y);
+            bytes.putFloat(p + 8, z);
+            bytes.putFloat(p + 12, w);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Vector4f value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position, value.x, value.y, value.z, value.w);
+        }
+
+        @Override
+        protected final Vector4f read(DataBuffer buffer, int position, Vector4f store) {
+            if (store == null) {
+                store = new Vector4f();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            store.x = bytes.getFloat(position);
+            store.y = bytes.getFloat(position + 4);
+            store.z = bytes.getFloat(position + 8);
+            store.w = bytes.getFloat(position + 12);
+            return store;
+        }
+
+        /**
+         * Writes x, y, z and w.
+         */
+        public void set(float x, float y, float z, float w) {
+            put(writeBytes(), offset(), x, y, z, w);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as x, y, z and w.
+         */
+        public void set(float[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
+        }
+
+        /**
+         * Reads into 4 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(float[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public float[] get(float[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getFloat(p);
+            dst[dstOffset + 1] = bytes.getFloat(p + 4);
+            dst[dstOffset + 2] = bytes.getFloat(p + 8);
+            dst[dstOffset + 3] = bytes.getFloat(p + 12);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a {@code vec4} holding a {@link ColorRGBA}, laid out by the std430 rules.
+     */
+    public static class ColorField extends Field<ColorRGBA> {
+
+        public static final int SIZE = 4 * Float.BYTES;
+        public static final int ALIGNMENT = 16;
+
+        public ColorField() {
+            this(new ColorRGBA());
+        }
+
+        public ColorField(ColorRGBA alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, float r, float g, float b, float a) {
+            bytes.putFloat(p, r);
+            bytes.putFloat(p + 4, g);
+            bytes.putFloat(p + 8, b);
+            bytes.putFloat(p + 12, a);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, ColorRGBA value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position, value.r, value.g, value.b, value.a);
+        }
+
+        @Override
+        protected final ColorRGBA read(DataBuffer buffer, int position, ColorRGBA store) {
+            if (store == null) {
+                store = new ColorRGBA();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            store.r = bytes.getFloat(position);
+            store.g = bytes.getFloat(position + 4);
+            store.b = bytes.getFloat(position + 8);
+            store.a = bytes.getFloat(position + 12);
+            return store;
+        }
+
+        /**
+         * Writes red, green, blue and alpha.
+         */
+        public void set(float r, float g, float b, float a) {
+            put(writeBytes(), offset(), r, g, b, a);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as red, green, blue and
+         * alpha.
+         */
+        public void set(float[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
+        }
+
+        /**
+         * Reads into 4 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(float[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public float[] get(float[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getFloat(p);
+            dst[dstOffset + 1] = bytes.getFloat(p + 4);
+            dst[dstOffset + 2] = bytes.getFloat(p + 8);
+            dst[dstOffset + 3] = bytes.getFloat(p + 12);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a {@link ColorRGBA8}, laid out by the std430 rules: its red, green, blue and
+     * alpha bytes, in that order.
+     */
+    public static class Color8Field extends Field<ColorRGBA8> {
+
+        public static final int SIZE = 4 * Byte.BYTES;
+        public static final int ALIGNMENT = 4;
+
+        public Color8Field() {
+            this(new ColorRGBA8());
+        }
+
+        public Color8Field(ColorRGBA8 alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, byte r, byte g, byte b, byte a) {
+            bytes.put(p, r);
+            bytes.put(p + 1, g);
+            bytes.put(p + 2, b);
+            bytes.put(p + 3, a);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, ColorRGBA8 value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position, (byte)value.getRed(), (byte)value.getGreen(), (byte)value.getBlue(),
+                    (byte)value.getAlpha());
+        }
+
+        @Override
+        protected final ColorRGBA8 read(DataBuffer buffer, int position, ColorRGBA8 store) {
+            if (store == null) {
+                store = new ColorRGBA8();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            return store.set(bytes.get(position), bytes.get(position + 1), bytes.get(position + 2),
+                    bytes.get(position + 3));
+        }
+
+        /**
+         * Writes red, green, blue and alpha, each 0 to 255 as an unsigned byte.
+         */
+        public void set(byte r, byte g, byte b, byte a) {
+            put(writeBytes(), offset(), r, g, b, a);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as red, green, blue and
+         * alpha, each 0 to 255 as an unsigned byte.
+         */
+        public void set(byte[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
+        }
+
+        /**
+         * Reads into 4 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(byte[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public byte[] get(byte[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.get(p);
+            dst[dstOffset + 1] = bytes.get(p + 1);
+            dst[dstOffset + 2] = bytes.get(p + 2);
+            dst[dstOffset + 3] = bytes.get(p + 3);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding an {@code ivec2}, laid out by the std430 rules.
+     */
+    public static class Vec2iField extends Field<Vector2i> {
+
+        public static final int SIZE = 2 * Integer.BYTES;
+        public static final int ALIGNMENT = 8;
+
+        public Vec2iField() {
+            this(new Vector2i());
+        }
+
+        public Vec2iField(Vector2i alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, int x, int y) {
+            bytes.putInt(p, x);
+            bytes.putInt(p + 4, y);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Vector2i value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position, value.x, value.y);
+        }
+
+        @Override
+        protected final Vector2i read(DataBuffer buffer, int position, Vector2i store) {
+            if (store == null) {
+                store = new Vector2i();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            store.x = bytes.getInt(position);
+            store.y = bytes.getInt(position + 4);
+            return store;
+        }
+
+        /**
+         * Writes x and y.
+         */
+        public void set(int x, int y) {
+            put(writeBytes(), offset(), x, y);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 1]} as x and y.
+         */
+        public void set(int[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1]);
+        }
+
+        /**
+         * Reads into 2 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(int[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public int[] get(int[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getInt(p);
+            dst[dstOffset + 1] = bytes.getInt(p + 4);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding an {@code ivec3}, laid out by the std430 rules.
+     */
+    public static class Vec3iField extends Field<Vector3i> {
+
+        public static final int SIZE = 3 * Integer.BYTES;
+        public static final int ALIGNMENT = 16;
+
+        public Vec3iField() {
+            this(new Vector3i());
+        }
+
+        public Vec3iField(Vector3i alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, int x, int y, int z) {
+            bytes.putInt(p, x);
+            bytes.putInt(p + 4, y);
+            bytes.putInt(p + 8, z);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Vector3i value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position, value.x, value.y, value.z);
+        }
+
+        @Override
+        protected final Vector3i read(DataBuffer buffer, int position, Vector3i store) {
+            if (store == null) {
+                store = new Vector3i();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            store.x = bytes.getInt(position);
+            store.y = bytes.getInt(position + 4);
+            store.z = bytes.getInt(position + 8);
+            return store;
+        }
+
+        /**
+         * Writes x, y and z.
+         */
+        public void set(int x, int y, int z) {
+            put(writeBytes(), offset(), x, y, z);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 2]} as x, y and z.
+         */
+        public void set(int[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2]);
+        }
+
+        /**
+         * Reads into 3 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(int[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public int[] get(int[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getInt(p);
+            dst[dstOffset + 1] = bytes.getInt(p + 4);
+            dst[dstOffset + 2] = bytes.getInt(p + 8);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding an {@code ivec4}, laid out by the std430 rules.
+     */
+    public static class Vec4iField extends Field<Vector4i> {
+
+        public static final int SIZE = 4 * Integer.BYTES;
+        public static final int ALIGNMENT = 16;
+
+        public Vec4iField() {
+            this(new Vector4i());
+        }
+
+        public Vec4iField(Vector4i alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, int x, int y, int z, int w) {
+            bytes.putInt(p, x);
+            bytes.putInt(p + 4, y);
+            bytes.putInt(p + 8, z);
+            bytes.putInt(p + 12, w);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Vector4i value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position, value.x, value.y, value.z, value.w);
+        }
+
+        @Override
+        protected final Vector4i read(DataBuffer buffer, int position, Vector4i store) {
+            if (store == null) {
+                store = new Vector4i();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            store.x = bytes.getInt(position);
+            store.y = bytes.getInt(position + 4);
+            store.z = bytes.getInt(position + 8);
+            store.w = bytes.getInt(position + 12);
+            return store;
+        }
+
+        /**
+         * Writes x, y, z and w.
+         */
+        public void set(int x, int y, int z, int w) {
+            put(writeBytes(), offset(), x, y, z, w);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as x, y, z and w.
+         */
+        public void set(int[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
+        }
+
+        /**
+         * Reads into 4 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(int[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public int[] get(int[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getInt(p);
+            dst[dstOffset + 1] = bytes.getInt(p + 4);
+            dst[dstOffset + 2] = bytes.getInt(p + 8);
+            dst[dstOffset + 3] = bytes.getInt(p + 12);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a {@code mat3}, laid out by the std430 rules: three columns, each padded to a
+     * {@code vec4}.
+     */
+    public static class Mat3Field extends Field<Matrix3f> {
+
+        public static final int SIZE = 12 * Float.BYTES;
+        public static final int ALIGNMENT = 16;
+
+        public Mat3Field() {
+            this(new Matrix3f());
+        }
+
+        public Mat3Field(Matrix3f alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, float m00, float m01, float m02, float m10, float m11,
+                float m12, float m20, float m21, float m22) {
+            bytes.putFloat(p, m00);
+            bytes.putFloat(p + 16, m01);
+            bytes.putFloat(p + 32, m02);
+            bytes.putFloat(p + 4, m10);
+            bytes.putFloat(p + 20, m11);
+            bytes.putFloat(p + 36, m12);
+            bytes.putFloat(p + 8, m20);
+            bytes.putFloat(p + 24, m21);
+            bytes.putFloat(p + 40, m22);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Matrix3f value) {
+            buffer.region(position, SIZE).putStd(value);
+        }
+
+        @Override
+        protected final Matrix3f read(DataBuffer buffer, int position, Matrix3f store) {
+            return buffer.region(position, SIZE).getStd(store != null ? store : new Matrix3f());
+        }
+
+        /**
+         * Writes the elements of a matrix in row-major order. The buffer holds the matrix
+         * column-major.
+         */
+        public void set(float m00, float m01, float m02, float m10, float m11, float m12, float m20, float m21,
+                float m22) {
+            put(writeBytes(), offset(), m00, m01, m02, m10, m11, m12, m20, m21, m22);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 8]} as the elements of a matrix
+         * in row-major order. The buffer holds the matrix column-major.
+         */
+        public void set(float[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3],
+                    src[srcOffset + 4], src[srcOffset + 5], src[srcOffset + 6], src[srcOffset + 7], src[srcOffset + 8]);
+        }
+
+        /**
+         * Reads into 9 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(float[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public float[] get(float[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getFloat(p);
+            dst[dstOffset + 1] = bytes.getFloat(p + 16);
+            dst[dstOffset + 2] = bytes.getFloat(p + 32);
+            dst[dstOffset + 3] = bytes.getFloat(p + 4);
+            dst[dstOffset + 4] = bytes.getFloat(p + 20);
+            dst[dstOffset + 5] = bytes.getFloat(p + 36);
+            dst[dstOffset + 6] = bytes.getFloat(p + 8);
+            dst[dstOffset + 7] = bytes.getFloat(p + 24);
+            dst[dstOffset + 8] = bytes.getFloat(p + 40);
+            return dst;
+        }
+
+    }
+
+    /**
+     * Field holding a {@code mat4}, laid out by the std430 rules: four columns of four floats.
+     */
+    public static class Mat4Field extends Field<Matrix4f> {
+
+        public static final int SIZE = 16 * Float.BYTES;
+        public static final int ALIGNMENT = 16;
+
+        public Mat4Field() {
+            this(new Matrix4f());
+        }
+
+        public Mat4Field(Matrix4f alias) {
+            super(alias);
+        }
+
+        @Override
+        public final int alignment() {
+            return ALIGNMENT;
+        }
+
+        @Override
+        public final int size() {
+            return SIZE;
+        }
+
+        private static void put(ByteBuffer bytes, int p, float m00, float m01, float m02, float m03, float m10,
+                float m11, float m12, float m13, float m20, float m21, float m22, float m23, float m30, float m31,
+                float m32, float m33) {
+            bytes.putFloat(p, m00);
+            bytes.putFloat(p + 16, m01);
+            bytes.putFloat(p + 32, m02);
+            bytes.putFloat(p + 48, m03);
+            bytes.putFloat(p + 4, m10);
+            bytes.putFloat(p + 20, m11);
+            bytes.putFloat(p + 36, m12);
+            bytes.putFloat(p + 52, m13);
+            bytes.putFloat(p + 8, m20);
+            bytes.putFloat(p + 24, m21);
+            bytes.putFloat(p + 40, m22);
+            bytes.putFloat(p + 56, m23);
+            bytes.putFloat(p + 12, m30);
+            bytes.putFloat(p + 28, m31);
+            bytes.putFloat(p + 44, m32);
+            bytes.putFloat(p + 60, m33);
+        }
+
+        @Override
+        protected final void write(DataBuffer buffer, int position, Matrix4f value) {
+            buffer.getTracker().add(position, SIZE);
+            put(buffer.getBytes(), position,
+                    value.m00, value.m01, value.m02, value.m03,
+                    value.m10, value.m11, value.m12, value.m13,
+                    value.m20, value.m21, value.m22, value.m23,
+                    value.m30, value.m31, value.m32, value.m33);
+        }
+
+        @Override
+        protected final Matrix4f read(DataBuffer buffer, int position, Matrix4f store) {
+            if (store == null) {
+                store = new Matrix4f();
+            }
+            ByteBuffer bytes = buffer.getBytes();
+            store.m00 = bytes.getFloat(position);
+            store.m01 = bytes.getFloat(position + 16);
+            store.m02 = bytes.getFloat(position + 32);
+            store.m03 = bytes.getFloat(position + 48);
+            store.m10 = bytes.getFloat(position + 4);
+            store.m11 = bytes.getFloat(position + 20);
+            store.m12 = bytes.getFloat(position + 36);
+            store.m13 = bytes.getFloat(position + 52);
+            store.m20 = bytes.getFloat(position + 8);
+            store.m21 = bytes.getFloat(position + 24);
+            store.m22 = bytes.getFloat(position + 40);
+            store.m23 = bytes.getFloat(position + 56);
+            store.m30 = bytes.getFloat(position + 12);
+            store.m31 = bytes.getFloat(position + 28);
+            store.m32 = bytes.getFloat(position + 44);
+            store.m33 = bytes.getFloat(position + 60);
+            return store;
+        }
+
+        /**
+         * Writes the elements of a matrix in row-major order. This is the order {@link
+         * Matrix4f#extract} and the scene's transform data use; the buffer holds the matrix
+         * column-major.
+         */
+        public void set(float m00, float m01, float m02, float m03, float m10, float m11, float m12, float m13,
+                float m20, float m21, float m22, float m23, float m30, float m31, float m32, float m33) {
+            put(writeBytes(), offset(), m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23, m30, m31, m32, m33);
+        }
+
+        /**
+         * Writes {@code src[srcOffset]} to {@code src[srcOffset + 15]} as the elements of a matrix
+         * in row-major order. This is the order {@link Matrix4f#extract} and the scene's transform
+         * data use; the buffer holds the matrix column-major.
+         */
+        public void set(float[] src, int srcOffset) {
+            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3],
+                    src[srcOffset + 4], src[srcOffset + 5], src[srcOffset + 6], src[srcOffset + 7], src[srcOffset + 8],
+                    src[srcOffset + 9], src[srcOffset + 10], src[srcOffset + 11], src[srcOffset + 12],
+                    src[srcOffset + 13], src[srcOffset + 14], src[srcOffset + 15]);
+        }
+
+        /**
+         * Reads into 16 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
+         * order of {@link #set(float[], int)}.
+         *
+         * @return {@code dst}
+         */
+        public float[] get(float[] dst, int dstOffset) {
+            ByteBuffer bytes = readBytes();
+            int p = offset();
+            dst[dstOffset] = bytes.getFloat(p);
+            dst[dstOffset + 1] = bytes.getFloat(p + 16);
+            dst[dstOffset + 2] = bytes.getFloat(p + 32);
+            dst[dstOffset + 3] = bytes.getFloat(p + 48);
+            dst[dstOffset + 4] = bytes.getFloat(p + 4);
+            dst[dstOffset + 5] = bytes.getFloat(p + 20);
+            dst[dstOffset + 6] = bytes.getFloat(p + 36);
+            dst[dstOffset + 7] = bytes.getFloat(p + 52);
+            dst[dstOffset + 8] = bytes.getFloat(p + 8);
+            dst[dstOffset + 9] = bytes.getFloat(p + 24);
+            dst[dstOffset + 10] = bytes.getFloat(p + 40);
+            dst[dstOffset + 11] = bytes.getFloat(p + 56);
+            dst[dstOffset + 12] = bytes.getFloat(p + 12);
+            dst[dstOffset + 13] = bytes.getFloat(p + 28);
+            dst[dstOffset + 14] = bytes.getFloat(p + 44);
+            dst[dstOffset + 15] = bytes.getFloat(p + 60);
+            return dst;
+        }
+
+    }
+
+}

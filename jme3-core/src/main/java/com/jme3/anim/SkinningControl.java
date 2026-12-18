@@ -36,8 +36,9 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Mesh;
 import com.jme3.util.TempVars;
 import com.jme3.util.collections.IntList;
+import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.Struct430;
 import com.jme3.util.struct.StructList;
 import com.jme3.util.struct.ValueArray;
 import com.jme3.vulkan.alloc.BufferType;
@@ -486,9 +487,8 @@ public class SkinningControl implements Controller {
         private final BufferTracker used = new ExactBufferTracker();
 
         private BoneMatrixBuffer(MemoryAllocator allocator) {
-            matrices = new StructList<>(new BoneMatrix(), INITIAL_CAPACITY,
+            matrices = StructArray.listStd430(new BoneMatrix(), INITIAL_CAPACITY,
                     bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Storage));
-            matrices.setupLayout(StructLayout.std430, allocator.getMinStorageOffsetAlignment());
         }
 
         /**
@@ -524,9 +524,9 @@ public class SkinningControl implements Controller {
 
     }
 
-    private static class BoneMatrix extends Struct {
+    private static class BoneMatrix extends Struct430 {
 
-        final Struct.Field<Matrix4f> matrix = add(new Struct.Field<>(new Matrix4f()));
+        final Mat4Field matrix = add(new Mat4Field());
 
     }
 

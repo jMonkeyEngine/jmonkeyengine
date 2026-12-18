@@ -1,7 +1,7 @@
 package com.jme3.vulkan.mesh;
 
+import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructLayout;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
@@ -34,9 +34,8 @@ public final class MeshBuffers {
      * @param <T> vertex struct type
      */
     public static <T extends Struct> StructList<T> createVertices(MemoryAllocator allocator, T vertex, int length) {
-        StructList<T> vertices = new StructList<>(vertex, length,
+        StructList<T> vertices = StructArray.listOptimal(vertex, length,
                 bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Vertex));
-        vertices.setupLayout(StructLayout.optimal);
         vertices.ensureLength(length);
         return vertices;
     }

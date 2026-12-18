@@ -56,7 +56,7 @@ public class StructList <T extends Struct> implements StructArray<T> {
     private final IntFunction<GpuBuffer> bufferFactory;
 
     private GpuBuffer buffer;
-    private int alignment, stride;
+    private int stride;
     private int capacity;
     private int length;
     private int currentIndex = -1;
@@ -69,10 +69,12 @@ public class StructList <T extends Struct> implements StructArray<T> {
      *                      up front and again every time this array outgrows its current
      *                      buffer
      */
-    public StructList(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+    public StructList(T struct, int initialCapacity, int strideAlignment, IntFunction<GpuBuffer> bufferFactory) {
         this.struct = struct;
         this.capacity = Math.max(initialCapacity, 1);
         this.bufferFactory = bufferFactory;
+        this.stride = FastMath.alignToPowerOfTwo(struct.size(), strideAlignment);
+        this.buffer = bufferFactory.apply(capacity * stride);
     }
 
     @Override

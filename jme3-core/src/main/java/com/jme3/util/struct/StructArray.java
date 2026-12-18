@@ -1,21 +1,48 @@
 package com.jme3.util.struct;
 
+import com.jme3.vulkan.buffer.GpuBuffer;
+
 import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
 
 public interface StructArray <T extends Struct> extends StructField, Iterable<T> {
 
-    @Override
-    default void setupLayout(StructLayout layout) {
-        setupLayout(layout, 1);
+    static <T extends Struct> StructArray<T> std140(int length, T struct) {
+        return new SingletonStructArray<>(length, Float.BYTES * 4, struct);
     }
 
-    /**
-     * Sets the layout of this array.
-     *
-     * @param layout layout to use
-     * @param offsetAlignment alignment of the array stride (must be a power of 2)
-     */
-    void setupLayout(StructLayout layout, int offsetAlignment);
+    static <T extends Struct> StructArray<T> std430(int length, T struct) {
+        return new SingletonStructArray<>(length, Float.BYTES, struct);
+    }
+
+    static <T extends Struct> StructArray<T> optimal(int length, T struct) {
+        return new SingletonStructArray<>(length, 1, struct);
+    }
+
+    static <T extends Struct> StructArray<ConcurrentElement<T>> concurrentStd140(int length, Supplier<T> struct) {
+        return new ConcurrentStructArray<>(length, Float.BYTES * 4, struct);
+    }
+
+    static <T extends Struct> StructArray<ConcurrentElement<T>> concurrentStd430(int length, Supplier<T> struct) {
+        return new ConcurrentStructArray<>(length, Float.BYTES, struct);
+    }
+
+    static <T extends Struct> StructArray<ConcurrentElement<T>> concurrentOptimal(int length, Supplier<T> struct) {
+        return new ConcurrentStructArray<>(length, 1, struct);
+    }
+
+    static <T extends Struct> StructList<T> listStd140(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+        return new StructList<>(struct, initialCapacity, Float.BYTES * 4, bufferFactory);
+    }
+
+    static <T extends Struct> StructList<T> listStd430(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+        return new StructList<>(struct, initialCapacity, Float.BYTES, bufferFactory);
+    }
+
+    static <T extends Struct> StructList<T> listOptimal(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+        return new StructList<>(struct, initialCapacity, 1, bufferFactory);
+    }
 
     T index(int i);
 
