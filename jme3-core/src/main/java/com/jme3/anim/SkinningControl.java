@@ -37,8 +37,7 @@ import com.jme3.scene.Mesh;
 import com.jme3.util.TempVars;
 import com.jme3.util.collections.IntList;
 import com.jme3.util.struct.StructArray;
-import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.Struct430;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.util.struct.StructList;
 import com.jme3.util.struct.ValueArray;
 import com.jme3.vulkan.alloc.BufferType;
@@ -524,7 +523,7 @@ public class SkinningControl implements Controller {
 
     }
 
-    private static class BoneMatrix extends Struct430 {
+    private static class BoneMatrix extends Std430Struct {
 
         final Mat4Field matrix = add(new Mat4Field());
 

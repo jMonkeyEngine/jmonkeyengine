@@ -40,7 +40,7 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
      *
      * @param exp new expression
      */
-    void setExpression(String exp) {
+    public void setExpression(String exp) {
         this.exp = exp;
     }
 

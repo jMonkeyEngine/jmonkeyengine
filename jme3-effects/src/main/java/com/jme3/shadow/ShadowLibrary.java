@@ -4,6 +4,7 @@ import com.jme3.light.Light;
 import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.shadergen.impl.InstancedShader;
 import com.jme3.vulkan.shadergen.*;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
 
 /**

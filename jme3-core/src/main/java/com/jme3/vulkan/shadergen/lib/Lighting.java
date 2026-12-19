@@ -3,6 +3,7 @@ package com.jme3.vulkan.shadergen.lib;
 import com.jme3.light.Light;
 import com.jme3.math.FastMath;
 import com.jme3.vulkan.shadergen.*;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
 
 /**

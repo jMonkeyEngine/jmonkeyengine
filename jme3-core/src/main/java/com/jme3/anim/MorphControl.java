@@ -37,8 +37,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Mesh;
 import com.jme3.scene.mesh.MorphTarget;
 import com.jme3.util.collections.IntList;
-import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.Struct430;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.BufferDescription;
 import com.jme3.vulkan.commands.CommandBuffer;
@@ -382,11 +381,11 @@ public class MorphControl implements Controller {
 
     }
 
-    private static class Weight extends Struct430 {
+    private static class Weight extends Std430Struct {
         final FloatField value = add(new FloatField());
     }
 
-    private static class Delta extends Struct430 {
+    private static class Delta extends Std430Struct {
         final Vec4Field value = add(new Vec4Field());
     }
 

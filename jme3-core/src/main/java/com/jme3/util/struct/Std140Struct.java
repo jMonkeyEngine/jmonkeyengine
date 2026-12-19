@@ -20,9 +20,13 @@ import java.nio.ByteBuffer;
  * Arrays of scalars and vectors should be avoided, since std140 pads each of their elements to
  * 16 bytes as well.</p>
  */
-public class Struct140 extends Struct {
+public class Std140Struct extends ShadeableStruct {
 
     private static final int VEC4 = 4 * Float.BYTES;
+
+    public Std140Struct() {
+        super("std140");
+    }
 
     @Override
     protected int getStructAlignment(int minAlignment) {

@@ -2,7 +2,7 @@ package com.jme3.vulkan.shadergen;
 
 import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.shadergen.vars.StructVar;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 
 import java.nio.ByteBuffer;
 

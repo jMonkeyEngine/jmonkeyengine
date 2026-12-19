@@ -8,7 +8,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Mesh;
 import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.Struct430;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
@@ -192,14 +192,14 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
         return firstInstance;
     }
 
-    private static class WorldMatrix extends Struct430 {
+    private static class WorldMatrix extends Std430Struct {
         final Mat4Field matrix = add(new Mat4Field());
     }
 
     /**
      * The indices of an instance's material and first bone, read by the shader as an ivec2.
      */
-    private static class InstanceIndices extends Struct430 {
+    private static class InstanceIndices extends Std430Struct {
         final IntField material = add(new IntField());
         final IntField firstBone = add(new IntField());
     }

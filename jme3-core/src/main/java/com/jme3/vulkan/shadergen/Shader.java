@@ -14,6 +14,7 @@ import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.PushConstantRange;
 import com.jme3.vulkan.pipeline.SpecializationConstants;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
 
 import java.lang.invoke.MethodType;

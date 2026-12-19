@@ -41,8 +41,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.ViewPortArea;
 import com.jme3.renderer.camera.Camera;
 import com.jme3.texture.Texture;
-import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.Struct430;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.formats.Format;
@@ -901,7 +900,7 @@ public abstract class AbstractShadowRenderer {
      * The data of a post shadow pass, read by {@link ShadowLibrary} as
      * {@value ShadowLibrary#PASS_VECTORS} vectors, a matrix taking four, one per column.
      */
-    static class PassData extends Struct430 {
+    static class PassData extends Std430Struct {
         final Vec4Field params = add(new Vec4Field());
         final Vec4Field fade = add(new Vec4Field());
         final Vec4Field cameraLocation = add(new Vec4Field());

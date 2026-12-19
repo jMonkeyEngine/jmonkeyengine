@@ -19,7 +19,11 @@ import java.nio.ByteBuffer;
  * <p>The struct is aligned to its most aligned member and padded to a multiple of that
  * alignment.</p>
  */
-public class Struct430 extends Struct {
+public class Std430Struct extends ShadeableStruct {
+
+    public Std430Struct() {
+        super("std430");
+    }
 
     @Override
     protected int getStructAlignment(int minAlignment) {

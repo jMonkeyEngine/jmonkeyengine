@@ -23,13 +23,18 @@ public class ConcurrentElement <T extends Struct> extends Struct implements Auto
     }
 
     @Override
-    public void close() {
-        release.accept(this);
+    protected int getStructAlignment(int minAlignment) {
+        return struct.getStructAlignment(minAlignment);
     }
 
     @Override
-    public void setupLayout(StructLayout layout) {
-        struct.setupLayout(layout);
+    protected int getStructSize(int alignment, int minSize) {
+        return struct.getStructSize(alignment, minSize);
+    }
+
+    @Override
+    public void close() {
+        release.accept(this);
     }
 
     @Override
@@ -70,14 +75,6 @@ public class ConcurrentElement <T extends Struct> extends Struct implements Auto
     @Override
     public List<StructField> getFields() {
         return struct.getFields();
-    }
-
-    public void bind(StructLayout layout, long version, GpuBuffer buffer, int offset) {
-        if (layoutVersion != version) {
-            struct.setupLayout(layout);
-            layoutVersion = version;
-        }
-        struct.bind(buffer, offset);
     }
 
     public T get() {

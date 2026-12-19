@@ -45,7 +45,7 @@ public abstract class Struct implements StructField {
 
     /**
      * Gets the alignment of this struct from the greatest alignment of its fields. Subclasses
-     * with a fixed layout, such as {@link Struct430}, override this to ignore {@code layout}.
+     * with a fixed layout, such as {@link Std430Struct}, override this to ignore {@code layout}.
      *
      * @param minAlignment greatest alignment of this struct's fields
      * @return alignment of this struct
@@ -54,7 +54,7 @@ public abstract class Struct implements StructField {
 
     /**
      * Gets the size of this struct from the end of its last field. Subclasses with a fixed
-     * layout, such as {@link Struct430}, override this to ignore {@code layout}.
+     * layout, such as {@link Std430Struct}, override this to ignore {@code layout}.
      *
      * @param alignment alignment of this struct, from {@link #getStructAlignment}
      * @param minSize end of this struct's last field
@@ -162,7 +162,7 @@ public abstract class Struct implements StructField {
      * <p>Unlike the deprecated {@link StructLayout} descriptions, a field decides its own
      * layout and serialization through the hooks {@link #alignment()}, {@link #size()},
      * {@link #write} and {@link #read}. Concrete field classes, such as those nested in
-     * {@link Struct140}, {@link Struct430} and {@link StructOptimal}, implement each hook for one
+     * {@link Std140Struct}, {@link Std430Struct} and {@link OptimalStruct}, implement each hook for one
      * type in one layout, so {@link #set} and {@link #get} on such a field compile to a
      * monomorphic call the JIT can inline, instead of an interface call through a description
      * looked up by type.</p>

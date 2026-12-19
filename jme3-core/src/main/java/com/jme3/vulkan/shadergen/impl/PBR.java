@@ -8,6 +8,7 @@ import com.jme3.vulkan.material.experimental.PBRTechnique;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.lib.Lighting;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
 
 /**

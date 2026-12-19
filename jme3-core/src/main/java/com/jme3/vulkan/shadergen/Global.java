@@ -1,7 +1,7 @@
 package com.jme3.vulkan.shadergen;
 
 import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.shadergen.vars.StructVar;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.Var;
 import com.jme3.vulkan.util.Flag;
 

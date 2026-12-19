@@ -41,7 +41,7 @@ import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.shadergen.vars.Flt;
 import com.jme3.vulkan.shadergen.vars.Int;
-import com.jme3.vulkan.shadergen.vars.StructVar;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.Vec3;
 import com.jme3.vulkan.shadergen.vars.Vec4;
 import com.jme3.vulkan.util.Flag;

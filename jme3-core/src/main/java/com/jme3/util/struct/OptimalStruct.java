@@ -20,7 +20,7 @@ import java.nio.ByteBuffer;
  * <p>This is not a GLSL block layout, so it should not be used for uniform or storage
  * blocks.</p>
  */
-public class StructOptimal extends Struct {
+public class OptimalStruct extends Struct {
 
     @Override
     protected int getStructAlignment(int minAlignment) {

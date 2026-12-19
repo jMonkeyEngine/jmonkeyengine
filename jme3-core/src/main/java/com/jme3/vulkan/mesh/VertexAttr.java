@@ -1,10 +1,7 @@
 package com.jme3.vulkan.mesh;
 
 import com.jme3.math.*;
-import com.jme3.util.struct.FieldDescription;
-import com.jme3.util.struct.StructLayout;
 import com.jme3.util.struct.ValueField;
-import com.jme3.vulkan.buffer.BufferBindingInfo;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.formats.Format;
@@ -51,70 +48,58 @@ public class VertexAttr <T> implements ValueField<T> {
 
     private final String name;
     private final Format[] formats;
-    private final BufferBindingInfo binding = new BufferBindingInfo();
+    private final ValueField<T> field;
 
-    private T alias;
-    private FieldDescription<T> desc;
-
-    public VertexAttr(String name, T alias) {
+    public VertexAttr(String name, ValueField<T> field, Class<T> type) {
+        this.field = field;
         assert name != null : "Attribute name cannot be null.";
-        assert alias != null : "Struct field alias cannot be null.";
         this.name = name;
-        this.alias = alias;
-        this.formats = implicitFormats.get(alias.getClass());
-        assert formats != null : alias.getClass() + " has no implicit formats assigned to it. " +
+        this.formats = implicitFormats.get(type);
+        assert formats != null : type + " has no implicit formats assigned to it. " +
                 "Specify formats manually or register implicit formats";
     }
 
-    public VertexAttr(String name, T alias, Format... formats) {
+    public VertexAttr(String name, ValueField<T> field, Format... formats) {
+        this.field = field;
         assert name != null : "Name cannot be null.";
-        assert alias != null : "Struct field alias cannot be null.";
         assert formats != null && formats.length != 0 : "At least one format must be specified.";
         this.name = name;
         this.formats = formats;
-        this.alias = alias;
-    }
-
-    @Override
-    public void setupLayout(StructLayout layout) {
-        desc = layout.getFieldDescription(alias.getClass());
     }
 
     @Override
     public void bind(GpuBuffer buffer, int offset) {
-        binding.setBuffer(buffer);
-        binding.setOffset(offset);
-        binding.setLimit(offset + desc.getSize());
+        field.bind(buffer, offset);
     }
 
     @Override
     public void unbind() {
-        binding.unbind();
+        field.unbind();
     }
 
     @Override
     public DataBuffer cache() {
-        return binding.cache();
+        return field.cache();
     }
 
     @Override
     public GpuBuffer getBuffer() {
-        return binding.getBuffer();
+        return field.getBuffer();
     }
 
     @Override
     public int offset() {
-        return binding.getOffset();
+        return field.offset();
     }
 
     @Override
     public int alignment() {
-        return desc.getAlignment();
+        return field.alignment();
     }
 
     @Override
     public int size() {
-        return desc.getSize();
+        return field.size();
     }
 
     /**
@@ -124,7 +109,7 @@ public class VertexAttr <T> implements ValueField<T> {
      */
     @Override
     public void set(T value) {
-        desc.write(binding.cache(), value);
+        field.set(value);
     }
 
     /**
@@ -135,7 +120,7 @@ public class VertexAttr <T> implements ValueField<T> {
      */
     @Override
     public T get(T store) {
-        return desc.read(binding.cache(), store);
+        return field.get(store);
     }
 
     /**
@@ -146,7 +131,7 @@ public class VertexAttr <T> implements ValueField<T> {
      */
     @Override
     public T get() {
-        return alias = desc.read(binding.cache(), alias);
+        return field.get();
     }
 
     /**

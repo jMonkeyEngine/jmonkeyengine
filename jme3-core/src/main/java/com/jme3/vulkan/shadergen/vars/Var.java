@@ -1,5 +1,7 @@
 package com.jme3.vulkan.shadergen.vars;
 
+import com.jme3.vulkan.shadergen.struct.StructVar;
+
 import java.lang.annotation.Annotation;
 import java.lang.reflect.*;
 

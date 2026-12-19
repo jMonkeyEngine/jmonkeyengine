@@ -20,7 +20,7 @@ import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
 import com.jme3.vulkan.shadergen.PushConstants;
-import com.jme3.vulkan.shadergen.vars.StructVar;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.sync.TimelineSemaphore;

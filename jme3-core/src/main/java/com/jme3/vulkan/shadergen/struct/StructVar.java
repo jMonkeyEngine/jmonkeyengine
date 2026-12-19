@@ -1,14 +1,15 @@
-package com.jme3.vulkan.shadergen.vars;
+package com.jme3.vulkan.shadergen.struct;
 
-import com.jme3.util.struct.LayoutField;
-import com.jme3.util.struct.SingletonStructArray;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.StructField;
-import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.shadergen.ShaderLogic;
+import com.jme3.vulkan.shadergen.vars.AbstractVar;
+import com.jme3.vulkan.shadergen.vars.Int;
+import com.jme3.vulkan.shadergen.vars.UInt;
+import com.jme3.vulkan.shadergen.vars.Var;
 
 import java.util.function.Function;
 
@@ -212,25 +213,60 @@ public abstract class StructVar extends Struct implements Var {
 
     /**
      * A leaf struct member: a plain value (such as a float or vector) both describable
-     * for buffer binding (through the inherited {@link LayoutField} alias) and usable
-     * as a {@link Var} expression (through {@code var}).
+     * for buffer binding.
      *
      * @param <T> CPU-side value type
      * @param <V> GLSL variable type
      */
-    public class Field <T, V extends Var> extends LayoutField<T> implements Var, Member {
+    public class Field <T extends StructField, V extends Var> implements StructField, Var, Member {
 
         private final String name;
+        private final T field;
         private final V var;
 
         public Field(T alias, Function<String, V> factory) {
             this(nextMemberName(), alias, factory);
         }
 
-        public Field(String name, T alias, Function<String, V> factory) {
-            super(alias);
+        public Field(String name, T field, Function<String, V> factory) {
             this.name = name;
+            this.field = field;
             this.var = factory.apply(exp + '.' + name);
+        }
+
+        @Override
+        public int alignment() {
+            return field.alignment();
+        }
+
+        @Override
+        public void bind(GpuBuffer buffer, int offset) {
+            field.bind(buffer, offset);
+        }
+
+        @Override
+        public void unbind() {
+            field.unbind();
+        }
+
+        @Override
+        public DataBuffer cache() {
+            return field.cache();
+        }
+
+        @Override
+        public GpuBuffer getBuffer() {
+            return field.getBuffer();
+        }
+
+        @Override
+        public int offset() {
+            return field.offset();
+        }
+
+        @Override
+        public int size() {
+            return field.size();
         }
 
         @Override
@@ -317,9 +353,6 @@ public abstract class StructVar extends Struct implements Var {
         }
 
         @Override
-        public void setupLayout(StructLayout layout) {}
-
-        @Override
         public int alignment() {
             return 1;
         }
@@ -403,9 +436,6 @@ public abstract class StructVar extends Struct implements Var {
         public Int length() {
             return new Int(StructVar.this.exp + '.' + name + ".length()");
         }
-
-        @Override
-        public void setupLayout(StructLayout layout) {}
 
         @Override
         public int alignment() {
@@ -501,11 +531,6 @@ public abstract class StructVar extends Struct implements Var {
         }
 
         @Override
-        public void setupLayout(StructLayout layout) {
-            struct.setupLayout(layout);
-        }
-
-        @Override
         public void bind(GpuBuffer buffer, int offset) {
             struct.bind(buffer, offset);
         }
@@ -550,25 +575,21 @@ public abstract class StructVar extends Struct implements Var {
     public class SubStructArray <T extends StructVar> implements Var, Member {
 
         private final String name;
-        private final int length;
-        private final T struct;
         private final StructArray<T> array;
 
-        public SubStructArray(String name, int length, T struct) {
+        public SubStructArray(String name, StructArray<T> array) {
             this.name = name;
-            this.length = length;
-            this.struct = struct;
-            this.array = new SingletonStructArray<>(length, struct);
+            this.array = array;
         }
 
         @Override
         public String getName() {
-            return name + '[' + length + ']';
+            return name + '[' + array.length() + ']';
         }
 
         @Override
         public String getType() {
-            return struct.getType();
+            return array.getStruct().getType();
         }
 
         @Override
@@ -583,13 +604,13 @@ public abstract class StructVar extends Struct implements Var {
 
         @Override
         public StructArrayVar<T> declare(String variableName) {
-            logic().add("%s %s[%d]=%s;", struct.getType(), variableName, length, toString());
-            return new StructArrayVar<>(variableName, struct, length);
+            logic().add("%s %s[%d]=%s;", array.getStruct().getType(), variableName, array.length(), toString());
+            return new StructArrayVar<>(variableName, array.getStruct(), array.length());
         }
 
         @Override
         public StructArrayVar<T> create(String exp) {
-            return new StructArrayVar<>(exp, struct, length);
+            return new StructArrayVar<>(exp, array.getStruct(), array.length());
         }
 
         /**
@@ -601,7 +622,7 @@ public abstract class StructVar extends Struct implements Var {
          */
         @SuppressWarnings("unchecked")
         public T idx(int i) {
-            return (T) struct.create(toString() + '[' + i + ']');
+            return (T) array.getStruct().create(toString() + '[' + i + ']');
         }
 
         /**
@@ -615,12 +636,7 @@ public abstract class StructVar extends Struct implements Var {
         }
 
         public Int length() {
-            return new Int(length);
-        }
-
-        @Override
-        public void setupLayout(StructLayout layout) {
-            array.setupLayout(layout);
+            return new Int(array.length());
         }
 
         @Override
@@ -754,12 +770,6 @@ public abstract class StructVar extends Struct implements Var {
         @Override
         public String getType() {
             return var.getType();
-        }
-
-        @Override
-        public void setupLayout(StructLayout layout) {
-            throw new UnsupportedOperationException("Member \"" + name + "\" of "
-                    + StructVar.this.getClass().getName() + " is shader-only and has no host-side layout.");
         }
 
         @Override

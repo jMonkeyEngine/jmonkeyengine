@@ -1,7 +1,7 @@
 package com.jme3.vulkan.shadergen;
 
 import com.jme3.vulkan.descriptors.DescriptorType;
-import com.jme3.vulkan.shadergen.vars.StructVar;
+import com.jme3.vulkan.shadergen.struct.StructVar;
 
 public class Storage <T extends StructVar> extends DescriptorGlobal<T> {
 
