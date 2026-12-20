@@ -20,7 +20,7 @@ import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
 import com.jme3.vulkan.shadergen.PushConstants;
-import com.jme3.vulkan.shadergen.struct.StructVar;
+import com.jme3.util.struct.ShadeableStruct;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.sync.TimelineSemaphore;
@@ -276,7 +276,7 @@ public interface CommandBuffer {
      * @throws IllegalStateException if no pipeline has been bound since recording began, or the
      *                               values are not bound to a buffer
      */
-    default <T extends StructVar> void cmdPushConstants(PushConstants<T> constants) {
+    default <T extends ShadeableStruct> void cmdPushConstants(PushConstants<T> constants) {
         cmdPushConstants(constants, constants.getValue());
     }
 
@@ -292,7 +292,7 @@ public interface CommandBuffer {
      * @throws IllegalStateException if no pipeline has been bound since recording began, or
      *                               {@code values} is not bound to a buffer
      */
-    default <T extends StructVar> void cmdPushConstants(PushConstants<T> constants, T values) {
+    default <T extends ShadeableStruct> void cmdPushConstants(PushConstants<T> constants, T values) {
         if (values.getBuffer() == null) {
             throw new IllegalStateException("Push constant values are not bound to a buffer.");
         }

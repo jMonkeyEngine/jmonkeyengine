@@ -1,10 +1,10 @@
 package com.jme3.vulkan.shadergen;
 
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.ShadeableStruct;
 import com.jme3.vulkan.descriptors.DescriptorType;
-import com.jme3.vulkan.shadergen.struct.StructVar;
+import com.jme3.vulkan.shadergen.struct.ShaderStructs;
 
-public class Uniform <T extends StructVar> extends DescriptorGlobal<T> {
+public class Uniform <T extends ShadeableStruct> extends DescriptorGlobal<T> {
 
     /**
      * @param set descriptor set the uniform buffer is bound in
@@ -18,7 +18,7 @@ public class Uniform <T extends StructVar> extends DescriptorGlobal<T> {
     /**
      * Creates a uniform buffer replacing {@code original} in shaders declaring both.
      *
-     * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Var)
+     * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Object)
      */
     public Uniform(DescriptorGlobal<T> original, int set, T value) {
         super(DescriptorType.UniformBuffer, 1, original, set, value);
@@ -26,16 +26,22 @@ public class Uniform <T extends StructVar> extends DescriptorGlobal<T> {
 
 
     @Override
-    protected void compile(ShaderLogic logic, T value, T ref) {
-        logic.add("layout(%s,set=%d,binding=%s) uniform %s_t{", getValue().getLayout().getIdentifier(),
-                getSet(), bindingReference(logic), logic.generateUniqueName());
-        for (StructVar.Member f : value.getFields(StructVar.Member.class)) {
-            logic.add("%s %s;", f.getType(), f.getName());
-        }
-        logic.add("}%s;", ref);
+    protected T createReference(T value, String name) {
+        return ShaderStructs.reference(value, name);
     }
 
-    public StructLayout getLayout() {
+    @Override
+    protected void compile(ShaderLogic logic, T value, T ref) {
+        logic.add("layout(%s,set=%d,binding=%s) uniform %s_t{", ShaderStructs.getBlockLayout(value),
+                getSet(), bindingReference(logic), logic.generateUniqueName());
+        ShaderStructs.declareMembers(logic, value);
+        logic.add("}%s;", ShaderStructs.expression(ref));
+    }
+
+    /**
+     * @return GLSL layout of the buffer's contents
+     */
+    public String getLayout() {
         return getValue().getLayout();
     }
 

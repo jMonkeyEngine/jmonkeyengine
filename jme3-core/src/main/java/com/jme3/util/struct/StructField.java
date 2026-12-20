@@ -9,6 +9,10 @@ import com.jme3.vulkan.buffer.BufferDescription;
  */
 public interface StructField extends BufferDescription {
 
+    void bindToRoot(Struct root, int offset);
+
+    int rootStructOffset();
+
     /**
      * Gets the alignment in bytes of this field.
      *
@@ -22,7 +26,7 @@ public interface StructField extends BufferDescription {
      * @return aligned size in bytes
      */
     default int alignedSize() {
-        return FastMath.toMultipleOfPow2(size(), alignment());
+        return FastMath.alignToPowerOfTwo(size(), alignment());
     }
 
 }

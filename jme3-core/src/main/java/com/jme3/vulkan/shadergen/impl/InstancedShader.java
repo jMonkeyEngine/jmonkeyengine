@@ -1,12 +1,14 @@
 package com.jme3.vulkan.shadergen.impl;
 
-import com.jme3.math.Matrix4f;
-import com.jme3.math.Vector3f;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std140Struct;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.material.experimental.InstancedTechnique;
 import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.struct.StructVar;
+import com.jme3.vulkan.shadergen.struct.ShaderStructs;
 import com.jme3.vulkan.shadergen.vars.*;
+
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.*;
 
 /**
  * Base of shaders drawn instanced by an {@link InstancedTechnique}. Everything that differs
@@ -43,35 +45,31 @@ public abstract class InstancedShader extends Shader {
     public static final String DEPTH = "depth";
 
     /**
-     * Values shared by every instance of a draw. Subclasses may add fields after these, and must
-     * lay the struct out as std140 again once they are added.
+     * Values shared by every instance of a draw. Subclasses may add fields after these.
      */
-    public static class DrawConstants extends StructVar {
-        public final Field<Matrix4f, Mat4> viewProjection = add(new Field<>(new Matrix4f(), Mat4::new));
+    public static class DrawConstants extends Std140Struct {
+        public final Mat4Field viewProjection = add(new Mat4Field());
         /**
          * Index of the draw's first instance in the instance buffers. Pushed rather than given as
          * the draw's first instance, since OpenGL does not add that to the instance index.
          */
-        public final Field<Integer, Int> firstInstance = add(new Field<>(0, Int::new));
+        public final IntField firstInstance = add(new IntField());
         /**
          * World location of the camera rendering the draw, e.g. for lighting.
          */
-        public final Field<Vector3f, Vec3> cameraPosition = add(new Field<>(new Vector3f(), Vec3::new));
-        { setupLayout(StructLayout.std140); }
+        public final Vec3Field cameraPosition = add(new Vec3Field());
     }
 
-    public static class WorldMatrixBlock extends StructVar {
-        public final RuntimeArray<Mat4> matrices = add(new RuntimeArray<>(Mat4.class));
-        { setupLayout(StructLayout.std430); }
+    public static class WorldMatrixBlock extends Std430Struct {
+        public final RuntimeArrayField<Mat4Field> matrices = add(new RuntimeArrayField<>(new Mat4Field()));
     }
 
     /**
      * Per instance: x is the index of the instance's material, y the index of its first bone
      * matrix (only read if the mesh is skinned).
      */
-    public static class InstanceIndexBlock extends StructVar {
-        public final RuntimeArray<IVec2> indices = add(new RuntimeArray<>(IVec2.class));
-        { setupLayout(StructLayout.std430); }
+    public static class InstanceIndexBlock extends Std430Struct {
+        public final RuntimeArrayField<Vec2iField> indices = add(new RuntimeArrayField<>(new Vec2iField()));
     }
 
     private final PushConstants<DrawConstants> constants = Global.pushConstants(new DrawConstants());
@@ -93,7 +91,7 @@ public abstract class InstancedShader extends Shader {
      * @return declared variable of the instance index
      */
     protected Int instance() {
-        return getPushConstants().use().firstInstance.use().add(gl.instanceIndex).declare();
+        return var(getPushConstants().use().firstInstance).add(gl.instanceIndex).declare();
     }
 
     /**
@@ -107,14 +105,14 @@ public abstract class InstancedShader extends Shader {
      * @return declared variable of the matrix
      */
     protected Mat4 modelMatrix(Int instance, IVec4 boneIndex, Vec4 boneWeight) {
-        Mat4 model = new Mat4(worldMatrices.use().matrices.index(instance)).declare();
+        Mat4 model = new Mat4(var(index(worldMatrices.use().matrices, instance))).declare();
         If(skinning.use(), () -> {
-            StructVar.RuntimeArray<Mat4> m = boneMatrices.use().matrices;
-            Int first = instanceIndices.use().indices.index(instance).y().declare();
-            Mat4 skin = m.index(first.add(boneIndex.x())).mult(boneWeight.x())
-                    .add(m.index(first.add(boneIndex.y())).mult(boneWeight.y()))
-                    .add(m.index(first.add(boneIndex.z())).mult(boneWeight.z()))
-                    .add(m.index(first.add(boneIndex.w())).mult(boneWeight.w())).declare();
+            RuntimeArrayField<Std430Struct.Mat4Field> m = boneMatrices.use().matrices;
+            Int first = var(index(instanceIndices.use().indices, instance)).y().declare();
+            Mat4 skin = var(index(m, first.add(boneIndex.x()))).mult(boneWeight.x())
+                    .add(var(index(m, first.add(boneIndex.y()))).mult(boneWeight.y()))
+                    .add(var(index(m, first.add(boneIndex.z()))).mult(boneWeight.z()))
+                    .add(var(index(m, first.add(boneIndex.w()))).mult(boneWeight.w())).declare();
             model.set(model.mult(skin));
         });
         return model;
@@ -128,21 +126,21 @@ public abstract class InstancedShader extends Shader {
      * @return index of the instance's material
      */
     protected Int materialIndex(Int instance) {
-        return instanceIndices.use().indices.index(instance).x();
+        return var(index(instanceIndices.use().indices, instance)).x();
     }
 
     /**
      * @return the world location of the camera rendering the draw
      */
     protected Vec3 cameraPosition() {
-        return getPushConstants().use().cameraPosition.use();
+        return var(getPushConstants().use().cameraPosition);
     }
 
     /**
      * @return the view projection matrix shared by the draw's instances
      */
     protected Mat4 viewProjection() {
-        return getPushConstants().use().viewProjection.use();
+        return var(getPushConstants().use().viewProjection);
     }
 
     /**
@@ -165,7 +163,7 @@ public abstract class InstancedShader extends Shader {
      * @return new, unbound struct
      */
     public DrawConstants createConstants() {
-        return (DrawConstants)getPushConstants().getValue().create(null);
+        return ShaderStructs.newInstance(getPushConstants().getValue());
     }
 
     public Storage<WorldMatrixBlock> getWorldMatrices() {

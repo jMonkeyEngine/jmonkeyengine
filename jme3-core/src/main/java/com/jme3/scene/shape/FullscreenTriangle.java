@@ -2,7 +2,7 @@ package com.jme3.scene.shape;
 
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.mesh.BasicMesh;
@@ -34,9 +34,9 @@ public class FullscreenTriangle extends BasicMesh {
         0, 2
     };
 
-    private static class Vertex extends Struct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
     }
 
     /**

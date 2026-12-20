@@ -1,11 +1,12 @@
 package com.jme3.shadow;
 
 import com.jme3.post.FilterShader;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.Std140Struct;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
+
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.var;
 
 /**
  * Shader of an {@link AbstractShadowFilter}: computes the shadows over the whole scene from its
@@ -19,16 +20,15 @@ import com.jme3.vulkan.shadergen.vars.*;
 @ShadingLangs(glsl = 460)
 public class ShadowFilterShader extends FilterShader {
 
-    public static class Constants extends StructVar {
+    public static class Constants extends Std140Struct {
         /**
          * Index of the {@link ShadowPass shadow pass} being rendered.
          */
-        public final Field<Integer, Int> shadowPass = add(new Field<>(0, Int::new));
+        public final IntField shadowPass = add(new IntField());
         /**
          * 1 to render shadows, 0 to leave the scene as it is, e.g. if the light cannot be seen.
          */
-        public final Field<Integer, Int> enabled = add(new Field<>(0, Int::new));
-        { setupLayout(StructLayout.std140); }
+        public final IntField enabled = add(new IntField());
     }
 
     private final PushConstants<Constants> constants = Global.pushConstants(new Constants());
@@ -37,9 +37,9 @@ public class ShadowFilterShader extends FilterShader {
     @EntryPoint(stage = ShaderStage.Fragment)
     public void fragment(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         Vec4 color = getSceneTexture().use().sample(texCoord).declare();
-        If(getPushConstants().use().enabled.use().eq(1), () -> {
+        If(var(getPushConstants().use().enabled).eq(1), () -> {
             Flt depth = getDepthTexture().use().sample(texCoord).r().declare();
-            Int pass = getPushConstants().use().shadowPass.use().declare();
+            Int pass = var(getPushConstants().use().shadowPass).declare();
             // texture coordinates start at the top left, where the scene's y is up
             Vec4 clip = new Vec4(String.format("vec4(%1$s.x*2.0-1.0,1.0-%1$s.y*2.0,%2$s,1.0)", texCoord, depth));
             Vec3 world = shadows.getWorldPosition(pass, clip).declare();

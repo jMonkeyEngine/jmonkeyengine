@@ -2,6 +2,7 @@ package com.jme3.util.struct;
 
 import com.jme3.math.*;
 import com.jme3.vulkan.buffer.DataBuffer;
+import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 
@@ -36,7 +37,7 @@ public class OptimalStruct extends Struct {
      * Field holding a {@code bool}, laid out by the optimal rules: a 4-byte integer, nonzero when
      * true.
      */
-    public static class BoolField extends Field<Boolean> {
+    public static class BoolField extends Field<Boolean> implements FieldKind.Bool {
 
         public static final int SIZE = Integer.BYTES;
         public static final int ALIGNMENT = Integer.BYTES;
@@ -59,9 +60,30 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
+        private static void put(DataBuffer buffer, int p, int v) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, v);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 4 : outOfBounds(p, 4, buffer);
+            address += p;
+            MemoryUtil.memPutInt(address, v);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, int v) {
+            bytes.limit(bytes.capacity());
+            bytes.putInt(p, v);
+        }
+
         @Override
         protected final void write(DataBuffer buffer, int position, Boolean value) {
-            buffer.put(position, value ? Integer.MAX_VALUE : 0);
+            put(buffer, position, value ? Integer.MAX_VALUE : 0);
         }
 
         @Override
@@ -70,7 +92,7 @@ public class OptimalStruct extends Struct {
         }
 
         public void set(boolean value) {
-            data().put(offset(), value ? Integer.MAX_VALUE : 0);
+            put(target(), offset(), value ? Integer.MAX_VALUE : 0);
         }
 
         public boolean getBoolean() {
@@ -99,7 +121,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding an {@code int}, laid out by the optimal rules.
      */
-    public static class IntField extends Field<Integer> {
+    public static class IntField extends Field<Integer> implements FieldKind.Int {
 
         public static final int SIZE = Integer.BYTES;
         public static final int ALIGNMENT = Integer.BYTES;
@@ -122,9 +144,30 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
+        private static void put(DataBuffer buffer, int p, int v) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, v);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 4 : outOfBounds(p, 4, buffer);
+            address += p;
+            MemoryUtil.memPutInt(address, v);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, int v) {
+            bytes.limit(bytes.capacity());
+            bytes.putInt(p, v);
+        }
+
         @Override
         protected final void write(DataBuffer buffer, int position, Integer value) {
-            buffer.put(position, (int)value);
+            put(buffer, position, (int)value);
         }
 
         @Override
@@ -133,7 +176,7 @@ public class OptimalStruct extends Struct {
         }
 
         public void set(int value) {
-            data().put(offset(), (int)value);
+            put(target(), offset(), (int)value);
         }
 
         public int getInt() {
@@ -162,7 +205,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding a {@code float}, laid out by the optimal rules.
      */
-    public static class FloatField extends Field<Float> {
+    public static class FloatField extends Field<Float> implements FieldKind.Float {
 
         public static final int SIZE = Float.BYTES;
         public static final int ALIGNMENT = Float.BYTES;
@@ -185,9 +228,30 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
+        private static void put(DataBuffer buffer, int p, float v) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, v);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 4 : outOfBounds(p, 4, buffer);
+            address += p;
+            MemoryUtil.memPutFloat(address, v);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, float v) {
+            bytes.limit(bytes.capacity());
+            bytes.putFloat(p, v);
+        }
+
         @Override
         protected final void write(DataBuffer buffer, int position, Float value) {
-            buffer.put(position, (float)value);
+            put(buffer, position, (float)value);
         }
 
         @Override
@@ -196,7 +260,7 @@ public class OptimalStruct extends Struct {
         }
 
         public void set(float value) {
-            data().put(offset(), (float)value);
+            put(target(), offset(), (float)value);
         }
 
         public float getFloat() {
@@ -225,7 +289,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding a 64-bit integer, laid out by the optimal rules.
      */
-    public static class LongField extends Field<Long> {
+    public static class LongField extends Field<Long> implements FieldKind.Long {
 
         public static final int SIZE = Long.BYTES;
         public static final int ALIGNMENT = 4;
@@ -248,9 +312,30 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
+        private static void put(DataBuffer buffer, int p, long v) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, v);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 8 : outOfBounds(p, 8, buffer);
+            address += p;
+            MemoryUtil.memPutLong(address, v);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, long v) {
+            bytes.limit(bytes.capacity());
+            bytes.putLong(p, v);
+        }
+
         @Override
         protected final void write(DataBuffer buffer, int position, Long value) {
-            buffer.put(position, (long)value);
+            put(buffer, position, (long)value);
         }
 
         @Override
@@ -259,7 +344,7 @@ public class OptimalStruct extends Struct {
         }
 
         public void set(long value) {
-            data().put(offset(), (long)value);
+            put(target(), offset(), (long)value);
         }
 
         public long getLong() {
@@ -288,7 +373,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding a {@code vec2}, laid out by the optimal rules.
      */
-    public static class Vec2Field extends Field<Vector2f> {
+    public static class Vec2Field extends Field<Vector2f> implements FieldKind.Vec2 {
 
         public static final int SIZE = 2 * Float.BYTES;
         public static final int ALIGNMENT = 4;
@@ -311,15 +396,32 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, float x, float y) {
+        private static void put(DataBuffer buffer, int p, float x, float y) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, x, y);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 8 : outOfBounds(p, 8, buffer);
+            address += p;
+            MemoryUtil.memPutFloat(address, x);
+            MemoryUtil.memPutFloat(address + 4, y);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, float x, float y) {
+            bytes.limit(bytes.capacity());
             bytes.putFloat(p, x);
             bytes.putFloat(p + 4, y);
         }
 
         @Override
         protected final void write(DataBuffer buffer, int position, Vector2f value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position, value.x, value.y);
+            put(buffer, position, value.x, value.y);
         }
 
         @Override
@@ -337,14 +439,14 @@ public class OptimalStruct extends Struct {
          * Writes x and y.
          */
         public void set(float x, float y) {
-            put(writeBytes(), offset(), x, y);
+            put(target(), offset(), x, y);
         }
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 1]} as x and y.
          */
         public void set(float[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1]);
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1]);
         }
 
         /**
@@ -366,7 +468,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding a {@code vec3}, laid out by the optimal rules.
      */
-    public static class Vec3Field extends Field<Vector3f> {
+    public static class Vec3Field extends Field<Vector3f> implements FieldKind.Vec3 {
 
         public static final int SIZE = 3 * Float.BYTES;
         public static final int ALIGNMENT = 4;
@@ -389,7 +491,26 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, float x, float y, float z) {
+        private static void put(DataBuffer buffer, int p, float x, float y, float z) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, x, y, z);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 12 : outOfBounds(p, 12, buffer);
+            address += p;
+            MemoryUtil.memPutFloat(address, x);
+            MemoryUtil.memPutFloat(address + 4, y);
+            MemoryUtil.memPutFloat(address + 8, z);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, float x, float y, float z) {
+            bytes.limit(bytes.capacity());
             bytes.putFloat(p, x);
             bytes.putFloat(p + 4, y);
             bytes.putFloat(p + 8, z);
@@ -397,8 +518,7 @@ public class OptimalStruct extends Struct {
 
         @Override
         protected final void write(DataBuffer buffer, int position, Vector3f value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position, value.x, value.y, value.z);
+            put(buffer, position, value.x, value.y, value.z);
         }
 
         @Override
@@ -417,14 +537,14 @@ public class OptimalStruct extends Struct {
          * Writes x, y and z.
          */
         public void set(float x, float y, float z) {
-            put(writeBytes(), offset(), x, y, z);
+            put(target(), offset(), x, y, z);
         }
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 2]} as x, y and z.
          */
         public void set(float[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2]);
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2]);
         }
 
         /**
@@ -447,7 +567,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding a {@code vec4}, laid out by the optimal rules.
      */
-    public static class Vec4Field extends Field<Vector4f> {
+    public static class Vec4Field extends Field<Vector4f> implements FieldKind.Vec4 {
 
         public static final int SIZE = 4 * Float.BYTES;
         public static final int ALIGNMENT = 4;
@@ -470,7 +590,27 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, float x, float y, float z, float w) {
+        private static void put(DataBuffer buffer, int p, float x, float y, float z, float w) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, x, y, z, w);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 16 : outOfBounds(p, 16, buffer);
+            address += p;
+            MemoryUtil.memPutFloat(address, x);
+            MemoryUtil.memPutFloat(address + 4, y);
+            MemoryUtil.memPutFloat(address + 8, z);
+            MemoryUtil.memPutFloat(address + 12, w);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, float x, float y, float z, float w) {
+            bytes.limit(bytes.capacity());
             bytes.putFloat(p, x);
             bytes.putFloat(p + 4, y);
             bytes.putFloat(p + 8, z);
@@ -479,8 +619,7 @@ public class OptimalStruct extends Struct {
 
         @Override
         protected final void write(DataBuffer buffer, int position, Vector4f value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position, value.x, value.y, value.z, value.w);
+            put(buffer, position, value.x, value.y, value.z, value.w);
         }
 
         @Override
@@ -500,14 +639,14 @@ public class OptimalStruct extends Struct {
          * Writes x, y, z and w.
          */
         public void set(float x, float y, float z, float w) {
-            put(writeBytes(), offset(), x, y, z, w);
+            put(target(), offset(), x, y, z, w);
         }
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as x, y, z and w.
          */
         public void set(float[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
         }
 
         /**
@@ -531,7 +670,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding a {@code vec4} holding a {@link ColorRGBA}, laid out by the optimal rules.
      */
-    public static class ColorField extends Field<ColorRGBA> {
+    public static class ColorField extends Field<ColorRGBA> implements FieldKind.Color {
 
         public static final int SIZE = 4 * Float.BYTES;
         public static final int ALIGNMENT = 4;
@@ -554,7 +693,27 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, float r, float g, float b, float a) {
+        private static void put(DataBuffer buffer, int p, float r, float g, float b, float a) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, r, g, b, a);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 16 : outOfBounds(p, 16, buffer);
+            address += p;
+            MemoryUtil.memPutFloat(address, r);
+            MemoryUtil.memPutFloat(address + 4, g);
+            MemoryUtil.memPutFloat(address + 8, b);
+            MemoryUtil.memPutFloat(address + 12, a);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, float r, float g, float b, float a) {
+            bytes.limit(bytes.capacity());
             bytes.putFloat(p, r);
             bytes.putFloat(p + 4, g);
             bytes.putFloat(p + 8, b);
@@ -563,8 +722,7 @@ public class OptimalStruct extends Struct {
 
         @Override
         protected final void write(DataBuffer buffer, int position, ColorRGBA value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position, value.r, value.g, value.b, value.a);
+            put(buffer, position, value.r, value.g, value.b, value.a);
         }
 
         @Override
@@ -584,7 +742,7 @@ public class OptimalStruct extends Struct {
          * Writes red, green, blue and alpha.
          */
         public void set(float r, float g, float b, float a) {
-            put(writeBytes(), offset(), r, g, b, a);
+            put(target(), offset(), r, g, b, a);
         }
 
         /**
@@ -592,7 +750,7 @@ public class OptimalStruct extends Struct {
          * alpha.
          */
         public void set(float[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
         }
 
         /**
@@ -617,7 +775,7 @@ public class OptimalStruct extends Struct {
      * Field holding a {@link ColorRGBA8}, laid out by the optimal rules: its red, green, blue and
      * alpha bytes, in that order.
      */
-    public static class Color8Field extends Field<ColorRGBA8> {
+    public static class Color8Field extends Field<ColorRGBA8> implements FieldKind.Color8 {
 
         public static final int SIZE = 4 * Byte.BYTES;
         public static final int ALIGNMENT = 1;
@@ -640,7 +798,27 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, byte r, byte g, byte b, byte a) {
+        private static void put(DataBuffer buffer, int p, byte r, byte g, byte b, byte a) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, r, g, b, a);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 4 : outOfBounds(p, 4, buffer);
+            address += p;
+            MemoryUtil.memPutByte(address, r);
+            MemoryUtil.memPutByte(address + 1, g);
+            MemoryUtil.memPutByte(address + 2, b);
+            MemoryUtil.memPutByte(address + 3, a);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, byte r, byte g, byte b, byte a) {
+            bytes.limit(bytes.capacity());
             bytes.put(p, r);
             bytes.put(p + 1, g);
             bytes.put(p + 2, b);
@@ -649,8 +827,7 @@ public class OptimalStruct extends Struct {
 
         @Override
         protected final void write(DataBuffer buffer, int position, ColorRGBA8 value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position, (byte)value.getRed(), (byte)value.getGreen(), (byte)value.getBlue(),
+            put(buffer, position, (byte)value.getRed(), (byte)value.getGreen(), (byte)value.getBlue(),
                     (byte)value.getAlpha());
         }
 
@@ -668,7 +845,7 @@ public class OptimalStruct extends Struct {
          * Writes red, green, blue and alpha, each 0 to 255 as an unsigned byte.
          */
         public void set(byte r, byte g, byte b, byte a) {
-            put(writeBytes(), offset(), r, g, b, a);
+            put(target(), offset(), r, g, b, a);
         }
 
         /**
@@ -676,7 +853,7 @@ public class OptimalStruct extends Struct {
          * alpha, each 0 to 255 as an unsigned byte.
          */
         public void set(byte[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
         }
 
         /**
@@ -700,7 +877,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding an {@code ivec2}, laid out by the optimal rules.
      */
-    public static class Vec2iField extends Field<Vector2i> {
+    public static class Vec2iField extends Field<Vector2i> implements FieldKind.Vec2i {
 
         public static final int SIZE = 2 * Integer.BYTES;
         public static final int ALIGNMENT = 4;
@@ -723,15 +900,32 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, int x, int y) {
+        private static void put(DataBuffer buffer, int p, int x, int y) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, x, y);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 8 : outOfBounds(p, 8, buffer);
+            address += p;
+            MemoryUtil.memPutInt(address, x);
+            MemoryUtil.memPutInt(address + 4, y);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, int x, int y) {
+            bytes.limit(bytes.capacity());
             bytes.putInt(p, x);
             bytes.putInt(p + 4, y);
         }
 
         @Override
         protected final void write(DataBuffer buffer, int position, Vector2i value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position, value.x, value.y);
+            put(buffer, position, value.x, value.y);
         }
 
         @Override
@@ -749,14 +943,14 @@ public class OptimalStruct extends Struct {
          * Writes x and y.
          */
         public void set(int x, int y) {
-            put(writeBytes(), offset(), x, y);
+            put(target(), offset(), x, y);
         }
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 1]} as x and y.
          */
         public void set(int[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1]);
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1]);
         }
 
         /**
@@ -778,7 +972,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding an {@code ivec3}, laid out by the optimal rules.
      */
-    public static class Vec3iField extends Field<Vector3i> {
+    public static class Vec3iField extends Field<Vector3i> implements FieldKind.Vec3i {
 
         public static final int SIZE = 3 * Integer.BYTES;
         public static final int ALIGNMENT = 4;
@@ -801,7 +995,26 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, int x, int y, int z) {
+        private static void put(DataBuffer buffer, int p, int x, int y, int z) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, x, y, z);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 12 : outOfBounds(p, 12, buffer);
+            address += p;
+            MemoryUtil.memPutInt(address, x);
+            MemoryUtil.memPutInt(address + 4, y);
+            MemoryUtil.memPutInt(address + 8, z);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, int x, int y, int z) {
+            bytes.limit(bytes.capacity());
             bytes.putInt(p, x);
             bytes.putInt(p + 4, y);
             bytes.putInt(p + 8, z);
@@ -809,8 +1022,7 @@ public class OptimalStruct extends Struct {
 
         @Override
         protected final void write(DataBuffer buffer, int position, Vector3i value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position, value.x, value.y, value.z);
+            put(buffer, position, value.x, value.y, value.z);
         }
 
         @Override
@@ -829,14 +1041,14 @@ public class OptimalStruct extends Struct {
          * Writes x, y and z.
          */
         public void set(int x, int y, int z) {
-            put(writeBytes(), offset(), x, y, z);
+            put(target(), offset(), x, y, z);
         }
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 2]} as x, y and z.
          */
         public void set(int[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2]);
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2]);
         }
 
         /**
@@ -859,7 +1071,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding an {@code ivec4}, laid out by the optimal rules.
      */
-    public static class Vec4iField extends Field<Vector4i> {
+    public static class Vec4iField extends Field<Vector4i> implements FieldKind.Vec4i {
 
         public static final int SIZE = 4 * Integer.BYTES;
         public static final int ALIGNMENT = 4;
@@ -882,7 +1094,27 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, int x, int y, int z, int w) {
+        private static void put(DataBuffer buffer, int p, int x, int y, int z, int w) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, x, y, z, w);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 16 : outOfBounds(p, 16, buffer);
+            address += p;
+            MemoryUtil.memPutInt(address, x);
+            MemoryUtil.memPutInt(address + 4, y);
+            MemoryUtil.memPutInt(address + 8, z);
+            MemoryUtil.memPutInt(address + 12, w);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, int x, int y, int z, int w) {
+            bytes.limit(bytes.capacity());
             bytes.putInt(p, x);
             bytes.putInt(p + 4, y);
             bytes.putInt(p + 8, z);
@@ -891,8 +1123,7 @@ public class OptimalStruct extends Struct {
 
         @Override
         protected final void write(DataBuffer buffer, int position, Vector4i value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position, value.x, value.y, value.z, value.w);
+            put(buffer, position, value.x, value.y, value.z, value.w);
         }
 
         @Override
@@ -912,14 +1143,14 @@ public class OptimalStruct extends Struct {
          * Writes x, y, z and w.
          */
         public void set(int x, int y, int z, int w) {
-            put(writeBytes(), offset(), x, y, z, w);
+            put(target(), offset(), x, y, z, w);
         }
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as x, y, z and w.
          */
         public void set(int[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
         }
 
         /**
@@ -944,7 +1175,7 @@ public class OptimalStruct extends Struct {
      * Field holding a {@code mat3}, laid out by the optimal rules: three tightly packed columns of
      * three floats.
      */
-    public static class Mat3Field extends Field<Matrix3f> {
+    public static class Mat3Field extends Field<Matrix3f> implements FieldKind.Mat3 {
 
         public static final int SIZE = 9 * Float.BYTES;
         public static final int ALIGNMENT = Float.BYTES;
@@ -967,8 +1198,34 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, float m00, float m01, float m02, float m10, float m11,
+        private static void put(DataBuffer buffer, int p, float m00, float m01, float m02, float m10, float m11,
                 float m12, float m20, float m21, float m22) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, m00, m01, m02, m10, m11, m12, m20, m21, m22);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 36 : outOfBounds(p, 36, buffer);
+            address += p;
+            MemoryUtil.memPutFloat(address, m00);
+            MemoryUtil.memPutFloat(address + 12, m01);
+            MemoryUtil.memPutFloat(address + 24, m02);
+            MemoryUtil.memPutFloat(address + 4, m10);
+            MemoryUtil.memPutFloat(address + 16, m11);
+            MemoryUtil.memPutFloat(address + 28, m12);
+            MemoryUtil.memPutFloat(address + 8, m20);
+            MemoryUtil.memPutFloat(address + 20, m21);
+            MemoryUtil.memPutFloat(address + 32, m22);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, float m00, float m01, float m02, float m10,
+                float m11, float m12, float m20, float m21, float m22) {
+            bytes.limit(bytes.capacity());
             bytes.putFloat(p, m00);
             bytes.putFloat(p + 12, m01);
             bytes.putFloat(p + 24, m02);
@@ -996,7 +1253,7 @@ public class OptimalStruct extends Struct {
          */
         public void set(float m00, float m01, float m02, float m10, float m11, float m12, float m20, float m21,
                 float m22) {
-            put(writeBytes(), offset(), m00, m01, m02, m10, m11, m12, m20, m21, m22);
+            put(target(), offset(), m00, m01, m02, m10, m11, m12, m20, m21, m22);
         }
 
         /**
@@ -1004,7 +1261,7 @@ public class OptimalStruct extends Struct {
          * in row-major order. The buffer holds the matrix column-major.
          */
         public void set(float[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3],
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3],
                     src[srcOffset + 4], src[srcOffset + 5], src[srcOffset + 6], src[srcOffset + 7], src[srcOffset + 8]);
         }
 
@@ -1034,7 +1291,7 @@ public class OptimalStruct extends Struct {
     /**
      * Field holding a {@code mat4}, laid out by the optimal rules: four columns of four floats.
      */
-    public static class Mat4Field extends Field<Matrix4f> {
+    public static class Mat4Field extends Field<Matrix4f> implements FieldKind.Mat4 {
 
         public static final int SIZE = 16 * Float.BYTES;
         public static final int ALIGNMENT = Float.BYTES;
@@ -1057,9 +1314,44 @@ public class OptimalStruct extends Struct {
             return SIZE;
         }
 
-        private static void put(ByteBuffer bytes, int p, float m00, float m01, float m02, float m03, float m10,
+        private static void put(DataBuffer buffer, int p, float m00, float m01, float m02, float m03, float m10,
                 float m11, float m12, float m13, float m20, float m21, float m22, float m23, float m30, float m31,
                 float m32, float m33) {
+            buffer.getTracker().add(p, SIZE);
+            long address = buffer.getBaseAddress();
+            if (address == 0L) {
+                putBytes(buffer.getBytes(), p, m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23, m30,
+                        m31, m32, m33);
+                return;
+            }
+            assert p >= 0 && p <= buffer.capacity() - 64 : outOfBounds(p, 64, buffer);
+            address += p;
+            MemoryUtil.memPutFloat(address, m00);
+            MemoryUtil.memPutFloat(address + 16, m01);
+            MemoryUtil.memPutFloat(address + 32, m02);
+            MemoryUtil.memPutFloat(address + 48, m03);
+            MemoryUtil.memPutFloat(address + 4, m10);
+            MemoryUtil.memPutFloat(address + 20, m11);
+            MemoryUtil.memPutFloat(address + 36, m12);
+            MemoryUtil.memPutFloat(address + 52, m13);
+            MemoryUtil.memPutFloat(address + 8, m20);
+            MemoryUtil.memPutFloat(address + 24, m21);
+            MemoryUtil.memPutFloat(address + 40, m22);
+            MemoryUtil.memPutFloat(address + 56, m23);
+            MemoryUtil.memPutFloat(address + 12, m30);
+            MemoryUtil.memPutFloat(address + 28, m31);
+            MemoryUtil.memPutFloat(address + 44, m32);
+            MemoryUtil.memPutFloat(address + 60, m33);
+        }
+
+        /**
+         * Writes through the {@code ByteBuffer}, for buffers without an address. Kept out of
+         * {@code put}, so {@code put} stays small enough for the JIT to inline.
+         */
+        private static void putBytes(ByteBuffer bytes, int p, float m00, float m01, float m02, float m03,
+                float m10, float m11, float m12, float m13, float m20, float m21, float m22, float m23, float m30,
+                float m31, float m32, float m33) {
+            bytes.limit(bytes.capacity());
             bytes.putFloat(p, m00);
             bytes.putFloat(p + 16, m01);
             bytes.putFloat(p + 32, m02);
@@ -1080,8 +1372,7 @@ public class OptimalStruct extends Struct {
 
         @Override
         protected final void write(DataBuffer buffer, int position, Matrix4f value) {
-            buffer.getTracker().add(position, SIZE);
-            put(buffer.getBytes(), position,
+            put(buffer, position,
                     value.m00, value.m01, value.m02, value.m03,
                     value.m10, value.m11, value.m12, value.m13,
                     value.m20, value.m21, value.m22, value.m23,
@@ -1120,7 +1411,7 @@ public class OptimalStruct extends Struct {
          */
         public void set(float m00, float m01, float m02, float m03, float m10, float m11, float m12, float m13,
                 float m20, float m21, float m22, float m23, float m30, float m31, float m32, float m33) {
-            put(writeBytes(), offset(), m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23, m30, m31, m32, m33);
+            put(target(), offset(), m00, m01, m02, m03, m10, m11, m12, m13, m20, m21, m22, m23, m30, m31, m32, m33);
         }
 
         /**
@@ -1129,7 +1420,7 @@ public class OptimalStruct extends Struct {
          * data use; the buffer holds the matrix column-major.
          */
         public void set(float[] src, int srcOffset) {
-            put(writeBytes(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3],
+            put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3],
                     src[srcOffset + 4], src[srcOffset + 5], src[srcOffset + 6], src[srcOffset + 7], src[srcOffset + 8],
                     src[srcOffset + 9], src[srcOffset + 10], src[srcOffset + 11], src[srcOffset + 12],
                     src[srcOffset + 13], src[srcOffset + 14], src[srcOffset + 15]);

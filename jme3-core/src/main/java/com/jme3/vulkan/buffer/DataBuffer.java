@@ -10,6 +10,7 @@ import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 public class DataBuffer implements GpuBuffer {
 
@@ -18,6 +19,7 @@ public class DataBuffer implements GpuBuffer {
     private static final int VEC4 = Float.BYTES * 4;
 
     private final ByteBuffer buffer;
+    private final long baseAddress;
     private BufferTracker tracker;
     private int markedPos = -1;
     private int markedLim = -1;
@@ -29,10 +31,26 @@ public class DataBuffer implements GpuBuffer {
     public DataBuffer(ByteBuffer buffer, BufferTracker tracker) {
         this.buffer = buffer;
         this.tracker = tracker;
+        // looked up once: the memory of a direct buffer never moves
+        baseAddress = buffer.isDirect() && buffer.order() == ByteOrder.nativeOrder() ? MemoryUtil.memAddress0(buffer) : 0L;
     }
 
     public long getAddress() {
         return MemoryUtil.memAddress(buffer);
+    }
+
+    /**
+     * Gets the address of byte 0 of this buffer, whatever its position, for writing it with
+     * unchecked stores in native byte order.
+     *
+     * <p>Only buffers that can be written that way have an address: direct buffers whose byte
+     * order was native when this was created. Changing the order of {@link #getBytes()}
+     * afterwards does not change this.</p>
+     *
+     * @return address of byte 0, or 0 if this buffer is not direct and in native byte order
+     */
+    public long getBaseAddress() {
+        return baseAddress;
     }
 
     public ByteBuffer getBytes() {

@@ -35,11 +35,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.math.Vector4f;
 import com.jme3.scene.Mesh;
-import com.jme3.util.struct.FieldArray;
-import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructList;
-import com.jme3.util.struct.ValueArray;
-import com.jme3.util.struct.ValueField;
+import com.jme3.util.struct.*;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
@@ -52,9 +48,9 @@ import com.jme3.vulkan.pipeline.Topology;
  */
 public class TangentUtils {
 
-    private static class LineVertex extends Struct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
-        final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorRGBA()));
+    private static class LineVertex extends OptimalStruct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
     }
 
     /**

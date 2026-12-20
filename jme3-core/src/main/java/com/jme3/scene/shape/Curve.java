@@ -33,7 +33,7 @@ package com.jme3.scene.shape;
 
 import com.jme3.math.Spline;
 import com.jme3.math.Vector3f;
-import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.mesh.BasicMesh;
@@ -56,8 +56,8 @@ import java.util.List;
  */
 public class Curve extends BasicMesh {
 
-    private static class Vertex extends Struct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
     private final Spline spline;

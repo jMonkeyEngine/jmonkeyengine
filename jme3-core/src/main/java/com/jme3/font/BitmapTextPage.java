@@ -35,8 +35,8 @@ import com.jme3.math.ColorRGBA8;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.texture.Texture;
+import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructArray;
-import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
@@ -242,10 +242,10 @@ class BitmapTextPage extends AbstractNodeType {
         return i + 1;
     }
 
-    private static class TextVertex extends Struct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vector2f()));
-        final VertexAttr<ColorRGBA8> color = add(new VertexAttr<>(CommonAttributes.color, new ColorRGBA8()));
+    private static class TextVertex extends OptimalStruct {
+        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<ColorRGBA8> color = add(new VertexAttr<>(CommonAttributes.color, new Color8Field()));
     }
 
 }

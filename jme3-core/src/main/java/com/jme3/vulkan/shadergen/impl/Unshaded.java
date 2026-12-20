@@ -1,12 +1,13 @@
 package com.jme3.vulkan.shadergen.impl;
 
-import com.jme3.math.ColorRGBA;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.material.experimental.UnshadedTechnique;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
+
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.*;
 
 /**
  * Shader implementation for {@link UnshadedTechnique}: a color made from the vertex color,
@@ -28,20 +29,18 @@ public class Unshaded extends InstancedShader {
     /**
      * A node's material, both as declared in the shader and as written by the technique.
      */
-    public static class Material extends StructVar {
-        public final Field<ColorRGBA, Vec4> color = add(new Field<>(new ColorRGBA(), Vec4::new));
-        public final Field<ColorRGBA, Vec4> glow = add(new Field<>(new ColorRGBA(), Vec4::new));
-        public final Field<Float, Flt> alphaDiscard = add(new Field<>(0f, Flt::new));
-        public final Field<Float, Flt> desaturation = add(new Field<>(0f, Flt::new));
-        { setupLayout(StructLayout.std430); }
+    public static class Material extends Std430Struct {
+        public final ColorField color = add(new ColorField());
+        public final ColorField glow = add(new ColorField());
+        public final FloatField alphaDiscard = add(new FloatField());
+        public final FloatField desaturation = add(new FloatField());
     }
 
     /**
      * Every material, indexed by {@link #materialIndex material index}.
      */
-    public static class MaterialBlock extends StructVar {
-        public final RuntimeStructArray<Material> materials = add(new RuntimeStructArray<>(new Material()));
-        { setupLayout(StructLayout.std430); }
+    public static class MaterialBlock extends Std430Struct {
+        public final RuntimeArrayField<Material> materials = add(new RuntimeArrayField<>(new Material()));
     }
 
     private final Storage<MaterialBlock> materials = Global.storage(INSTANCE_SET, new MaterialBlock());
@@ -92,7 +91,7 @@ public class Unshaded extends InstancedShader {
         Vec4 color = computeColor(texCoord, vertColor, material);
         If(DESATURATE.use(), () -> {
             Vec3 gray = new Vec3(new Vec3(0.2126f, 0.7152f, 0.0722f).dot(color.rgb()));
-            color.rgb().set(color.rgb().mix(gray, material(material).desaturation.use()));
+            color.rgb().set(color.rgb().mix(gray, var(material(material).desaturation)));
         });
         fragColor.set(color);
     }
@@ -114,7 +113,7 @@ public class Unshaded extends InstancedShader {
     public void glow(@In(0) Vec2 texCoord, @In(1) Int material, @Out(0) Vec4 fragColor) {
         Vec4 color = new Vec4(1f, 1f, 1f, 1f).declare();
         If(GLOWCOLOR.use(), () -> {
-            color.multLocal(material(material).glow.use());
+            color.multLocal(var(material(material).glow));
         });
         If(GLOWMAP.use(), () -> {
             color.multLocal(glowMap.use().sample(texCoord));
@@ -157,7 +156,7 @@ public class Unshaded extends InstancedShader {
      * @return the material at {@code index} of the material buffer
      */
     protected Material material(Int index) {
-        return materials.use().materials.index(index);
+        return index(materials.use().materials, index);
     }
 
     /**
@@ -173,13 +172,13 @@ public class Unshaded extends InstancedShader {
             color.multLocal(vertColor);
         });
         If(COLOR.use(), () -> {
-            color.multLocal(material(material).color.use());
+            color.multLocal(var(material(material).color));
         });
         If(COLORMAP.use(), () -> {
             color.multLocal(colorMap.use().sample(texCoord));
         });
         If(DISCARD_ALPHA.use(), () -> {
-            If(color.a().lt(material(material).alphaDiscard.use()), this::Discard);
+            If(color.a().lt(var(material(material).alphaDiscard)), this::Discard);
         });
         return color;
     }

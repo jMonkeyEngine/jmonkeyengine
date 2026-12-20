@@ -1,7 +1,7 @@
 package com.jme3.vulkan.shadergen;
 
 import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.shadergen.struct.StructVar;
+import com.jme3.util.struct.ShadeableStruct;
 import com.jme3.vulkan.shadergen.vars.Var;
 import com.jme3.vulkan.util.Flag;
 
@@ -18,30 +18,30 @@ import com.jme3.vulkan.util.Flag;
  *
  * @param <T> type of the value
  */
-public interface Global <K, T extends Var> {
+public interface Global <K, T> {
 
     /**
      * Declares a uniform buffer in {@code set}, at the binding the shader assigns.
      *
      * @see DescriptorGlobal
      */
-    static <T extends StructVar> Uniform<T> uniform(int set, T value) {
+    static <T extends ShadeableStruct> Uniform<T> uniform(int set, T value) {
         return new Uniform<>(set, DescriptorGlobal.AUTO_BINDING, value);
     }
 
     /**
      * Declares a uniform buffer at a chosen binding of {@code set}.
      */
-    static <T extends StructVar> Uniform<T> uniform(int set, int binding, T value) {
+    static <T extends ShadeableStruct> Uniform<T> uniform(int set, int binding, T value) {
         return new Uniform<>(set, binding, value);
     }
 
     /**
      * Declares a uniform buffer replacing {@code original}, in the original's set and binding.
      *
-     * @see DescriptorGlobal#DescriptorGlobal(com.jme3.vulkan.descriptors.DescriptorType, int, DescriptorGlobal, int, Var)
+     * @see DescriptorGlobal#DescriptorGlobal(com.jme3.vulkan.descriptors.DescriptorType, int, DescriptorGlobal, int, Object)
      */
-    static <T extends StructVar> Uniform<T> uniform(DescriptorGlobal<T> original, T value) {
+    static <T extends ShadeableStruct> Uniform<T> uniform(DescriptorGlobal<T> original, T value) {
         return new Uniform<>(original, original.getSet(), value);
     }
 
@@ -49,51 +49,51 @@ public interface Global <K, T extends Var> {
      * Declares a uniform buffer replacing {@code original}, in {@code set}. Unless that is the
      * original's set, the binding is assigned by the shader.
      */
-    static <T extends StructVar> Uniform<T> uniform(DescriptorGlobal<T> original, int set, T value) {
+    static <T extends ShadeableStruct> Uniform<T> uniform(DescriptorGlobal<T> original, int set, T value) {
         return new Uniform<>(original, set, value);
     }
 
     /**
      * Declares a read-only storage buffer in {@code set}, at the binding the shader assigns.
      *
-     * @see Storage#Storage(int, int, StructVar, boolean)
+     * @see Storage#Storage(int, int, ShadeableStruct, boolean)
      */
-    static <T extends StructVar> Storage<T> storage(int set, T value) {
+    static <T extends ShadeableStruct> Storage<T> storage(int set, T value) {
         return new Storage<>(set, DescriptorGlobal.AUTO_BINDING, value);
     }
 
     /**
      * Declares a storage buffer in {@code set}, at the binding the shader assigns.
      */
-    static <T extends StructVar> Storage<T> storage(int set, T value, boolean writable) {
+    static <T extends ShadeableStruct> Storage<T> storage(int set, T value, boolean writable) {
         return new Storage<>(set, DescriptorGlobal.AUTO_BINDING, value, writable);
     }
 
     /**
      * Declares a read-only storage buffer at a chosen binding of {@code set}.
      */
-    static <T extends StructVar> Storage<T> storage(int set, int binding, T value) {
+    static <T extends ShadeableStruct> Storage<T> storage(int set, int binding, T value) {
         return new Storage<>(set, binding, value);
     }
 
     /**
      * Declares a storage buffer at a chosen binding of {@code set}.
      */
-    static <T extends StructVar> Storage<T> storage(int set, int binding, T value, boolean writable) {
+    static <T extends ShadeableStruct> Storage<T> storage(int set, int binding, T value, boolean writable) {
         return new Storage<>(set, binding, value, writable);
     }
 
     /**
      * Declares a read-only storage buffer replacing {@code original}, in the original's set and binding.
      */
-    static <T extends StructVar> Storage<T> storage(DescriptorGlobal<T> original, T value) {
+    static <T extends ShadeableStruct> Storage<T> storage(DescriptorGlobal<T> original, T value) {
         return new Storage<>(original, original.getSet(), value, false);
     }
 
     /**
      * Declares a storage buffer replacing {@code original}, in the original's set and binding.
      */
-    static <T extends StructVar> Storage<T> storage(DescriptorGlobal<T> original, T value, boolean writable) {
+    static <T extends ShadeableStruct> Storage<T> storage(DescriptorGlobal<T> original, T value, boolean writable) {
         return new Storage<>(original, original.getSet(), value, writable);
     }
 
@@ -101,7 +101,7 @@ public interface Global <K, T extends Var> {
      * Declares a storage buffer replacing {@code original}, in {@code set}. Unless that is the
      * original's set, the binding is assigned by the shader.
      */
-    static <T extends StructVar> Storage<T> storage(DescriptorGlobal<T> original, int set, T value, boolean writable) {
+    static <T extends ShadeableStruct> Storage<T> storage(DescriptorGlobal<T> original, int set, T value, boolean writable) {
         return new Storage<>(original, set, value, writable);
     }
 
@@ -142,7 +142,7 @@ public interface Global <K, T extends Var> {
      *
      * @see PushConstants
      */
-    static <T extends StructVar> PushConstants<T> pushConstants(T value) {
+    static <T extends ShadeableStruct> PushConstants<T> pushConstants(T value) {
         return new PushConstants<>(value);
     }
 
@@ -151,7 +151,7 @@ public interface Global <K, T extends Var> {
      *
      * @see PushConstants
      */
-    static <T extends StructVar> PushConstants<T> pushConstants(int glBinding, T value) {
+    static <T extends ShadeableStruct> PushConstants<T> pushConstants(int glBinding, T value) {
         return new PushConstants<>(glBinding, value);
     }
 

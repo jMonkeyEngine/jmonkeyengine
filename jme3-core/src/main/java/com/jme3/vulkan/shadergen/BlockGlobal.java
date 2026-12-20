@@ -10,7 +10,7 @@ import com.jme3.vulkan.util.Flag;
  *
  * @param <T> type of the value
  */
-public abstract class BlockGlobal<K, T extends Var> implements Global<K, T> {
+public abstract class BlockGlobal<K, T> implements Global<K, T> {
 
     private final K key;
     private final T value;
@@ -35,11 +35,25 @@ public abstract class BlockGlobal<K, T extends Var> implements Global<K, T> {
     public T compile(ShaderLogic logic) {
         if (logic.startBlock(this)) {
             stages = stages.add(logic.getStage());
-            ref = (T)value.create(logic.generateUniqueName());
+            ref = createReference(value, logic.generateUniqueName());
             compile(logic, value, ref);
             logic.endBlock();
         }
         return ref;
+    }
+
+    /**
+     * Creates what code using this global in the stage being generated gets from {@link #use()}:
+     * a value of the same type as this global's, naming {@code name}. By default, the value must
+     * be a {@link Var}, which creates it.
+     *
+     * @param value value declared by this global
+     * @param name name of the declared value in generated code
+     * @return reference to the value in generated code
+     */
+    @SuppressWarnings("unchecked")
+    protected T createReference(T value, String name) {
+        return (T)((Var)value).create(name);
     }
 
     /**

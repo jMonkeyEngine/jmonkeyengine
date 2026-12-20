@@ -57,6 +57,8 @@ public class ShaderLogic implements AutoCloseable {
     private final boolean debug;
 
     private final Deque<Block> activeBlocks = new ArrayDeque<>();
+    // expressions naming host struct and field instances in this stage, by identity
+    private final Map<Object, String> expressions = new IdentityHashMap<>();
     // in the order blocks were started, which is kept between blocks that do not depend on each other
     private final Map<Object, Block> blocks = new LinkedHashMap<>();
     private final Map<Integer, Var> inputVaryings = new HashMap<>();
@@ -155,6 +157,28 @@ public class ShaderLogic implements AutoCloseable {
     private static boolean isIntegerType(String type) {
         return type.startsWith("int") || type.startsWith("uint")
                 || type.startsWith("ivec") || type.startsWith("uvec");
+    }
+
+    /**
+     * Records that {@code member}, a host-side struct or struct field, is named by
+     * {@code expression} in this stage's code.
+     *
+     * @param member struct or field instance, compared by identity
+     * @param expression GLSL expression naming it
+     * @see com.jme3.vulkan.shadergen.struct.ShaderStructs
+     */
+    public void setExpression(Object member, String expression) {
+        expressions.put(member, expression);
+    }
+
+    /**
+     * Gets the expression naming {@code member} in this stage's code.
+     *
+     * @param member struct or field instance, compared by identity
+     * @return GLSL expression, or null if {@code member} is not named in this stage
+     */
+    public String getExpression(Object member) {
+        return expressions.get(member);
     }
 
     public String generateUniqueName() {

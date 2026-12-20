@@ -1,9 +1,10 @@
 package com.jme3.vulkan.shadergen;
 
 import com.jme3.vulkan.descriptors.DescriptorType;
-import com.jme3.vulkan.shadergen.struct.StructVar;
+import com.jme3.util.struct.ShadeableStruct;
+import com.jme3.vulkan.shadergen.struct.ShaderStructs;
 
-public class Storage <T extends StructVar> extends DescriptorGlobal<T> {
+public class Storage <T extends ShadeableStruct> extends DescriptorGlobal<T> {
 
     private final boolean writable;
 
@@ -32,7 +33,7 @@ public class Storage <T extends StructVar> extends DescriptorGlobal<T> {
      * Creates a storage buffer replacing {@code original} in shaders declaring both.
      *
      * @param writable true if shaders write to the buffer
-     * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Var)
+     * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Object)
      */
     public Storage(DescriptorGlobal<T> original, int set, T value, boolean writable) {
         super(DescriptorType.StorageBuffer, 1, original, set, value);
@@ -45,13 +46,16 @@ public class Storage <T extends StructVar> extends DescriptorGlobal<T> {
     }
 
     @Override
+    protected T createReference(T value, String name) {
+        return ShaderStructs.reference(value, name);
+    }
+
+    @Override
     protected void compile(ShaderLogic logic, T value, T ref) {
-        logic.add("layout(%s,set=%d,binding=%s) %sbuffer %s_t{", getValue().getLayout().getIdentifier(),
+        logic.add("layout(%s,set=%d,binding=%s) %sbuffer %s_t{", ShaderStructs.getBlockLayout(value),
                 getSet(), bindingReference(logic), writable ? "" : "readonly ", logic.generateUniqueName());
-        for (StructVar.Member f : value.getFields(StructVar.Member.class)) {
-            logic.add("%s %s;", f.getType(), f.getName());
-        }
-        logic.add("}%s;", ref);
+        ShaderStructs.declareMembers(logic, value);
+        logic.add("}%s;", ShaderStructs.expression(ref));
     }
 
 }

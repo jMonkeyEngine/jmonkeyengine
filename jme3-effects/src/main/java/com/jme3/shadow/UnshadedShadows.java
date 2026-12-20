@@ -5,6 +5,8 @@ import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.impl.Unshaded;
 import com.jme3.vulkan.shadergen.vars.*;
 
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.var;
+
 /**
  * The {@link Unshaded} shader, with entry points rendering shadows. Nodes cast shadows with the
  * {@value ShadowLibrary#PRE_SHADOW} entry points, which are Unshaded's own
@@ -66,7 +68,7 @@ public class UnshadedShadows extends Unshaded {
         If(DISCARD_ALPHA.use(), () -> {
             computeColor(texCoord, vertColor, material);
         });
-        fragColor.set(shadows.getShadowColor(shadows.computeShadow(getPushConstants().use().shadowPass.use(), worldPosition)));
+        fragColor.set(shadows.getShadowColor(shadows.computeShadow(var(getPushConstants().use().shadowPass), worldPosition)));
     }
 
     /**

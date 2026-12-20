@@ -22,7 +22,7 @@ public class CoherentRapidBuffer implements GpuBuffer {
     public CoherentRapidBuffer(MemoryAllocator allocator, FrameCycle frames, int capacity, Flag<Role> roles) {
         this.frames = frames;
         this.buffers = new GpuBuffer[frames.count()];
-        this.cache = new DataBuffer(ByteBuffer.wrap(new byte[capacity]).order(ByteOrder.nativeOrder()), new MultiTracker());
+        this.cache = new DataBuffer(ByteBuffer.allocate(capacity).order(ByteOrder.nativeOrder()), new MultiTracker());
         for (int i = 0; i < buffers.length; i++) {
             buffers[i] = allocator.createBuffer(BufferType.Streaming, capacity, roles);
         }

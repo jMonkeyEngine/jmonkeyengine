@@ -1,6 +1,8 @@
 package com.jme3.vulkan.mesh;
 
 import com.jme3.math.*;
+import com.jme3.util.struct.FieldKind;
+import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.ValueField;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
@@ -50,6 +52,20 @@ public class VertexAttr <T> implements ValueField<T> {
     private final Format[] formats;
     private final ValueField<T> field;
 
+    /**
+     * Creates an attribute whose formats are the {@link #addImplicitFormat implicit formats} of
+     * the value type of {@code field}, as told by the {@link FieldKind} it implements.
+     *
+     * @param name attribute name (not null)
+     * @param field field reading and writing the attribute's value; must implement a
+     *              {@link FieldKind}, as the fields of each layout struct do
+     * @throws IllegalArgumentException if {@code field} implements no {@link FieldKind}, or its
+     *                                  value type has no implicit formats
+     */
+    public VertexAttr(String name, ValueField<T> field) {
+        this(name, field, implicitFormats(field));
+    }
+
     public VertexAttr(String name, ValueField<T> field, Class<T> type) {
         this.field = field;
         assert name != null : "Attribute name cannot be null.";
@@ -65,6 +81,48 @@ public class VertexAttr <T> implements ValueField<T> {
         assert formats != null && formats.length != 0 : "At least one format must be specified.";
         this.name = name;
         this.formats = formats;
+    }
+
+    private static Format[] implicitFormats(ValueField<?> field) {
+        Class<?> type = valueType(field);
+        if (type == null) {
+            throw new IllegalArgumentException(field.getClass().getName() + " implements no FieldKind, "
+                    + "so its value type is unknown. Specify the type or formats explicitly.");
+        }
+        Format[] formats = implicitFormats.get(type);
+        if (formats == null) {
+            throw new IllegalArgumentException(type.getName() + " has no implicit formats assigned to it. "
+                    + "Specify formats manually or register implicit formats.");
+        }
+        return formats;
+    }
+
+    private static Class<?> valueType(ValueField<?> f) {
+        if (f instanceof FieldKind.Float) return Float.class;
+        if (f instanceof FieldKind.Vec2) return Vector2f.class;
+        if (f instanceof FieldKind.Vec3) return Vector3f.class;
+        if (f instanceof FieldKind.Vec4) return Vector4f.class;
+        if (f instanceof FieldKind.Color) return ColorRGBA.class;
+        if (f instanceof FieldKind.Color8) return ColorRGBA8.class;
+        if (f instanceof FieldKind.Int) return Integer.class;
+        if (f instanceof FieldKind.Vec2i) return Vector2i.class;
+        if (f instanceof FieldKind.Vec3i) return Vector3i.class;
+        if (f instanceof FieldKind.Vec4i) return Vector4i.class;
+        if (f instanceof FieldKind.Bool) return Boolean.class;
+        if (f instanceof FieldKind.Long) return Long.class;
+        if (f instanceof FieldKind.Mat3) return Matrix3f.class;
+        if (f instanceof FieldKind.Mat4) return Matrix4f.class;
+        return null;
+    }
+
+    @Override
+    public void bindToRoot(Struct root, int offset) {
+        field.bindToRoot(root, offset);
+    }
+
+    @Override
+    public int rootStructOffset() {
+        return field.rootStructOffset();
     }
 
     @Override

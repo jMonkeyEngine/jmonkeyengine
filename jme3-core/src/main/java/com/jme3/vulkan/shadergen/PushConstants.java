@@ -1,8 +1,8 @@
 package com.jme3.vulkan.shadergen;
 
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.ShadeableStruct;
 import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.shadergen.struct.StructVar;
+import com.jme3.vulkan.shadergen.struct.ShaderStructs;
 
 import java.nio.ByteBuffer;
 
@@ -24,7 +24,7 @@ import java.nio.ByteBuffer;
  *
  * @param <T> struct of the push constant values
  */
-public class PushConstants <T extends StructVar> extends BlockGlobal<Class<PushConstants>, T> {
+public class PushConstants <T extends ShadeableStruct> extends BlockGlobal<Class<PushConstants>, T> {
 
     /**
      * OpenGL uniform buffer binding used when none is given.
@@ -50,30 +50,30 @@ public class PushConstants <T extends StructVar> extends BlockGlobal<Class<PushC
     }
 
     @Override
+    protected T createReference(T value, String name) {
+        return ShaderStructs.reference(value, name);
+    }
+
+    @Override
     protected void compile(ShaderLogic logic, T value, T ref) {
-        StructLayout layout = value.getLayout();
-        if (layout == null) {
-            throw new IllegalStateException("Push constant struct " + value.getClass().getName() + " has no layout.");
-        }
+        String layout = ShaderStructs.getBlockLayout(value);
         String block = logic.generateUniqueName();
         switch (logic.getTarget()) {
             case Vulkan:
-                logic.add("layout(push_constant,%s) uniform %s_t{", layout.getIdentifier(), block);
+                logic.add("layout(push_constant,%s) uniform %s_t{", layout, block);
                 break;
             case OpenGL:
-                if (!StructLayout.std140.getIdentifier().equals(layout.getIdentifier())) {
+                if (!"std140".equals(layout)) {
                     throw new IllegalStateException("Push constants are a uniform block on OpenGL, so they must be laid out as std140, not "
-                            + layout.getIdentifier() + ".");
+                            + layout + ".");
                 }
                 logic.add("layout(std140,binding=%d) uniform %s_t{", glBinding, block);
                 break;
             default:
                 throw new UnsupportedOperationException("Push constants are not supported for " + logic.getTarget() + ".");
         }
-        for (StructVar.Member f : value.getFields(StructVar.Member.class)) {
-            logic.add("%s %s;", f.getType(), f.getName());
-        }
-        logic.add("}%s;", ref);
+        ShaderStructs.declareMembers(logic, value);
+        logic.add("}%s;", ShaderStructs.expression(ref));
     }
 
     public void set(CommandBuffer cmd, ByteBuffer buffer) {

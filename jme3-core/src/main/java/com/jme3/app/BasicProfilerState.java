@@ -38,7 +38,7 @@ import com.jme3.input.controls.KeyTrigger;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPortArea;
-import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.material.experimental.UnshadedTechnique;
@@ -347,9 +347,9 @@ public class BasicProfilerState implements App {
             getIndexBuffer().getBuffer().destroy();
         }
 
-        private static class Vertex extends Struct {
-            final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
-            final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorRGBA()));
+        private static class Vertex extends OptimalStruct {
+            final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+            final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
         }
 
     }

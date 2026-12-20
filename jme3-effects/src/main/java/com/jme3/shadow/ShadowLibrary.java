@@ -1,11 +1,13 @@
 package com.jme3.shadow;
 
 import com.jme3.light.Light;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.shadergen.impl.InstancedShader;
 import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
+
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.*;
 
 /**
  * Shader library computing the shadows of an {@link AbstractShadowRenderer}: the shadow maps and
@@ -64,9 +66,8 @@ public class ShadowLibrary extends Shader {
     /**
      * The data of every pass rendered this frame, {@value #PASS_VECTORS} vectors per pass.
      */
-    public static class PassBlock extends StructVar {
-        public final RuntimeArray<Vec4> vectors = add(new RuntimeArray<>(Vec4.class));
-        { setupLayout(StructLayout.std430); }
+    public static class PassBlock extends Std430Struct {
+        public final RuntimeArrayField<Vec4Field> vectors = add(new RuntimeArrayField<>(new Vec4Field()));
     }
 
     private final Storage<PassBlock> shadowPasses = Global.storage(SHADOW_SET, new PassBlock());
@@ -307,7 +308,7 @@ public class ShadowLibrary extends Shader {
     }
 
     private Vec4 getShadowVector(Int pass, int index) {
-        return shadowPasses.use().vectors.index(pass.times(PASS_VECTORS).plus(index));
+        return var(index(shadowPasses.use().vectors, pass.times(PASS_VECTORS).plus(index)));
     }
 
     private Mat4 getShadowMatrix(Int pass, int firstVector) {

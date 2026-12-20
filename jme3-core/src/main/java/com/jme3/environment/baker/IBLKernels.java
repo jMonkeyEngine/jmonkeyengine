@@ -31,11 +31,12 @@
  */
 package com.jme3.environment.baker;
 
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.Std140Struct;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
+
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.var;
 
 /**
  * The kernels baking image based lighting, each drawn as a single triangle covering its target,
@@ -72,29 +73,28 @@ public class IBLKernels extends Shader {
     /**
      * Values pushed before each draw.
      */
-    public static class Constants extends StructVar {
+    public static class Constants extends Std140Struct {
         /**
          * Cube face being rendered.
          */
-        public final Field<Integer, Int> face = add(new Field<>(0, Int::new));
+        public final IntField face = add(new IntField());
         /**
          * Perceptual roughness of the specular mip level being rendered, from 0 to 1.
          */
-        public final Field<Float, Flt> roughness = add(new Field<>(0f, Flt::new));
+        public final FloatField roughness = add(new FloatField());
         /**
          * 1 to compute spherical harmonics from {@link #sampleCount} Hammersley samples, 0 to
          * integrate every texel of the environment map.
          */
-        public final Field<Integer, Int> fastSphericalHarmonics = add(new Field<>(1, Int::new));
+        public final IntField fastSphericalHarmonics = add(new IntField(1));
         /**
          * Number of Hammersley samples of the fast spherical harmonics.
          */
-        public final Field<Integer, Int> sampleCount = add(new Field<>(8192, Int::new));
+        public final IntField sampleCount = add(new IntField(8192));
         /**
          * If above 0, spherical harmonics are scaled by it, to fit a normalized target.
          */
-        public final Field<Float, Flt> remapMaxValue = add(new Field<>(0f, Flt::new));
-        { setupLayout(StructLayout.std140); }
+        public final FloatField remapMaxValue = add(new FloatField());
     }
 
     private final PushConstants<Constants> constants = Global.pushConstants(new Constants());
@@ -127,14 +127,14 @@ public class IBLKernels extends Shader {
         declareFunctions();
         Constants c = getPushConstants().use();
         fragColor.set(new Vec4(String.format("vec4(jme_iblPrefilter(%s,jme_iblFaceDir(%s,%s),%s),1.0)",
-                envMap.use(), c.face.use(), texCoord, c.roughness.use())));
+                envMap.use(), var(c.face), texCoord, var(c.roughness))));
     }
 
     @EntryPoint(stage = ShaderStage.Fragment, tags = IRRADIANCE)
     public void irradiance(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         declareFunctions();
         fragColor.set(new Vec4(String.format("vec4(jme_iblIrradiance(%s,jme_iblFaceDir(%s,%s)),1.0)",
-                envMap.use(), getPushConstants().use().face.use(), texCoord)));
+                envMap.use(), var(getPushConstants().use().face), texCoord)));
     }
 
     @EntryPoint(stage = ShaderStage.Fragment, tags = BRDF)
@@ -148,7 +148,7 @@ public class IBLKernels extends Shader {
         declareFunctions();
         Constants c = getPushConstants().use();
         fragColor.set(new Vec4(String.format("jme_iblSh(%s,int(gl_FragCoord.x),%s!=0,%s,%s)",
-                envMap.use(), c.fastSphericalHarmonics.use(), c.sampleCount.use(), c.remapMaxValue.use())));
+                envMap.use(), var(c.fastSphericalHarmonics), var(c.sampleCount), var(c.remapMaxValue))));
     }
 
     @EntryPoint(stage = ShaderStage.Fragment, tags = RESOLVE)

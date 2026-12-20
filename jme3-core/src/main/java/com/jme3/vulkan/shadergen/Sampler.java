@@ -22,7 +22,7 @@ public class Sampler <T extends Var> extends DescriptorGlobal<T> {
     /**
      * Creates a sampler replacing {@code original} in shaders declaring both.
      *
-     * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Var)
+     * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Object)
      */
     public Sampler(DescriptorGlobal<T> original, int set, T value) {
         super(DescriptorType.CombinedImageSampler, 1, original, set, value);

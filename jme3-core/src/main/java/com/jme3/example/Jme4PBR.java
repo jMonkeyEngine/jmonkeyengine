@@ -226,10 +226,11 @@ public class Jme4PBR implements App {
 
     private void gameUpdate(float tpf) {
         Scene s = viewport.getScene();
+        Quaternion q = new Quaternion();
         for (int n : s.hierarchyOrdered()) {
             Vector3f axis = s.getProperty(RotationAxis.class, n, null);
             if (axis != null) {
-                s.rotate(n, new Quaternion().fromAngleAxis(FastMath.PI * 0.5f * tpf, axis));
+                s.rotate(n, q.fromAngleNormalAxis(FastMath.PI * 0.5f * tpf, axis));
             }
         }
         // the point light circles in front of the spheres

@@ -198,7 +198,7 @@ public class Scene implements Collidable {
      * @return node at {@code orderIndex}, or null if no node exists at that point
      */
     public int getNodeAtHierarchyOrderIndex(int index) {
-        if (usedOrderSlots.get(index)) return hierarchyOrder[index * INFO_SIZE];
+        if (usedOrderSlots.get(index)) return hierarchyOrder[index];
         else return NULL;
     }
 
@@ -808,12 +808,13 @@ public class Scene implements Collidable {
      * Updates node states that are interdependent on states in other related nodes.
      */
     public void updateStates() {
-        for (int i : hierarchyOrdered()) {
-            updateTransform(i);
-            updateCullHint(i);
+        for (int i = usedOrderSlots.nextSetBit(0); i >= 0; i = usedOrderSlots.nextSetBit(i + 1)) {
+            int n = hierarchyOrder[i];
+            updateTransform(n);
+            updateCullHint(n);
         }
-        for (int i : hierarchyOrderedReverse()) {
-            updateWorldBounds(i);
+        for (int i = usedOrderSlots.previousSetBit(Integer.MAX_VALUE); i >= 0; i = usedOrderSlots.previousSetBit(i - 1)) {
+            updateWorldBounds(hierarchyOrder[i]);
         }
     }
 

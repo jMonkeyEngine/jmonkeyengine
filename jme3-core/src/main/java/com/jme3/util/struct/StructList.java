@@ -161,6 +161,22 @@ public class StructList <T extends Struct> implements StructArray<T> {
     }
 
     /**
+     * Unsupported: this array owns its buffer, so it cannot be a member of a struct.
+     */
+    @Override
+    public void bindToRoot(Struct root, int offset) {
+        throw new UnsupportedOperationException("StructList owns its buffer and cannot be a struct member.");
+    }
+
+    /**
+     * Always zero: this array is never a member of a struct.
+     */
+    @Override
+    public int rootStructOffset() {
+        return 0;
+    }
+
+    /**
      * Always zero: this array owns its buffer and starts at the beginning of it.
      */
     @Override
@@ -234,9 +250,7 @@ public class StructList <T extends Struct> implements StructArray<T> {
     }
 
     private void checkIndex(int i) {
-        if (i < 0 || i >= length) {
-            throw new IndexOutOfBoundsException("Index " + i + " out of bounds for length " + length);
-        }
+        assert i >= 0 && i < length : "Index out of bounds.";
     }
 
     /**
@@ -252,7 +266,6 @@ public class StructList <T extends Struct> implements StructArray<T> {
         GpuBuffer grown = bufferFactory.apply(newCapacity * stride);
         int usedBytes = length * stride;
         if (usedBytes > 0) {
-            // todo: this seems to be broken. The CommandBuffer is never submitted.
             Commands.get().cmdCopy(old, grown, new BufferCopy().add(0, 0, usedBytes), OpLocation.PreferHost);
         }
         buffer = grown;

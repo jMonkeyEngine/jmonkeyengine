@@ -34,14 +34,15 @@ package com.jme3.light;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.shadergen.vars.Flt;
 import com.jme3.vulkan.shadergen.vars.Int;
-import com.jme3.vulkan.shadergen.struct.StructVar;
+import com.jme3.vulkan.shadergen.struct.ShaderStructs;
 import com.jme3.vulkan.shadergen.vars.Vec3;
 import com.jme3.vulkan.shadergen.vars.Vec4;
 import com.jme3.vulkan.util.Flag;
@@ -471,22 +472,21 @@ public class PackedLightBuffer implements LightBuffer {
      * The storage block shaders read a {@link PackedLightBuffer} through, with accessors for
      * the properties of each light.
      */
-    public static class Block extends StructVar {
+    public static class Block extends Std430Struct {
 
-        public final Field<Integer, Int> count = add(new Field<>(0, Int::new));
-        public final RuntimeArray<Vec4> data = add(new RuntimeArray<>(Vec4.class));
-
-        { setupLayout(StructLayout.std430); }
+        public final IntField count = add(new IntField());
+        public final RuntimeArrayField<Vec4Field> data = add(new RuntimeArrayField<>(new Vec4Field()));
 
         private Vec4 vector(Int light, int component) {
-            return data.index(new Int(String.format("(%s*%d+%d)", light, VEC4S_PER_LIGHT, component)));
+            return ShaderStructs.var(ShaderStructs.index(data,
+                    new Int(String.format("(%s*%d+%d)", light, VEC4S_PER_LIGHT, component))));
         }
 
         /**
          * @return number of lights
          */
         public Int count() {
-            return count.use();
+            return ShaderStructs.var(count);
         }
 
         public Vec3 color(Int light) {

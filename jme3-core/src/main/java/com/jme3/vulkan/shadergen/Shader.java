@@ -2,9 +2,7 @@ package com.jme3.vulkan.shadergen;
 
 import com.jme3.backend.Engine;
 import com.jme3.backend.GraphicsAPI;
-import com.jme3.math.Matrix4f;
 import com.jme3.scene.Mesh;
-import com.jme3.util.struct.StructLayout;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.descriptors.*;
@@ -14,7 +12,9 @@ import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.PushConstantRange;
 import com.jme3.vulkan.pipeline.SpecializationConstants;
-import com.jme3.vulkan.shadergen.struct.StructVar;
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std140Struct;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.shadergen.vars.*;
 
 import java.lang.invoke.MethodType;
@@ -508,7 +508,9 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     private static String describe(DescriptorGlobal<?> g) {
-        return g.getClass().getSimpleName() + " of " + g.getValue().getType();
+        Object value = g.getValue();
+        return g.getClass().getSimpleName() + " of "
+                + (value instanceof Var ? ((Var)value).getType() : value.getClass().getName());
     }
 
     private String fillBindingPlaceholders(String source) {
@@ -2019,18 +2021,16 @@ public abstract class Shader implements SpecializationTarget {
 
     }
 
-    public static class Transforms extends StructVar {
-        public final Field<Matrix4f, Mat4> worldViewProjection = add(new Field<>(new Matrix4f(), Mat4::new));
+    public static class Transforms extends Std140Struct {
+        public final Mat4Field worldViewProjection = add(new Mat4Field());
         /**
          * Index of the first bone matrix skinning the mesh. Only read if the mesh is skinned.
          */
-        public final Field<Integer, Int> firstBone = add(new Field<>(0, Int::new));
-        { setupLayout(StructLayout.std140); }
+        public final IntField firstBone = add(new IntField());
     }
 
-    public static class BoneMatrixBlock extends StructVar {
-        public final RuntimeArray<Mat4> matrices = add(new RuntimeArray<>(Mat4.class));
-        { setupLayout(StructLayout.std430); }
+    public static class BoneMatrixBlock extends Std430Struct {
+        public final RuntimeArrayField<Std430Struct.Mat4Field> matrices = add(new RuntimeArrayField<>(new Mat4Field()));
     }
 
 }

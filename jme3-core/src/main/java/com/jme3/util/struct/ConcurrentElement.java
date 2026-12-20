@@ -38,6 +38,16 @@ public class ConcurrentElement <T extends Struct> extends Struct implements Auto
     }
 
     @Override
+    public void bindToRoot(Struct root, int offset) {
+        struct.bindToRoot(root, offset);
+    }
+
+    @Override
+    public int rootStructOffset() {
+        return struct.rootStructOffset();
+    }
+
+    @Override
     public void bind(GpuBuffer buffer, int offset) {
         struct.bind(buffer, offset);
     }

@@ -22,7 +22,7 @@ import com.jme3.vulkan.shadergen.vars.Var;
  *
  * @param <T> type of the value
  */
-public abstract class DescriptorGlobal <T extends Var> extends BlockGlobal<DescriptorId, T> {
+public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> {
 
     /**
      * Binding requested to have one assigned by the shader.

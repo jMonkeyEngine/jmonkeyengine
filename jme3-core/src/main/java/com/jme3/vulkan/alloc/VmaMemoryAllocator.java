@@ -91,6 +91,9 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
     }
 
     private VmaBuffer createBuffer(int capacity, Flag<GpuBuffer.Role> roles, VmaMemoryUsage allocUsage, Flag<VmaAllocation> allocFlags) {
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("Buffer capacity must be positive.");
+        }
         try (MemoryStack stack = MemoryStack.stackPush()) {
             LongBuffer bufferPtr = stack.mallocLong(1);
             PointerBuffer allocPtr = stack.mallocPointer(1);

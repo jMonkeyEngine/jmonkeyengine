@@ -1,7 +1,7 @@
 package com.jme3.vulkan.material.experimental;
 
-import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.math.FastMath;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.BufferDescription;
@@ -29,7 +29,7 @@ import java.util.List;
  *
  * @param <T> element struct type
  */
-public class InstanceBuffer <T extends Struct> implements BufferDescription {
+public class InstanceBuffer <T extends Std430Struct> implements BufferDescription {
 
     private final MemoryAllocator allocator;
     private final FrameCycle frames;
@@ -43,14 +43,18 @@ public class InstanceBuffer <T extends Struct> implements BufferDescription {
      * @param struct reusable view bound to whichever element {@link #get(int)} is asked for; also
      *               determines the element layout
      * @param initialCapacity number of elements each slot initially has room for
+     * @throws IllegalArgumentException if {@code struct} has no size, i.e. no fields
      */
     public InstanceBuffer(MemoryAllocator allocator, FrameCycle frames, T struct, int initialCapacity) {
         this.allocator = allocator;
         this.frames = frames;
         this.struct = struct;
-        struct.setupLayout(StructLayout.std430);
-        int alignment = StructLayout.std430.getArrayElementAlignment(struct.alignment());
-        stride = StructLayout.std430.getArrayElementSize(alignment, struct.size());
+        if (struct.size() <= 0) {
+            throw new IllegalArgumentException(struct.getClass().getName()
+                    + " has no size; add fields to it before creating an InstanceBuffer of it.");
+        }
+        // std430 array elements are as aligned as the struct, which pads itself to that alignment
+        stride = FastMath.alignToPowerOfTwo(struct.size(), struct.alignment());
         slots = new Slot[frames.count()];
         for (int i = 0; i < slots.length; i++) {
             Slot s = slots[i] = new Slot();

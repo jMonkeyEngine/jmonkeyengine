@@ -12,6 +12,8 @@ public class SingletonStructArray <T extends Struct> implements StructArray<T> {
     private final int length, stride;
     private final T struct;
     protected final BufferBindingInfo binding = new BufferBindingInfo();
+    private Struct root;
+    private int rootOffset;
 
     public SingletonStructArray(int length, int strideAlignment, T struct) {
         this.length = length;
@@ -19,8 +21,25 @@ public class SingletonStructArray <T extends Struct> implements StructArray<T> {
         this.stride = FastMath.alignToPowerOfTwo(struct.size(), strideAlignment);
     }
 
+    /**
+     * Makes this array a member of {@code root}: from then on it is positioned by its root's
+     * binding instead of its own. Elements stay root structs of their own, bound to their slot by
+     * {@link #index(int)}.
+     */
+    @Override
+    public void bindToRoot(Struct root, int offset) {
+        this.root = root;
+        this.rootOffset += offset;
+    }
+
+    @Override
+    public int rootStructOffset() {
+        return rootOffset;
+    }
+
     @Override
     public void bind(GpuBuffer buffer, int offset) {
+        assert root == null : "Struct members are bound through their root struct.";
         struct.bind(buffer, offset);
         binding.setBuffer(buffer);
         binding.setOffset(offset);
@@ -29,23 +48,24 @@ public class SingletonStructArray <T extends Struct> implements StructArray<T> {
 
     @Override
     public void unbind() {
+        assert root == null : "Struct members are unbound through their root struct.";
         binding.unbind();
         struct.unbind();
     }
 
     @Override
     public DataBuffer cache() {
-        return binding.cache();
+        return root == null ? binding.cache() : root.getBuffer().cache().region(offset(), size());
     }
 
     @Override
     public GpuBuffer getBuffer() {
-        return binding.getBuffer();
+        return root == null ? binding.getBuffer() : root.getBuffer();
     }
 
     @Override
     public int offset() {
-        return binding.getOffset();
+        return root == null ? binding.getOffset() : root.offset() + rootOffset;
     }
 
     @Override
@@ -63,7 +83,7 @@ public class SingletonStructArray <T extends Struct> implements StructArray<T> {
         if (i >= length) {
             throw new IndexOutOfBoundsException("Index " + i + " out of bounds for length " + length);
         }
-        struct.bind(binding.getBuffer(), binding.getOffset() + stride * i);
+        struct.bind(getBuffer(), offset() + stride * i);
         return struct;
     }
 
@@ -72,7 +92,7 @@ public class SingletonStructArray <T extends Struct> implements StructArray<T> {
         if (i >= length) {
             throw new IndexOutOfBoundsException("Index " + i + " out of bounds for length " + length);
         }
-        struct.bind(binding.getBuffer(), binding.getOffset() + stride * i);
+        struct.bind(getBuffer(), offset() + stride * i);
         return struct;
     }
 

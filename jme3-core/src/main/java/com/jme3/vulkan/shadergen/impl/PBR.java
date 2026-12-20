@@ -2,14 +2,15 @@ package com.jme3.vulkan.shadergen.impl;
 
 import com.jme3.light.Light;
 import com.jme3.light.PackedLightBuffer;
-import com.jme3.math.ColorRGBA;
-import com.jme3.util.struct.StructLayout;
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.material.experimental.PBRTechnique;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.lib.Lighting;
-import com.jme3.vulkan.shadergen.struct.StructVar;
 import com.jme3.vulkan.shadergen.vars.*;
+
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.*;
 
 /**
  * Shader implementation for {@link PBRTechnique}, ported from the PBRLighting material: a
@@ -49,33 +50,31 @@ public class PBR extends InstancedShader {
     /**
      * A node's material, both as declared in the shader and as written by the technique.
      */
-    public static class Material extends StructVar {
-        public final Field<ColorRGBA, Vec4> baseColor = add(new Field<>(new ColorRGBA(), Vec4::new));
+    public static class Material extends Std430Struct {
+        public final ColorField baseColor = add(new ColorField());
         /**
          * Emitted color, only read if {@link #EMISSIVE} is true.
          */
-        public final Field<ColorRGBA, Vec4> emissive = add(new Field<>(new ColorRGBA(), Vec4::new));
-        public final Field<Float, Flt> metallic = add(new Field<>(0f, Flt::new));
-        public final Field<Float, Flt> roughness = add(new Field<>(0f, Flt::new));
-        public final Field<Float, Flt> emissivePower = add(new Field<>(0f, Flt::new));
-        public final Field<Float, Flt> emissiveIntensity = add(new Field<>(0f, Flt::new));
+        public final ColorField emissive = add(new ColorField());
+        public final FloatField metallic = add(new FloatField());
+        public final FloatField roughness = add(new FloatField());
+        public final FloatField emissivePower = add(new FloatField());
+        public final FloatField emissiveIntensity = add(new FloatField());
         /**
          * Alpha below which fragments are discarded, only read if {@link #DISCARD_ALPHA} is true.
          */
-        public final Field<Float, Flt> alphaDiscard = add(new Field<>(0f, Flt::new));
+        public final FloatField alphaDiscard = add(new FloatField());
         /**
          * -1 for DirectX style normal maps, 1 for OpenGL style ones.
          */
-        public final Field<Float, Flt> normalType = add(new Field<>(0f, Flt::new));
-        { setupLayout(StructLayout.std430); }
+        public final FloatField normalType = add(new FloatField());
     }
 
     /**
      * Every material, indexed by {@link #materialIndex material index}.
      */
-    public static class MaterialBlock extends StructVar {
-        public final RuntimeStructArray<Material> materials = add(new RuntimeStructArray<>(new Material()));
-        { setupLayout(StructLayout.std430); }
+    public static class MaterialBlock extends Std430Struct {
+        public final RuntimeArrayField<Material> materials = add(new RuntimeArrayField<>(new Material()));
     }
 
     private final Storage<MaterialBlock> materials = Global.storage(INSTANCE_SET, new MaterialBlock());
@@ -199,7 +198,7 @@ public class PBR extends InstancedShader {
         Vec3 viewDir = cameraPosition().sub(worldPosition).normalize().declare();
         Lighting.Surface surface = lighting.createSurface(worldPosition, viewDir, normal);
 
-        Vec4 baseColor = new Vec4(m.baseColor.use().toString()).declare();
+        Vec4 baseColor = new Vec4(var(m.baseColor).toString()).declare();
         If(VERTEX_COLOR.use(), () -> {
             baseColor.multLocal(vertColor);
         });
@@ -207,13 +206,13 @@ public class PBR extends InstancedShader {
             baseColor.multLocal(baseColorMap.use().sample(texCoord));
         });
         If(DISCARD_ALPHA.use(), () -> {
-            If(baseColor.a().lt(m.alphaDiscard.use()), this::Discard);
+            If(baseColor.a().lt(var(m.alphaDiscard)), this::Discard);
         });
         surface.albedo.set(baseColor.rgb());
         surface.alpha.set(baseColor.a());
 
-        surface.roughness.set(math.max(m.roughness.use(), Float(1e-4f)));
-        surface.metallic.set(math.max(m.metallic.use(), Float(0f)));
+        surface.roughness.set(math.max(var(m.roughness), Float(1e-4f)));
+        surface.metallic.set(math.max(var(m.metallic), Float(0f)));
         If(METALLICROUGHNESSMAP.use(), () -> {
             // ambient occlusion in red, roughness in green, metallic in blue
             Vec4 mr = metallicRoughnessMap.use().sample(texCoord).declare();
@@ -223,18 +222,18 @@ public class PBR extends InstancedShader {
 
         If(NORMALMAP.use(), () -> {
             lighting.computeTangentBasis(surface, tangent);
-            lighting.applyNormalMap(surface, normalMap.use().sample(texCoord), m.normalType.use());
+            lighting.applyNormalMap(surface, normalMap.use().sample(texCoord), var(m.normalType));
         });
 
         If(EMISSIVE.use().or(EMISSIVEMAP.use()), () -> {
             Vec4 emissive = new Vec4(1f, 1f, 1f, 1f).declare();
             If(EMISSIVE.use(), () -> {
-                emissive.multLocal(m.emissive.use());
+                emissive.multLocal(var(m.emissive));
             });
             If(EMISSIVEMAP.use(), () -> {
                 emissive.multLocal(emissiveMap.use().sample(texCoord));
             });
-            Flt scale = math.pow(emissive.a(), m.emissivePower.use()).mult(m.emissiveIntensity.use());
+            Flt scale = math.pow(emissive.a(), var(m.emissivePower)).mult(var(m.emissiveIntensity));
             surface.emission.set(emissive.rgb().mult(new Vec3(scale)));
         });
 
@@ -266,7 +265,7 @@ public class PBR extends InstancedShader {
      * @return the material at {@code index} of the material buffer
      */
     protected Material material(Int index) {
-        return materials.use().materials.index(index);
+        return index(materials.use().materials, index);
     }
 
     @Override

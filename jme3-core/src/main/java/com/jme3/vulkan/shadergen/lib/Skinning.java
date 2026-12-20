@@ -3,6 +3,8 @@ package com.jme3.vulkan.shadergen.lib;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.vars.*;
 
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.*;
+
 public class Skinning extends Shader {
 
     private final Storage<BoneMatrixBlock> bones = Global.storage(1, new BoneMatrixBlock());
@@ -12,10 +14,10 @@ public class Skinning extends Shader {
     }
     private void _skinningCompute(@In @Out Vec4 pos, @In @Out Vec3 norm, @In @Out Vec3 tan, UVec4 boneIndices, Vec4 boneWeights) {
         Mat4 mat = new Mat4().declare();
-        mat.addLocal(bones.use().matrices.index(boneIndices.x()).mult(boneWeights.x()));
-        mat.addLocal(bones.use().matrices.index(boneIndices.y()).mult(boneWeights.y()));
-        mat.addLocal(bones.use().matrices.index(boneIndices.z()).mult(boneWeights.z()));
-        mat.addLocal(bones.use().matrices.index(boneIndices.w()).mult(boneWeights.w()));
+        mat.addLocal(var(index(bones.use().matrices, boneIndices.x())).mult(boneWeights.x()));
+        mat.addLocal(var(index(bones.use().matrices, boneIndices.y())).mult(boneWeights.y()));
+        mat.addLocal(var(index(bones.use().matrices, boneIndices.z())).mult(boneWeights.z()));
+        mat.addLocal(var(index(bones.use().matrices, boneIndices.w())).mult(boneWeights.w()));
         pos.set(mat.mult(pos));
         Mat3 rot = mat.mat3().declare();
         norm.set(rot.mult(norm));

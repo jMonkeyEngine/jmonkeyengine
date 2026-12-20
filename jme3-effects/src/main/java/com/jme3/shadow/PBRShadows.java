@@ -5,6 +5,8 @@ import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.impl.PBR;
 import com.jme3.vulkan.shadergen.vars.*;
 
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.var;
+
 /**
  * The {@link PBR} shader, with entry points rendering shadows. Nodes cast shadows with the
  * {@value ShadowLibrary#PRE_SHADOW} entry points, which are PBR's own
@@ -54,7 +56,7 @@ public class PBRShadows extends PBR {
     public void postShadowFragment(@In(0) Vec3 worldPosition,
                                    @In(1) Vec3 worldNormal,
                                    @Out(0) Vec4 fragColor) {
-        Int pass = getPushConstants().use().shadowPass.use().declare();
+        Int pass = var(getPushConstants().use().shadowPass).declare();
         shadows.discardBackFace(pass, worldNormal, worldPosition);
         fragColor.set(shadows.getShadowColor(shadows.computeShadow(pass, worldPosition)));
     }
