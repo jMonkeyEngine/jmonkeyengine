@@ -177,6 +177,8 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
         if (instanceIndices.reserve(count) != instance) {
             throw new IllegalStateException("Instance buffers are out of step.");
         }
+        // note: multithreading can make this slightly faster but at the cost of far more CPU time spent. The main
+        // bottleneck for many instances seems to be memory reading/writing, not the actual work done.
         int firstInstance = instance;
         for (RenderBucket<K> b : buckets) {
             for (int i = 0, n = b.size(); i < n; i++, instance++) {
