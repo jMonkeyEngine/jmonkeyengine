@@ -37,9 +37,14 @@ import com.jme3.export.JmeExporter;
 import com.jme3.export.OutputCapsule;
 import com.jme3.export.Savable;
 import com.jme3.export.SavableClassUtil;
+import com.jme3.util.collections.IntMap;
+import com.jme3.util.collections.IntMap.Entry;
 import java.lang.reflect.Array;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
+import java.nio.ShortBuffer;
 import java.util.*;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -103,10 +108,49 @@ public class DOMOutputCapsule implements OutputCapsule {
         currentElement = (Element) currentElement.getParentNode();
     }
 
+    // helper function to reduce duplicate code.  uses the above helper to write a 2d array of any primitive type.
+    private void writePrimitiveArray2DHelper(Object[] value, String name) throws IOException {
+        appendElement(name);
+
+        XMLUtils.setAttribute(currentElement, XMLExporter.ATTRIBUTE_SIZE, String.valueOf(value.length));
+
+        // tag names are not used for anything by DOMInputCapsule, but for the sake of readability, it's nice to know what type of array this is.
+        String childNamePrefix = value.getClass().getComponentType().getSimpleName().toLowerCase();
+        childNamePrefix = childNamePrefix.replace("[]", "_array_");
+
+        for (int i = 0; i < value.length; i++) {
+            String childName = childNamePrefix + i;
+
+            if (value[i] != null) {
+                writePrimitiveArrayHelper(value[i], childName);
+            } else {
+                // empty tag
+                appendElement(childName);
+                currentElement = (Element) currentElement.getParentNode();
+            }
+        }
+
+        currentElement = (Element) currentElement.getParentNode();
+    }
+
+    @Override
+    public void write(byte value, String name, byte defVal) throws IOException {
+        if (value != defVal) {
+            XMLUtils.setAttribute(currentElement, name, String.valueOf(value));
+        }
+    }
+
     @Override
     public void write(byte[] value, String name, byte[] defVal) throws IOException {
         if (!Arrays.equals(value, defVal)) {
             writePrimitiveArrayHelper(value, name);
+        }
+    }
+
+    @Override
+    public void write(byte[][] value, String name, byte[][] defVal) throws IOException {
+        if (!Arrays.deepEquals(value, defVal)) {
+            writePrimitiveArray2DHelper(value, name);
         }
     }
 
@@ -125,6 +169,13 @@ public class DOMOutputCapsule implements OutputCapsule {
     }
 
     @Override
+    public void write(short[][] value, String name, short[][] defVal) throws IOException {
+        if (!Arrays.deepEquals(value, defVal)) {
+            writePrimitiveArray2DHelper(value, name);
+        }
+    }
+
+    @Override
     public void write(int value, String name, int defVal) throws IOException {
         if (value != defVal) {
             XMLUtils.setAttribute(currentElement, name, String.valueOf(value));
@@ -135,6 +186,34 @@ public class DOMOutputCapsule implements OutputCapsule {
     public void write(int[] value, String name, int[] defVal) throws IOException {
         if (!Arrays.equals(value, defVal)) {
             writePrimitiveArrayHelper(value, name);
+        }
+    }
+
+    @Override
+    public void write(int[][] value, String name, int[][] defVal) throws IOException {
+        if (!Arrays.deepEquals(value, defVal)) {
+            writePrimitiveArray2DHelper(value, name);
+        }
+    }
+
+    @Override
+    public void write(long value, String name, long defVal) throws IOException {
+        if (value != defVal) {
+            XMLUtils.setAttribute(currentElement, name, String.valueOf(value));
+        }
+    }
+
+    @Override
+    public void write(long[] value, String name, long[] defVal) throws IOException {
+        if (!Arrays.equals(value, defVal)) {
+            writePrimitiveArrayHelper(value, name);
+        }
+    }
+
+    @Override
+    public void write(long[][] value, String name, long[][] defVal) throws IOException {
+        if (!Arrays.deepEquals(value, defVal)) {
+            writePrimitiveArray2DHelper(value, name);
         }
     }
 
@@ -153,9 +232,51 @@ public class DOMOutputCapsule implements OutputCapsule {
     }
 
     @Override
+    public void write(float[][] value, String name, float[][] defVal) throws IOException {
+        if (!Arrays.deepEquals(value, defVal)) {
+            writePrimitiveArray2DHelper(value, name);
+        }
+    }
+
+    @Override
+    public void write(double value, String name, double defVal) throws IOException {
+        if (value != defVal) {
+            XMLUtils.setAttribute(currentElement, name, String.valueOf(value));
+        }
+    }
+
+    @Override
+    public void write(double[] value, String name, double[] defVal) throws IOException {
+        if (!Arrays.equals(value, defVal)) {
+            writePrimitiveArrayHelper(value, name);
+        }
+    }
+
+    @Override
+    public void write(double[][] value, String name, double[][] defVal) throws IOException {
+        if (!Arrays.deepEquals(value, defVal)) {
+            writePrimitiveArray2DHelper(value, name);
+        }
+    }
+
+    @Override
     public void write(boolean value, String name, boolean defVal) throws IOException {
         if (value != defVal) {
             XMLUtils.setAttribute(currentElement, name, String.valueOf(value));
+        }
+    }
+
+    @Override
+    public void write(boolean[] value, String name, boolean[] defVal) throws IOException {
+        if (!Arrays.equals(value, defVal)) {
+            writePrimitiveArrayHelper(value, name);
+        }
+    }
+
+    @Override
+    public void write(boolean[][] value, String name, boolean[][] defVal) throws IOException {
+        if (!Arrays.deepEquals(value, defVal)) {
+            writePrimitiveArray2DHelper(value, name);
         }
     }
 
@@ -190,10 +311,54 @@ public class DOMOutputCapsule implements OutputCapsule {
     }
 
     @Override
+    public void write(String[][] value, String name, String[][] defVal) throws IOException {
+        if (value == null || Arrays.deepEquals(value, defVal)) {
+            return;
+        }
+
+        appendElement(name);
+
+        XMLUtils.setAttribute(currentElement, XMLExporter.ATTRIBUTE_SIZE, String.valueOf(value.length));
+
+        for (int i = 0; i < value.length; i++) {
+            String childName = "string_array_" + i;
+
+            if (value[i] != null) {
+                write(value[i], childName, defVal != null ? defVal[i] : null);
+            } else {
+                // empty tag
+                appendElement(childName);
+                currentElement = (Element) currentElement.getParentNode();
+            }
+        }
+
+        currentElement = (Element) currentElement.getParentNode();
+    }
+
+    @Override
     public void write(Enum value, String name, Enum defVal) throws IOException {
         if (value != null && !value.equals(defVal)) {
             XMLUtils.setAttribute(currentElement, name, String.valueOf(value));
         }
+    }
+
+    @Override
+    public void write(BitSet value, String name, BitSet defVal) throws IOException {
+        if (value == null || value.equals(defVal)) {
+            return;
+        }
+
+        StringBuilder buf = new StringBuilder();
+        for (int i = 0; i < value.size(); i++) {
+            buf.append(value.get(i) ? "1 " : "0 ");
+        }
+        
+        if (buf.length() > 0) {
+            //remove last space
+            buf.setLength(buf.length() - 1);
+        }
+        
+        XMLUtils.setAttribute(currentElement, name, buf.toString());
     }
 
     @Override
@@ -275,14 +440,84 @@ public class DOMOutputCapsule implements OutputCapsule {
         currentElement = old;
     }
 
-    private void write(ByteBuffer value, String name, ByteBuffer defVal) throws IOException {
+    @Override
+    public void write(Savable[][] value, String name, Savable[][] defVal) throws IOException {
+        if (value == null || Arrays.deepEquals(value, defVal)) {
+            return;
+        }
+
+        Element old = currentElement;
+
+        appendElement(name);
+
+        XMLUtils.setAttribute(currentElement, XMLExporter.ATTRIBUTE_SIZE, String.valueOf(value.length));
+        for (int i = 0; i < value.length; i++) {
+            String childName = "savable_array_" + i;
+            if (value[i] != null) {
+                write(value[i], childName, null);
+            } else {
+                appendElement(childName);
+                currentElement = (Element) currentElement.getParentNode();
+            }
+        }
+
+        currentElement = old;
+    }
+
+    @Override
+    public void write(ByteBuffer value, String name, ByteBuffer defVal) throws IOException {
+        if (value == null || value.equals(defVal)) {
+            return;
+        }
+        
+        int position = value.position();
+        value.rewind();
+        byte[] array = new byte[value.remaining()];
+        value.get(array);
+        value.position(position);
+
+        writePrimitiveArrayHelper(array, name);
+    }
+
+    @Override
+    public void write(ShortBuffer value, String name, ShortBuffer defVal) throws IOException {
         if (value == null || value.equals(defVal)) {
             return;
         }
 
         int position = value.position();
         value.rewind();
-        byte[] array = new byte[value.remaining()];
+        short[] array = new short[value.remaining()];
+        value.get(array);
+        value.position(position);
+
+        writePrimitiveArrayHelper(array, name);
+    }
+
+    @Override
+    public void write(IntBuffer value, String name, IntBuffer defVal) throws IOException {
+        if (value == null || value.equals(defVal)) {
+            return;
+        }
+
+        int position = value.position();
+        value.rewind();
+        int[] array = new int[value.remaining()];
+        value.get(array);
+        value.position(position);
+
+        writePrimitiveArrayHelper(array, name);
+    }
+
+    @Override
+    public void write(FloatBuffer value, String name, FloatBuffer defVal) throws IOException {
+        if (value == null || value.equals(defVal)) {
+            return;
+        }
+
+        int position = value.position();
+        value.rewind();
+        float[] array = new float[value.remaining()];
         value.get(array);
         value.position(position);
 
@@ -312,6 +547,28 @@ public class DOMOutputCapsule implements OutputCapsule {
     }
 
     @Override
+    public void writeFloatBufferArrayList(ArrayList<FloatBuffer> value, String name, ArrayList<FloatBuffer> defVal) throws IOException {
+        if (value == null || value.equals(defVal)) {
+            return;
+        }
+
+        appendElement(name);
+
+        XMLUtils.setAttribute(currentElement, XMLExporter.ATTRIBUTE_SIZE, String.valueOf(value.size()));
+        for (int i = 0; i < value.size(); i++) {
+            String childName = "float_buffer_" + i;
+            if (value.get(i) != null) {
+                write(value.get(i), childName, null);
+            } else {
+                appendElement(childName);
+                currentElement = (Element) currentElement.getParentNode();
+            }
+        }
+
+        currentElement = (Element) currentElement.getParentNode();
+    }
+
+    @Override
     public void writeSavableArrayList(ArrayList value, String name, ArrayList defVal) throws IOException {
         if (value == null || value.equals(defVal)) {
             return;
@@ -329,5 +586,114 @@ public class DOMOutputCapsule implements OutputCapsule {
         }
 
         write(savableArray, name, null);
+    }
+
+    @Override
+    public void writeSavableArrayListArray(ArrayList[] value, String name, ArrayList[] defVal) throws IOException {
+        if (value == null || Arrays.equals(value, defVal)) {
+            return;
+        }
+
+        Element old = currentElement;
+
+        appendElement(name);
+        XMLUtils.setAttribute(currentElement, XMLExporter.ATTRIBUTE_SIZE, String.valueOf(value.length));
+        for (int i = 0; i < value.length; i++) {
+            String childName = "savable_list_" + i;
+            if(value[i] != null){
+                writeSavableArrayList(value[i], childName, null);
+            }else{
+                appendElement(childName);
+                currentElement = (Element) currentElement.getParentNode();
+            }
+        }
+
+        currentElement = old;
+    }
+
+    @Override
+    public void writeSavableArrayListArray2D(ArrayList[][] value, String name, ArrayList[][] defVal) throws IOException {
+        if (value == null || Arrays.equals(value, defVal)) {
+            return;
+        }
+
+        Element old = currentElement;
+
+        appendElement(name);
+
+        XMLUtils.setAttribute(currentElement, XMLExporter.ATTRIBUTE_SIZE, String.valueOf(value.length));
+        for (int i = 0; i < value.length; i++) {
+            String childName = "savable_list_array_" + i;
+            if(value[i] != null){
+                writeSavableArrayListArray(value[i], childName, null);
+            }else{
+                appendElement(childName);
+                currentElement = (Element) currentElement.getParentNode();
+            }
+        }
+
+        currentElement = old;
+    }
+
+    @Override
+    public void writeSavableMap(Map<? extends Savable, ? extends Savable> map, String name, Map<? extends Savable, ? extends Savable> defVal) throws IOException {
+        if (map == null || map.equals(defVal)) {
+            return;
+        }
+
+        Element stringMap = appendElement(name);
+
+        Iterator<? extends Savable> keyIterator = map.keySet().iterator();
+        while(keyIterator.hasNext()) {
+            Savable key = keyIterator.next();
+            Element mapEntry = appendElement(XMLExporter.ELEMENT_MAPENTRY);
+            write(key, XMLExporter.ELEMENT_KEY, null);
+            Savable value = map.get(key);
+            write(value, XMLExporter.ELEMENT_VALUE, null);
+            currentElement = stringMap;
+        }
+
+        currentElement = (Element) stringMap.getParentNode();
+    }
+
+    @Override
+    public void writeStringSavableMap(Map<String, ? extends Savable> map, String name, Map<String, ? extends Savable> defVal) throws IOException {
+        if (map == null || map.equals(defVal)) {
+            return;
+        }
+
+        Element stringMap = appendElement(name);
+
+        Iterator<String> keyIterator = map.keySet().iterator();
+        while(keyIterator.hasNext()) {
+            String key = keyIterator.next();
+            Element mapEntry = appendElement("MapEntry");
+            XMLUtils.setAttribute(mapEntry, "key", key);
+            Savable s = map.get(key);
+            write(s, "Savable", null);
+            currentElement = stringMap;
+        }
+
+        currentElement = (Element) stringMap.getParentNode();
+    }
+
+    @Override
+    public void writeIntSavableMap(IntMap<? extends Savable> map, String name, IntMap<? extends Savable> defVal) throws IOException {
+        if (map == null || map.equals(defVal)) {
+            return;
+        }
+
+        Element stringMap = appendElement(name);
+
+        for(Entry<? extends Savable> entry : map) {
+            int key = entry.getKey();
+            Element mapEntry = appendElement("MapEntry");
+            XMLUtils.setAttribute(mapEntry, "key", Integer.toString(key));
+            Savable s = entry.getValue();
+            write(s, "Savable", null);
+            currentElement = stringMap;
+        }
+
+        currentElement = (Element) stringMap.getParentNode();
     }
 }

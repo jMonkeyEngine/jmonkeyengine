@@ -35,6 +35,7 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.Savable;
 import com.jme3.export.SavableClassUtil;
 import com.jme3.util.BufferUtils;
+import com.jme3.util.collections.IntMap;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -43,20 +44,20 @@ import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.Collections;
 import java.util.HashMap;
+import java.util.Map;
 
 /**
  * @author Joshua Slack
  */
 final class BinaryInputCapsule implements InputCapsule {
 
-    private final BinaryImporter importer;
-    private final BinaryClassObject cObj;
-    private final Class savableType;
-    private HashMap<Byte, Object> fieldData;
+    protected BinaryImporter importer;
+    protected BinaryClassObject cObj;
+    protected Class savableType;
+    protected HashMap<Byte, Object> fieldData;
 
-    private int index = 0;
+    protected int index = 0;
 
     public BinaryInputCapsule(BinaryImporter importer, Class savableType, BinaryClassObject bco) {
         this.importer = importer;
@@ -64,12 +65,6 @@ final class BinaryInputCapsule implements InputCapsule {
         this.savableType = savableType;
     }
 
-    /**
-     * Decodes every field of the capsule. Fields have no length prefix, so a
-     * decoder is kept for every type code, including types that
-     * {@link com.jme3.export.OutputCapsule} no longer writes, so that older
-     * files can still be parsed.
-     */
     public void setContent(byte[] content, int start, int limit) throws IOException {
         fieldData = new HashMap<Byte, Object>();
         for (index = start; index < limit;) {
@@ -82,47 +77,170 @@ final class BinaryInputCapsule implements InputCapsule {
                 throw new IOException("Unknown J3O field alias: " + (alias & 0xff));
             }
 
-            Object value;
+            Object value = null;
             switch (field.type) {
-                case BinaryClassField.BITSET: value = readBitSet(content); break;
-                case BinaryClassField.BOOLEAN: value = readBoolean(content); break;
-                case BinaryClassField.BOOLEAN_1D: value = readBooleanArray(content); break;
-                case BinaryClassField.BOOLEAN_2D: value = readBooleanArray2D(content); break;
-                case BinaryClassField.BYTE: value = readByte(content); break;
-                case BinaryClassField.BYTE_1D: value = readByteArray(content); break;
-                case BinaryClassField.BYTE_2D: value = readByteArray2D(content); break;
-                case BinaryClassField.BYTEBUFFER: value = readByteBuffer(content); break;
-                case BinaryClassField.DOUBLE: value = readDouble(content); break;
-                case BinaryClassField.DOUBLE_1D: value = readDoubleArray(content); break;
-                case BinaryClassField.DOUBLE_2D: value = readDoubleArray2D(content); break;
-                case BinaryClassField.FLOAT: value = readFloat(content); break;
-                case BinaryClassField.FLOAT_1D: value = readFloatArray(content); break;
-                case BinaryClassField.FLOAT_2D: value = readFloatArray2D(content); break;
-                case BinaryClassField.FLOATBUFFER: value = readFloatBuffer(content); break;
-                case BinaryClassField.FLOATBUFFER_ARRAYLIST: value = readFloatBufferArrayList(content); break;
-                case BinaryClassField.BYTEBUFFER_ARRAYLIST: value = readByteBufferArrayList(content); break;
-                case BinaryClassField.INT: value = readInt(content); break;
-                case BinaryClassField.INT_1D: value = readIntArray(content); break;
-                case BinaryClassField.INT_2D: value = readIntArray2D(content); break;
-                case BinaryClassField.INTBUFFER: value = readIntBuffer(content); break;
-                case BinaryClassField.LONG: value = readLong(content); break;
-                case BinaryClassField.LONG_1D: value = readLongArray(content); break;
-                case BinaryClassField.LONG_2D: value = readLongArray2D(content); break;
-                case BinaryClassField.SAVABLE: value = readSavable(content); break;
-                case BinaryClassField.SAVABLE_1D: case BinaryClassField.SAVABLE_ARRAYLIST: value = readSavableArray(content); break;
-                case BinaryClassField.SAVABLE_2D: case BinaryClassField.SAVABLE_ARRAYLIST_1D: value = readSavableArray2D(content); break;
-                case BinaryClassField.SAVABLE_ARRAYLIST_2D: value = readSavableArray3D(content); break;
-                case BinaryClassField.SAVABLE_MAP: value = readSavableMap(content); break;
-                case BinaryClassField.STRING_SAVABLE_MAP: value = readStringSavableMap(content); break;
-                case BinaryClassField.INT_SAVABLE_MAP: value = readIntSavableMap(content); break;
-                case BinaryClassField.SHORT: value = readShort(content); break;
-                case BinaryClassField.SHORT_1D: value = readShortArray(content); break;
-                case BinaryClassField.SHORT_2D: value = readShortArray2D(content); break;
-                case BinaryClassField.SHORTBUFFER: value = readShortBuffer(content); break;
-                case BinaryClassField.STRING: value = readString(content); break;
-                case BinaryClassField.STRING_1D: value = readStringArray(content); break;
-                case BinaryClassField.STRING_2D: value = readStringArray2D(content); break;
-                default: throw new IOException("Unknown J3O field type: " + field.type);
+                case BinaryClassField.BITSET: {
+                    value = readBitSet(content);
+                    break;
+                }
+                case BinaryClassField.BOOLEAN: {
+                    value = readBoolean(content);
+                    break;
+                }
+                case BinaryClassField.BOOLEAN_1D: {
+                    value = readBooleanArray(content);
+                    break;
+                }
+                case BinaryClassField.BOOLEAN_2D: {
+                    value = readBooleanArray2D(content);
+                    break;
+                }
+                case BinaryClassField.BYTE: {
+                    value = readByte(content);
+                    break;
+                }
+                case BinaryClassField.BYTE_1D: {
+                    value = readByteArray(content);
+                    break;
+                }
+                case BinaryClassField.BYTE_2D: {
+                    value = readByteArray2D(content);
+                    break;
+                }
+                case BinaryClassField.BYTEBUFFER: {
+                    value = readByteBuffer(content);
+                    break;
+                }
+                case BinaryClassField.DOUBLE: {
+                    value = readDouble(content);
+                    break;
+                }
+                case BinaryClassField.DOUBLE_1D: {
+                    value = readDoubleArray(content);
+                    break;
+                }
+                case BinaryClassField.DOUBLE_2D: {
+                    value = readDoubleArray2D(content);
+                    break;
+                }
+                case BinaryClassField.FLOAT: {
+                    value = readFloat(content);
+                    break;
+                }
+                case BinaryClassField.FLOAT_1D: {
+                    value = readFloatArray(content);
+                    break;
+                }
+                case BinaryClassField.FLOAT_2D: {
+                    value = readFloatArray2D(content);
+                    break;
+                }
+                case BinaryClassField.FLOATBUFFER: {
+                    value = readFloatBuffer(content);
+                    break;
+                }
+                case BinaryClassField.FLOATBUFFER_ARRAYLIST: {
+                    value = readFloatBufferArrayList(content);
+                    break;
+                }
+                case BinaryClassField.BYTEBUFFER_ARRAYLIST: {
+                    value = readByteBufferArrayList(content);
+                    break;
+                }
+                case BinaryClassField.INT: {
+                    value = readInt(content);
+                    break;
+                }
+                case BinaryClassField.INT_1D: {
+                    value = readIntArray(content);
+                    break;
+                }
+                case BinaryClassField.INT_2D: {
+                    value = readIntArray2D(content);
+                    break;
+                }
+                case BinaryClassField.INTBUFFER: {
+                    value = readIntBuffer(content);
+                    break;
+                }
+                case BinaryClassField.LONG: {
+                    value = readLong(content);
+                    break;
+                }
+                case BinaryClassField.LONG_1D: {
+                    value = readLongArray(content);
+                    break;
+                }
+                case BinaryClassField.LONG_2D: {
+                    value = readLongArray2D(content);
+                    break;
+                }
+                case BinaryClassField.SAVABLE: {
+                    value = readSavable(content);
+                    break;
+                }
+                case BinaryClassField.SAVABLE_1D: {
+                    value = readSavableArray(content);
+                    break;
+                }
+                case BinaryClassField.SAVABLE_2D: {
+                    value = readSavableArray2D(content);
+                    break;
+                }
+                case BinaryClassField.SAVABLE_ARRAYLIST: {
+                    value = readSavableArray(content);
+                    break;
+                }
+                case BinaryClassField.SAVABLE_ARRAYLIST_1D: {
+                    value = readSavableArray2D(content);
+                    break;
+                }
+                case BinaryClassField.SAVABLE_ARRAYLIST_2D: {
+                    value = readSavableArray3D(content);
+                    break;
+                }
+                case BinaryClassField.SAVABLE_MAP: {
+                    value = readSavableMap(content);
+                    break;
+                }
+                case BinaryClassField.STRING_SAVABLE_MAP: {
+                    value = readStringSavableMap(content);
+                    break;
+                }
+                case BinaryClassField.INT_SAVABLE_MAP: {
+                    value = readIntSavableMap(content);
+                    break;
+                }
+                case BinaryClassField.SHORT: {
+                    value = readShort(content);
+                    break;
+                }
+                case BinaryClassField.SHORT_1D: {
+                    value = readShortArray(content);
+                    break;
+                }
+                case BinaryClassField.SHORT_2D: {
+                    value = readShortArray2D(content);
+                    break;
+                }
+                case BinaryClassField.SHORTBUFFER: {
+                    value = readShortBuffer(content);
+                    break;
+                }
+                case BinaryClassField.STRING: {
+                    value = readString(content);
+                    break;
+                }
+                case BinaryClassField.STRING_1D: {
+                    value = readStringArray(content);
+                    break;
+                }
+                case BinaryClassField.STRING_2D: {
+                    value = readStringArray2D(content);
+                    break;
+                }
+                default:
+                    throw new IOException("Unknown J3O field type: " + field.type);
             }
 
             fieldData.put(alias, value);
@@ -136,11 +254,45 @@ final class BinaryInputCapsule implements InputCapsule {
     }
 
     @Override
+    public BitSet readBitSet(String name, BitSet defVal) throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (BitSet) fieldData.get(field.alias);
+    }
+
+    @Override
     public boolean readBoolean(String name, boolean defVal) throws IOException {
         BinaryClassField field = cObj.nameFields.get(name);
         if (field == null || !fieldData.containsKey(field.alias))
             return defVal;
-        return (Boolean) fieldData.get(field.alias);
+        return ((Boolean) fieldData.get(field.alias)).booleanValue();
+    }
+
+    @Override
+    public boolean[] readBooleanArray(String name, boolean[] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (boolean[]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public boolean[][] readBooleanArray2D(String name, boolean[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (boolean[][]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public byte readByte(String name, byte defVal) throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return ((Byte) fieldData.get(field.alias)).byteValue();
     }
 
     @Override
@@ -149,6 +301,24 @@ final class BinaryInputCapsule implements InputCapsule {
         if (field == null || !fieldData.containsKey(field.alias))
             return defVal;
         return (byte[]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public byte[][] readByteArray2D(String name, byte[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (byte[][]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public ByteBuffer readByteBuffer(String name, ByteBuffer defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (ByteBuffer) fieldData.get(field.alias);
     }
 
     @SuppressWarnings("unchecked")
@@ -162,11 +332,37 @@ final class BinaryInputCapsule implements InputCapsule {
     }
 
     @Override
+    public double readDouble(String name, double defVal) throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return ((Double) fieldData.get(field.alias)).doubleValue();
+    }
+
+    @Override
+    public double[] readDoubleArray(String name, double[] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (double[]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public double[][] readDoubleArray2D(String name, double[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (double[][]) fieldData.get(field.alias);
+    }
+
+    @Override
     public float readFloat(String name, float defVal) throws IOException {
         BinaryClassField field = cObj.nameFields.get(name);
         if (field == null || !fieldData.containsKey(field.alias))
             return defVal;
-        return (Float) fieldData.get(field.alias);
+        return ((Float) fieldData.get(field.alias)).floatValue();
     }
 
     @Override
@@ -179,6 +375,15 @@ final class BinaryInputCapsule implements InputCapsule {
     }
 
     @Override
+    public float[][] readFloatArray2D(String name, float[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (float[][]) fieldData.get(field.alias);
+    }
+
+    @Override
     public FloatBuffer readFloatBuffer(String name, FloatBuffer defVal)
             throws IOException {
         BinaryClassField field = cObj.nameFields.get(name);
@@ -187,12 +392,22 @@ final class BinaryInputCapsule implements InputCapsule {
         return (FloatBuffer) fieldData.get(field.alias);
     }
 
+    @SuppressWarnings("unchecked")
+    @Override
+    public ArrayList<FloatBuffer> readFloatBufferArrayList(String name,
+            ArrayList<FloatBuffer> defVal) throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (ArrayList<FloatBuffer>) fieldData.get(field.alias);
+    }
+
     @Override
     public int readInt(String name, int defVal) throws IOException {
         BinaryClassField field = cObj.nameFields.get(name);
         if (field == null || !fieldData.containsKey(field.alias))
             return defVal;
-        return (Integer) fieldData.get(field.alias);
+        return ((Integer) fieldData.get(field.alias)).intValue();
     }
 
     @Override
@@ -201,6 +416,49 @@ final class BinaryInputCapsule implements InputCapsule {
         if (field == null || !fieldData.containsKey(field.alias))
             return defVal;
         return (int[]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public int[][] readIntArray2D(String name, int[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (int[][]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public IntBuffer readIntBuffer(String name, IntBuffer defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (IntBuffer) fieldData.get(field.alias);
+    }
+
+    @Override
+    public long readLong(String name, long defVal) throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return ((Long) fieldData.get(field.alias)).longValue();
+    }
+
+    @Override
+    public long[] readLongArray(String name, long[] defVal) throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (long[]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public long[][] readLongArray2D(String name, long[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (long[][]) fieldData.get(field.alias);
     }
 
     @Override
@@ -247,13 +505,93 @@ final class BinaryInputCapsule implements InputCapsule {
         }
     }
 
+    @Override
+    public Savable[][] readSavableArray2D(String name, Savable[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null ||!fieldData.containsKey(field.alias))
+            return defVal;
+        Object[][] values = (Object[][]) fieldData.get(field.alias);
+        if (values instanceof ID[][]) {
+            Savable[][] savables = new Savable[values.length][];
+            for (int i = 0; i < values.length; i++) {
+                if (values[i] != null) {
+                    savables[i] = resolveIDs(values[i]);
+                } else savables[i] = null;
+            }
+            values = savables;
+            fieldData.put(field.alias, values);
+        }
+        return (Savable[][]) values;
+    }
+
+    public Savable[][][] readSavableArray3D(String name, Savable[][][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        Object[][][] values = (Object[][][]) fieldData.get(field.alias);
+        if (values instanceof ID[][][]) {
+            Savable[][][] savables = new Savable[values.length][][];
+            for (int i = 0; i < values.length; i++) {
+                if (values[i] != null) {
+                    savables[i] = new Savable[values[i].length][];
+                    for (int j = 0; j < values[i].length; j++) {
+                        savables[i][j] = resolveIDs(values[i][j]);
+                    }
+                } else savables[i] = null;
+            }
+            fieldData.put(field.alias, savables);
+            return savables;
+        } else
+            return defVal;
+    }
+
     private ArrayList<Savable> savableArrayListFromArray(Savable[] savables) {
         if(savables == null) {
             return null;
         }
         ArrayList<Savable> arrayList = new ArrayList<>(savables.length);
-        Collections.addAll(arrayList, savables);
+        for (int x = 0; x < savables.length; x++) {
+            arrayList.add(savables[x]);
+        }
         return arrayList;
+    }
+
+    // Assumes array of size 2 arrays where pos 0 is key and pos 1 is value.
+    private Map<Savable, Savable> savableMapFrom2DArray(Savable[][] savables) {
+        if(savables == null) {
+            return null;
+        }
+        Map<Savable, Savable> map = new HashMap<>(savables.length);
+        for (int x = 0; x < savables.length; x++) {
+            map.put(savables[x][0], savables[x][1]);
+        }
+        return map;
+    }
+
+    private Map<String, Savable> stringSavableMapFromKV(String[] keys, Savable[] values) {
+        if(keys == null || values == null) {
+            return null;
+        }
+
+        Map<String, Savable> map = new HashMap<>(keys.length);
+        for (int x = 0; x < keys.length; x++)
+            map.put(keys[x], values[x]);
+
+        return map;
+    }
+
+    private IntMap<Savable> intSavableMapFromKV(int[] keys, Savable[] values) {
+        if(keys == null || values == null) {
+            return null;
+        }
+
+        IntMap<Savable> map = new IntMap<>(keys.length);
+        for (int x = 0; x < keys.length; x++)
+            map.put(keys[x], values[x]);
+
+        return map;
     }
 
     @Override
@@ -273,11 +611,113 @@ final class BinaryInputCapsule implements InputCapsule {
     }
 
     @Override
+    public ArrayList[] readSavableArrayListArray(String name, ArrayList[] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        Object value = fieldData.get(field.alias);
+        if (value instanceof ID[][]) {
+            // read 2D Savable array and convert to ArrayList array
+            Savable[][] savables = readSavableArray2D(name, null);
+            if (savables != null) {
+                ArrayList[] arrayLists = new ArrayList[savables.length];
+                for (int i = 0; i < savables.length; i++) {
+                    arrayLists[i] = savableArrayListFromArray(savables[i]);
+                }
+                value = arrayLists;
+            } else
+                value = defVal;
+            fieldData.put(field.alias, value);
+        }
+        return (ArrayList[]) value;
+    }
+
+    @Override
+    public ArrayList[][] readSavableArrayListArray2D(String name,
+            ArrayList[][] defVal) throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        Object value = fieldData.get(field.alias);
+        if (value instanceof ID[][][]) {
+            // read 3D Savable array and convert to 2D ArrayList array
+            Savable[][][] savables = readSavableArray3D(name, null);
+            if (savables != null && savables.length > 0) {
+                ArrayList[][] arrayLists = new ArrayList[savables.length][];
+                for (int i = 0; i < savables.length; i++) {
+                    arrayLists[i] = new ArrayList[savables[i].length];
+                    for (int j = 0; j < savables[i].length; j++) {
+                        arrayLists[i][j] = savableArrayListFromArray(savables[i][j]);
+                    }
+                }
+                value = arrayLists;
+            } else
+                value = defVal;
+            fieldData.put(field.alias, value);
+        }
+        return (ArrayList[][]) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public Map<? extends Savable, ? extends Savable> readSavableMap(String name, Map<? extends Savable, ? extends Savable> defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        Object value = fieldData.get(field.alias);
+        if (value instanceof ID[][]) {
+            // read Savable array and convert to Map
+            Savable[][] savables = readSavableArray2D(name, null);
+            value = savableMapFrom2DArray(savables);
+            fieldData.put(field.alias, value);
+        }
+        return (Map<? extends Savable, ? extends Savable>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public Map<String, ? extends Savable> readStringSavableMap(String name, Map<String, ? extends Savable> defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        Object value = fieldData.get(field.alias);
+        if (value instanceof StringIDMap) {
+            // read Savable array and convert to Map values
+            StringIDMap in = (StringIDMap) value;
+            Savable[] values = resolveIDs(in.values);
+            value = stringSavableMapFromKV(in.keys, values);
+            fieldData.put(field.alias, value);
+        }
+        return (Map<String, Savable>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public IntMap<? extends Savable> readIntSavableMap(String name, IntMap<? extends Savable> defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        Object value = fieldData.get(field.alias);
+        if (value instanceof IntIDMap) {
+            // read Savable array and convert to Map values
+            IntIDMap in = (IntIDMap) value;
+            Savable[] values = resolveIDs(in.values);
+            value = intSavableMapFromKV(in.keys, values);
+            fieldData.put(field.alias, value);
+        }
+        return (IntMap<Savable>) value;
+    }
+
+    @Override
     public short readShort(String name, short defVal) throws IOException {
         BinaryClassField field = cObj.nameFields.get(name);
         if (field == null || !fieldData.containsKey(field.alias))
             return defVal;
-        return (Short) fieldData.get(field.alias);
+        return ((Short) fieldData.get(field.alias)).shortValue();
     }
 
     @Override
@@ -287,6 +727,24 @@ final class BinaryInputCapsule implements InputCapsule {
         if (field == null || !fieldData.containsKey(field.alias))
             return defVal;
         return (short[]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public short[][] readShortArray2D(String name, short[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (short[][]) fieldData.get(field.alias);
+    }
+
+    @Override
+    public ShortBuffer readShortBuffer(String name, ShortBuffer defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (ShortBuffer) fieldData.get(field.alias);
     }
 
     @Override
@@ -305,6 +763,16 @@ final class BinaryInputCapsule implements InputCapsule {
             return defVal;
         return (String[]) fieldData.get(field.alias);
     }
+
+    @Override
+    public String[][] readStringArray2D(String name, String[][] defVal)
+            throws IOException {
+        BinaryClassField field = cObj.nameFields.get(name);
+        if (field == null || !fieldData.containsKey(field.alias))
+            return defVal;
+        return (String[][]) fieldData.get(field.alias);
+    }
+
 
     private int checkedLength(int length) throws IOException {
         if (length == BinaryOutputCapsule.NULL_OBJECT) {
@@ -334,21 +802,21 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // byte primitive
 
-    private byte readByte(byte[] content) throws IOException {
+    protected byte readByte(byte[] content) throws IOException {
         requireRemaining(content, 1);
         byte value = content[index];
         index++;
         return value;
     }
 
-    private byte readByteForBuffer(byte[] content) throws IOException {
+    protected byte readByteForBuffer(byte[] content) throws IOException {
         requireRemaining(content, 1);
         byte value = content[index];
         index++;
         return value;
     }
 
-    private byte[] readByteArray(byte[] content) throws IOException {
+    protected byte[] readByteArray(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -359,7 +827,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private byte[][] readByteArray2D(byte[] content) throws IOException {
+    protected byte[][] readByteArray2D(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -371,7 +839,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // int primitive
 
-    private int readIntForBuffer(byte[] content) throws IOException {
+    protected int readIntForBuffer(byte[] content) throws IOException {
         requireRemaining(content, 4);
         int number = ((content[index+3] & 0xFF) << 24)
                    + ((content[index+2] & 0xFF) << 16)
@@ -381,7 +849,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return number;
     }
 
-    private int readInt(byte[] content) throws IOException {
+    protected int readInt(byte[] content) throws IOException {
         byte[] bytes = inflateFrom(content, index);
         index += 1 + bytes.length;
         if (bytes.length > 4) {
@@ -395,7 +863,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private int[] readIntArray(byte[] content) throws IOException {
+    protected int[] readIntArray(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -406,7 +874,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private int[][] readIntArray2D(byte[] content) throws IOException {
+    protected int[][] readIntArray2D(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -418,19 +886,19 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // float primitive
 
-    private float readFloat(byte[] content) throws IOException {
+    protected float readFloat(byte[] content) throws IOException {
         requireRemaining(content, 4);
         float value = ByteUtils.convertFloatFromBytes(content, index);
         index += 4;
         return value;
     }
 
-    private float readFloatForBuffer(byte[] content) throws IOException {
+    protected float readFloatForBuffer(byte[] content) throws IOException {
         int number = readIntForBuffer(content);
         return Float.intBitsToFloat(number);
     }
 
-    private float[] readFloatArray(byte[] content) throws IOException {
+    protected float[] readFloatArray(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -441,7 +909,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private float[][] readFloatArray2D(byte[] content) throws IOException {
+    protected float[][] readFloatArray2D(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -453,14 +921,14 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // double primitive
 
-    private double readDouble(byte[] content) throws IOException {
+    protected double readDouble(byte[] content) throws IOException {
         requireRemaining(content, 8);
         double value = ByteUtils.convertDoubleFromBytes(content, index);
         index += 8;
         return value;
     }
 
-    private double[] readDoubleArray(byte[] content) throws IOException {
+    protected double[] readDoubleArray(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -471,7 +939,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private double[][] readDoubleArray2D(byte[] content) throws IOException {
+    protected double[][] readDoubleArray2D(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -483,17 +951,18 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // long primitive
 
-    private long readLong(byte[] content) throws IOException {
+    protected long readLong(byte[] content) throws IOException {
         byte[] bytes = inflateFrom(content, index);
         index += 1 + bytes.length;
         if (bytes.length > 8) {
             throw new IOException("Invalid J3O long byte length: " + bytes.length);
         }
         bytes = ByteUtils.rightAlignBytes(bytes, 8);
-        return ByteUtils.convertLongFromBytes(bytes);
+        long value = ByteUtils.convertLongFromBytes(bytes);
+        return value;
     }
 
-    private long[] readLongArray(byte[] content) throws IOException {
+    protected long[] readLongArray(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -504,7 +973,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private long[][] readLongArray2D(byte[] content) throws IOException {
+    protected long[][] readLongArray2D(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -516,22 +985,22 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // short primitive
 
-    private short readShort(byte[] content) throws IOException {
+    protected short readShort(byte[] content) throws IOException {
         requireRemaining(content, 2);
         short value = ByteUtils.convertShortFromBytes(content, index);
         index += 2;
         return value;
     }
 
-    private short readShortForBuffer(byte[] content) throws IOException {
+    protected short readShortForBuffer(byte[] content) throws IOException {
         requireRemaining(content, 2);
-        short number = (short) ((content[index] & 0xFF)
+        short number = (short) ((content[index+0] & 0xFF)
                              + ((content[index+1] & 0xFF) << 8));
         index += 2;
         return number;
     }
 
-    private short[] readShortArray(byte[] content) throws IOException {
+    protected short[] readShortArray(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -542,7 +1011,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private short[][] readShortArray2D(byte[] content) throws IOException {
+    protected short[][] readShortArray2D(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -554,14 +1023,14 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // boolean primitive
 
-    private boolean readBoolean(byte[] content) throws IOException {
+    protected boolean readBoolean(byte[] content) throws IOException {
         requireRemaining(content, 1);
         boolean value = ByteUtils.convertBooleanFromBytes(content, index);
         index += 1;
         return value;
     }
 
-    private boolean[] readBooleanArray(byte[] content) throws IOException {
+    protected boolean[] readBooleanArray(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -572,7 +1041,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private boolean[][] readBooleanArray2D(byte[] content) throws IOException {
+    protected boolean[][] readBooleanArray2D(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -582,7 +1051,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private String readString(byte[] content) throws IOException {
+    protected String readString(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -596,7 +1065,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return new String(bytes, StandardCharsets.UTF_8);
     }
 
-    private String[] readStringArray(byte[] content) throws IOException {
+    protected String[] readStringArray(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -607,7 +1076,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return value;
     }
 
-    private String[][] readStringArray2D(byte[] content) throws IOException {
+    protected String[][] readStringArray2D(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -619,7 +1088,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // BitSet
 
-    private BitSet readBitSet(byte[] content) throws IOException {
+    protected BitSet readBitSet(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -632,7 +1101,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // INFLATOR for int and long
 
-    private static byte[] inflateFrom(byte[] contents, int index) throws IOException {
+    protected static byte[] inflateFrom(byte[] contents, int index) throws IOException {
         if (index < 0 || index >= contents.length) {
             throw new IOException("Truncated J3O compressed number at payload offset " + index);
         }
@@ -657,7 +1126,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // BinarySavable
 
-    private ID readSavable(byte[] content) throws IOException {
+    protected ID readSavable(byte[] content) throws IOException {
         int id = readInt(content);
         if (id == BinaryOutputCapsule.NULL_OBJECT) {
             return null;
@@ -668,7 +1137,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // BinarySavable array
 
-    private ID[] readSavableArray(byte[] content) throws IOException {
+    protected ID[] readSavableArray(byte[] content) throws IOException {
         int elements = checkedLength(readInt(content));
         if (elements == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -680,7 +1149,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return rVal;
     }
 
-    private ID[][] readSavableArray2D(byte[] content) throws IOException {
+    protected ID[][] readSavableArray2D(byte[] content) throws IOException {
         int elements = checkedLength(readInt(content));
         if (elements == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -691,7 +1160,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return rVal;
     }
 
-    private ID[][][] readSavableArray3D(byte[] content) throws IOException {
+    protected ID[][][] readSavableArray3D(byte[] content) throws IOException {
         int elements = checkedLength(readInt(content));
         if (elements == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -704,7 +1173,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // BinarySavable map
 
-    private ID[][] readSavableMap(byte[] content) throws IOException {
+    protected ID[][] readSavableMap(byte[] content) throws IOException {
         int elements = checkedLength(readInt(content));
         if (elements == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -715,7 +1184,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return rVal;
     }
 
-    private StringIDMap readStringSavableMap(byte[] content) throws IOException {
+    protected StringIDMap readStringSavableMap(byte[] content) throws IOException {
         int elements = checkedLength(readInt(content));
         if (elements == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -727,7 +1196,7 @@ final class BinaryInputCapsule implements InputCapsule {
         return rVal;
     }
 
-    private IntIDMap readIntSavableMap(byte[] content) throws IOException {
+    protected IntIDMap readIntSavableMap(byte[] content) throws IOException {
         int elements = checkedLength(readInt(content));
         if (elements == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -739,9 +1208,10 @@ final class BinaryInputCapsule implements InputCapsule {
         return rVal;
     }
 
+
     // ArrayList<FloatBuffer>
 
-    private ArrayList<FloatBuffer> readFloatBufferArrayList(byte[] content)
+    protected ArrayList<FloatBuffer> readFloatBufferArrayList(byte[] content)
             throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT) {
@@ -756,7 +1226,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // ArrayList<ByteBuffer>
 
-    private ArrayList<ByteBuffer> readByteBufferArrayList(byte[] content)
+    protected ArrayList<ByteBuffer> readByteBufferArrayList(byte[] content)
             throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT) {
@@ -772,7 +1242,7 @@ final class BinaryInputCapsule implements InputCapsule {
     // NIO BUFFERS
     // float buffer
 
-    private FloatBuffer readFloatBuffer(byte[] content) throws IOException {
+    protected FloatBuffer readFloatBuffer(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -795,7 +1265,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // int buffer
 
-    private IntBuffer readIntBuffer(byte[] content) throws IOException {
+    protected IntBuffer readIntBuffer(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -818,7 +1288,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // byte buffer
 
-    private ByteBuffer readByteBuffer(byte[] content) throws IOException {
+    protected ByteBuffer readByteBuffer(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -841,7 +1311,7 @@ final class BinaryInputCapsule implements InputCapsule {
 
     // short buffer
 
-    private ShortBuffer readShortBuffer(byte[] content) throws IOException {
+    protected ShortBuffer readShortBuffer(byte[] content) throws IOException {
         int length = checkedLength(readInt(content));
         if (length == BinaryOutputCapsule.NULL_OBJECT)
             return null;
@@ -878,5 +1348,15 @@ final class BinaryInputCapsule implements InputCapsule {
     static private class IntIDMap {
         public int[] keys;
         public ID[] values;
+    }
+
+    @Override
+    public <T extends Enum<T>> T readEnum(String name, Class<T> enumType, T defVal) throws IOException {
+        String eVal = readString(name, defVal != null ? defVal.name() : null);
+        if (eVal != null) {
+            return Enum.valueOf(enumType, eVal);
+        } else {
+            return null;
+        }
     }
 }
