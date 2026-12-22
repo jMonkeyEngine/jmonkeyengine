@@ -33,19 +33,11 @@ package com.jme3.export.binary;
 
 import com.jme3.export.OutputCapsule;
 import com.jme3.export.Savable;
-import com.jme3.util.collections.IntMap;
-import com.jme3.util.collections.IntMap.Entry;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.BitSet;
-import java.util.Map;
+import java.util.*;
 
 /**
  * @author Joshua Slack
@@ -58,10 +50,10 @@ final class BinaryOutputCapsule implements OutputCapsule {
     public static byte[] NULL_BYTES = new byte[] { (byte) -1 };
     public static byte[] DEFAULT_BYTES = new byte[] { (byte) -2 };
 
-    protected ByteArrayOutputStream baos;
-    protected byte[] bytes;
-    protected BinaryExporter exporter;
-    protected BinaryClassObject cObj;
+    private ByteArrayOutputStream baos;
+    byte[] bytes;
+    private final BinaryExporter exporter;
+    private final BinaryClassObject cObj;
 
     public BinaryOutputCapsule(BinaryExporter exporter, BinaryClassObject bco) {
         this.baos = new ByteArrayOutputStream();
@@ -70,28 +62,11 @@ final class BinaryOutputCapsule implements OutputCapsule {
     }
 
     @Override
-    public void write(byte value, String name, byte defVal) throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.BYTE);
-        write(value);
-    }
-
-    @Override
     public void write(byte[] value, String name, byte[] defVal)
             throws IOException {
         if (value == defVal)
             return;
         writeAlias(name, BinaryClassField.BYTE_1D);
-        write(value);
-    }
-
-    @Override
-    public void write(byte[][] value, String name, byte[][] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.BYTE_2D);
         write(value);
     }
 
@@ -109,15 +84,6 @@ final class BinaryOutputCapsule implements OutputCapsule {
         if (value == defVal)
             return;
         writeAlias(name, BinaryClassField.INT_1D);
-        write(value);
-    }
-
-    @Override
-    public void write(int[][] value, String name, int[][] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.INT_2D);
         write(value);
     }
 
@@ -140,68 +106,6 @@ final class BinaryOutputCapsule implements OutputCapsule {
     }
 
     @Override
-    public void write(float[][] value, String name, float[][] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.FLOAT_2D);
-        write(value);
-    }
-
-    @Override
-    public void write(double value, String name, double defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.DOUBLE);
-        write(value);
-    }
-
-    @Override
-    public void write(double[] value, String name, double[] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.DOUBLE_1D);
-        write(value);
-    }
-
-    @Override
-    public void write(double[][] value, String name, double[][] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.DOUBLE_2D);
-        write(value);
-    }
-
-    @Override
-    public void write(long value, String name, long defVal) throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.LONG);
-        write(value);
-    }
-
-    @Override
-    public void write(long[] value, String name, long[] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.LONG_1D);
-        write(value);
-    }
-
-    @Override
-    public void write(long[][] value, String name, long[][] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.LONG_2D);
-        write(value);
-    }
-
-    @Override
     public void write(short value, String name, short defVal)
             throws IOException {
         if (value == defVal)
@@ -220,15 +124,6 @@ final class BinaryOutputCapsule implements OutputCapsule {
     }
 
     @Override
-    public void write(short[][] value, String name, short[][] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.SHORT_2D);
-        write(value);
-    }
-
-    @Override
     public void write(boolean value, String name, boolean defVal)
             throws IOException {
         if (value == defVal)
@@ -238,27 +133,9 @@ final class BinaryOutputCapsule implements OutputCapsule {
     }
 
     @Override
-    public void write(boolean[] value, String name, boolean[] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.BOOLEAN_1D);
-        write(value);
-    }
-
-    @Override
-    public void write(boolean[][] value, String name, boolean[][] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.BOOLEAN_2D);
-        write(value);
-    }
-
-    @Override
     public void write(String value, String name, String defVal)
             throws IOException {
-        if (value == null ? defVal == null : value.equals(defVal))
+        if (Objects.equals(value, defVal))
             return;
         writeAlias(name, BinaryClassField.STRING);
         write(value);
@@ -270,24 +147,6 @@ final class BinaryOutputCapsule implements OutputCapsule {
         if (value == defVal)
             return;
         writeAlias(name, BinaryClassField.STRING_1D);
-        write(value);
-    }
-
-    @Override
-    public void write(String[][] value, String name, String[][] defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.STRING_2D);
-        write(value);
-    }
-
-    @Override
-    public void write(BitSet value, String name, BitSet defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.BITSET);
         write(value);
     }
 
@@ -310,60 +169,6 @@ final class BinaryOutputCapsule implements OutputCapsule {
     }
 
     @Override
-    public void write(Savable[][] objects, String name, Savable[][] defVal)
-            throws IOException {
-        if (objects == defVal)
-            return;
-        writeAlias(name, BinaryClassField.SAVABLE_2D);
-        write(objects);
-    }
-
-    @Override
-    public void write(FloatBuffer value, String name, FloatBuffer defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.FLOATBUFFER);
-        write(value);
-    }
-
-    @Override
-    public void write(IntBuffer value, String name, IntBuffer defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.INTBUFFER);
-        write(value);
-    }
-
-    @Override
-    public void write(ByteBuffer value, String name, ByteBuffer defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.BYTEBUFFER);
-        write(value);
-    }
-
-    @Override
-    public void write(ShortBuffer value, String name, ShortBuffer defVal)
-            throws IOException {
-        if (value == defVal)
-            return;
-        writeAlias(name, BinaryClassField.SHORTBUFFER);
-        write(value);
-    }
-
-    @Override
-    public void writeFloatBufferArrayList(ArrayList<FloatBuffer> array,
-            String name, ArrayList<FloatBuffer> defVal) throws IOException {
-        if (array == defVal)
-            return;
-        writeAlias(name, BinaryClassField.FLOATBUFFER_ARRAYLIST);
-        writeFloatBufferArrayList(array);
-    }
-
-    @Override
     public void writeByteBufferArrayList(ArrayList<ByteBuffer> array,
             String name, ArrayList<ByteBuffer> defVal) throws IOException {
         if (array == defVal)
@@ -381,55 +186,7 @@ final class BinaryOutputCapsule implements OutputCapsule {
         writeSavableArrayList(array);
     }
 
-    @Override
-    public void writeSavableArrayListArray(ArrayList[] array, String name,
-            ArrayList[] defVal) throws IOException {
-        if (array == defVal)
-            return;
-        writeAlias(name, BinaryClassField.SAVABLE_ARRAYLIST_1D);
-        writeSavableArrayListArray(array);
-    }
-
-    @Override
-    public void writeSavableArrayListArray2D(ArrayList[][] array, String name,
-            ArrayList[][] defVal) throws IOException {
-        if (array == defVal)
-            return;
-        writeAlias(name, BinaryClassField.SAVABLE_ARRAYLIST_2D);
-        writeSavableArrayListArray2D(array);
-    }
-
-    @Override
-    public void writeSavableMap(Map<? extends Savable, ? extends Savable> map,
-            String name, Map<? extends Savable, ? extends Savable> defVal)
-            throws IOException {
-        if (map == defVal)
-            return;
-        writeAlias(name, BinaryClassField.SAVABLE_MAP);
-        writeSavableMap(map);
-    }
-
-    @Override
-    public void writeStringSavableMap(Map<String, ? extends Savable> map,
-            String name, Map<String, ? extends Savable> defVal)
-            throws IOException {
-        if (map == defVal)
-            return;
-        writeAlias(name, BinaryClassField.STRING_SAVABLE_MAP);
-        writeStringSavableMap(map);
-    }
-
-    @Override
-    public void writeIntSavableMap(IntMap<? extends Savable> map,
-            String name, IntMap<? extends Savable> defVal)
-            throws IOException {
-        if (map == defVal)
-            return;
-        writeAlias(name, BinaryClassField.INT_SAVABLE_MAP);
-        writeIntSavableMap(map);
-    }
-
-    protected void writeAlias(String name, byte fieldType) throws IOException {
+    private void writeAlias(String name, byte fieldType) throws IOException {
         if (cObj.nameFields.get(name) == null)
             generateAlias(name, fieldType);
 
@@ -440,7 +197,7 @@ final class BinaryOutputCapsule implements OutputCapsule {
     // XXX: The generation of aliases is limited to 256 possible values.
     // If we run into classes with more than 256 fields, we need to expand this.
     // But I mean, come on...
-    protected void generateAlias(String name, byte type) {
+    private void generateAlias(String name, byte type) {
         byte alias = (byte) cObj.nameFields.size();
         cObj.nameFields.put(name, new BinaryClassField(name, alias, type));
     }
@@ -474,213 +231,77 @@ final class BinaryOutputCapsule implements OutputCapsule {
 
     // byte primitive
 
-    protected void write(byte value) throws IOException {
+    private void write(byte value) throws IOException {
         baos.write(value);
     }
 
-    protected void writeForBuffer(byte value) throws IOException {
+    private void writeForBuffer(byte value) throws IOException {
         baos.write(value);
     }
     
-    protected void write(byte[] value) throws IOException {
+    private void write(byte[] value) throws IOException {
         if (value == null) {
             write(NULL_OBJECT);
             return;
         }
         write(value.length);
         baos.write(value);
-    }
-
-    protected void write(byte[][] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
     }
 
     // int primitive
 
-    protected void write(int value) throws IOException {
+    private void write(int value) throws IOException {
         baos.write(deflate(ByteUtils.convertToBytes(value)));
     }
 
-    protected void writeForBuffer(int value) throws IOException {
-        byte[] byteArray = new byte[4];
-        byteArray[0] = (byte) value;
-        byteArray[1] = (byte) (value >> 8);
-        byteArray[2] = (byte) (value >> 16);
-        byteArray[3] = (byte) (value >> 24);
-        baos.write(byteArray);
-    }
-
-    protected void write(int[] value) throws IOException {
+    private void write(int[] value) throws IOException {
         if (value == null) {
             write(NULL_OBJECT);
             return;
         }
         write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
-
-    protected void write(int[][] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
+        for (int i : value) write(i);
     }
 
     // float primitive
 
-    protected void write(float value) throws IOException {
+    private void write(float value) throws IOException {
         baos.write(ByteUtils.convertToBytes(value));
     }
 
-    protected void writeForBuffer(float value) throws IOException {
-        int integer = Float.floatToIntBits(value);
-        writeForBuffer(integer);
-    }
-
-    protected void write(float[] value) throws IOException {
+    private void write(float[] value) throws IOException {
         if (value == null) {
             write(NULL_OBJECT);
             return;
         }
         write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
-
-    protected void write(float[][] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
-
-    // double primitive
-
-    protected void write(double value) throws IOException {
-        baos.write(ByteUtils.convertToBytes(value));
-    }
-
-    protected void write(double[] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
-
-    protected void write(double[][] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
-
-    // long primitive
-
-    protected void write(long value) throws IOException {
-        baos.write(deflate(ByteUtils.convertToBytes(value)));
-    }
-
-    protected void write(long[] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
-
-    protected void write(long[][] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
+        for (float v : value) write(v);
     }
 
     // short primitive
 
-    protected void write(short value) throws IOException {
+    private void write(short value) throws IOException {
         baos.write(ByteUtils.convertToBytes(value));
     }
 
-    protected void writeForBuffer(short value) throws IOException {
-        byte[] byteArray = new byte[2];
-        byteArray[0] = (byte) value;
-        byteArray[1] = (byte) (value >> 8);
-        baos.write(byteArray);
-    }
-
-    protected void write(short[] value) throws IOException {
+    private void write(short[] value) throws IOException {
         if (value == null) {
             write(NULL_OBJECT);
             return;
         }
         write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
-
-    protected void write(short[][] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
+        for (short i : value) write(i);
     }
 
     // boolean primitive
 
-    protected void write(boolean value) throws IOException {
+    private void write(boolean value) throws IOException {
         baos.write(ByteUtils.convertToBytes(value));
-    }
-
-    protected void write(boolean[] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
-
-    protected void write(boolean[][] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
     }
 
     // String
 
-    protected void write(String value) throws IOException {
+    private void write(String value) throws IOException {
         if (value == null) {
             write(NULL_OBJECT);
             return;
@@ -690,42 +311,18 @@ final class BinaryOutputCapsule implements OutputCapsule {
         baos.write(bytes);
     }
 
-    protected void write(String[] value) throws IOException {
+    private void write(String[] value) throws IOException {
         if (value == null) {
             write(NULL_OBJECT);
             return;
         }
         write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
+        for (String s : value) write(s);
     }
 
-    protected void write(String[][] value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.length);
-        for (int x = 0; x < value.length; x++)
-            write(value[x]);
-    }
+    // DEFLATOR for int
 
-    // BitSet
-
-    protected void write(BitSet value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(value.size());
-        // TODO: MAKE THIS SMALLER
-        for (int x = 0, max = value.size(); x < max; x++)
-            write(value.get(x));
-    }
-
-    // DEFLATOR for int and long
-
-    protected static byte[] deflate(byte[] bytes) {
+    private static byte[] deflate(byte[] bytes) {
         int size = bytes.length;
         if (size == 4) {
             int possibleMagic = ByteUtils.convertIntFromBytes(bytes);
@@ -734,8 +331,8 @@ final class BinaryOutputCapsule implements OutputCapsule {
             else if (possibleMagic == DEFAULT_OBJECT)
                 return DEFAULT_BYTES;
         }
-        for (int x = 0; x < bytes.length; x++) {
-            if (bytes[x] != 0)
+        for (byte aByte : bytes) {
+            if (aByte != 0)
                 break;
             size--;
         }
@@ -744,15 +341,14 @@ final class BinaryOutputCapsule implements OutputCapsule {
 
         byte[] rVal = new byte[1 + size];
         rVal[0] = (byte) size;
-        for (int x = 1; x < rVal.length; x++)
-            rVal[x] = bytes[bytes.length - size - 1 + x];
+        System.arraycopy(bytes, bytes.length - size - 1 + 1, rVal, 1, rVal.length - 1);
 
         return rVal;
     }
 
     // BinarySavable
 
-    protected void write(Savable object) throws IOException {
+    private void write(Savable object) throws IOException {
         if (object == null) {
             write(NULL_OBJECT);
             return;
@@ -763,31 +359,20 @@ final class BinaryOutputCapsule implements OutputCapsule {
 
     // BinarySavable array
 
-    protected void write(Savable[] objects) throws IOException {
+    private void write(Savable[] objects) throws IOException {
         if (objects == null) {
             write(NULL_OBJECT);
             return;
         }
         write(objects.length);
-        for (int x = 0; x < objects.length; x++) {
-            write(objects[x]);
-        }
-    }
-
-    protected void write(Savable[][] objects) throws IOException {
-        if (objects == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(objects.length);
-        for (int x = 0; x < objects.length; x++) {
-            write(objects[x]);
+        for (Savable object : objects) {
+            write(object);
         }
     }
 
     // ArrayList<BinarySavable>
 
-    protected void writeSavableArrayList(ArrayList array) throws IOException {
+    private void writeSavableArrayList(ArrayList array) throws IOException {
         if (array == null) {
             write(NULL_OBJECT);
             return;
@@ -798,102 +383,9 @@ final class BinaryOutputCapsule implements OutputCapsule {
         }
     }
 
-    protected void writeSavableArrayListArray(ArrayList[] array)
-            throws IOException {
-        if (array == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(array.length);
-        for (ArrayList bs : array) {
-            writeSavableArrayList(bs);
-        }
-    }
+    // ArrayList<ByteBuffer>
 
-    protected void writeSavableArrayListArray2D(ArrayList[][] array)
-            throws IOException {
-        if (array == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(array.length);
-        for (ArrayList[] bs : array) {
-            writeSavableArrayListArray(bs);
-        }
-    }
-
-    // Map<BinarySavable, BinarySavable>
-
-    protected void writeSavableMap(
-            Map<? extends Savable, ? extends Savable> array) throws IOException {
-        if (array == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(array.size());
-        for (Savable key : array.keySet()) {
-            write(new Savable[] { key, array.get(key) });
-        }
-    }
-
-    protected void writeStringSavableMap(Map<String, ? extends Savable> array)
-            throws IOException {
-        if (array == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(array.size());
-
-        // write String array for keys
-        String[] keys = array.keySet().toArray(new String[] {});
-        write(keys);
-
-        // write Savable array for values
-        Savable[] values = array.values().toArray(new Savable[] {});
-        write(values);
-    }
-
-    protected void writeIntSavableMap(IntMap<? extends Savable> array)
-            throws IOException {
-        if (array == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(array.size());
-
-        int[] keys = new int[array.size()];
-        Savable[] values = new Savable[keys.length];
-        int i = 0;
-        for (Entry<? extends Savable> entry : array){
-            keys[i] = entry.getKey();
-            values[i] = entry.getValue();
-            i++;
-        }
-
-        // write String array for keys
-        write(keys);
-
-        // write Savable array for values
-        write(values);
-    }
-
-    // ArrayList<FloatBuffer>
-
-    protected void writeFloatBufferArrayList(ArrayList<FloatBuffer> array)
-            throws IOException {
-        if (array == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        write(array.size());
-        for (FloatBuffer buf : array) {
-            write(buf);
-        }
-    }
-
-    // ArrayList<FloatBuffer>
-
-    protected void writeByteBufferArrayList(ArrayList<ByteBuffer> array)
+    private void writeByteBufferArrayList(ArrayList<ByteBuffer> array)
             throws IOException {
         if (array == null) {
             write(NULL_OBJECT);
@@ -905,39 +397,9 @@ final class BinaryOutputCapsule implements OutputCapsule {
         }
     }
 
-    // NIO BUFFERS
-    // float buffer
-
-    protected void write(FloatBuffer value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        int length = value.limit();
-        write(length);
-        for (int x = 0; x < length; x++) {
-            writeForBuffer(value.get(x));
-        }
-    }
-
-    // int buffer
-
-    protected void write(IntBuffer value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        int length = value.limit();
-        write(length);
-
-        for (int x = 0; x < length; x++) {
-            writeForBuffer(value.get(x));
-        }
-    }
-
     // byte buffer
 
-    protected void write(ByteBuffer value) throws IOException {
+    private void write(ByteBuffer value) throws IOException {
         if (value == null) {
             write(NULL_OBJECT);
             return;
@@ -946,31 +408,6 @@ final class BinaryOutputCapsule implements OutputCapsule {
         write(length);
         for (int x = 0; x < length; x++) {
             writeForBuffer(value.get(x));
-        }
-    }
-
-    // short buffer
-
-    protected void write(ShortBuffer value) throws IOException {
-        if (value == null) {
-            write(NULL_OBJECT);
-            return;
-        }
-        int length = value.limit();
-        write(length);
-        for (int x = 0; x < length; x++) {
-            writeForBuffer(value.get(x));
-        }
-    }
-
-    @Override
-    public void write(Enum value, String name, Enum defVal) throws IOException {
-        if (value == defVal)
-            return;
-        if (value == null) {
-            return;
-        } else {
-            write(value.name(), name, null);
         }
     }
 }
