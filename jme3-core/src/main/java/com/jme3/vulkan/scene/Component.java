@@ -5,7 +5,7 @@ package com.jme3.vulkan.scene;
  */
 public interface Component {
 
-    default void transfer(Scene dst, int[] nodeMap) {}
+    default void merge(Scene src, int[] nodes) {}
 
     /**
      * Called when {@code node} is destroyed. Node ids are reused, so any data stored for

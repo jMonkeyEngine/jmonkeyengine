@@ -32,7 +32,7 @@ import java.util.stream.IntStream;
 /**
  * A scene of spatials trees optimized for traversal and data retrieval.
  */
-public class Scene implements Collidable {
+public class Scene implements Collidable, Iterable<Integer> {
 
     private static final Logger log = Logger.getLogger(Scene.class.getName());
 
@@ -173,6 +173,11 @@ public class Scene implements Collidable {
         nodeInfo = new int[nodeCapacity * INFO_SIZE];
         transforms = new float[nodeCapacity * TRANSFORMS_SIZE];
         hierarchyOrder = new int[nodeCapacity];
+    }
+
+    @Override
+    public Iterator<Integer> iterator() {
+        return new OrderedSceneIterator();
     }
 
     private static int[] grow(int[] array) {
@@ -917,15 +922,29 @@ public class Scene implements Collidable {
         setFlags(id, flags);
     }
 
-    public void add(Scene scene) {
+    public void merge(Scene scene) {
         int[] map = new int[scene.usedNodeSlots.previousSetBit(Integer.MAX_VALUE) + 1];
-        for (int src = scene.usedNodeSlots.nextSetBit(0); src >= 0; src = scene.usedNodeSlots.nextSetBit(src + 1)) {
+        for (int src : scene) {
             int dst = createNodeId();
-            map[src] = dst + 1; // +1 so 0=null in map
+            map[src] = dst;
             System.arraycopy(scene.transforms, worldTransform(src), transforms, worldTransform(dst), TRANSFORMS_SIZE);
-            for (Map.Entry<Class<? extends Component>, Component> c : scene.components.entrySet()) {
-
+            setFlags(dst, scene.getFlags(src));
+            nodeInfo[dst * INFO_SIZE + HINTS] = scene.nodeInfo[src * INFO_SIZE + HINTS];
+            int parent = scene.getParentId(src);
+            if (parent >= 0) {
+                parent = map[parent];
+                nodeInfo[dst * INFO_SIZE + PARENT] = parent;
+                setSiblingId(dst, getFirstChildId(parent));
+                setFirstChildId(parent, dst);
             }
+            for (Map.Entry<String, Tag> e : scene.tags.entrySet()) {
+                if (e.getValue().taggedNodes.get(src)) {
+                    setTag(e.getKey(), dst);
+                }
+            }
+        }
+        for (Class<? extends Component> c : scene.components.keySet()) {
+            getComponent(c).merge(scene, map);
         }
     }
 

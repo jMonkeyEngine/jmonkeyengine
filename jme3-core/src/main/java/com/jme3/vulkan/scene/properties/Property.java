@@ -96,10 +96,10 @@ public abstract class Property <T> implements Component {
 
     @SuppressWarnings("unchecked")
     @Override
-    public void transfer(Scene dst, int[] nodeMap) {
-        Property<T> prop = dst.getComponent(getClass());
-        for (int i : scene.hierarchyOrdered()) {
-            prop.set(nodeMap[i] - 1, get(i));
+    public void merge(Scene src, int[] nodes) {
+        Property<T> prop = src.getComponent(getClass());
+        for (int i : src) {
+            set(nodes[i], prop.get(i));
         }
     }
 

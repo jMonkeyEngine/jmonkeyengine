@@ -1,6 +1,7 @@
 package com.jme3.vulkan.scene;
 
 import com.jme3.renderer.ViewPort;
+import com.jme3.util.clone.JmeCloneable;
 import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
@@ -11,7 +12,7 @@ import com.jme3.vulkan.commands.CommandBuffer;
  * @see Scene#setNodeType(int, NodeType)
  * @see Scene#getNodeType(int, Class)
  */
-public interface NodeType {
+public interface NodeType extends JmeCloneable {
 
     Node getNode();
 
