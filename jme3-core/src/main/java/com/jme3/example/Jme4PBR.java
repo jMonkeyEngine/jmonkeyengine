@@ -29,6 +29,7 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.images.FilterMode;
 import com.jme3.vulkan.images.ImageKey;
 import com.jme3.vulkan.images.VulkanImageLoader;
 import com.jme3.vulkan.images.newimage.EngineImage;
@@ -47,9 +48,7 @@ import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.util.Flag;
 import com.jme3.window.*;
-import com.jme3.window.Window;
 
-import java.awt.*;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -129,9 +128,14 @@ public class Jme4PBR implements App {
         scene.getOrCreateTechnique(PBRTechnique.class, s -> new PBRTechnique(s, engine, scheduler.getCycle(), 32));
         scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 20 * 20 * 20));
 
+        EngineImage image = assetManager.loadImmutable(new ImageKey("Common/Textures/MissingTexture.png", true));
+        texture = new ImageTexture(engine.createImageView(image), engine.createSampler(new SamplerInfo()
+                .setMagFilter(FilterMode.Linear)
+                .setMinFilter(FilterMode.Linear)));
+
         // metallic increases to the right, roughness increases downward
-        //Mesh sphere = new Sphere(engine, 32, 32, 1f);
-        Mesh sphere = new Box(engine, 1f, 1f, 1f);
+        Mesh sphereMesh = new Sphere(engine, 32, 32, 1f);
+        Mesh boxMesh = new Box(engine, 1f, 1f, 1f);
         int count = 35;
         float spacing = 1f;
         for (int i = 0; i < count; i++) {
@@ -139,23 +143,26 @@ public class Jme4PBR implements App {
                 for (int k = 0; k < count; k++) {
                     Node ball = scene.createNode();
                     ball.makeRoot();
-                    ball.setTranslation(i * spacing, (count - 1 - j) * spacing, k * spacing);
+                    ball.setTranslation(FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400);
                     ball.setRotation(new Quaternion().fromAngleAxis(FastMath.rand.nextFloat() * FastMath.TWO_PI, FastMath.randomUnitVector()));
-                    ball.setMesh(sphere);
+                    ball.setScale(FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f);
+                    ball.setMesh(FastMath.rand.nextBoolean() ? boxMesh : sphereMesh);
                     ball.setTag(UnshadedTechnique.TAG);
                     ball.setTag(PBRTechnique.TAG);
                     ball.set(BaseColor.class, ColorRGBA.randomColor());
-                    ball.set(Metallic.class, i / (count - 1f));
-                    ball.set(Roughness.class, Math.max(j / (count - 1f), 0.05f));
+                    ball.set(Metallic.class, FastMath.rand.nextFloat());
+                    ball.set(Roughness.class, FastMath.rand.nextFloat());
                     ball.set(RotationAxis.class, FastMath.randomUnitVector());
+                    //ball.set(CullModeType.class, FastMath.rand.nextBoolean() ? CullMode.Back : CullMode.Front);
+                    if (FastMath.rand.nextBoolean()) {
+                        ball.set(ColorMap.class, texture);
+                    }
                 }
             }
         }
 
         // loaded to the device by the image loader; flipped, since the box's texture coordinates
         // put v = 0 at the bottom of the image.
-        EngineImage image = assetManager.loadImmutable(new ImageKey("Common/Textures/MissingTexture.png", true));
-        texture = new ImageTexture(engine.createImageView(image), engine.createSampler(new SamplerInfo()));
         Node box = scene.createNode();
         box.makeRoot();
         box.setTranslation((count - 1) * spacing * 0.5f, -3.5f, 0f);
@@ -178,15 +185,18 @@ public class Jme4PBR implements App {
 
         cam = new PerspectiveCamera();
         float center = (count - 1) * spacing * 0.5f;
-        cam.setLocation(center, center - 1f, -50f);
+        //cam.setLocation(center, center - 1f, -50f);
         cam.lookAtDirection(Vector3f.UNIT_Z, Vector3f.UNIT_Y);
-        cam.setFarDistance(2000f);
+        cam.setFarDistance(100f);
+        cam.setNearDistance(99f);
         // sized to each acquired image when rendering, which can differ from the window size
         viewport = new ViewPort(cam, scene, new ViewPortArea(1, 1));
         viewport.getLoadStorePolicy().setDepthStore(EngineImage.Store.DontCare);
-        viewport.setBackgroundColor(new ColorRGBA(0.2f, 0.2f, 0.25f, 1f));
+        viewport.setBackgroundColor(ColorRGBA.Black);
 
-        runner.addApp(new FlyCamAppState(cam, inputManager));
+        var flyCam = new FlyCamAppState(cam, inputManager);
+        flyCam.getCamera().setMoveSpeed(20f);
+        runner.addApp(flyCam);
 
     }
 
@@ -196,8 +206,9 @@ public class Jme4PBR implements App {
         // dispatches the input events polled by the window to mappings such as the fly camera's
         inputManager.update(tpf);
         scheduler.runFrame(runner);
+        cam.setPerspective(90f, 1f, 1f, 1000f);
         ResourceLifecycle.flush();
-        System.out.println("FPS: " + runner.getTimer().getFrameRate());
+        //System.out.println("FPS: " + runner.getTimer().getFrameRate());
     }
 
     @Override
@@ -221,7 +232,7 @@ public class Jme4PBR implements App {
 
     @Override
     public void handleAppError(AppRunner runner, Thread thread, Throwable error) {
-        logger.log(Level.SEVERE, "Error thrown in " + thread, error);
+        logger.log(Level.SEVERE, "Uncaught exception thrown in " + thread, error);
     }
 
     private void gameUpdate(float tpf) {
@@ -314,7 +325,7 @@ public class Jme4PBR implements App {
                 return;
             }
             if (depth != null) {
-                depth.getView().getImage().destroy(); // also destroys the view
+                depth.getImage().destroy(); // also destroys the view
             }
             fbo.setDepthStencilTarget(createDepthTarget(color.getWidth(), color.getHeight()));
         }

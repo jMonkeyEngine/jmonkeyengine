@@ -3,15 +3,17 @@ package com.jme3.vulkan.scene;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.collision.Collidable;
 import com.jme3.collision.CollisionResults;
+import com.jme3.light.Light;
+import com.jme3.light.Lights;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
-import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.scene.Mesh;
 import com.jme3.util.collections.DynamicObjectArray;
 import com.jme3.util.collections.IntList;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.material.experimental.ShadingTechnique;
 import com.jme3.vulkan.material.experimental.TriggeredOn;
 import com.jme3.vulkan.scene.properties.Property;
@@ -428,6 +430,12 @@ public class Scene implements Collidable {
         Node node = createNode();
         setNodeType(node.getId(), type);
         return type;
+    }
+
+    public Node createRootNode() {
+        Node n = createNode();
+        n.makeRoot();
+        return n;
     }
 
     public boolean nodeExists(int node) {
@@ -990,6 +998,18 @@ public class Scene implements Collidable {
             meshes = getComponent(MeshType.class);
         }
         return meshes;
+    }
+
+    public Light createDirectionalLight() {
+        return getComponent(Lights.class).getBuffer().createDirectional();
+    }
+
+    public Light createPointLight() {
+        return getComponent(Lights.class).getBuffer().createPoint();
+    }
+
+    public Light createSpotLight() {
+        return getComponent(Lights.class).getBuffer().createSpot();
     }
 
     /**
