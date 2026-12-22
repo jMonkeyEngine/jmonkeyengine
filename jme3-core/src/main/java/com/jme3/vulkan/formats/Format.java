@@ -21,6 +21,7 @@ public enum Format {
     R32_SInt(4, 1, Space.SInt, Aspects.Color, GL_INT),
     R32_UInt(4, 1, Space.UInt, Aspects.Color, GL_UINT),
 
+    RG16_SFloat(4, 2, Space.SFloat, Aspects.Color, GL_HALF_FLOAT),
     R16_SFloat(2, 1, Space.SFloat, Aspects.Color, GL_HALF_FLOAT),
 
     RGBA8_SRGB(4, 4, Space.SRGB, Aspects.Color, GL_UBYTE),
@@ -30,6 +31,9 @@ public enum Format {
     RG8_UNorm(2, 2, Space.UNorm, Aspects.Color, GL_UBYTE),
     R8_SRGB(1, 1, Space.SRGB, Aspects.Color, GL_UBYTE),
     R8_UNorm(1, 1, Space.UNorm, Aspects.Color, GL_UBYTE),
+    R8_SNorm(1, 1, Space.SNorm, Aspects.Color, GL_BYTE),
+    R16_UNorm(2, 1, Space.UNorm, Aspects.Color, GL_SHORT),
+    R16_SNorm(2, 1, Space.SNorm, Aspects.Color, GL_SHORT),
     BGR8_SRGB(3, 3, Space.SRGB, Aspects.Color, GL_UBYTE),
     ABGR8_SRGB_Pack32(4, 1, Space.SRGB, Aspects.Color, GL_UBYTE),
     BGRA8_SRGB(4, 4, Space.SRGB, Aspects.Color, GL_UBYTE),

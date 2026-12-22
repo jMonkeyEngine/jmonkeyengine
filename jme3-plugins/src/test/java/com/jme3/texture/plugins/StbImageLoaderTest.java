@@ -31,15 +31,16 @@
  */
 package com.jme3.texture.plugins;
 
-import com.jme3.texture.Image;
+import com.jme3.texture.GlImage;
+import com.jme3.vulkan.formats.Format;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
 /**
- * Tests for {@link StbImageLoader}, covering formats whose channel count is
- * not reported by the decoder's {@code info()} method (e.g. TGA).
+ * Tests for {@link StbImageLoader}, through {@link GlStbImageLoader}, covering formats whose
+ * channel count is not reported by the decoder's {@code info()} method (e.g. TGA).
  */
 public class StbImageLoaderTest {
 
@@ -84,7 +85,7 @@ public class StbImageLoaderTest {
 
     /**
      * Verifies that a 24-bit (RGB) TGA image loads without throwing an exception
-     * and is decoded as {@link Image.Format#RGB8}.
+     * and is decoded as {@link Format#RGB8_SRGB}.
      *
      * <p>This is a regression test for the bug where TGA images caused an
      * {@code IOException("Unsupported number of channels: 0")} because the
@@ -93,19 +94,19 @@ public class StbImageLoaderTest {
     @Test
     public void testLoad24BitTga() throws IOException {
         byte[] tgaData = makeTga(2, 2, 24);
-        StbImageLoader loader = new StbImageLoader();
-        Image image = loader.load(tgaData, false);
+        GlStbImageLoader loader = new GlStbImageLoader();
+        GlImage image = loader.load(tgaData, false);
 
         Assertions.assertNotNull(image, "Image must not be null");
-        Assertions.assertEquals(Image.Format.RGB8, image.getFormat(),
-                "24-bit TGA should be decoded as RGB8");
+        Assertions.assertEquals(Format.RGB8_SRGB, image.getFormat(),
+                "24-bit TGA should be decoded as RGB8_SRGB");
         Assertions.assertEquals(2, image.getWidth());
         Assertions.assertEquals(2, image.getHeight());
     }
 
     /**
      * Verifies that a grayscale (8-bit, 1-channel) TGA image loads correctly
-     * as {@link Image.Format#Luminance8}.
+     * as {@link Format#R8_UNorm}.
      */
     @Test
     public void testLoadGrayscaleTga() throws IOException {
@@ -124,12 +125,12 @@ public class StbImageLoaderTest {
             tga[18 + i] = (byte) (i * 64);
         }
 
-        StbImageLoader loader = new StbImageLoader();
-        Image image = loader.load(tga, false);
+        GlStbImageLoader loader = new GlStbImageLoader();
+        GlImage image = loader.load(tga, false);
 
         Assertions.assertNotNull(image, "Image must not be null");
-        Assertions.assertEquals(Image.Format.Luminance8, image.getFormat(),
-                "Grayscale TGA should be decoded as Luminance8");
+        Assertions.assertEquals(Format.R8_UNorm, image.getFormat(),
+                "Grayscale TGA should be decoded as R8_UNorm");
         Assertions.assertEquals(width, image.getWidth());
         Assertions.assertEquals(height, image.getHeight());
     }

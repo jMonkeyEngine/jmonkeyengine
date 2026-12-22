@@ -94,6 +94,15 @@ public abstract class Property <T> implements Component {
         listeners.add(listener);
     }
 
+    @SuppressWarnings("unchecked")
+    @Override
+    public void transfer(Scene dst, int[] nodeMap) {
+        Property<T> prop = dst.getComponent(getClass());
+        for (int i : scene.hierarchyOrdered()) {
+            prop.set(nodeMap[i] - 1, get(i));
+        }
+    }
+
     @Override
     public void onNodeDestroyed(int node) {
         int n = node * FLAG_COUNT;

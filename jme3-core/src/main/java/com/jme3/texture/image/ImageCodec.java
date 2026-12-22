@@ -76,6 +76,7 @@ abstract class ImageCodec {
         CODECS.put(Format.R32_SFloat, new FloatCodec(4, 1));
         CODECS.put(Format.RGBA16_SFloat, new FloatCodec(2, 4));
         CODECS.put(Format.RGB16_SFloat, new FloatCodec(2, 3));
+        CODECS.put(Format.RG16_SFloat, new FloatCodec(2, 2));
         CODECS.put(Format.R16_SFloat, new FloatCodec(2, 1));
     }
 

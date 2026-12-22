@@ -391,12 +391,7 @@ public class Scene implements Collidable {
         nodeInfo[node * INFO_SIZE + FLAGS] |= flags;
     }
 
-    /**
-     * Creates a new blank node that is not attached to the scene.
-     *
-     * @return id of created node
-     */
-    public Node createNode() {
+    private int createNodeId() {
         int id = usedNodeSlots.nextClearBit(0);
         usedNodeSlots.set(id);
         int index = id * INFO_SIZE;
@@ -416,7 +411,16 @@ public class Scene implements Collidable {
         nodeInfo[index + FLAGS] = TRANSFORM_REFRESH_BIT | BOUNDS_REFRESH_BIT | LIGHT_REFRESH_ALL_BIT;
         nodeInfo[index + HINTS] = 0;
         nodeInfo[index + GEOMETRY] = NULL;
-        return new Node(this, id);
+        return id;
+    }
+
+    /**
+     * Creates a new blank node that is not attached to the scene.
+     *
+     * @return id of created node
+     */
+    public Node createNode() {
+        return new Node(this, createNodeId());
     }
 
     /**
@@ -911,6 +915,18 @@ public class Scene implements Collidable {
             }
         }
         setFlags(id, flags);
+    }
+
+    public void add(Scene scene) {
+        int[] map = new int[scene.usedNodeSlots.previousSetBit(Integer.MAX_VALUE) + 1];
+        for (int src = scene.usedNodeSlots.nextSetBit(0); src >= 0; src = scene.usedNodeSlots.nextSetBit(src + 1)) {
+            int dst = createNodeId();
+            map[src] = dst + 1; // +1 so 0=null in map
+            System.arraycopy(scene.transforms, worldTransform(src), transforms, worldTransform(dst), TRANSFORMS_SIZE);
+            for (Map.Entry<Class<? extends Component>, Component> c : scene.components.entrySet()) {
+
+            }
+        }
     }
 
     public <T extends Component> T getComponent(Class<T> type) {

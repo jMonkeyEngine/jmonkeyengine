@@ -36,6 +36,8 @@ public class VulkanEnums implements EnumInterpreter {
             case RGB32_SFloat: return VK_FORMAT_R32G32B32_SFLOAT;
             case RG32_SFloat: return VK_FORMAT_R32G32_SFLOAT;
             case R32_SFloat: return VK_FORMAT_R32_SFLOAT;
+            case RG16_SFloat: return VK_FORMAT_R16G16_SFLOAT;
+            case R16_SFloat: return VK_FORMAT_R16_SFLOAT;
             case RGBA32_SInt: return VK_FORMAT_R32G32B32A32_SINT;
             case RGB32_SInt: return VK_FORMAT_R32G32B32_SINT;
             case RG32_SInt: return VK_FORMAT_R32G32_SINT;
@@ -43,7 +45,12 @@ public class VulkanEnums implements EnumInterpreter {
             case R32_UInt: return VK_FORMAT_R32_UINT;
             case RGBA8_SRGB: return VK_FORMAT_R8G8B8A8_SRGB;
             case RGBA8_UNorm: return VK_FORMAT_R8G8B8A8_UNORM;
+            case RG8_UNorm: return VK_FORMAT_R8G8_UNORM;
             case R8_SRGB: return VK_FORMAT_R8_SRGB;
+            case R8_UNorm: return VK_FORMAT_R8_UNORM;
+            case R8_SNorm: return VK_FORMAT_R8_SNORM;
+            case R16_UNorm: return VK_FORMAT_R16_UNORM;
+            case R16_SNorm: return VK_FORMAT_R16_SNORM;
             case BGR8_SRGB: return VK_FORMAT_B8G8R8_SRGB;
             case ABGR8_SRGB_Pack32: return VK_FORMAT_A8B8G8R8_SRGB_PACK32;
             case BGRA8_SRGB: return VK_FORMAT_B8G8R8A8_SRGB;

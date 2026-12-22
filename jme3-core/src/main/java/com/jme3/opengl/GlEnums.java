@@ -66,6 +66,7 @@ public final class GlEnums {
             case RGB16_SFloat: return new TexFormat(GL_RGB16F, GL_RGB, GL_HALF_FLOAT);
             case RG32_SFloat: return new TexFormat(GL_RG32F, GL_RG, GL_FLOAT);
             case R32_SFloat: return new TexFormat(GL_R32F, GL_RED, GL_FLOAT);
+            case RG16_SFloat: return new TexFormat(GL_RG16F, GL_RG, GL_HALF_FLOAT);
             case R16_SFloat: return new TexFormat(GL_R16F, GL_RED, GL_HALF_FLOAT);
             case RGBA32_SInt: return new TexFormat(GL_RGBA32I, GL_RGBA_INTEGER, GL_INT);
             case RGB32_SInt: return new TexFormat(GL_RGB32I, GL_RGB_INTEGER, GL_INT);
@@ -128,7 +129,7 @@ public final class GlEnums {
             case ETC2_RGB8_UNorm: case ETC2_RGB8A1_UNorm: case ETC2_RGBA8_UNorm: return caps.etc2;
             case Depth32_SFloat: case Depth32_SFloat_Stencil8_UInt: return caps.depth32F;
             case Depth24_UNorm_Stencil8_UInt: case Depth16_UNorm_Stencil8_UInt: return caps.packedDepthStencil;
-            case RGBA16_SFloat: case RGB16_SFloat: case R16_SFloat: return caps.halfFloatTextures;
+            case RGBA16_SFloat: case RGB16_SFloat: case RG16_SFloat: case R16_SFloat: return caps.halfFloatTextures;
             case RGBA32_SFloat: case RGB32_SFloat: case RG32_SFloat: case R32_SFloat: return caps.floatTextures;
             case RGBA32_SInt: case RGB32_SInt: case RG32_SInt: case R32_SInt: case R32_UInt: return caps.integerTextures;
             case RGB565_UNorm_Pack16: return caps.atLeast(410) || caps.gl.GL_ARB_ES2_compatibility;

@@ -113,6 +113,7 @@ import com.jme3.util.BufferUtils;
 import com.jme3.util.IntMap;
 import com.jme3.util.SafeArrayList;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
+import com.jme3.vulkan.mesh.CommonAttributes;
 
 /**
  * GLTF 2.0 loader Created by Nehon on 07/08/2017.
@@ -170,7 +171,7 @@ public class GltfLoader implements AssetLoader {
     }
 
     protected Object loadFromStream(AssetInfo assetInfo, InputStream stream) throws IOException {
-        try {
+        try (stream) {
             info = assetInfo;
             skinnedSpatials.clear();
             rootNode = new Node();
@@ -190,7 +191,7 @@ public class GltfLoader implements AssetLoader {
             String minVersion = getAsString(asset, "minVersion");
             if (!isSupported(version, minVersion)) {
                 logger.log(Level.SEVERE, "Gltf Loader doesn''t support this gltf version: {0}{1}",
-                        new Object[] { version, minVersion != null ? ("/" + minVersion) : "" });
+                        new Object[]{version, minVersion != null ? ("/" + minVersion) : ""});
             }
 
             scenes = docRoot.getAsJsonArray("scenes");
@@ -242,7 +243,6 @@ public class GltfLoader implements AssetLoader {
         } catch (Exception e) {
             throw new AssetLoadException("An error occurred loading " + assetInfo.getKey().getName(), e);
         } finally {
-            stream.close();
             dataCache.clear();
             skinBuffers.clear();
             skinnedSpatials.clear();
@@ -548,10 +548,10 @@ public class GltfLoader implements AssetLoader {
                         // transparent bucket.
                         geom.setQueueBucket(RenderQueue.Bucket.Transparent);
                     }
-                    if (useNormalsFlag && mesh.getBuffer(VertexBuffer.Type.Tangent) == null) {
+                    if (useNormalsFlag && mesh.containsVertexAttribute(CommonAttributes.tangent)) {
                         // No tangent buffer, but there is a normal map, we have to generate them using
                         // MikktSpace
-                        MikktspaceTangentGenerator.generate(geom);
+                        MikktspaceTangentGenerator.generate(mesh);
                     }
                 }
 

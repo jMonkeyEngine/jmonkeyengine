@@ -23,7 +23,6 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import java.util.Objects;
 
 /**
  * Loads images that {@link ImageIO} can decode. What is loaded depends on the key:
@@ -37,20 +36,15 @@ import java.util.Objects;
  * </ul>
  * <p>
  * The asset manager creates a loader per loading thread, so a loader is used by one thread at a
- * time; the command pool may be shared by every loader and by other threads, as the loader holds
- * the pool's monitor while recording into it and submitting. The pool should be created with
- * {@link CommandPool.Create#ResetCommandBuffer}, so each loader reuses one command buffer;
- * otherwise every image allocates a new command buffer, which stays allocated until the pool is
- * destroyed or reset.
+ * time; the command pool may be shared by every loader and by other threads. Images are uploaded
+ * with an {@link ImageUploader}, which describes how the pool is used.
  * <p>
  * Loads wait for the transfer to complete, so the image can be used by any queue once loaded.
  */
+@Deprecated
 public class VulkanImageLoader implements AssetLoader {
 
-    private final MemoryAllocator allocator;
-    private final CommandPool pool;
-    // reused for every transfer if the pool allows resetting command buffers
-    private CommandBuffer commands;
+    private final ImageUploader uploader;
 
     /**
      * Creates a loader that also transfers images to the device, for {@link ImageKey}.
@@ -61,8 +55,7 @@ public class VulkanImageLoader implements AssetLoader {
      *             e.g. a graphics queue
      */
     public VulkanImageLoader(MemoryAllocator allocator, CommandPool pool) {
-        this.allocator = Objects.requireNonNull(allocator);
-        this.pool = Objects.requireNonNull(pool);
+        this.uploader = new ImageUploader(allocator, pool);
     }
 
     @Override
@@ -81,38 +74,7 @@ public class VulkanImageLoader implements AssetLoader {
         if (data == null) {
             throw new AssetLoadException("The given image cannot be loaded " + key);
         }
-        return transfer(data);
-    }
-
-    /**
-     * Uploads {@code data} to a new image with the loader's command pool, and waits for the
-     * transfer to complete.
-     */
-    private EngineImage transfer(ImageData data) {
-        CommandBuffer cmd;
-        EngineImage image;
-        // the pool, and command buffers allocated from it, must not be used by two threads at once
-        synchronized (pool) {
-            cmd = acquireCommands();
-            cmd.beginRecording();
-            try {
-                image = recordUpload(allocator, cmd, data);
-            } finally {
-                cmd.endRecording();
-            }
-            cmd.submit();
-        }
-        cmd.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
-        return image;
-    }
-
-    private CommandBuffer acquireCommands() {
-        if (commands != null && pool.getFlags().contains(CommandPool.Create.ResetCommandBuffer)) {
-            commands.reset();
-        } else {
-            commands = pool.allocate(CommandBuffer.Level.Primary);
-        }
-        return commands;
+        return uploader.upload(data);
     }
 
     public ImageData load(InputStream in, boolean flip) throws IOException {

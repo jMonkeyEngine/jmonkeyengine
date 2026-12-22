@@ -63,7 +63,7 @@ import com.jme3.scene.shape.*;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.plugins.StbImageLoader;
+import com.jme3.texture.plugins.GlStbImageLoader;
 
 /**
  *
@@ -154,7 +154,7 @@ public class TestBitmapFontLayout extends SimpleApplication {
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             ImageIO.write(image, "png", baos);
-            Image jmeImage = new StbImageLoader().load(new ByteArrayInputStream(baos.toByteArray()), true);
+            GlImage jmeImage = new GlStbImageLoader().load(new ByteArrayInputStream(baos.toByteArray()), true);
             return new Texture2D(jmeImage);
         } catch (IOException e) {
             throw new RuntimeException("Failed to convert AWT image to jME Image", e);

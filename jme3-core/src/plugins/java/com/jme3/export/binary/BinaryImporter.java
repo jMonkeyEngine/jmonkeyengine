@@ -58,14 +58,11 @@ public final class BinaryImporter implements JmeImporter {
     //Key - alias, object - bco
     private final Map<Integer, BinaryClassObject> classes = new HashMap<>();
     //Key - id, object - the savable
-    private final HashMap<Integer, Savable> contentTable
-            = new HashMap<>();
+    private final HashMap<Integer, Savable> contentTable = new HashMap<>();
     //Key - savable, object - capsule
-    private final IdentityHashMap<Savable, BinaryInputCapsule> capsuleTable
-             = new IdentityHashMap<>();
+    private final IdentityHashMap<Savable, BinaryInputCapsule> capsuleTable = new IdentityHashMap<>();
     //Key - id, object - location in the file
-    private final HashMap<Integer, Integer> locationTable
-             = new HashMap<>();
+    private final HashMap<Integer, Integer> locationTable = new HashMap<>();
 
     public static boolean debug = false;
 
@@ -128,20 +125,10 @@ public final class BinaryImporter implements JmeImporter {
 
         assetManager = info.getManager();
 
-        InputStream is = null;
-        try {
-            is = info.openStream();
-            Savable s = load(is);
-            
-            return s;
+        try (InputStream is = info.openStream()) {
+            return load(is);
         } catch (IOException ex) {
             logger.log(Level.SEVERE, "An error occurred while loading jME binary object", ex);
-        } finally {
-            if (is != null){
-                try {
-                    is.close();
-                } catch (IOException ex) {}
-            }
         }
         return null;
     }
@@ -197,13 +184,13 @@ public final class BinaryImporter implements JmeImporter {
             
             // jME3 NEW: Read class version number
             int[] classHierarchyVersions;
-            if (formatVersion >= 1){
+            if (formatVersion >= 1) {
                 int classHierarchySize = readUnsignedByte(bis, "class hierarchy size");
                 classHierarchyVersions = new int[classHierarchySize];
                 for (int j = 0; j < classHierarchySize; j++){
                     classHierarchyVersions[j] = ByteUtils.readInt(bis);
                 }
-            }else{
+            } else {
                 classHierarchyVersions = new int[]{ 0 };
             }
             
@@ -264,20 +251,17 @@ public final class BinaryImporter implements JmeImporter {
         if (listener != null) listener.readBytes(bytes);
 
         if (baos == null) {
-                baos = new ByteArrayOutputStream(bytes);
+            baos = new ByteArrayOutputStream(bytes);
         } else {
-                baos.reset();
+            baos.reset();
         }
-        int size = -1;
         byte[] cache = new byte[4096];
-        while((size = bis.read(cache)) != -1) {
+        for (int size; (size = bis.read(cache)) != -1;) {
             baos.write(cache, 0, size);
             if (listener != null) listener.readBytes(size);
         }
-        bis = null;
 
         dataArray = baos.toByteArray();
-        baos = null;
 
         Savable rVal = readObject(id);
         if (debug) {
@@ -326,26 +310,12 @@ public final class BinaryImporter implements JmeImporter {
         return capsuleTable.get(id);
     }
 
-    protected String readString(InputStream f, int length) throws IOException {
+    private String readString(InputStream f, int length) throws IOException {
         checkLength(length);
         byte[] data = new byte[length];
         for(int j = 0; j < length; j++) {
             data[j] = (byte) readUnsignedByte(f, "string");
         }
-
-        return new String(data);
-    }
-
-    protected String readString(int length, int offset) throws IOException {
-        checkLength(length);
-        if (offset < 0 || offset + length < offset || offset + length > dataArray.length) {
-            throw new IOException("String outside J3O payload: offset=" + offset + ", length=" + length);
-        }
-        byte[] data = new byte[length];
-        for(int j = 0; j < length; j++) {
-            data[j] = dataArray[j+offset];
-        }
-
         return new String(data);
     }
 

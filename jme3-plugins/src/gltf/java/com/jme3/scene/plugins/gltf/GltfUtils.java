@@ -31,47 +31,28 @@
  */
 package com.jme3.scene.plugins.gltf;
 
+import com.jme3.asset.AssetInfo;
+import com.jme3.asset.AssetLoadException;
+import com.jme3.math.*;
+import com.jme3.plugins.json.*;
+import com.jme3.scene.Mesh;
+import com.jme3.texture.GlTexture;
+import com.jme3.util.BufferUtils;
+import com.jme3.util.LittleEndien;
+import com.jme3.util.collections.IntMap;
+import com.jme3.vulkan.formats.Format;
+
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.Buffer;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-import java.nio.ShortBuffer;
+import java.nio.*;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
-import com.jme3.asset.AssetInfo;
-import com.jme3.asset.AssetLoadException;
-import com.jme3.math.ColorRGBA;
-import com.jme3.math.FastMath;
-import com.jme3.math.Matrix4f;
-import com.jme3.math.Quaternion;
-import com.jme3.math.Vector3f;
-import com.jme3.plugins.json.Json;
-import com.jme3.plugins.json.JsonArray;
-import com.jme3.plugins.json.JsonElement;
-import com.jme3.plugins.json.JsonObject;
-import com.jme3.plugins.json.JsonParser;
-import com.jme3.scene.*;
-import com.jme3.texture.GlTexture;
-import com.jme3.util.*;
-import com.jme3.util.collections.IntMap;
-
-import java.io.*;
-import java.nio.*;
-import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -428,7 +409,7 @@ public class GltfUtils {
         }
     }
 
-    public static float readAsFloat(ByteBuffer source, GlVertexBuffer.Format format) throws IOException {
+    public static float readAsFloat(ByteBuffer source, Format format) throws IOException {
         //We may have packed data so depending on the format, we need to read data differently and unpack it
         // Implementations must use following equations to get corresponding floating-point value f from a normalized integer c and vise-versa:
         // accessor.componentType    int-to-float                float-to-int
@@ -438,16 +419,16 @@ public class GltfUtils {
         // 5123 (UNSIGNED_SHORT)     f = c / 65535.0             c = round(f * 65535.0)
         int c;
         switch (format) {
-            case Byte:
+            case R8_SNorm:
                 c = source.get();
                 return Math.max(c / 127f, -1f);
-            case UnsignedByte:
+            case R8_UNorm:
                 c = source.get() & 0xFF;
                 return c / 255f;
-            case Short:
+            case R16_SNorm:
                 c = source.getShort();
                 return Math.max(c / 32767f, -1f);
-            case UnsignedShort:               
+            case R16_UNorm:
                 c = source.get() & 0xff | (source.get() & 0xff) << 8;
                 return c / 65535f;
             default:
@@ -546,18 +527,7 @@ public class GltfUtils {
                     }
 
                 }
-                Collections.sort(weightData, new Comparator<GltfLoader.WeightData>() {
-                    @Override
-                    public int compare(GltfLoader.WeightData o1, GltfLoader.WeightData o2) {
-                        if (o1.value > o2.value) {
-                            return -1;
-                        } else if (o1.value < o2.value) {
-                            return 1;
-                        } else {
-                            return 0;
-                        }
-                    }
-                });
+                weightData.sort((o1, o2) -> Float.compare(o2.value, o1.value));
 
                 float sum = 0;
                 for (int j = 0; j < 4; j++) {
@@ -565,9 +535,10 @@ public class GltfUtils {
                     jointsArray[i + j] = data.index;
                     weightsArray[i + j] = data.value;
                     sum += data.value;
-                    if (data.value > 0 && (j + 1) > mesh.getMaxNumWeights()) {
-                        mesh.setMaxNumWeights(j + 1);
-                    }
+                    // this always sets mesh max num weights to 4 in the end
+//                    if (data.value > 0 && (j + 1) > mesh.getMaxNumWeights()) {
+//                        mesh.setMaxNumWeights(j + 1);
+//                    }
                     if (data.componentSize > componentSize) {
                         componentSize = data.componentSize;
                     }
@@ -598,7 +569,7 @@ public class GltfUtils {
         mesh.getBuffer(GlVertexBuffer.Type.BoneWeight).setUsage(GlVertexBuffer.Usage.CpuOnly);
     }
 
-    private static void populateFloatArray(float[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
+    private static void populateFloatArray(float[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, Format format) throws IOException {
         int componentSize = format.getComponentSize();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
@@ -618,8 +589,8 @@ public class GltfUtils {
         }
     }
 
-    private static void populateVector3fArray(Vector3f[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
-        int componentSize = format.getComponentSize();
+    private static void populateVector3fArray(Vector3f[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, Format format) throws IOException {
+        int componentSize = format.getBytes();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
         int stride = Math.max(dataLength, byteStride);
@@ -641,8 +612,8 @@ public class GltfUtils {
         }
     }
 
-    private static void populateQuaternionArray(Quaternion[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
-        int componentSize = format.getComponentSize();
+    private static void populateQuaternionArray(Quaternion[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, Format format) throws IOException {
+        int componentSize = format.getBytes();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
         int stride = Math.max(dataLength, byteStride);
@@ -665,8 +636,8 @@ public class GltfUtils {
         }
     }
 
-    private static void populateMatrix4fArray(Matrix4f[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
-        int componentSize = format.getComponentSize();
+    private static void populateMatrix4fArray(Matrix4f[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, Format format) throws IOException {
+        int componentSize = format.getBytes();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
         int stride = Math.max(dataLength, byteStride);
