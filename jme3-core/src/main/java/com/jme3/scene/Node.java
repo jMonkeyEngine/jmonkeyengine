@@ -815,11 +815,15 @@ public class Node extends Spatial {
         this.updateList = cloner.clone(updateList);
     }
 
+    /** Returns the children to serialize without changing the live scene graph. */
+    ArrayList<Spatial> childrenForExport() {
+        return new ArrayList<>(children);
+    }
+
     @Override
-    @SuppressWarnings("unchecked")
     public void write(JmeExporter e) throws IOException {
         super.write(e);
-        e.getCapsule(this).writeSavableArrayList(new ArrayList(children), "children", null);
+        e.getCapsule(this).writeSavableArrayList(childrenForExport(), "children", null);
     }
 
     @Override
