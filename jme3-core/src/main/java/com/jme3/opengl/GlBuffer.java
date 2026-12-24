@@ -7,6 +7,7 @@ import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.RangeBufferTracker;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
@@ -18,10 +19,10 @@ import static org.lwjgl.opengl.GL15.*;
  * {@link GpuBuffer} backed by an OpenGL buffer object.
  * <p>
  * Host visible buffers keep a host copy of their contents, which {@link #cache()} returns. Writes
- * to it, whether tracked by the {@link DataBuffer} or announced by {@link #flushCache()}, are
+ * to it, whether tracked by the {@link DataBuffer} or announced by {@link GpuBuffer#flushCache(CommandBuffer)}, are
  * uploaded with {@code glBufferSubData} when a command that reads the buffer executes, so the
  * driver orders them after the commands that already read the old contents. Writes by commands
- * are downloaded into the host copy by {@link #invalidateCache()}.
+ * are downloaded into the host copy by {@link GpuBuffer#invalidateCache(CommandBuffer)}.
  * <p>
  * Host visible buffers report no {@link MemoryProp#HostCoherent} memory, so code written for any
  * graphics API flushes after raw writes through {@link DataBuffer#getAddress()}.
@@ -118,7 +119,7 @@ public class GlBuffer implements GpuBuffer {
 
     /**
      * Records that a command wrote to the buffer, so the host copy is stale until
-     * {@link #invalidateCache()}.
+     * {@link GpuBuffer#invalidateCache(CommandBuffer)}.
      */
     public void markDeviceWritten() {
         deviceNewer = true;
@@ -160,7 +161,7 @@ public class GlBuffer implements GpuBuffer {
     }
 
     @Override
-    public void flushCache() {
+    public void flushCache(CommandBuffer cmd) {
         if (cache != null) {
             dirty.add(0, capacity);
             version++;
@@ -172,7 +173,7 @@ public class GlBuffer implements GpuBuffer {
      * engine's thread if commands wrote to the buffer since the last call.
      */
     @Override
-    public void invalidateCache() {
+    public void invalidateCache(CommandBuffer cmd) {
         if (cache != null) {
             refreshShadow();
         }

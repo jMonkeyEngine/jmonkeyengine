@@ -96,6 +96,27 @@ public interface CommandBuffer {
     OpLocation cmdCopy(GpuBuffer src, GpuBuffer dst, BufferCopy copy, OpLocation location);
 
     /**
+     * Makes the accesses of {@code buffer} by {@code dstStages} in commands recorded after this
+     * wait for its accesses by {@code srcStages} in commands recorded before it, and makes the
+     * memory written by {@code srcAccess} visible to {@code dstAccess}. This orders accesses
+     * within one submission; accesses by different submissions are ordered by
+     * {@link #useResource} instead.
+     * <p>
+     * Graphics APIs that order buffer accesses themselves, such as OpenGL for copies, may record
+     * nothing.
+     *
+     * @param buffer buffer whose accesses are ordered
+     * @param srcStages stages of the earlier accesses
+     * @param srcAccess kinds of the earlier accesses, of which writes are made visible; empty
+     *                  to only wait for the earlier accesses, e.g. reads before a write
+     * @param dstStages stages of the later accesses
+     * @param dstAccess kinds of the later accesses
+     */
+    void cmdBufferBarrier(GpuBuffer buffer, Flag<PipelineStage> srcStages,
+                          Flag<com.jme3.vulkan.pipeline.Access> srcAccess,
+                          Flag<PipelineStage> dstStages, Flag<com.jme3.vulkan.pipeline.Access> dstAccess);
+
+    /**
      * Records a device copy of {@code copy}'s regions from image {@code src} to image
      * {@code dst}.
      *

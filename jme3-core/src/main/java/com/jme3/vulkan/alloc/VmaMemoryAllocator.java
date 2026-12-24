@@ -237,7 +237,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
         }
 
         @Override
-        public void flushCache() {
+        public void flushCache(CommandBuffer cmd) {
             if (mapping != null && !memProps.contains(MemoryProp.HostCoherent)) {
                 vmaFlushAllocation(allocator, alloc, 0, mapping.capacity());
             }
@@ -249,7 +249,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
         }
 
         @Override
-        public void invalidateCache() {
+        public void invalidateCache(CommandBuffer cmd) {
             if (mapping != null && !memProps.contains(MemoryProp.HostCoherent)) {
                 vmaInvalidateAllocation(allocator, alloc, 0, mapping.capacity());
             }

@@ -36,7 +36,7 @@ public interface MemoryAllocator {
      * <p>
      * The returned buffer is a {@link GpuBuffer.Role#TransferSrc transfer source} of at least
      * {@code capacity} bytes, written through its {@link GpuBuffer#cache() cache}, which must be
-     * {@link GpuBuffer#flushCache() flushed} before {@code cmd} is submitted. Its
+     * {@link GpuBuffer#flushCache(CommandBuffer) flushed} before {@code cmd} is submitted. Its
      * {@link GpuBuffer#offset() offset} meets the alignment every buffer to image copy requires.
      * <p>
      * The memory belongs to {@code cmd}: it is released once the next submission of {@code cmd}

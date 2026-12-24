@@ -3,6 +3,7 @@ package com.jme3.vulkan.buffer;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
@@ -53,12 +54,12 @@ public class RapidBuffer implements GpuBuffer {
     }
 
     @Override
-    public void flushCache() {
+    public void flushCache(CommandBuffer cmd) {
         current().flushCache();
     }
 
     @Override
-    public void invalidateCache() {
+    public void invalidateCache(CommandBuffer cmd) {
         current().invalidateCache();
     }
 

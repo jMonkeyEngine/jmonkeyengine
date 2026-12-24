@@ -172,6 +172,14 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     | GRAPHICS COMMANDS |
     \*-----------------*/
 
+    /**
+     * Records nothing: OpenGL orders buffer copies against the commands after them itself.
+     */
+    @Override
+    public void cmdBufferBarrier(GpuBuffer buffer, Flag<PipelineStage> srcStages,
+                                 Flag<com.jme3.vulkan.pipeline.Access> srcAccess,
+                                 Flag<PipelineStage> dstStages, Flag<com.jme3.vulkan.pipeline.Access> dstAccess) {}
+
     @Override
     public OpLocation cmdCopy(GpuBuffer src, GpuBuffer dst, BufferCopy copy, OpLocation location) {
         if (location == OpLocation.NoOp) {

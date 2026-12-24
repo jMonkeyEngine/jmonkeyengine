@@ -63,6 +63,7 @@ abstract class ImageCodec {
         CODECS.put(Format.R8_SRGB, new ByteCodec(0, -1, -1, -1));
         CODECS.put(Format.BGR8_SRGB, new ByteCodec(2, 1, 0, -1));
         CODECS.put(Format.BGRA8_SRGB, new ByteCodec(2, 1, 0, 3));
+        CODECS.put(Format.BGRA8_UNorm, new ByteCodec(2, 1, 0, 3));
 
         // packed words: bit offset and width of red, green, blue and alpha
         CODECS.put(Format.ABGR8_SRGB_Pack32, new PackedCodec(4, 0, 8, 8, 8, 16, 8, 24, 8));

@@ -2,10 +2,11 @@ package com.jme3.vulkan.buffer;
 
 import com.jme3.math.*;
 import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.NullBufferTracker;
 import com.jme3.vulkan.buffer.tracking.SliceBufferTracker;
-import com.jme3.vulkan.MemoryProp;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
@@ -722,10 +723,10 @@ public class DataBuffer implements GpuBuffer {
     }
 
     @Override
-    public void flushCache() {}
+    public void flushCache(CommandBuffer cmd) {}
 
     @Override
-    public void invalidateCache() {}
+    public void invalidateCache(CommandBuffer cmd) {}
 
     @Override
     public int offset() {

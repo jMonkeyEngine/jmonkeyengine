@@ -95,6 +95,10 @@ public class ResourceLifecycle {
         flush();
     }
 
+    public static void handle(Object referent, Runnable destructor) {
+        new ResourceLifecycle(referent, destructor);
+    }
+
     private final BooleanSupplier condition;
     private final Runnable rawDestroy;
     private final String debugName;

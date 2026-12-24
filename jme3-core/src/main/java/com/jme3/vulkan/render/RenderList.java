@@ -302,6 +302,7 @@ public final class RenderList {
          * @return section of the taken nodes, in the order they had
          */
         public Section partition(IntPredicate filter) {
+            ensureScratch(length); // rejected nodes are held there until the accepted ones are moved
             int[] a = nodes;
             int end = from + length, read = from, write = from, rejected = 0;
             try {

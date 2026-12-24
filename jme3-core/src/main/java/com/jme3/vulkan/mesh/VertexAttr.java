@@ -22,6 +22,11 @@ import java.util.Map;
  */
 public class VertexAttr <T> implements ValueField<T> {
 
+    /// Performance Note:
+    /// The generic representing the value type may cause field call sites to
+    /// become megamorphic. If this is a problem, the fix is to have T be the
+    /// delegated StructField type.
+
     public static final Map<Class, Format[]> implicitFormats = new HashMap<>();
 
     public static void addImplicitFormat(Class type, Format... formats) {

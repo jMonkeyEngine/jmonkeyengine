@@ -51,6 +51,11 @@ public class VulkanStbImageLoader extends StbImageLoader<EngineImage> {
     }
 
     @Override
+    protected boolean isSrgb(AssetKey<?> key) {
+        return ((ImageKey) key).isSrgb();
+    }
+
+    @Override
     protected EngineImage createImage(ByteBuffer data, int width, int height, Format format) {
         return uploader.upload(new VulkanImageLoader.ImageData(data, width, height, format));
     }

@@ -69,6 +69,7 @@ lwjgl3-vulkan   = { module = "org.lwjgl:lwjgl-vulkan",   version.ref = "lwjgl3" 
 lwjgl3-shaderc  = { module = "org.lwjgl:lwjgl-shaderc",  version.ref = "lwjgl3" }
 lwjgl3-spvc     = { module = "org.lwjgl:lwjgl-spvc",     version.ref = "lwjgl3" }
 lwjgl3-vma      = { module = "org.lwjgl:lwjgl-vma",      version.ref = "lwjgl3" }
+lwjgl3-assimp   = { module = "org.lwjgl:lwjgl-assimp",   version.ref = "lwjgl3" }
 
 mokito-core = "org.mockito:mockito-core:5.24.0"
 mokito-junit-jupiter = "org.mockito:mockito-junit-jupiter:5.24.0"

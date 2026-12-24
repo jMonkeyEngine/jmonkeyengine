@@ -2,6 +2,7 @@ package com.jme3.vulkan.buffer;
 
 import com.jme3.util.destruction.Destructable;
 import com.jme3.vulkan.MemoryProp;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.util.Flag;
 
 import static org.lwjgl.vulkan.VK10.*;
@@ -37,12 +38,12 @@ public interface GpuBuffer extends EngineBuffer, Destructable {
     /**
      * Flushes this buffer's cache to the device.
      */
-    void flushCache();
+    void flushCache(CommandBuffer cmd);
 
     /**
      * Invalidates this buffer's cache so that it is refreshed from the device.
      */
-    void invalidateCache();
+    void invalidateCache(CommandBuffer cmd);
 
     /**
      * Gets the capacity in bytes of this buffer.

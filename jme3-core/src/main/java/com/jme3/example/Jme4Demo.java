@@ -98,6 +98,9 @@ public class Jme4Demo implements App {
         // image loaders transfer the images they load to the device with this pool
         loadingPool = engine.createCommandPool(Engine.Queue.Graphics,
                 Flag.of(CommandPool.Create.Transient, CommandPool.Create.ResetCommandBuffer));
+        // commands recorded outside a command session go to temporary buffers, from a pool per thread
+        Commands.setTemporaryPools(() -> engine.createCommandPool(Engine.Queue.Graphics,
+                Flag.of(CommandPool.Create.Transient, CommandPool.Create.ResetCommandBuffer)));
         assetManager.registerLoader(() -> new VulkanImageLoader(engine, loadingPool), "png", "jpg", "jpeg");
         depthFormat = engine.findSupportedFormat(EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();
@@ -156,6 +159,7 @@ public class Jme4Demo implements App {
     @Override
     public void destroy(AppRunner runner) {
         logger.info("Closing application!");
+        Commands.setTemporaryPools(null);
         if (engine != null) {
             engine.destroy();
         }

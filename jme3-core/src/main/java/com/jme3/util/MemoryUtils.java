@@ -31,19 +31,24 @@
  */
 package com.jme3.util;
 
-import java.lang.management.ManagementFactory;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.lwjgl.system.CustomBuffer;
+import org.lwjgl.system.MemoryUtil;
+
 import javax.management.JMException;
 import javax.management.MBeanServer;
 import javax.management.MalformedObjectNameException;
 import javax.management.ObjectName;
+import java.lang.management.ManagementFactory;
+import java.nio.ByteBuffer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * See thread http://jmonkeyengine.org/forum/topic/monitor-direct-memory-usage-in-your-app/#post-205999
  * @author Paul Speed
  */
 public class MemoryUtils {
+
     private static MBeanServer mbeans = ManagementFactory.getPlatformMBeanServer();
     private static ObjectName directPool;
     static {
@@ -105,4 +110,9 @@ public class MemoryUtils {
             return -1;
         }
     }
+
+    public static ByteBuffer memBytes(CustomBuffer<?> buffer) {
+        return MemoryUtil.memByteBuffer(buffer.address(0), buffer.sizeof() * buffer.capacity());
+    }
+
 }

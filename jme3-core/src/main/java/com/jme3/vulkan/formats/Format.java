@@ -37,6 +37,7 @@ public enum Format {
     BGR8_SRGB(3, 3, Space.SRGB, Aspects.Color, GL_UBYTE),
     ABGR8_SRGB_Pack32(4, 1, Space.SRGB, Aspects.Color, GL_UBYTE),
     BGRA8_SRGB(4, 4, Space.SRGB, Aspects.Color, GL_UBYTE),
+    BGRA8_UNorm(4, 4, Space.UNorm, Aspects.Color, GL_UBYTE),
 
     // 16-bit packed, with red in the most significant bits
     RGB565_UNorm_Pack16(2, 3, Space.UNorm, Aspects.Color, GL_UNKNOWN),

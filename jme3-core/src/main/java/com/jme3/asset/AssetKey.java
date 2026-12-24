@@ -125,6 +125,16 @@ public class AssetKey<T> implements Savable, Cloneable {
     }
 
     /**
+     *
+     * @return asset path
+     * @deprecated use {@link #getPath()} instead
+     */
+    @Deprecated
+    public String getName() {
+        return getPath();
+    }
+
+    /**
      * @return The extension of the <code>AssetKey</code>'s name. For example,
      * the name "Interface/Logo/Monkey.png" has an extension of "png".
      */

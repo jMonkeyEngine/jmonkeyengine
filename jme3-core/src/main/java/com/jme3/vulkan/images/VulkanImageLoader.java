@@ -74,7 +74,23 @@ public class VulkanImageLoader implements AssetLoader {
         if (data == null) {
             throw new AssetLoadException("The given image cannot be loaded " + key);
         }
+        if (!((ImageKey)key).isSrgb()) {
+            data = new ImageData(data.getBuffer(), data.getWidth(), data.getHeight(), linear(data.getFormat()));
+        }
         return uploader.upload(data);
+    }
+
+    /**
+     * @param format sRGB format an image is decoded to
+     * @return the UNorm format with the same layout as {@code format}
+     */
+    private static Format linear(Format format) {
+        switch (format) {
+            case RGBA8_SRGB: return Format.RGBA8_UNorm;
+            case BGRA8_SRGB: return Format.BGRA8_UNorm;
+            case R8_SRGB: return Format.R8_UNorm;
+            default: throw new IllegalArgumentException("No linear counterpart of " + format + ".");
+        }
     }
 
     public ImageData load(InputStream in, boolean flip) throws IOException {
@@ -95,17 +111,25 @@ public class VulkanImageLoader implements AssetLoader {
                 if (flipY) {
                     flipImage(data, width, height, 32);
                 }
+                // texels are a, b, g, r bytes; no format stores them in that order
                 ByteBuffer buffer = BufferUtils.createByteBuffer(width * height * 4);
-                buffer.put(data).flip();
-                return new ImageData(buffer, width, height, Format.ABGR8_SRGB_Pack32);
+                for (int i = 0; i < data.length; i += 4) {
+                    buffer.put(data[i + 3]).put(data[i + 2]).put(data[i + 1]).put(data[i]);
+                }
+                buffer.flip();
+                return new ImageData(buffer, width, height, Format.RGBA8_SRGB);
             }
             case BufferedImage.TYPE_3BYTE_BGR: { // most common in JPEG images
                 if (flipY) {
                     flipImage(data, width, height, 24);
                 }
-                ByteBuffer buffer = BufferUtils.createByteBuffer(width * height * 3);
-                buffer.put(data).flip();
-                return new ImageData(buffer, width, height, Format.BGR8_SRGB);
+                // widened to four channels, since few devices can sample three channel formats
+                ByteBuffer buffer = BufferUtils.createByteBuffer(width * height * 4);
+                for (int i = 0; i < data.length; i += 3) {
+                    buffer.put(data[i]).put(data[i + 1]).put(data[i + 2]).put((byte)0xFF);
+                }
+                buffer.flip();
+                return new ImageData(buffer, width, height, Format.BGRA8_SRGB);
             }
             case BufferedImage.TYPE_BYTE_GRAY: { // grayscale fonts
                 if (flipY) {

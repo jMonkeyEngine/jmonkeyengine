@@ -138,13 +138,13 @@ public class BufferStream {
         }
 
         @Override
-        public void flushCache() {
-            buffer.flushCache();
+        public void flushCache(CommandBuffer cmd) {
+            buffer.flushCache(cmd);
         }
 
         @Override
-        public void invalidateCache() {
-            buffer.invalidateCache();
+        public void invalidateCache(CommandBuffer cmd) {
+            buffer.invalidateCache(cmd);
         }
 
         @Override
@@ -235,13 +235,13 @@ public class BufferStream {
         }
 
         @Override
-        public void flushCache() {
-            page.flushCache();
+        public void flushCache(CommandBuffer cmd) {
+            page.flushCache(cmd);
         }
 
         @Override
-        public void invalidateCache() {
-            page.invalidateCache();
+        public void invalidateCache(CommandBuffer cmd) {
+            page.invalidateCache(cmd);
         }
 
         @Override

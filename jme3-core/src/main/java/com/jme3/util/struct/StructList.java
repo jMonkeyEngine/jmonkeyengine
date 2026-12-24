@@ -266,7 +266,11 @@ public class StructList <T extends Struct> implements StructArray<T> {
         GpuBuffer grown = bufferFactory.apply(newCapacity * stride);
         int usedBytes = length * stride;
         if (usedBytes > 0) {
-            Commands.get().cmdCopy(old, grown, new BufferCopy().add(0, 0, usedBytes), OpLocation.PreferHost);
+            // outside a command session, the copy is recorded into a temporary buffer, which has
+            // completed when the session closes
+            try (Commands.Session s = Commands.acquire()) {
+                s.get().cmdCopy(old, grown, new BufferCopy().add(0, 0, usedBytes), OpLocation.PreferHost);
+            }
         }
         buffer = grown;
         capacity = newCapacity;

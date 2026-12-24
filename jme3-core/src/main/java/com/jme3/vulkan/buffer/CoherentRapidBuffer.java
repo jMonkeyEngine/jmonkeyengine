@@ -5,6 +5,7 @@ import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.NullBufferTracker;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.MemoryProp;
 import com.jme3.vulkan.util.Flag;
@@ -36,17 +37,17 @@ public class CoherentRapidBuffer implements GpuBuffer {
     }
 
     @Override
-    public void flushCache() {
+    public void flushCache(CommandBuffer cmd) {
         GpuBuffer current = buffers[frames.current()];
         cache.copyTo(current.cache(), new BufferCopy().add(current.cache().getTracker()));
-        current.flushCache();
+        current.flushCache(cmd);
         current.cache().getTracker().clear();
     }
 
     @Override
-    public void invalidateCache() {
+    public void invalidateCache(CommandBuffer cmd) {
         GpuBuffer current = buffers[frames.current()];
-        current.invalidateCache();
+        current.invalidateCache(cmd);
         current.cache().copyAllTo(cache);
         for (GpuBuffer b : buffers) {
             b.cache().getTracker().add(0, cache.capacity());

@@ -84,6 +84,7 @@ public final class GlEnums {
             case BGR8_SRGB: return new TexFormat(GL_SRGB8, GL_BGR, GL_UNSIGNED_BYTE);
             case ABGR8_SRGB_Pack32: return new TexFormat(GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV);
             case BGRA8_SRGB: return new TexFormat(GL_SRGB8_ALPHA8, GL_BGRA, GL_UNSIGNED_BYTE);
+            case BGRA8_UNorm: return new TexFormat(GL_RGBA8, GL_BGRA, GL_UNSIGNED_BYTE);
             case RGB565_UNorm_Pack16: return new TexFormat(GL_RGB565, GL_RGB, GL_UNSIGNED_SHORT_5_6_5);
             case RGB5A1_UNorm_Pack16: return new TexFormat(GL_RGB5_A1, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1);
             case BC1_RGB_UNorm: return new TexFormat(GL_COMPRESSED_RGB_S3TC_DXT1_EXT);

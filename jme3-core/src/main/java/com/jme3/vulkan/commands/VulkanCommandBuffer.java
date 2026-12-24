@@ -135,6 +135,24 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
+    public void cmdBufferBarrier(GpuBuffer buffer, Flag<PipelineStage> srcStages,
+                                 Flag<com.jme3.vulkan.pipeline.Access> srcAccess,
+                                 Flag<PipelineStage> dstStages, Flag<com.jme3.vulkan.pipeline.Access> dstAccess) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkBufferMemoryBarrier.Buffer barrier = VkBufferMemoryBarrier.calloc(1, stack)
+                    .sType$Default()
+                    .srcAccessMask(srcAccess.bits())
+                    .dstAccessMask(dstAccess.bits())
+                    .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                    .dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                    .buffer(buffer.getHandle())
+                    .offset(buffer.offset())
+                    .size(buffer.capacity());
+            vkCmdPipelineBarrier(this.buffer, srcStages.bits(), dstStages.bits(), 0, null, barrier, null);
+        }
+    }
+
+    @Override
     public int getQueueFamily() {
         return pool.getQueue().getFamilyIndex();
     }

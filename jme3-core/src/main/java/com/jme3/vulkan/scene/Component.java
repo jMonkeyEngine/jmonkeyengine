@@ -5,6 +5,12 @@ package com.jme3.vulkan.scene;
  */
 public interface Component {
 
+    /**
+     * Merges this component with the like component from {@code src}.
+     *
+     * @param src source scene to merge from
+     * @param nodes maps the nodes in {@code src} to the same nodes in this scene
+     */
     default void merge(Scene src, int[] nodes) {}
 
     /**

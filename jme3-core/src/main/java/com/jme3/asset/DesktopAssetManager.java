@@ -31,9 +31,11 @@
  */
 package com.jme3.asset;
 
+import com.jme3.audio.plugins.WAVLoader;
 import com.jme3.util.clone.JmeCloneable;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -63,6 +65,11 @@ public class DesktopAssetManager implements AssetManager {
     private final List<Supplier<AssetLocator>> locators = new CopyOnWriteArrayList<>();
     private final Map<String, Supplier<AssetLoader>> loaders = new ConcurrentHashMap<>();
     private final Map<AssetKey, Object> cache = new ConcurrentHashMap<>();
+
+    public DesktopAssetManager() {
+        registerLoader(WAVLoader::new, "wav");
+        registerLoader(() -> );
+    }
 
     @Override
     public void registerLoader(Supplier<AssetLoader> supplier, String... extensions) {
@@ -101,6 +108,23 @@ public class DesktopAssetManager implements AssetManager {
             future = CompletableFuture.supplyAsync(() -> context.get().loadFromDisk(key), threads);
         }
         return (CompletableFuture<T>)future;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T loadFromStream(AssetKey<T> key, InputStream stream) throws IOException {
+        AssetInfo info = new AssetInfo(this, key) {
+            @Override
+            public InputStream openStream() {
+                return stream;
+            }
+        };
+        return (T) context.get().getLoader(key.getExtension()).load(info);
+    }
+
+    @Override
+    public AssetInfo locate(AssetKey<?> key) {
+        return context.get().locate(key);
     }
 
     @SuppressWarnings("unchecked")

@@ -31,6 +31,8 @@
  */
 package com.jme3.asset;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -140,6 +142,23 @@ public interface AssetManager {
     default <T> T loadMutable(AssetKey<T> key) {
         return loadMutableAsync(key, true).join();
     }
+
+    AssetInfo locate(AssetKey<?> key);
+
+    /**
+     * Loads an asset from {@code stream} instead of locating it, with the loader registered for
+     * the extension of {@code key}. Useful for data embedded in another asset, such as images
+     * inside a model file. The asset is loaded on the calling thread and is not cached.
+     *
+     * @param key key describing the asset; its path selects the loader by extension, and is
+     *            otherwise only used for messages and relative paths
+     * @param stream data of the asset, which the loader reads and closes
+     * @return the loaded asset
+     * @param <T> the asset type
+     * @throws IOException if the loader fails to read the asset
+     * @throws AssetLoadException if no loader is registered for the extension
+     */
+    <T> T loadFromStream(AssetKey<T> key, InputStream stream) throws IOException;
 
     /**
      * Removes the cached asset for {@code key}, so the next load of that key reads it from

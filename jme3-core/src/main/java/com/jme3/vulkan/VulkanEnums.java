@@ -54,6 +54,7 @@ public class VulkanEnums implements EnumInterpreter {
             case BGR8_SRGB: return VK_FORMAT_B8G8R8_SRGB;
             case ABGR8_SRGB_Pack32: return VK_FORMAT_A8B8G8R8_SRGB_PACK32;
             case BGRA8_SRGB: return VK_FORMAT_B8G8R8A8_SRGB;
+            case BGRA8_UNorm: return VK_FORMAT_B8G8R8A8_UNORM;
             case Depth32_SFloat: return VK_FORMAT_D32_SFLOAT;
             case Depth32_SFloat_Stencil8_UInt: return VK_FORMAT_D32_SFLOAT_S8_UINT;
             case Depth24_UNorm_Stencil8_UInt: return VK_FORMAT_D24_UNORM_S8_UINT;

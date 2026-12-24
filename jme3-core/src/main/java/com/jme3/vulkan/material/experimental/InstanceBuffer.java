@@ -7,6 +7,7 @@ import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.BufferDescription;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
 
 import java.util.ArrayList;
@@ -69,11 +70,11 @@ public class InstanceBuffer <T extends Std430Struct> implements BufferDescriptio
      * @param count number of elements to reserve
      * @return index of the first reserved element
      */
-    public int reserve(int count) {
+    public int reserve(CommandBuffer cmd, int count) {
         Slot s = slot();
         if (s.length + count > s.capacity) {
             // draws already recorded this frame keep reading the current buffer
-            s.buffer.flushCache();
+            s.buffer.flushCache(cmd);
             s.retired.add(s.buffer);
             s.capacity = Math.max(count, s.capacity + (s.capacity >> 1));
             s.buffer = createBuffer(s.capacity);
@@ -102,8 +103,8 @@ public class InstanceBuffer <T extends Std430Struct> implements BufferDescriptio
     /**
      * Makes the elements written this frame visible to the device.
      */
-    public void flush() {
-        slot().buffer.flushCache();
+    public void flush(CommandBuffer cmd) {
+        slot().buffer.flushCache(cmd);
     }
 
     /**

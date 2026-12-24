@@ -41,7 +41,7 @@ import com.jme3.vulkan.mesh.IndexType;
  * are stored (ubyte, ushort or uint).
  * <p>
  * Indices are read from and written to the host cache of the backing {@link GpuBuffer}.
- * Writes reach the device once the buffer's {@link GpuBuffer#flushCache() cache is flushed}.
+ * Writes reach the device once the buffer's {@link GpuBuffer#flushCache(com.jme3.vulkan.commands.CommandBuffer) cache is flushed}.
  * Relative {@link #get()} and {@link #put(int)} use a position owned by this index buffer,
  * counted in indices, so they do not disturb the position of the buffer's cache.
  *

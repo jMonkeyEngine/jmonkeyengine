@@ -100,8 +100,8 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
     protected void renderBuckets(CommandBuffer cmd, ViewPort vp, List<RenderBucket<K>> buckets) {
         // every instance is written before any draw, since a material slot acquired here may grow
         // the material buffer, which replaces it
-        int instance = writeInstances(buckets);
-        materials.getArray().getBuffer().flushCache();
+        int instance = writeInstances(cmd, buckets);
+        materials.getArray().getBuffer().flushCache(cmd);
         constants.viewProjection.set(vp.getCamera().getViewProjectionMatrix());
         constants.cameraPosition.set(vp.getCamera().getLocation());
         PipelineKey boundPipeline = null;
@@ -168,13 +168,13 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
      *
      * @return index of the first instance reserved
      */
-    private int writeInstances(List<RenderBucket<K>> buckets) {
+    private int writeInstances(CommandBuffer cmd, List<RenderBucket<K>> buckets) {
         int count = 0;
         for (RenderBucket<K> b : buckets) {
             count += b.size();
         }
-        int instance = worldMatrices.reserve(count);
-        if (instanceIndices.reserve(count) != instance) {
+        int instance = worldMatrices.reserve(cmd, count);
+        if (instanceIndices.reserve(cmd, count) != instance) {
             throw new IllegalStateException("Instance buffers are out of step.");
         }
         // note: multithreading can make this slightly faster but at the cost of far more CPU time spent. The main
@@ -189,8 +189,8 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
                 indices.firstBone.set(scene.getProperty(BoneMatrices.class, node, Vector2i.ZERO).x);
             }
         }
-        worldMatrices.flush();
-        instanceIndices.flush();
+        worldMatrices.flush(cmd);
+        instanceIndices.flush(cmd);
         return firstInstance;
     }
 

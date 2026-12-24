@@ -22,7 +22,9 @@ import com.jme3.vulkan.formats.Format;
  * subclasses turn the decoded texels into an image of their graphics API.
  * <p>
  * 8 bit images are decoded to {@link Format#R8_UNorm}, {@link Format#RG8_UNorm},
- * {@link Format#RGB8_SRGB} or {@link Format#RGBA8_SRGB}, by channel count. 16 bit and HDR images
+ * {@link Format#RGB8_SRGB} or {@link Format#RGBA8_SRGB}, by channel count, or to
+ * {@link Format#RGB8_UNorm} or {@link Format#RGBA8_UNorm} if the key {@link #isSrgb asks} for
+ * linear data. 16 bit and HDR images
  * are decoded to the half float format with the same channels, e.g. {@link Format#RGBA16_SFloat}.
  * Subclasses may {@link #outputChannels(int) widen} three channel images to four, for APIs that
  * cannot sample three channel formats.
@@ -47,7 +49,21 @@ public abstract class StbImageLoader<T> implements AssetLoader {
      * @throws IOException if the stream cannot be read or the image format is unsupported
      */
     public T load(InputStream in, boolean flipY) throws IOException {
-        return load(ByteUtils.getByteContent(in), flipY);
+        return load(ByteUtils.getByteContent(in), flipY, true);
+    }
+
+    /**
+     * Loads an image from an {@link InputStream} with optional vertical flip.
+     *
+     * @param in     the input stream containing the encoded image data (e.g. PNG, JPEG)
+     * @param flipY  {@code true} to flip the image vertically on load
+     * @param srgb   {@code true} if 8 bit color images hold sRGB encoded colors, {@code false} if
+     *               they hold linear data
+     * @return the decoded image
+     * @throws IOException if the stream cannot be read or the image format is unsupported
+     */
+    public T load(InputStream in, boolean flipY, boolean srgb) throws IOException {
+        return load(ByteUtils.getByteContent(in), flipY, srgb);
     }
 
     /**
@@ -59,6 +75,20 @@ public abstract class StbImageLoader<T> implements AssetLoader {
      * @throws IOException if the image data cannot be decoded or the format is unsupported
      */
     public T load(byte[] data, boolean flipY) throws IOException {
+        return load(data, flipY, true);
+    }
+
+    /**
+     * Loads an image from a byte array with optional vertical flip.
+     *
+     * @param data   the raw encoded image data (e.g. PNG, JPEG)
+     * @param flipY  {@code true} to flip the image vertically on load
+     * @param srgb   {@code true} if 8 bit color images hold sRGB encoded colors, {@code false} if
+     *               they hold linear data
+     * @return the decoded image
+     * @throws IOException if the image data cannot be decoded or the format is unsupported
+     */
+    public T load(byte[] data, boolean flipY, boolean srgb) throws IOException {
         StbDecoder decoder = stbImage.getDecoder(ByteBuffer.wrap(data), flipY);
         StbImageInfo info = decoder.info();
         // some decoders (e.g. TGA) report no channels until loaded; 0 loads the image's own count
@@ -78,7 +108,7 @@ public abstract class StbImageLoader<T> implements AssetLoader {
         assert outChannels == channels || (channels == 3 && outChannels == 4)
                 : "Only three channel images may be widened, to four channels.";
         boolean highPrecision = result.is16Bit() || result.isFloat();
-        Format format = selectFormat(outChannels, highPrecision);
+        Format format = selectFormat(outChannels, highPrecision, srgb);
         ByteBuffer texels = convert(result, channels, outChannels, format);
         return createImage(texels, result.getWidth(), result.getHeight(), format);
     }
@@ -86,8 +116,9 @@ public abstract class StbImageLoader<T> implements AssetLoader {
     @Override
     public Object load(AssetInfo assetInfo) throws IOException {
         boolean flip = isFlipY(assetInfo.getKey());
+        boolean srgb = isSrgb(assetInfo.getKey());
         try (InputStream is = assetInfo.openStream()) {
-            return load(is, flip);
+            return load(is, flip, srgb);
         }
     }
 
@@ -107,6 +138,15 @@ public abstract class StbImageLoader<T> implements AssetLoader {
      * @return true if the image is to be flipped vertically
      */
     protected abstract boolean isFlipY(AssetKey<?> key);
+
+    /**
+     * @param key key the image is loaded with
+     * @return true if 8 bit color images hold sRGB encoded colors (the default), false if they
+     * hold linear data such as normals
+     */
+    protected boolean isSrgb(AssetKey<?> key) {
+        return true;
+    }
 
     /**
      * Creates the loaded image from its decoded texels.
@@ -129,6 +169,20 @@ public abstract class StbImageLoader<T> implements AssetLoader {
      * @throws IOException if {@code channels} is outside the supported range
      */
     protected static Format selectFormat(int channels, boolean highPrecision) throws IOException {
+        return selectFormat(channels, highPrecision, true);
+    }
+
+    /**
+     * Maps a channel count, precision and color space to the format images are stored in.
+     *
+     * @param channels      number of channels (1–4)
+     * @param highPrecision {@code true} for 16 bit or floating point source data
+     * @param srgb          {@code true} to store 8 bit color images in sRGB formats, {@code false}
+     *                      for UNorm formats
+     * @return the matching format
+     * @throws IOException if {@code channels} is outside the supported range
+     */
+    protected static Format selectFormat(int channels, boolean highPrecision, boolean srgb) throws IOException {
         if (highPrecision) {
             switch (channels) {
                 case 1: return Format.R16_SFloat;
@@ -140,8 +194,8 @@ public abstract class StbImageLoader<T> implements AssetLoader {
             switch (channels) {
                 case 1: return Format.R8_UNorm;
                 case 2: return Format.RG8_UNorm;
-                case 3: return Format.RGB8_SRGB;
-                case 4: return Format.RGBA8_SRGB;
+                case 3: return srgb ? Format.RGB8_SRGB : Format.RGB8_UNorm;
+                case 4: return srgb ? Format.RGBA8_SRGB : Format.RGBA8_UNorm;
             }
         }
         throw new IOException("Unsupported number of channels: " + channels);
