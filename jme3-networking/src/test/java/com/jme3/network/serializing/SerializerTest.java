@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SerializerTest {
 
@@ -78,5 +79,34 @@ public class SerializerTest {
                 Serializer.getSerializerRegistrations().size());
         assertEquals(first.getId(), again.getId());
         assertSame(again, Serializer.getExactSerializerRegistration(MessageA.class));
+    }
+
+    @Test
+    public void testNestedRegistrationDuringInitializeDoesNotShiftReplacement() {
+        Serializer.registerClassForId((short) -1010, MessageA.class, new StubSerializer());
+        Serializer.registerClassForId((short) -1011, MessageB.class, new StubSerializer());
+        int sizeBefore = Serializer.getSerializerRegistrations().size();
+
+        // Re-registering MessageB with a serializer whose initialize()
+        // re-registers MessageA under a new id: the nested call removes
+        // MessageA's earlier entry, shifting MessageB's slot. The outer
+        // replacement must still land on MessageB's entry, not overwrite
+        // the nested MessageA registration appended at the end.
+        Serializer nesting = new StubSerializer() {
+            @Override
+            public void initialize(Class clazz) {
+                Serializer.registerClassForId((short) -1012, MessageA.class, new StubSerializer());
+            }
+        };
+        SerializerRegistration again = Serializer.registerClassForId(
+                (short) -1011, MessageB.class, nesting);
+
+        assertEquals(sizeBefore, Serializer.getSerializerRegistrations().size());
+        assertSame(again, Serializer.getExactSerializerRegistration(MessageB.class));
+        assertTrue(Serializer.getSerializerRegistrations().contains(again));
+        assertTrue(Serializer.getSerializerRegistrations().contains(
+                Serializer.getExactSerializerRegistration(MessageA.class)));
+        assertEquals((short) -1012,
+                Serializer.getExactSerializerRegistration(MessageA.class).getId());
     }
 }

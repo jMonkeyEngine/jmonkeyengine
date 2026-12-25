@@ -275,6 +275,11 @@ public abstract class Serializer {
 
         serializer.initialize(cls);
 
+        // initialize() may register other classes, and a nested registration
+        // can remove an earlier entry and shift this one's slot, so look the
+        // original entry up again instead of trusting the index from before.
+        replaceIndex = existingForId == null ? -1 : registrations.indexOf(existingForId);
+
         // Add the class after so that dependency order is preserved if the
         // serializer registers its own classes.
         if( replaceIndex >= 0 && replaceIndex <= registrations.size() ) {
