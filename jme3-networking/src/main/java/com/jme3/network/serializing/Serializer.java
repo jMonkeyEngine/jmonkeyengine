@@ -245,18 +245,52 @@ public abstract class Serializer {
             throw new RuntimeException("Serializer registry locked trying to register class:" + cls);
         }
  
-        SerializerRegistration reg = new SerializerRegistration(serializer, cls, id);        
+        SerializerRegistration reg = new SerializerRegistration(serializer, cls, id);
+
+        // Re-registering (e.g. every Server.start()) must not append a
+        // duplicate entry: SerializerRegistrationsMessage is built from
+        // this list, so duplicates grow it until it overflows its buffer.
+        // Replace any stale registration for this id or class in place.
+        SerializerRegistration existingForId = idRegistrations.get(id);
+        SerializerRegistration existingForClass = classRegistrations.get(cls);
+        if( existingForClass != null && existingForClass != existingForId ) {
+            registrations.remove(existingForClass);
+            if( idRegistrations.get(existingForClass.getId()) == existingForClass ) {
+                idRegistrations.remove(existingForClass.getId());
+            }
+        }
+        int replaceIndex = -1;
+        if( existingForId != null ) {
+            replaceIndex = registrations.indexOf(existingForId);
+            if( existingForId.getType() != cls
+                    && classRegistrations.get(existingForId.getType()) == existingForId ) {
+                classRegistrations.remove(existingForId.getType());
+            }
+        }
 
         idRegistrations.put(id, reg);
         classRegistrations.put(cls, reg);
-        
+
         log.log( Level.FINE, "Registered class[" + id + "]:{0} to:" + serializer, cls );
 
         serializer.initialize(cls);
 
+        // initialize() may register other classes, and a nested registration
+        // can remove an earlier entry and shift this one's slot, so look the
+        // original entry up again instead of trusting the index from before.
+        replaceIndex = existingForId == null ? -1 : registrations.indexOf(existingForId);
+
         // Add the class after so that dependency order is preserved if the
         // serializer registers its own classes.
-        registrations.add(reg);
+        if( replaceIndex >= 0 && replaceIndex <= registrations.size() ) {
+            if( replaceIndex == registrations.size() ) {
+                registrations.add(reg);
+            } else {
+                registrations.set(replaceIndex, reg);
+            }
+        } else {
+            registrations.add(reg);
+        }
 
         return reg;    
     }
