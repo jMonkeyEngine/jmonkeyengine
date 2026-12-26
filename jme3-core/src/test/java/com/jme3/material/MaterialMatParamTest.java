@@ -32,12 +32,9 @@
 package com.jme3.material;
 
 import com.jme3.asset.AssetManager;
-import com.jme3.light.LightList;
 import com.jme3.math.Matrix4f;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Box;
-import com.jme3.shader.Shader;
+import com.jme3.shader.ShaderProgram;
 import com.jme3.shader.Uniform;
 import com.jme3.shader.VarType;
 import java.util.Arrays;
@@ -46,12 +43,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import static com.jme3.scene.MPOTestUtils.*;
-import com.jme3.scene.Node;
+
 import com.jme3.shader.DefineList;
-import com.jme3.system.NullRenderer;
 import com.jme3.system.TestUtil;
-import com.jme3.texture.Image.Format;
-import com.jme3.texture.Texture;
+import com.jme3.texture.GlImage.Format;
+import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture2D;
 import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -439,21 +435,21 @@ public class MaterialMatParamTest {
 
     private final NullRenderer renderer = new NullRenderer() {
         @Override
-        public void setShader(Shader shader) {
+        public void setShader(ShaderProgram shader) {
             MaterialMatParamTest.this.usedShader = shader;
             evaluated = true;
         }
 
         @Override
-        public void setTexture(int unit, Texture texture) {
+        public void setTexture(int unit, GlTexture texture) {
             MaterialMatParamTest.this.usedTextures[unit] = texture;
         }
     };
     private final RenderManager renderManager = TestUtil.createRenderManager(renderer);
 
     private boolean evaluated = false;
-    private Shader usedShader = null;
-    private final Texture[] usedTextures = new Texture[32];
+    private ShaderProgram usedShader = null;
+    private final GlTexture[] usedTextures = new GlTexture[32];
 
     private void inputMp(MatParam... params) {
         if (evaluated) {
@@ -530,7 +526,7 @@ public class MaterialMatParamTest {
         Assertions.assertTrue(evaluated);
     }
 
-    private void outTextures(Texture... textures) {
+    private void outTextures(GlTexture... textures) {
         for (int i = 0; i < usedTextures.length; i++) {
             if (i < textures.length) {
                 Assertions.assertSame(textures[i], usedTextures[i]);

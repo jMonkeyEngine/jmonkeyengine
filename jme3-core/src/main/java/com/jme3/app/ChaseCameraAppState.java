@@ -35,32 +35,29 @@ import com.jme3.app.state.AbstractAppState;
 import com.jme3.app.state.AppStateManager;
 import com.jme3.input.CameraInput;
 import com.jme3.input.InputManager;
-import com.jme3.input.MouseInput;
-import com.jme3.input.controls.ActionListener;
-import com.jme3.input.controls.AnalogListener;
-import com.jme3.input.controls.MouseAxisTrigger;
-import com.jme3.input.controls.MouseButtonTrigger;
-import com.jme3.input.controls.Trigger;
+import com.jme3.window.input.MouseInput;
+import com.jme3.input.controls.*;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.CameraNode;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.control.CameraControl;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.util.TempVars;
+import com.jme3.vulkan.scene.Node;
 
 /**
  * This class is a camera controller that allow the camera to follow a target
- * Spatial.
+ * node. The camera orbits the target's world translation at a distance, looking at it.
  *
  * @author Nehon
  */
 public class ChaseCameraAppState extends AbstractAppState implements ActionListener, AnalogListener {
 
-    protected Spatial spatial;
     protected Node target;
-    protected CameraNode camNode;
+    protected Camera camera;
+    /**
+     * Rotation of the camera around the target, applied to an offset of (0, 0, distance).
+     */
+    protected final Quaternion rotation = new Quaternion();
     protected InputManager inputManager;
     protected boolean invertYaxis = false;
     protected boolean invertXaxis = false;
@@ -89,23 +86,59 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
 //    protected boolean rotating = false;
 //    protected float rotation = 0;
 //    protected float targetRotation = rotation;
+    /**
+     * Creates a chase camera without a camera. {@link #setCamera(Camera)} must be called
+     * before the state is initialized.
+     */
     public ChaseCameraAppState() {
-        camNode = new CameraNode("ChaseCameraNode", new CameraControl());
+    }
+
+    /**
+     * @param camera the camera to move
+     */
+    public ChaseCameraAppState(Camera camera) {
+        this.camera = camera;
     }
 
     @Override
     public void initialize(AppStateManager stateManager, Application app) {
+        if (camera == null) {
+            throw new IllegalStateException("The camera to move is null, please use the setCamera method");
+        }
         super.initialize(stateManager, app);
-        this.inputManager = app.getInputManager();
-        target = new Node("ChaseCamTarget");
-        camNode.setCamera(app.getCamera());
-        camNode.setControlDir(CameraControl.ControlDirection.SpatialToCamera);
-        target.attachChild(camNode);
-        camNode.setLocalTranslation(0, 0, distance);
-        upVector = app.getCamera().getUp().clone();
-        leftVector = app.getCamera().getLeft().clone();
-        registerWithInput();
+        upVector = camera.getUp();
+        leftVector = camera.getLeft();
+        if (inputManager != null) {
+            registerWithInput();
+        }
         rotateCamera();
+    }
+
+    /**
+     * Sets the input controlling the camera. Must be called before the state is initialized
+     * for the camera to be controlled.
+     *
+     * @param inputManager the input controlling the camera, or null for none
+     */
+    public void setInputManager(InputManager inputManager) {
+        this.inputManager = inputManager;
+    }
+
+    /**
+     * Sets the camera to move. Takes effect on the next update; the up and left axes the camera
+     * rotates around are taken from the camera present when the state is initialized.
+     *
+     * @param camera the camera to move
+     */
+    public void setCamera(Camera camera) {
+        this.camera = camera;
+    }
+
+    /**
+     * @return the camera being moved
+     */
+    public Camera getCamera() {
+        return camera;
     }
 
     /**
@@ -188,8 +221,7 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
         Quaternion rot2 = vars.quat2;
         rot.fromAngleNormalAxis(verticalRotation, leftVector);
         rot2.fromAngleNormalAxis(horizontalRotation, upVector);
-        rot2.multLocal(rot);
-        target.setLocalRotation(rot2);
+        rotation.set(rot2.multLocal(rot));
         vars.release();
     }
 
@@ -200,24 +232,36 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
      */
     protected void zoomCamera(float value) {
         distance = FastMath.clamp(distance + value, minDistance, maxDistance);
-        camNode.setLocalTranslation(new Vector3f(0, 0, distance));
     }
 
-    public void setTarget(Spatial targetSpatial) {
-        spatial = targetSpatial;
+    /**
+     * Sets the node to follow.
+     *
+     * @param target the node whose world translation the camera orbits
+     */
+    public void setTarget(Node target) {
+        this.target = target;
+    }
+
+    /**
+     * @return the node being followed, or null
+     */
+    public Node getTarget() {
+        return target;
     }
 
     @Override
     public void update(float tpf) {
-        if (spatial == null) {
+        if (target == null) {
             throw new IllegalArgumentException(
-                    "The spatial to follow is null, please use the setTarget method");
+                    "The node to follow is null, please use the setTarget method");
         }
-        target.setLocalTranslation(spatial.getWorldTranslation());
-        camNode.lookAt(target.getWorldTranslation(), upVector);
-
-        target.updateLogicalState(tpf);
-        target.updateGeometricState();
+        TempVars vars = TempVars.get();
+        Vector3f targetLocation = target.getWorldTranslation(vars.vect1);
+        Vector3f location = rotation.mult(vars.vect2.set(0, 0, distance), vars.vect2).addLocal(targetLocation);
+        camera.setLocation(location);
+        camera.lookAt(targetLocation, upVector);
+        vars.release();
     }
 
     /**

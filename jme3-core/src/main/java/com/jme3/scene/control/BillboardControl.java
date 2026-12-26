@@ -31,26 +31,31 @@
  */
 package com.jme3.scene.control;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.FastMath;
 import com.jme3.math.Matrix3f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import java.io.IOException;
+import com.jme3.renderer.camera.Camera;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.scene.AbstractControl;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
 
+/**
+ * Rotates its node to face the camera of each viewport rendering the scene. The node's
+ * transform is brought up to date right away, so the viewport culls and draws the node with
+ * its new rotation.
+ */
 public class BillboardControl extends AbstractControl {
 
-    private Matrix3f orient;
-    private Vector3f look;
-    private Vector3f left;
+    private final Matrix3f orient = new Matrix3f();
+    private final Vector3f look = new Vector3f();
+    private final Vector3f left = new Vector3f();
+    private final Quaternion rotation = new Quaternion();
+    private final Quaternion parentRotation = new Quaternion();
+    private final Vector3f worldTranslation = new Vector3f();
+    private final Vector3f worldScale = new Vector3f();
     private Alignment alignment;
 
     /**
@@ -79,41 +84,48 @@ public class BillboardControl extends AbstractControl {
     }
 
     public BillboardControl() {
-        super();
-        orient = new Matrix3f();
-        look = new Vector3f();
-        left = new Vector3f();
-        alignment = Alignment.Screen;
+        this(Alignment.Screen);
     }
 
-    // default implementation from AbstractControl is equivalent
-    //public Control cloneForSpatial(Spatial spatial) {
-    //    BillboardControl control = new BillboardControl();
-    //    control.alignment = this.alignment;
-    //    control.setSpatial(spatial);
-    //    return control;
-    //}
-
-    @Override
-    protected void controlUpdate(float tpf) {
+    public BillboardControl(Alignment alignment) {
+        this.alignment = alignment;
     }
 
     @Override
-    protected void controlRender(RenderManager rm, ViewPort vp) {
-        Camera cam = vp.getCamera();
-        rotateBillboard(cam);
+    protected void attached() {
     }
 
-    private void fixRefreshFlags(){
-        // force transforms to update below this node
-        spatial.updateGeometricState();
+    @Override
+    protected void detached() {
+    }
 
-        // force world bound to update
-        Spatial rootNode = spatial;
-        while (rootNode.getParent() != null){
-            rootNode = rootNode.getParent();
+    @Override
+    public void update(Node node, float tpf) {
+    }
+
+    @Override
+    public void render(CommandBuffer cmd, ViewPort vp) {
+        rotateBillboard(vp.getCamera());
+    }
+
+    private void fixRefreshFlags() {
+        // the viewport culls and draws right after this, so the new rotation must reach the
+        // world transforms and bounds now
+        node.getScene().updateStates(node.getId());
+    }
+
+    /**
+     * Gets the world rotation of the node's parent, or identity if the node does not inherit
+     * its parent's transform.
+     */
+    private Quaternion getParentWorldRotation() {
+        Scene scene = node.getScene();
+        int parent = scene.getParentId(node.getId());
+        if (parent < 0 || scene.isIgnoreParentTransform(node.getId())) {
+            parentRotation.loadIdentity();
+            return parentRotation;
         }
-        rootNode.getWorldBound();
+        return scene.getWorldRotation(parent, parentRotation);
     }
 
     /**
@@ -147,7 +159,7 @@ public class BillboardControl extends AbstractControl {
      */
     private void rotateCameraAligned(Camera camera) {
         look.set(camera.getLocation()).subtractLocal(
-                spatial.getWorldTranslation());
+                node.getWorldTranslation(worldTranslation));
         // co-opt left for our own purposes.
         Vector3f xzp = left;
         // The xzp vector is the projection of the look vector on the xz plane
@@ -175,7 +187,7 @@ public class BillboardControl extends AbstractControl {
 
         // The billboard must be oriented to face the camera before it is
         // transformed into the world.
-        spatial.setLocalRotation(orient);
+        node.setRotation(rotation.fromRotationMatrix(orient));
         fixRefreshFlags();
     }
 
@@ -188,17 +200,18 @@ public class BillboardControl extends AbstractControl {
      */
     private void rotateScreenAligned(Camera camera) {
         // co-opt diff for our in direction:
-        look.set(camera.getDirection()).negateLocal();
+        camera.getDirection(look).negateLocal();
         // co-opt loc for our left direction:
-        left.set(camera.getLeft()).negateLocal();
+        camera.getLeft(left).negateLocal();
         orient.fromAxes(left, camera.getUp(), look);
-        Node parent = spatial.getParent();
-        Quaternion rot = new Quaternion().fromRotationMatrix(orient);
-        if (parent != null) {
-            rot =  parent.getWorldRotation().inverse().multLocal(rot);
-            rot.normalizeLocal();
+        rotation.fromRotationMatrix(orient);
+        // cancel the parent's rotation, so the world rotation faces the screen
+        Quaternion parent = getParentWorldRotation();
+        if (!parent.isIdentity()) {
+            parent.inverseLocal().mult(rotation, rotation);
+            rotation.normalizeLocal();
         }
-        spatial.setLocalRotation(rot);
+        node.setRotation(rotation);
         fixRefreshFlags();
     }
 
@@ -213,11 +226,12 @@ public class BillboardControl extends AbstractControl {
         // the camera. To do this, the camera must be inverse-transformed into
         // the model space of the billboard.
         look.set(camera.getLocation()).subtractLocal(
-                spatial.getWorldTranslation());
-        spatial.getParent().getWorldRotation().mult(look, left); // co-opt left for our own purposes.
-        left.x *= 1.0f / spatial.getWorldScale().x;
-        left.y *= 1.0f / spatial.getWorldScale().y;
-        left.z *= 1.0f / spatial.getWorldScale().z;
+                node.getWorldTranslation(worldTranslation));
+        getParentWorldRotation().mult(look, left); // co-opt left for our own purposes.
+        node.getWorldScale(worldScale);
+        left.x *= 1.0f / worldScale.x;
+        left.y *= 1.0f / worldScale.y;
+        left.z *= 1.0f / worldScale.z;
 
         // squared length of the camera projection in the xz-plane
         float lengthSquared = left.x * left.x + left.z * left.z;
@@ -262,7 +276,7 @@ public class BillboardControl extends AbstractControl {
 
         // The billboard must be oriented to face the camera before it is
         // transformed into the world.
-        spatial.setLocalRotation(orient);
+        node.setRotation(rotation.fromRotationMatrix(orient));
         fixRefreshFlags();
     }
 
@@ -286,23 +300,4 @@ public class BillboardControl extends AbstractControl {
         this.alignment = alignment;
     }
 
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(orient, "orient", null);
-        capsule.write(look, "look", null);
-        capsule.write(left, "left", null);
-        capsule.write(alignment, "alignment", Alignment.Screen);
-    }
-
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        orient = (Matrix3f) capsule.readSavable("orient", null);
-        look = (Vector3f) capsule.readSavable("look", null);
-        left = (Vector3f) capsule.readSavable("left", null);
-        alignment = capsule.readEnum("alignment", Alignment.class, Alignment.Screen);
-    }
 }

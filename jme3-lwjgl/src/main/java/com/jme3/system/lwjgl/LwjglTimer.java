@@ -32,7 +32,7 @@
 
 package com.jme3.system.lwjgl;
 
-import com.jme3.system.Timer;
+import com.jme3.system.SystemTimer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.lwjgl.Sys;
@@ -46,7 +46,7 @@ import org.lwjgl.Sys;
  * @author Mark Powell
  * @version $Id: LWJGLTimer.java,v 1.21 2007/09/22 16:46:35 irrisor Exp $
  */
-public class LwjglTimer extends Timer {
+public class LwjglTimer extends SystemTimer {
     private static final Logger logger = Logger.getLogger(LwjglTimer.class
             .getName());
 
@@ -82,7 +82,7 @@ public class LwjglTimer extends Timer {
     }
 
     /**
-     * @see Timer#getTime() 
+     * @see SystemTimer#getTime()
      */
     @Override
     public long getTime() {
@@ -90,7 +90,7 @@ public class LwjglTimer extends Timer {
     }
 
     /**
-     * @see Timer#getResolution() 
+     * @see SystemTimer#getResolution()
      */
     @Override
     public long getResolution() {

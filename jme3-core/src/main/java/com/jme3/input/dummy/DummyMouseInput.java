@@ -32,7 +32,7 @@
 package com.jme3.input.dummy;
 
 import com.jme3.cursors.plugins.JmeCursor;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 
 /**
  * DummyMouseInput as an implementation of <code>MouseInput</code> that raises no

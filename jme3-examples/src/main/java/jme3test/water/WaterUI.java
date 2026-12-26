@@ -33,7 +33,7 @@
 package jme3test.water;
 
 import com.jme3.input.InputManager;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.water.SimpleWaterProcessor;

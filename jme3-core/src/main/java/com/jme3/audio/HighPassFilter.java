@@ -35,14 +35,13 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
-import com.jme3.util.NativeObject;
 
 import java.io.IOException;
 
 /**
  * Represents an OpenAL EFX High-Pass Filter.
  */
-public class HighPassFilter extends Filter {
+public class HighPassFilter extends AudioFilter {
 
     // Default values based on OpenAL EFX specification defaults
     protected float volume = 1.0f;
@@ -53,10 +52,6 @@ public class HighPassFilter extends Filter {
      * Required for jME deserialization
      */
     public HighPassFilter(){}
-
-    protected HighPassFilter(int id) {
-        super(id);
-    }
 
     public HighPassFilter(float volume, float lowFreqVolume) {
         super();
@@ -96,21 +91,6 @@ public class HighPassFilter extends Filter {
 
         this.lowFreqVolume = lowFreqVolume;
         this.updateNeeded = true;
-    }
-
-    @Override
-    public NativeObject createDestructableClone() {
-        return new HighPassFilter(this.id);
-    }
-
-    /**
-     * Retrieves a unique identifier for this filter. Used internally for native object management.
-     *
-     * @return a unique long identifier.
-     */
-    @Override
-    public long getUniqueId() {
-        return ((long) OBJTYPE_FILTER << 32) | (0xffffffffL & (long) id);
     }
 
     @Override

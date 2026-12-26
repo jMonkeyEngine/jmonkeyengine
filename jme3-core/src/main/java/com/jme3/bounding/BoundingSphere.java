@@ -35,16 +35,17 @@ import com.jme3.collision.Collidable;
 import com.jme3.collision.CollisionResult;
 import com.jme3.collision.CollisionResults;
 import com.jme3.collision.UnsupportedCollisionException;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
 import com.jme3.math.*;
-import com.jme3.scene.Spatial;
-import com.jme3.util.BufferUtils;
 import com.jme3.util.TempVars;
-import java.io.IOException;
+import com.jme3.util.struct.FieldArray;
+import com.jme3.util.struct.ValueField;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+
 import java.nio.FloatBuffer;
 import java.util.Objects;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -55,16 +56,24 @@ import java.util.logging.Logger;
  * A typical usage is to allow the class define the center and radius by calling
  * either <code>containAABB</code> or <code>averagePoints</code>. A call to
  * <code>computeFramePoint</code> in turn calls <code>containAABB</code>.
+ * <p>
+ * Like the other {@link BoundingVolume bounding volumes}, a sphere keeps its own center, which
+ * {@link #getCenter()} returns.
  *
  * @author Mark Powell
  * @version $Id: BoundingSphere.java,v 1.59 2007/08/17 10:34:26 rherlitz Exp $
  */
-public class BoundingSphere extends BoundingVolume {
+public class BoundingSphere implements BoundingVolume, Collidable {
 
     private static final Logger logger =
             Logger.getLogger(BoundingSphere.class.getName());
     float radius;
     private static final float RADIUS_EPSILON = 1f + 0.00001f;
+
+    /**
+     * the center of the sphere
+     */
+    protected final Vector3f center = new Vector3f();
 
     /**
      * Default constructor instantiates a new <code>BoundingSphere</code>
@@ -84,11 +93,6 @@ public class BoundingSphere extends BoundingVolume {
     public BoundingSphere(float r, Vector3f c) {
         this.center.set(c);
         this.radius = r;
-    }
-
-    @Override
-    public Type getType() {
-        return Type.Sphere;
     }
 
     /**
@@ -118,8 +122,12 @@ public class BoundingSphere extends BoundingVolume {
      * @param points
      *            the points to contain.
      */
-    @Override
     public void computeFromPoints(FloatBuffer points) {
+        calcWelzl(points);
+    }
+
+    @Override
+    public void setFromPoints(FieldArray<? extends ValueField<Vector3f>> points) {
         calcWelzl(points);
     }
 
@@ -146,33 +154,6 @@ public class BoundingSphere extends BoundingVolume {
         }
         averagePoints(vertList);
     }
-//
-//    /**
-//     * <code>computeFromTris</code> creates a new Bounding Box from a given
-//     * set of triangles. It is used in OBBTree calculations.
-//     *
-//     * @param indices
-//     * @param mesh
-//     * @param start
-//     * @param end
-//     */
-//    public void computeFromTris(int[] indices, Mesh mesh, int start, int end) {
-//        if (end - start <= 0) {
-//            return;
-//        }
-//
-//        Vector3f[] vertList = new Vector3f[(end - start) * 3];
-//
-//        int count = 0;
-//        for (int i = start; i < end; i++) {
-//              mesh.getTriangle(indices[i], verts);
-//              vertList[count++] = new Vector3f(verts[0]);
-//              vertList[count++] = new Vector3f(verts[1]);
-//              vertList[count++] = new Vector3f(verts[2]);
-//        }
-//
-//        averagePoints(vertList);
-//    }
 
     /**
      * Calculates a minimum bounding sphere for the set of points. The algorithm
@@ -185,14 +166,33 @@ public class BoundingSphere extends BoundingVolume {
      *            The points to calculate the minimum bounds from.
      */
     public void calcWelzl(FloatBuffer points) {
-        if (center == null) {
-            center = new Vector3f();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer buf = stack.mallocFloat(points.remaining());
+            MemoryUtil.memCopy(points, buf);
+            recurseMini(buf, buf.remaining() / 3, 0, 0);
         }
-        FloatBuffer buf = BufferUtils.createFloatBuffer(points.limit());
-        points.rewind();
-        buf.put(points);
-        buf.flip();
-        recurseMini(buf, buf.limit() / 3, 0, 0);
+    }
+
+    /**
+     * Calculates a minimum bounding sphere for the set of points. The algorithm
+     * was originally found in C++ at <br>
+     * <a href="http://flipcode.com/archives/Smallest_Enclosing_Spheres.shtml">
+     * http://flipcode.com/archives/Smallest_Enclosing_Spheres.shtml</a> <br>
+     * and translated to java by Cep21
+     *
+     * @param points
+     *            The points to calculate the minimum bounds from.
+     */
+    public void calcWelzl(FieldArray<? extends ValueField<Vector3f>> points) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer buf = stack.mallocFloat((int)points.length() * 3);
+            Vector3f p = new Vector3f();
+            for (ValueField<Vector3f> i : points) {
+                i.get(p);
+                buf.put(p.x).put(p.y).put(p.z);
+            }
+            recurseMini(buf.flip(), points.length(), 0, 0);
+        }
     }
 
     /**
@@ -211,13 +211,10 @@ public class BoundingSphere extends BoundingVolume {
      *            in <code>points</code>.
      */
     private void recurseMini(FloatBuffer points, int p, int b, int ap) {
-        //TempVars vars = TempVars.get();
-
-        Vector3f tempA = new Vector3f(); //vars.vect1;
-        Vector3f tempB = new Vector3f(); //vars.vect2;
-        Vector3f tempC = new Vector3f(); //vars.vect3;
-        Vector3f tempD = new Vector3f(); //vars.vect4;
-
+        Vector3f tempA = new Vector3f();
+        Vector3f tempB = new Vector3f();
+        Vector3f tempC = new Vector3f();
+        Vector3f tempD = new Vector3f();
         switch (b) {
             case 0:
                 this.radius = 0;
@@ -225,41 +222,54 @@ public class BoundingSphere extends BoundingVolume {
                 break;
             case 1:
                 this.radius = 1f - RADIUS_EPSILON;
-                BufferUtils.populateFromBuffer(center, points, ap - 1);
+                readVector3(points, ap - 1, center);
                 break;
             case 2:
-                BufferUtils.populateFromBuffer(tempA, points, ap - 1);
-                BufferUtils.populateFromBuffer(tempB, points, ap - 2);
+                readVector3(points, ap - 1, tempA);
+                readVector3(points, ap - 2, tempB);
                 setSphere(tempA, tempB);
                 break;
             case 3:
-                BufferUtils.populateFromBuffer(tempA, points, ap - 1);
-                BufferUtils.populateFromBuffer(tempB, points, ap - 2);
-                BufferUtils.populateFromBuffer(tempC, points, ap - 3);
+                readVector3(points, ap - 1, tempA);
+                readVector3(points, ap - 2, tempB);
+                readVector3(points, ap - 3, tempC);
                 setSphere(tempA, tempB, tempC);
                 break;
             case 4:
-                BufferUtils.populateFromBuffer(tempA, points, ap - 1);
-                BufferUtils.populateFromBuffer(tempB, points, ap - 2);
-                BufferUtils.populateFromBuffer(tempC, points, ap - 3);
-                BufferUtils.populateFromBuffer(tempD, points, ap - 4);
+                readVector3(points, ap - 1, tempA);
+                readVector3(points, ap - 2, tempB);
+                readVector3(points, ap - 3, tempC);
+                readVector3(points, ap - 4, tempD);
                 setSphere(tempA, tempB, tempC, tempD);
-                //vars.release();
                 return;
         }
         for (int i = 0; i < p; i++) {
-            BufferUtils.populateFromBuffer(tempA, points, i + ap);
+            readVector3(points, i + ap, tempA);
             if (tempA.distanceSquared(center) - (radius * radius) > RADIUS_EPSILON - 1f) {
                 for (int j = i; j > 0; j--) {
-                    BufferUtils.populateFromBuffer(tempB, points, j + ap);
-                    BufferUtils.populateFromBuffer(tempC, points, j - 1 + ap);
-                    BufferUtils.setInBuffer(tempC, points, j + ap);
-                    BufferUtils.setInBuffer(tempB, points, j - 1 + ap);
+                    readVector3(points, j + ap, tempB);
+                    readVector3(points, j - 1 + ap, tempC);
+                    writeVector3(points, j + ap, tempC);
+                    writeVector3(points, j - 1 + ap, tempB);
                 }
                 recurseMini(points, i, b + 1, ap + 1);
             }
         }
-        //vars.release();
+    }
+
+    private Vector3f readVector3(FloatBuffer buffer, int vectorIndex, Vector3f store) {
+        vectorIndex *= 3;
+        store.x = buffer.get(vectorIndex);
+        store.y = buffer.get(vectorIndex + 1);
+        store.z = buffer.get(vectorIndex + 2);
+        return store;
+    }
+
+    private void writeVector3(FloatBuffer buffer, int vectorIndex, Vector3f vec) {
+        vectorIndex *= 3;
+        buffer.put(vectorIndex, vec.x);
+        buffer.put(vectorIndex + 1, vec.y);
+        buffer.put(vectorIndex + 2, vec.z);
     }
 
     /**
@@ -274,7 +284,6 @@ public class BoundingSphere extends BoundingVolume {
      *            The 3rd point inside the sphere.
      * @param C
      *            The 4th point inside the sphere.
-     * @see #calcWelzl(java.nio.FloatBuffer)
      */
     private void setSphere(Vector3f O, Vector3f A, Vector3f B, Vector3f C) {
         Vector3f a = A.subtract(O);
@@ -307,7 +316,6 @@ public class BoundingSphere extends BoundingVolume {
      *            The 2nd point inside the sphere.
      * @param B
      *            The 3rd point inside the sphere.
-     * @see #calcWelzl(java.nio.FloatBuffer)
      */
     private void setSphere(Vector3f O, Vector3f A, Vector3f B) {
         Vector3f a = A.subtract(O);
@@ -335,7 +343,6 @@ public class BoundingSphere extends BoundingVolume {
      *            The 1st point inside the sphere.
      * @param A
      *            The 2nd point inside the sphere.
-     * @see #calcWelzl(java.nio.FloatBuffer)
      */
     private void setSphere(Vector3f O, Vector3f A) {
         radius = FastMath.sqrt(((A.x - O.x) * (A.x - O.x) + (A.y - O.y)
@@ -353,7 +360,7 @@ public class BoundingSphere extends BoundingVolume {
      */
     public void averagePoints(Vector3f[] points) {
         logger.fine("Bounding Sphere calculated using average points.");
-        center = points[0];
+        center.set(points[0]);
 
         for (int i = 1; i < points.length; i++) {
             center.addLocal(points[i]);
@@ -386,9 +393,23 @@ public class BoundingSphere extends BoundingVolume {
      * @return either store or a new BoundingSphere
      */
     @Override
-    public BoundingVolume transform(Transform trans, BoundingVolume store) {
+    public void transform(Transform trans) {
+        transform(trans, this);
+    }
+
+    /**
+     * <code>transform</code> modifies the center of the sphere to reflect the
+     * change made via a rotation, translation and scale.
+     *
+     * @param trans
+     *            the transform to apply
+     * @param store
+     *            sphere to store result in, may be this sphere
+     * @return either store or a new BoundingSphere
+     */
+    public BoundingSphere transform(Transform trans, BoundingVolume store) {
         BoundingSphere sphere;
-        if (store == null || store.getType() != BoundingVolume.Type.Sphere) {
+        if (!(store instanceof BoundingSphere)) {
             sphere = new BoundingSphere(1, new Vector3f(0, 0, 0));
         } else {
             sphere = (BoundingSphere) store;
@@ -401,10 +422,9 @@ public class BoundingSphere extends BoundingVolume {
         return sphere;
     }
 
-    @Override
-    public BoundingVolume transform(Matrix4f trans, BoundingVolume store) {
+    public BoundingSphere transform(Matrix4f trans, BoundingVolume store) {
         BoundingSphere sphere;
-        if (store == null || store.getType() != BoundingVolume.Type.Sphere) {
+        if (!(store instanceof BoundingSphere)) {
             sphere = new BoundingSphere(1, new Vector3f(0, 0, 0));
         } else {
             sphere = (BoundingSphere) store;
@@ -438,7 +458,7 @@ public class BoundingSphere extends BoundingVolume {
     }
 
     /**
-     * <code>whichSide</code> takes a plane (typically provided by a view
+     * <code>side</code> takes a plane (typically provided by a view
      * frustum) to determine which side this bound is on.
      *
      * @param plane
@@ -446,7 +466,7 @@ public class BoundingSphere extends BoundingVolume {
      * @return side
      */
     @Override
-    public Plane.Side whichSide(Plane plane) {
+    public Plane.Side side(Plane plane) {
         float distance = plane.pseudoDistance(center);
 
         if (distance <= -radius) {
@@ -468,41 +488,31 @@ public class BoundingSphere extends BoundingVolume {
      * @deprecated Use {@link #mergeWith} instead.
      */
     @Deprecated
-    @Override
     public BoundingVolume merge(BoundingVolume volume) {
         if (volume == null) {
             return this;
         }
 
-        switch (volume.getType()) {
-
-            case Sphere: {
-                BoundingSphere sphere = (BoundingSphere) volume;
-                float temp_radius = sphere.getRadius();
-                Vector3f temp_center = sphere.center;
-                BoundingSphere rVal = new BoundingSphere();
-                return merge(temp_radius, temp_center, rVal);
-            }
-
-            case AABB: {
-                BoundingBox box = (BoundingBox) volume;
-                Vector3f radVect = new Vector3f(box.xExtent, box.yExtent,
-                        box.zExtent);
-                Vector3f temp_center = box.center;
-                BoundingSphere rVal = new BoundingSphere();
-                return merge(radVect.length(), temp_center, rVal);
-            }
-
-//        case OBB: {
+        if (volume instanceof BoundingSphere) {
+            BoundingSphere sphere = (BoundingSphere) volume;
+            float temp_radius = sphere.getRadius();
+            Vector3f temp_center = sphere.center;
+            BoundingSphere rVal = new BoundingSphere();
+            return merge(temp_radius, temp_center, rVal);
+        } else if (volume instanceof BoundingBox) {
+            BoundingBox box = (BoundingBox) volume;
+            Vector3f radVect = new Vector3f(box.xExtent, box.yExtent,
+                    box.zExtent);
+            Vector3f temp_center = box.center;
+            BoundingSphere rVal = new BoundingSphere();
+            return merge(radVect.length(), temp_center, rVal);
+        }
+//        } else if (volume instanceof OrientedBoundingBox) {
 //            OrientedBoundingBox box = (OrientedBoundingBox) volume;
 //            BoundingSphere rVal = (BoundingSphere) this.clone(null);
 //            return rVal.mergeOBB(box);
 //        }
-
-            default:
-                return null;
-
-        }
+        return null;
     }
 
     /**
@@ -514,39 +524,30 @@ public class BoundingSphere extends BoundingVolume {
      *            the sphere to combine with this sphere.
      * @return this
      */
-    @Override
     public BoundingVolume mergeLocal(BoundingVolume volume) {
         if (volume == null) {
             return this;
         }
 
-        switch (volume.getType()) {
-
-            case Sphere: {
-                BoundingSphere sphere = (BoundingSphere) volume;
-                float temp_radius = sphere.getRadius();
-                Vector3f temp_center = sphere.center;
-                return merge(temp_radius, temp_center, this);
-            }
-
-            case AABB: {
-                BoundingBox box = (BoundingBox) volume;
-                TempVars vars = TempVars.get();
-                Vector3f radVect = vars.vect1;
-                radVect.set(box.xExtent, box.yExtent, box.zExtent);
-                Vector3f temp_center = box.center;
-                float len = radVect.length();
-                vars.release();
-                return merge(len, temp_center, this);
-            }
-
-//        case OBB: {
+        if (volume instanceof BoundingSphere) {
+            BoundingSphere sphere = (BoundingSphere) volume;
+            float temp_radius = sphere.getRadius();
+            Vector3f temp_center = sphere.center;
+            return merge(temp_radius, temp_center, this);
+        } else if (volume instanceof BoundingBox) {
+            BoundingBox box = (BoundingBox) volume;
+            TempVars vars = TempVars.get();
+            Vector3f radVect = vars.vect1;
+            radVect.set(box.xExtent, box.yExtent, box.zExtent);
+            Vector3f temp_center = box.center;
+            float len = radVect.length();
+            vars.release();
+            return merge(len, temp_center, this);
+        }
+//        } else if (volume instanceof OrientedBoundingBox) {
 //            return mergeOBB((OrientedBoundingBox) volume);
 //        }
-
-            default:
-                return null;
-        }
+        return null;
     }
 
 //    /**
@@ -601,11 +602,7 @@ public class BoundingSphere extends BoundingVolume {
                 return this;
             }
 
-            Vector3f rCenter = rVal.center;
-            if (rCenter == null) {
-                rVal.setCenter(rCenter = new Vector3f());
-            }
-            rCenter.set(temp_center);
+            rVal.center.set(temp_center);
             rVal.setRadius(temp_radius);
             vars.release();
             return rVal;
@@ -614,9 +611,6 @@ public class BoundingSphere extends BoundingVolume {
         float length = (float) Math.sqrt(lengthSquared);
 
         Vector3f rCenter = rVal.center;
-        if (rCenter == null) {
-            rVal.setCenter(rCenter = new Vector3f());
-        }
         if (length > 0f && Float.isFinite(length)) {
             float coeff = (length + radiusDiff) / (2.0f * length);
             center.add(diff.multLocal(coeff), rCenter);
@@ -638,20 +632,25 @@ public class BoundingSphere extends BoundingVolume {
      *            a new store is created.
      * @return the new BoundingSphere
      */
-    @Override
-    public BoundingVolume clone(BoundingVolume store) {
-        if (store != null && store.getType() == Type.Sphere) {
+    public BoundingSphere clone(BoundingVolume store) {
+        if (store instanceof BoundingSphere) {
             BoundingSphere rVal = (BoundingSphere) store;
-            if (null == rVal.center) {
-                rVal.center = new Vector3f();
-            }
             rVal.center.set(center);
             rVal.radius = radius;
-            rVal.checkPlane = checkPlane;
             return rVal;
         }
 
         return new BoundingSphere(radius, center.clone());
+    }
+
+    /**
+     * Creates a new BoundingSphere containing the same data as this one.
+     *
+     * @return the new BoundingSphere
+     */
+    @Override
+    public BoundingSphere clone() {
+        return clone(null);
     }
 
     /**
@@ -677,7 +676,7 @@ public class BoundingSphere extends BoundingVolume {
         if (Float.compare(radius, otherBoundingSphere.getRadius()) != 0) {
             return false;
         } else {
-            return super.equals(otherBoundingSphere);
+            return center.equals(otherBoundingSphere.center);
         }
     }
 
@@ -690,7 +689,7 @@ public class BoundingSphere extends BoundingVolume {
     @Override
     public int hashCode() {
         int hash = Objects.hash(radius);
-        hash = 59 * hash + super.hashCode();
+        hash = 59 * hash + center.hashCode();
 
         return hash;
     }
@@ -712,7 +711,6 @@ public class BoundingSphere extends BoundingVolume {
         } else if (!center.isSimilar(sphere.getCenter(), epsilon)) {
             return false;
         }
-        // The checkPlane field is ignored.
         return true;
     }
 
@@ -735,7 +733,12 @@ public class BoundingSphere extends BoundingVolume {
      */
     @Override
     public boolean intersects(BoundingVolume bv) {
-        return bv.intersectsSphere(this);
+        if (bv instanceof BoundingSphere) {
+            return intersectsSphere((BoundingSphere) bv);
+        } else if (bv instanceof BoundingBox) {
+            return intersectsBoundingBox((BoundingBox) bv);
+        }
+        return BoundingVolume.super.intersects(bv);
     }
 
     /*
@@ -743,7 +746,6 @@ public class BoundingSphere extends BoundingVolume {
      *
      * @see com.jme.bounding.BoundingVolume#intersectsSphere(com.jme.bounding.BoundingSphere)
      */
-    @Override
     public boolean intersectsSphere(BoundingSphere bs) {
         return Intersection.intersect(bs, center, radius);
     }
@@ -753,7 +755,6 @@ public class BoundingSphere extends BoundingVolume {
      *
      * @see com.jme.bounding.BoundingVolume#intersectsBoundingBox(com.jme.bounding.BoundingBox)
      */
-    @Override
     public boolean intersectsBoundingBox(BoundingBox bb) {
         return Intersection.intersect(bb, center, radius);
     }
@@ -772,7 +773,6 @@ public class BoundingSphere extends BoundingVolume {
      *
      * @see com.jme.bounding.BoundingVolume#intersects(com.jme.math.Ray)
      */
-    @Override
     public boolean intersects(Ray ray) {
         assert Vector3f.isValidVector(center);
 
@@ -1079,20 +1079,19 @@ public class BoundingSphere extends BoundingVolume {
                 return 1;
             }
             return 0;
-        } else if (other instanceof Spatial) {
+        } else if (other instanceof Scene || other instanceof Node) {
             return other.collideWith(this, results);
         } else {
             throw new UnsupportedCollisionException();
         }
     }
 
-    @Override
     public int collideWith(Collidable other) {
         if (other instanceof Ray) {
             Ray ray = (Ray) other;
             return collideWithRay(ray);
         } else if (other instanceof Triangle) {
-            return super.collideWith(other);
+            return collideWithTri((Triangle) other, new CollisionResults());
         } else if (other instanceof BoundingVolume) {
             return intersects((BoundingVolume) other) ? 1 : 0;
         } else {
@@ -1100,43 +1099,83 @@ public class BoundingSphere extends BoundingVolume {
         }
     }
 
-    @Override
     public boolean contains(Vector3f point) {
         return center.distanceSquared(point) < (getRadius() * getRadius());
     }
 
-    @Override
     public boolean intersects(Vector3f point) {
         return center.distanceSquared(point) <= (getRadius() * getRadius());
     }
 
+    /**
+     * Gets the squared distance from {@code point} to the surface of the sphere, which is zero
+     * for points inside it.
+     *
+     * @param point the point to measure from (not null, unaffected)
+     * @return the squared distance (0 or greater)
+     */
+    @Override
+    public float distanceSqToEdge(Vector3f point) {
+        float d = distanceToEdge(point);
+        return d * d;
+    }
+
+    /**
+     * Gets the distance from {@code point} to the surface of the sphere, which is zero for
+     * points inside it.
+     *
+     * @param point the point to measure from (not null, unaffected)
+     * @return the distance (0 or greater)
+     */
     @Override
     public float distanceToEdge(Vector3f point) {
-        return center.distance(point) - radius;
+        return Math.max(center.distance(point) - radius, 0f);
     }
 
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        try {
-            e.getCapsule(this).write(radius, "radius", 0);
-        } catch (IOException ex) {
-            logger.logp(Level.SEVERE, this.getClass().toString(), "write(JMEExporter)", "Exception", ex);
-        }
-    }
-
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        try {
-            radius = importer.getCapsule(this).readFloat("radius", 0);
-        } catch (IOException ex) {
-            logger.logp(Level.SEVERE, this.getClass().toString(), "read(JMEImporter)", "Exception", ex);
-        }
-    }
-
-    @Override
     public float getVolume() {
         return 4 * FastMath.ONE_THIRD * FastMath.PI * radius * radius * radius;
+    }
+
+    /**
+     * Gets the center of the sphere. The returned vector is the sphere's own, so changes to it
+     * move the sphere.
+     *
+     * @return the center (not null)
+     */
+    public Vector3f getCenter() {
+        return center;
+    }
+
+    /**
+     * Copies the center of the sphere to {@code store}.
+     *
+     * @param store storage for the result (modified if not null)
+     * @return the center (either store or a new vector)
+     */
+    public Vector3f getCenter(Vector3f store) {
+        if (store == null) {
+            store = new Vector3f();
+        }
+        return store.set(center);
+    }
+
+    /**
+     * Moves the sphere so it is centered at {@code newCenter}.
+     *
+     * @param newCenter the new center (not null, unaffected)
+     */
+    public void setCenter(Vector3f newCenter) {
+        center.set(newCenter);
+    }
+
+    /**
+     * Moves the sphere so it is centered at the given coordinates.
+     *
+     * @param x the X coordinate of the new center
+     * @param y the Y coordinate of the new center
+     * @param z the Z coordinate of the new center
+     */
+    public void setCenter(float x, float y, float z) {
+        center.set(x, y, z);
     }
 }

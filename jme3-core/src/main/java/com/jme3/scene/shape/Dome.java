@@ -32,19 +32,17 @@
 // $Id: Dome.java 4131 2009-03-19 20:15:28Z blaine.dev $
 package com.jme3.scene.shape;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.FastMath;
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.util.BufferUtils;
-import com.jme3.util.TempVars;
-import java.io.IOException;
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
+import com.jme3.util.struct.OptimalStruct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 
 /**
  * A hemisphere.
@@ -53,7 +51,16 @@ import java.nio.ShortBuffer;
  * @author Joshua Slack (Original sphere code that was adapted)
  * @version $Revision: 4131 $, $Date: 2009-03-19 16:15:28 -0400 (Thu, 19 Mar 2009) $
  */
-public class Dome extends Mesh {
+public class Dome extends BasicMesh {
+
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+    }
+
+    private final MemoryAllocator allocator;
+    private final StructList<Vertex> vertices;
 
     private int planes;
     private int radialSamples;
@@ -64,14 +71,10 @@ public class Dome extends Mesh {
     private boolean insideView = true;
 
     /**
-     * Serialization only. Do not use.
-     */
-    protected Dome() {
-    }
-
-    /**
      * Constructs a dome for use as a SkyDome. The SkyDome is centered at the origin
      * and only visible from the inside.
+     * @param allocator
+     *            Allocates the dome's vertex and index buffers.
      * @param planes
      *            The number of planes along the Z-axis. Must be &gt;= 2.
      *            Influences how round the arch of the dome is.
@@ -80,10 +83,10 @@ public class Dome extends Mesh {
      *            Influences how round the base of the dome is.
      * @param radius
      *            Radius of the dome.
-     * @see #Dome(com.jme3.math.Vector3f, int, int, float)
+     * @see #Dome(MemoryAllocator, com.jme3.math.Vector3f, int, int, float)
      */
-    public Dome(int planes, int radialSamples, float radius) {
-        this(new Vector3f(0, 0, 0), planes, radialSamples, radius);
+    public Dome(MemoryAllocator allocator, int planes, int radialSamples, float radius) {
+        this(allocator, new Vector3f(0, 0, 0), planes, radialSamples, radius);
     }
 
     /**
@@ -92,6 +95,8 @@ public class Dome extends Mesh {
      * For a cone, set planes=2. For a pyramid, set radialSamples=4 and planes=2.
      * Increasing planes and radialSamples increase the quality of the dome.
      *
+     * @param allocator
+     *            Allocates the dome's vertex and index buffers.
      * @param center
      *            Center of the dome.
      * @param planes
@@ -103,10 +108,9 @@ public class Dome extends Mesh {
      * @param radius
      *            The radius of the dome.
      */
-    public Dome(Vector3f center, int planes, int radialSamples,
+    public Dome(MemoryAllocator allocator, Vector3f center, int planes, int radialSamples,
             float radius) {
-        super();
-        updateGeometry(center, planes, radialSamples, radius, true);
+        this(allocator, center, planes, radialSamples, radius, true);
     }
 
     /**
@@ -116,6 +120,8 @@ public class Dome extends Mesh {
      * Setting higher values for planes and radialSamples increases
      * the quality of the half-sphere.
      *
+     * @param allocator
+     *            Allocates the dome's vertex and index buffers.
      * @param center
      *            Center of the dome.
      * @param planes
@@ -130,9 +136,11 @@ public class Dome extends Mesh {
      *            If true, the dome is only visible from the inside, like a SkyDome.
      *            If false, the dome is only visible from the outside.
      */
-    public Dome(Vector3f center, int planes, int radialSamples,
+    public Dome(MemoryAllocator allocator, Vector3f center, int planes, int radialSamples,
             float radius, boolean insideView) {
-        super();
+        this.allocator = allocator;
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), vertexCount(planes, radialSamples));
+        addVertexBuffer(vertices);
         updateGeometry(center, planes, radialSamples, radius, insideView);
     }
 
@@ -192,26 +200,10 @@ public class Dome extends Mesh {
         this.planes = planes;
         this.radialSamples = radialSamples;
         this.radius = radius;
+        center = this.center;
 
-        int vertCount = ((planes - 1) * (radialSamples + 1)) + 1;
-
-        // Allocate vertices, allocating one extra in each radial to get the
-        // correct texture coordinates
-//        setVertexCount();
-//        setVertexBuffer(createVector3Buffer(getVertexCount()));
-
-        // allocate normals
-//        setNormalBuffer(createVector3Buffer(getVertexCount()));
-
-        // allocate texture coordinates
-//        getTextureCoords().set(0, new TexCoords(createVector2Buffer(getVertexCount())));
-
-        FloatBuffer vb = BufferUtils.createVector3Buffer(vertCount);
-        FloatBuffer nb = BufferUtils.createVector3Buffer(vertCount);
-        FloatBuffer tb = BufferUtils.createVector2Buffer(vertCount);
-        setBuffer(Type.Position, 3, vb);
-        setBuffer(Type.Normal, 3, nb);
-        setBuffer(Type.TexCoord, 2, tb);
+        // one extra vertex in each radial gets the correct texture coordinates
+        int vertCount = vertexCount(planes, radialSamples);
 
         // generate geometry
         float fInvRS = 1.0f / radialSamples;
@@ -227,121 +219,96 @@ public class Dome extends Mesh {
             afSin[iR] = FastMath.sin(fAngle);
         }
 
-        TempVars vars = TempVars.get();
-        Vector3f tempVc = vars.vect3;
-        Vector3f tempVb = vars.vect2;
-        Vector3f tempVa = vars.vect1;
+        // the old contents are discarded, so growing doesn't need to copy them
+        vertices.clear();
+        vertices.ensureLength(vertCount);
+        Vector3f pos = new Vector3f();
+        Vector3f norm = new Vector3f();
+        Vector2f tex = new Vector2f();
 
         // generate the dome itself
         int i = 0;
-        for (int iY = 0; iY < (planes - 1); iY++, i++) {
+        for (int iY = 0; iY < (planes - 1); iY++) {
             float fYFraction = fYFactor * iY; // in (0,1)
             float fY = radius * fYFraction;
-            // compute center of slice
-            Vector3f kSliceCenter = tempVb.set(center);
-            kSliceCenter.y += fY;
 
             // compute radius of slice
             float fSliceRadius = FastMath.sqrt(FastMath.abs(radius * radius - fY * fY));
 
-            // compute slice vertices
-            Vector3f kNormal;
-            int iSave = i;
-            for (int iR = 0; iR < radialSamples; iR++, i++) {
+            // compute slice vertices, the first of which is repeated at the end with the texture closed
+            int first = i;
+            for (int iR = 0; iR < radialSamples; iR++) {
                 float fRadialFraction = iR * fInvRS; // in [0,1)
-                Vector3f kRadial = tempVc.set(afCos[iR], 0, afSin[iR]);
-                kRadial.mult(fSliceRadius, tempVa);
-                vb.put(kSliceCenter.x + tempVa.x).put(
-                        kSliceCenter.y + tempVa.y).put(
-                        kSliceCenter.z + tempVa.z);
-
-                BufferUtils.populateFromBuffer(tempVa, vb, i);
-                kNormal = tempVa.subtractLocal(center);
-                kNormal.normalizeLocal();
-                if (!insideView) {
-                    nb.put(kNormal.x).put(kNormal.y).put(kNormal.z);
-                } else {
-                    nb.put(-kNormal.x).put(-kNormal.y).put(-kNormal.z);
+                pos.set(afCos[iR] * fSliceRadius, fY, afSin[iR] * fSliceRadius);
+                norm.set(pos).normalizeLocal();
+                if (insideView) {
+                    norm.negateLocal();
                 }
-
-                tb.put(fRadialFraction).put(fYFraction);
+                putVertex(i++, pos.addLocal(center), norm, tex.set(fRadialFraction, fYFraction));
             }
-            BufferUtils.copyInternalVector3(vb, iSave, i);
-            BufferUtils.copyInternalVector3(nb, iSave, i);
-            tb.put(1.0f).put(fYFraction);
+            Vertex v = vertices.index(first);
+            putVertex(i++, v.position.getField().get(pos), v.normal.getField().get(norm), tex.set(1.0f, fYFraction));
         }
 
-        vars.release();
-
         // pole
-        vb.put(this.center.x).put(this.center.y + radius).put(this.center.z);
-        nb.put(0).put(insideView ? -1 : 1).put(0);
-        tb.put(0.5f).put(1.0f);
+        putVertex(i, pos.set(center).addLocal(0f, radius, 0f), norm.set(0, insideView ? -1 : 1, 0), tex.set(0.5f, 1.0f));
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
 
         // allocate connectivity
         int triCount = (planes - 2) * radialSamples * 2 + radialSamples;
-        ShortBuffer ib = BufferUtils.createShortBuffer(3 * triCount);
-        setBuffer(Type.Index, 3, ib);
+        int[] indices = new int[3 * triCount];
+        int n = 0;
 
-        // generate connectivity
-        int index = 0;
         // Generate only for middle planes
         for (int plane = 1; plane < (planes - 1); plane++) {
             int bottomPlaneStart = ((plane - 1) * (radialSamples + 1));
             int topPlaneStart = (plane * (radialSamples + 1));
-            for (int sample = 0; sample < radialSamples; sample++, index += 6) {
+            for (int sample = 0; sample < radialSamples; sample++) {
                 if (insideView) {
-                    ib.put((short) (bottomPlaneStart + sample));
-                    ib.put((short) (bottomPlaneStart + sample + 1));
-                    ib.put((short) (topPlaneStart + sample));
-                    ib.put((short) (bottomPlaneStart + sample + 1));
-                    ib.put((short) (topPlaneStart + sample + 1));
-                    ib.put((short) (topPlaneStart + sample));
+                    indices[n++] = bottomPlaneStart + sample;
+                    indices[n++] = bottomPlaneStart + sample + 1;
+                    indices[n++] = topPlaneStart + sample;
+                    indices[n++] = bottomPlaneStart + sample + 1;
+                    indices[n++] = topPlaneStart + sample + 1;
+                    indices[n++] = topPlaneStart + sample;
                 } else {
-                    ib.put((short) (bottomPlaneStart + sample));
-                    ib.put((short) (topPlaneStart + sample));
-                    ib.put((short) (bottomPlaneStart + sample + 1));
-                    ib.put((short) (bottomPlaneStart + sample + 1));
-                    ib.put((short) (topPlaneStart + sample));
-                    ib.put((short) (topPlaneStart + sample + 1));
+                    indices[n++] = bottomPlaneStart + sample;
+                    indices[n++] = topPlaneStart + sample;
+                    indices[n++] = bottomPlaneStart + sample + 1;
+                    indices[n++] = bottomPlaneStart + sample + 1;
+                    indices[n++] = topPlaneStart + sample;
+                    indices[n++] = topPlaneStart + sample + 1;
                 }
             }
         }
-
-        // pole triangles
         int bottomPlaneStart = (planes - 2) * (radialSamples + 1);
-        for (int samples = 0; samples < radialSamples; samples++, index += 3) {
+        for (int samples = 0; samples < radialSamples; samples++) {
             if (insideView) {
-                ib.put((short) (bottomPlaneStart + samples));
-                ib.put((short) (bottomPlaneStart + samples + 1));
-                ib.put((short) (vertCount - 1));
+                indices[n++] = bottomPlaneStart + samples;
+                indices[n++] = bottomPlaneStart + samples + 1;
+                indices[n++] = vertCount - 1;
             } else {
-                ib.put((short) (bottomPlaneStart + samples));
-                ib.put((short) (vertCount - 1));
-                ib.put((short) (bottomPlaneStart + samples + 1));
+                indices[n++] = bottomPlaneStart + samples;
+                indices[n++] = vertCount - 1;
+                indices[n++] = bottomPlaneStart + samples + 1;
             }
         }
+        MeshBuffers.replaceIndices(this, allocator, indices);
 
         updateBound();
     }
 
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        planes = capsule.readInt("planes", 0);
-        radialSamples = capsule.readInt("radialSamples", 0);
-        radius = capsule.readFloat("radius", 0);
-        center = (Vector3f) capsule.readSavable("center", Vector3f.ZERO.clone());
+    private void putVertex(int index, Vector3f position, Vector3f normal, Vector2f texCoord) {
+        Vertex v = vertices.index(index);
+        v.position.getField().set(position);
+        v.normal.getField().set(normal);
+        v.texCoord.getField().set(texCoord);
     }
 
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(planes, "planes", 0);
-        capsule.write(radialSamples, "radialSamples", 0);
-        capsule.write(radius, "radius", 0);
-        capsule.write(center, "center", Vector3f.ZERO);
+    private static int vertexCount(int planes, int radialSamples) {
+        return (planes - 1) * (radialSamples + 1) + 1;
     }
+
 }

@@ -54,6 +54,7 @@ import java.util.prefs.Preferences;
  *
  * @author Kirill Vainer
  */
+@Deprecated
 public final class AppSettings extends HashMap<String, Object> {
 
     private static final long serialVersionUID = 1L;
@@ -329,7 +330,7 @@ public final class AppSettings extends HashMap<String, Object> {
      * N.B: This backend is EXPERIMENTAL
      *
      * @see AppSettings#setRenderer(java.lang.String)
-     * @deprecated Use LWJGL 
+     * @deprecated Use LWJGL
      */
     @Deprecated
     public static final String JOGL_OPENGL_FORWARD_COMPATIBLE = "JOGL_OPENGL_FORWARD_COMPATIBLE";
@@ -340,7 +341,7 @@ public final class AppSettings extends HashMap<String, Object> {
      * N.B: This backend is EXPERIMENTAL
      *
      * @see AppSettings#setRenderer(java.lang.String)
-     * @deprecated Use LWJGL 
+     * @deprecated Use LWJGL
      */
     @Deprecated
     public static final String JOGL_OPENGL_BACKWARD_COMPATIBLE = "JOGL_OPENGL_BACKWARD_COMPATIBLE";
@@ -562,7 +563,7 @@ public final class AppSettings extends HashMap<String, Object> {
                             break;
                         default:
                             throw new UnsupportedOperationException(
-                                "Undefined setting type: " + key.charAt(0)
+                                    "Undefined setting type: " + key.charAt(0)
                             );
                     }
                 } else {
@@ -1504,7 +1505,7 @@ public final class AppSettings extends HashMap<String, Object> {
                 return VIRTUAL_JOYSTICK_ENABLED;
             } else if (VIRTUAL_JOYSTICK_AUTO.equalsIgnoreCase(mode)) {
                 return VIRTUAL_JOYSTICK_AUTO;
-            } 
+            }
         }
         return VIRTUAL_JOYSTICK_AUTO;
     }
@@ -1702,13 +1703,10 @@ public final class AppSettings extends HashMap<String, Object> {
 
     /**
      * Determine if the renderer will be run in Graphics Timing mode, which means every openGL call is checked and
-     * if it runs for longer than a millisecond, log it.<br>
-     * It also keeps track of the time spent in GL Calls in general and displays them when
-     * {@link com.jme3.renderer.opengl.GL#resetStats()} is called.
+     * if it runs for longer than a millisecond, log it.
      *
      * @return whether the context will be run in Graphics Timing Mode or not
      * @see #setGraphicsTiming(boolean)
-     * @see com.jme3.renderer.opengl.GLTiming
      */
     public boolean isGraphicsTiming() {
         return getBoolean("GraphicsTiming");
@@ -1716,13 +1714,10 @@ public final class AppSettings extends HashMap<String, Object> {
 
     /**
      * Set whether the renderer will be run in Graphics Timing mode, which means every openGL call is checked and
-     * if it runs for longer than a millisecond, log it.<br>
-     * It also keeps track of the time spent in GL Calls in general and displays them when
-     * {@link com.jme3.renderer.opengl.GL#resetStats()} is called.
+     * if it runs for longer than a millisecond, log it.
      *
      * @param timing whether the context will be run in Graphics Timing Mode or not
      * @see #isGraphicsTiming()
-     * @see com.jme3.renderer.opengl.GLTiming
      */
     public void setGraphicsTiming(boolean timing) {
         putBoolean("GraphicsTiming", timing);
@@ -1734,7 +1729,6 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @return whether the context will be run in Graphics Trace Mode or not
      * @see #setGraphicsTrace(boolean)
-     * @see com.jme3.renderer.opengl.GLTracer
      */
     public boolean isGraphicsTrace() {
         return getBoolean("GraphicsTrace");
@@ -1746,7 +1740,6 @@ public final class AppSettings extends HashMap<String, Object> {
      *
      * @param trace whether the context will be run in Graphics Trace Mode or not
      * @see #isGraphicsTrace()
-     * @see com.jme3.renderer.opengl.GLTracer
      */
     public void setGraphicsTrace(boolean trace) {
         putBoolean("GraphicsTrace", trace);
@@ -1967,7 +1960,7 @@ public final class AppSettings extends HashMap<String, Object> {
     public void setX11PlatformPreferred(boolean preferred) {
         putBoolean("X11PlatformPreferred", preferred);
     }
-    
+
     /**
      * Determines which native platform is preferred for GL context creation on Linux distributions.
      * <p>
@@ -2005,7 +1998,7 @@ public final class AppSettings extends HashMap<String, Object> {
      * This is intended to normalize behavior between controllers that expose triggers as analog
      * axes and controllers that expose triggers as digital buttons.
      *
-     * @param threshold the trigger threshold in the range [0, 1] (default: 0.5f) 
+     * @param threshold the trigger threshold in the range [0, 1] (default: 0.5f)
      */
     public void setJoysticksTriggerToButtonThreshold(float threshold) {
         putFloat("JoysticksTriggerToButtonThreshold", threshold);
@@ -2023,7 +2016,7 @@ public final class AppSettings extends HashMap<String, Object> {
 
     /**
      * Sets the jitter threshold for joystick axes.
-     * 
+     *
      * <p>
      * Axis movements with a delta smaller than this threshold will be ignored. This is intended to reduce
      * noise from analog joysticks.
@@ -2034,7 +2027,7 @@ public final class AppSettings extends HashMap<String, Object> {
 
     /**
      * Gets the jitter threshold for joystick axes.
-     * 
+     *
      * @return the jitter threshold
      * @see #setJoysticksAxisJitterThreshold(float)
      */
@@ -2044,7 +2037,7 @@ public final class AppSettings extends HashMap<String, Object> {
 
     /**
      * Set resource path for a custom SDL game controller database.
-     * 
+     *
      * @param path
      */
     public void setSDLGameControllerDBResourcePath(String path) {
@@ -2053,7 +2046,7 @@ public final class AppSettings extends HashMap<String, Object> {
 
     /**
      * Get resource path for a custom SDL game controller database.
-     * 
+     *
      * @return resource path
      */
     public String getSDLGameControllerDBResourcePath() {

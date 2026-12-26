@@ -34,7 +34,7 @@ package com.jme3.bounding;
 import com.jme3.math.FastMath;
 import com.jme3.math.Plane;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.util.TempVars;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
@@ -112,13 +112,12 @@ public final class Intersection {
         }
     }
 
+    /**
+     * @deprecated use {@link Camera#contains(BoundingVolume)} instead
+     */
+    @Deprecated
     public static boolean intersect(Camera camera, Vector3f center, float radius) {
-        for (int i = 5; i >= 0; i--) {
-            if (camera.getWorldPlane(i).pseudoDistance(center) <= -radius) {
-                return false;
-            }
-        }
-        return true;
+        return false;
     }
 
 //    private boolean axisTest(float a, float b, float fa, float fb, Vector3f v0, Vector3f v1, )
@@ -326,7 +325,7 @@ public final class Intersection {
         Plane p = vars.plane;
 
         p.setPlanePoints(v1, v2, v3);
-        if (bbox.whichSide(p) == Plane.Side.Negative) {
+        if (bbox.side(p) == Plane.Side.Negative) {
             vars.release();
             return false;
         }

@@ -35,13 +35,13 @@ import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
 import com.jme3.export.binary.ByteUtils;
-import com.jme3.renderer.Caps;
-import com.jme3.renderer.opengl.GLImageFormat;
-import com.jme3.renderer.opengl.GLImageFormats;
-import com.jme3.texture.Image;
+import com.jme3.texture.GlImage;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.LittleEndien;
+import com.jme3.vulkan.OpenGLEnums;
+import com.jme3.vulkan.formats.Format;
+
 import java.io.DataInput;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -49,7 +49,6 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -81,7 +80,7 @@ public class KTXLoader implements AssetLoader {
         InputStream in = null;
         try {
             in = info.openStream();
-            Image img = load(in);
+            GlImage img = load(in);
             return img;
         } finally {
             if (in != null) {
@@ -90,7 +89,7 @@ public class KTXLoader implements AssetLoader {
         }
     }
 
-    private Image load(InputStream stream) {
+    private GlImage load(InputStream stream) {
 
         byte[] fileId = new byte[12];
 
@@ -150,7 +149,7 @@ public class KTXLoader implements AssetLoader {
             
             int nbSlices = Math.max(numberOfFaces,numberOfArrayElements);
 
-            Image.Format imgFormat = getImageFormat(glFormat, glInternalFormat, glType);
+            Format imgFormat = getImageFormat(glFormat, glInternalFormat, glType);
             log.log(Level.FINE, "img format {0}", imgFormat.toString());
             
            
@@ -160,7 +159,7 @@ public class KTXLoader implements AssetLoader {
             
             int[] mipMapSizes = new int[numberOfMipmapLevels];
             
-            Image image = createImage(nbSlices, byteBuffersSize, imgFormat, pixelWidth, pixelHeight, pixelDepth);
+            GlImage image = createImage(nbSlices, byteBuffersSize, imgFormat, pixelWidth, pixelHeight, pixelDepth);
             
             byte[] pixelData = new byte[bytePerPixel];            
             
@@ -259,12 +258,12 @@ public class KTXLoader implements AssetLoader {
      * @param depth
      * @return 
      */
-    private Image createImage(int nbSlices, int byteBuffersSize, Image.Format imgFormat, int pixelWidth, int pixelHeight, int depth) {
+    private GlImage createImage(int nbSlices, int byteBuffersSize, Format imgFormat, int pixelWidth, int pixelHeight, int depth) {
         ArrayList<ByteBuffer> imageData = new ArrayList<>(nbSlices);
         for (int i = 0; i < nbSlices; i++) {
             imageData.add(BufferUtils.createByteBuffer(byteBuffersSize));
         }
-        Image image = new Image(imgFormat, pixelWidth, pixelHeight, depth, imageData, ColorSpace.sRGB);
+        GlImage image = new GlImage(imgFormat, pixelWidth, pixelHeight, depth, imageData, ColorSpace.sRGB);
         return image;
     }
 
@@ -335,19 +334,17 @@ public class KTXLoader implements AssetLoader {
      * @param glType
      * @return 
      */
-    private Image.Format getImageFormat(int glFormat, int glInternalFormat, int glType) {
-        EnumSet<Caps> caps = EnumSet.allOf(Caps.class);
-        GLImageFormat[][] formats = GLImageFormats.getFormatsForCaps(caps);
-        for (GLImageFormat[] format : formats) {
-            for (int j = 0; j < format.length; j++) {
-                GLImageFormat glImgFormat = format[j];
-                if (glImgFormat != null) {
-                    if (glImgFormat.format == glFormat && glImgFormat.dataType == glType) {
-                        if (glFormat == glInternalFormat || glImgFormat.internalFormat == glInternalFormat) {
-                            return Image.Format.values()[j];
-                        }
+    private Format getImageFormat(int glFormat, int glInternalFormat, int glType) {
+        OpenGLEnums gl = OpenGLEnums.instance;
+        for (Format format : Format.values()) {
+            try {
+                if (gl.getPixelFormat(format) == glFormat && gl.getPixelType(format) == glType) {
+                    if (glFormat == glInternalFormat || gl.getFormatEnum(format) == glInternalFormat) {
+                        return format;
                     }
                 }
+            } catch (UnsupportedOperationException e) {
+                // the format has no OpenGL equivalent
             }
         }
         return null;

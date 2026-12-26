@@ -67,6 +67,14 @@ public final class AssetConfig {
         }
     }
 
+    private static Object instantiate(Class<?> type) {
+        try {
+            return type.getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException ex) {
+            throw new AssetLoadException("Failed to create an instance of " + type.getName(), ex);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     public static void loadText(AssetManager assetManager, URL configUrl) throws IOException {
         InputStream in = configUrl.openStream();
@@ -86,18 +94,22 @@ public final class AssetConfig {
                     for (int i = 0; i < extensions.length; i++) {
                         extensions[i] = extensions[i].trim();
                     }
-                    Class clazz = acquireClass(loaderClass);
+                    Class<?> clazz = acquireClass(loaderClass);
                     if (clazz != null) {
-                        assetManager.registerLoader(clazz, extensions);
+                        assetManager.registerLoader(() -> (AssetLoader) instantiate(clazz), extensions);
                     } else {
                         logger.log(Level.WARNING, "Cannot find loader {0}", loaderClass);
                     }
                 } else if (cmd.equals("LOCATOR")) {
                     String rootPath = scan.next();
                     String locatorClass = scan.nextLine().trim();
-                    Class clazz = acquireClass(locatorClass);
+                    Class<?> clazz = acquireClass(locatorClass);
                     if (clazz != null) {
-                        assetManager.registerLocator(rootPath, clazz);
+                        assetManager.registerLocator(() -> {
+                            AssetLocator locator = (AssetLocator) instantiate(clazz);
+                            locator.setRootPath(rootPath);
+                            return locator;
+                        });
                     } else {
                         logger.log(Level.WARNING, "Cannot find locator {0}", locatorClass);
                     }

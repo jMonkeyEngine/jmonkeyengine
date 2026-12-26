@@ -31,137 +31,96 @@
   */
 package com.jme3.environment.util;
 
-import com.jme3.asset.AssetManager;
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import com.jme3.material.Material;
-import com.jme3.material.RenderState;
-import com.jme3.math.ColorRGBA;
-import com.jme3.math.FastMath;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.util.BufferUtils;
+ import com.jme3.math.FastMath;
+ import com.jme3.math.Vector2f;
+ import com.jme3.math.Vector3f;
+ import com.jme3.util.struct.OptimalStruct;
+ import com.jme3.util.struct.StructList;
+ import com.jme3.vulkan.alloc.MemoryAllocator;
+ import com.jme3.vulkan.commands.Commands;
+ import com.jme3.vulkan.mesh.BasicMesh;
+ import com.jme3.vulkan.mesh.CommonAttributes;
+ import com.jme3.vulkan.mesh.MeshBuffers;
+ import com.jme3.vulkan.mesh.VertexAttr;
+ import com.jme3.vulkan.pipeline.Topology;
 
-import java.io.IOException;
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
-
-/**
+ /**
  * <p>A `Circle` is a 2D mesh representing a circular outline (wireframe).
  * It's defined by a specified number of radial samples, which determine its smoothness.</p>
  *
- * <p>The circle is centered at (0,0,0) in its local coordinate space and has a radius of 1.0.</p>
+ * <p>The circle is centered at (0,0,0) in its local coordinate space, lies in the XY plane, and
+ * has a radius of 1.0. Texture coordinates alternate between 0 and 1 from vertex to vertex, so
+ * a shader may dash the outline with them.</p>
  *
  * @author capdevon
  */
-public class Circle extends Mesh {
+public class Circle extends BasicMesh {
 
-    // The number of segments used to approximate the circle.
-    protected int radialSamples = 256;
+    /**
+     * Default number of segments approximating the circle.
+     */
+    public static final int DEFAULT_RADIAL_SAMPLES = 256;
+
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+    }
+
+    private final int radialSamples;
+
+    /**
+     * Creates a new `Circle` mesh of {@value #DEFAULT_RADIAL_SAMPLES} segments.
+     *
+     * @param allocator allocates the vertex and index buffers
+     */
+    public Circle(MemoryAllocator allocator) {
+        this(allocator, DEFAULT_RADIAL_SAMPLES);
+    }
 
     /**
      * Creates a new `Circle` mesh.
+     *
+     * @param allocator allocates the vertex and index buffers
+     * @param radialSamples number of segments approximating the circle (at least 3)
      */
-    public Circle() {
-        setGeometryData();
-        setIndexData();
-    }
-
-    /**
-     * Initializes the vertex buffers for the circle mesh.
-     */
-    private void setGeometryData() {
-
+    public Circle(MemoryAllocator allocator, int radialSamples) {
+        if (radialSamples < 3) {
+            throw new IllegalArgumentException("A circle needs at least 3 radial samples: " + radialSamples);
+        }
+        this.radialSamples = radialSamples;
         int numVertices = radialSamples + 1;
-
-        FloatBuffer posBuf = BufferUtils.createVector3Buffer(numVertices);
-        FloatBuffer colBuf = BufferUtils.createFloatBuffer(numVertices * 4);
-        FloatBuffer texBuf = BufferUtils.createVector2Buffer(numVertices);
-
-        // --- Generate Geometry Data ---
+        StructList<Vertex> vertices = MeshBuffers.createVertices(allocator, new Vertex(), numVertices);
         float angleStep = FastMath.TWO_PI / radialSamples;
-
-        // Define the color for the entire circle.
-        ColorRGBA color = ColorRGBA.Orange;
-
-        // Populate the position, color, and texture coordinate buffers.
+        Vector3f pos = new Vector3f();
+        Vector2f tex = new Vector2f();
         for (int i = 0; i < numVertices; i++) {
             float angle = angleStep * i;
-            float cos = FastMath.cos(angle);
-            float sin = FastMath.sin(angle);
-
-            posBuf.put(cos).put(sin).put(0);
-            colBuf.put(color.r).put(color.g).put(color.b).put(color.a);
-            texBuf.put(i % 2f).put(i % 2f);
+            Vertex v = vertices.index(i);
+            v.position.getField().set(pos.set(FastMath.cos(angle), FastMath.sin(angle), 0f));
+            float t = i % 2f;
+            v.texCoord.getField().set(tex.set(t, t));
         }
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
+        addVertexBuffer(vertices);
 
-        setBuffer(Type.Position, 3, posBuf);
-        setBuffer(Type.Color, 4, colBuf);
-        setBuffer(Type.TexCoord, 2, texBuf);
-
-        setMode(Mode.Lines);
-        updateBound();
-        setStatic();
-    }
-
-    /**
-     * Initializes the index buffer for the circle mesh.
-     */
-    private void setIndexData() {
-        // allocate connectivity
-        int numIndices = radialSamples * 2;
-
-        ShortBuffer idxBuf = BufferUtils.createShortBuffer(numIndices);
-        setBuffer(Type.Index, 2, idxBuf);
-
-        // --- Generate Index Data ---
+        // each segment joins a vertex to the next
+        int[] indices = new int[radialSamples * 2];
         for (int i = 0; i < radialSamples; i++) {
-            idxBuf.put((short) i);         // Start of segment
-            idxBuf.put((short) (i + 1));   // End of segment
+            indices[i * 2] = i;
+            indices[i * 2 + 1] = i + 1;
         }
+        setIndexBuffer(MeshBuffers.createIndices(allocator, indices));
+        setTopology(Topology.LineList);
+        updateBound();
     }
 
     /**
-     * Creates a {@link Geometry} object representing a dashed wireframe circle.
-     *
-     * @param assetManager The application's AssetManager to load materials.
-     * @param name         The desired name for the Geometry.
-     * @return A new Geometry instance with a `Circle` mesh.
+     * @return the number of segments approximating the circle
      */
-    public static Geometry createShape(AssetManager assetManager, String name) {
-        Circle mesh = new Circle();
-        Geometry geom = new Geometry(name, mesh);
-        geom.setQueueBucket(RenderQueue.Bucket.Transparent);
-
-        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Dashed.j3md");
-        mat.getAdditionalRenderState().setWireframe(true);
-        mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
-        mat.getAdditionalRenderState().setDepthWrite(false);
-        mat.getAdditionalRenderState().setDepthTest(false);
-        mat.getAdditionalRenderState().setLineWidth(2f);
-        mat.setColor("Color", ColorRGBA.Orange);
-        mat.setFloat("DashSize", 0.5f);
-        geom.setMaterial(mat);
-
-        return geom;
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(radialSamples, "radialSamples", 256);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        super.read(im);
-        InputCapsule ic = im.getCapsule(this);
-        radialSamples = ic.readInt("radialSamples", 256);
+    public int getRadialSamples() {
+        return radialSamples;
     }
 
 }

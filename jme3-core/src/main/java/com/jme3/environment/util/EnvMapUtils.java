@@ -31,27 +31,17 @@
  */
 package com.jme3.environment.util;
 
-import com.jme3.asset.AssetManager;
-import com.jme3.material.Material;
 import com.jme3.math.*;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
-import com.jme3.scene.shape.Quad;
-import com.jme3.texture.*;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.ui.Picture;
-import com.jme3.util.ByteBufferUtils;
-import com.jme3.util.BufferUtils;
+import com.jme3.texture.image.ImageRaster;
 import com.jme3.util.TempVars;
-
-import java.nio.ByteBuffer;
 
 import static com.jme3.math.FastMath.*;
 
 /**
  *
  * This class holds several utility method useful for Physically Based
- * Rendering. It allows us to compute useful prefiltered maps from an env map.
+ * Rendering: cube map addressing, spherical harmonics and GGX importance sampling. Prefiltered
+ * maps are baked on the GPU by the {@link com.jme3.environment.baker bakers}.
  *
  * @author Nehon
  */
@@ -97,79 +87,7 @@ public class EnvMapUtils {
     private EnvMapUtils() {
     }
 
-    /**
-     * Creates a cube map from 6 images
-     *
-     * @param leftImg the west side image, also called negative x (negX) or left
-     * image
-     * @param rightImg the east side image, also called positive x (posX) or
-     * right image
-     * @param downImg the bottom side image, also called negative y (negY) or
-     * down image
-     * @param upImg the top side image, also called positive y (posY) or up image
-     * @param backImg the south side image, also called positive z (posZ) or
-     * back image
-     * @param frontImg the north side image, also called negative z (negZ) or
-     * front image
-     * @param format the format of the image
-     * @return a cube map
-     */
-    public static TextureCubeMap makeCubeMap(Image rightImg, Image leftImg, Image upImg, Image downImg, Image backImg, Image frontImg, Image.Format format) {
-        Image cubeImage = new Image(format, leftImg.getWidth(), leftImg.getHeight(), null, ColorSpace.Linear);
-
-        cubeImage.addData(rightImg.getData(0));
-        cubeImage.addData(leftImg.getData(0));
-
-        cubeImage.addData(upImg.getData(0));
-        cubeImage.addData(downImg.getData(0));
-
-        cubeImage.addData(backImg.getData(0));
-        cubeImage.addData(frontImg.getData(0));
-
-        cubeImage.setMipMapSizes(rightImg.getMipMapSizes());
-
-        TextureCubeMap cubeMap = new TextureCubeMap(cubeImage);
-        cubeMap.setAnisotropicFilter(0);
-        cubeMap.setMagFilter(Texture.MagFilter.Bilinear);
-        cubeMap.setMinFilter(Texture.MinFilter.BilinearNoMipMaps);
-        cubeMap.setWrap(Texture.WrapMode.EdgeClamp);
-
-        return cubeMap;
-    }
   
-    /**
-     * Make a duplicate of this cube Map. That means that it's another instant
-     * od TextureCubeMap, but the underlying buffers are duplicates of the
-     * original ones. see {@link ByteBuffer#duplicate()}
-     *
-     * Use this if you need to read from the map from multiple threads, it
-     * should guaranty the thread safety. Note that if you want to write to the
-     * cube map you have to make sure that the different thread do not write to
-     * the same area of the buffer. The position, limit and mark are not an
-     * issue.
-     *
-     * @param sourceMap the map to be copied (not null, unaffected)
-     * @return a new instance
-     */
-    public static TextureCubeMap duplicateCubeMap(TextureCubeMap sourceMap) {
-        Image srcImg = sourceMap.getImage();
-        Image cubeImage = new Image(srcImg.getFormat(), srcImg.getWidth(), srcImg.getHeight(), null, srcImg.getColorSpace());
-
-        for (ByteBuffer d : srcImg.getData()) {
-            cubeImage.addData(ByteBufferUtils.duplicate(d));
-        }
-
-        cubeImage.setMipMapSizes(srcImg.getMipMapSizes());
-
-        TextureCubeMap cubeMap = new TextureCubeMap(cubeImage);
-        cubeMap.setAnisotropicFilter(sourceMap.getAnisotropicFilter());
-        cubeMap.setMagFilter(sourceMap.getMagFilter());
-        cubeMap.setMinFilter(sourceMap.getMinFilter());
-        cubeMap.setWrap(sourceMap.getWrap(Texture.WrapAxis.S));
-
-        return cubeMap;
-    }
-
     /**
      * Computes the vector coordinates, for the given x,y texture coordinates
      * and the given cube map face.
@@ -403,15 +321,16 @@ public class EnvMapUtils {
 
     /**
      * same as
-     * {@link #getSphericalHarmonicsCoefficents(com.jme3.texture.TextureCubeMap, com.jme3.environment.util.EnvMapUtils.FixSeamsMethod)}
+     * {@link #getSphericalHarmonicsCoefficents(ImageRaster[], FixSeamsMethod)}
      * the fix method used is {@link FixSeamsMethod#Wrap}
      *
-     * @param cubeMap the environment cube map to compute SH for
+     * @param faces rasters of the six faces of the environment cube map, square and of
+     *              equal size, in face order
      * @return an array of 9 vectors representing the coefficients for each
      * RGB channel
      */
-    public static Vector3f[] getSphericalHarmonicsCoefficents(TextureCubeMap cubeMap) {
-        return getSphericalHarmonicsCoefficents(cubeMap, FixSeamsMethod.Wrap);
+    public static Vector3f[] getSphericalHarmonicsCoefficents(ImageRaster[] faces) {
+        return getSphericalHarmonicsCoefficents(faces, FixSeamsMethod.Wrap);
     }
 
     /**
@@ -423,13 +342,15 @@ public class EnvMapUtils {
      * Another good resource for spherical harmonics:
      * http://dickyjim.wordpress.com/2013/09/04/spherical-harmonics-for-beginners/
      *
-     * @param cubeMap the environment cube map to compute SH for
+     * @param faces rasters of the six faces of the environment cube map, square and of equal
+     *              size, in face order, e.g. read back with
+     *              {@link com.jme3.texture.image.ImageStaging}
      * @param fixSeamsMethod method to fix seams when computing the SH
      * coefficients
      * @return an array of 9 vectors representing the coefficients for each
      * RGB channel
      */
-    public static Vector3f[] getSphericalHarmonicsCoefficents(TextureCubeMap cubeMap, FixSeamsMethod fixSeamsMethod) {
+    public static Vector3f[] getSphericalHarmonicsCoefficents(ImageRaster[] faces, FixSeamsMethod fixSeamsMethod) {
 
         Vector3f[] shCoef = new Vector3f[NUM_SH_COEFFICIENT];
 
@@ -437,18 +358,18 @@ public class EnvMapUtils {
         float weightAccum = 0.0f;
         float weight;
 
-        if (cubeMap.getImage().getData(0) == null) {
-            throw new IllegalStateException("The cube map must contain Efficient data, if you rendered the cube map on the GPU please use renderer.readFrameBuffer, to create a CPU image");
+        if (faces.length != 6) {
+            throw new IllegalArgumentException("A cube map has 6 faces, not " + faces.length + ".");
         }
 
-        int width = cubeMap.getImage().getWidth();
-        int height = cubeMap.getImage().getHeight();
+        int width = faces[0].getWidth();
+        int height = faces[0].getHeight();
 
         Vector3f texelVect = new Vector3f();
         ColorRGBA color = new ColorRGBA();
 
-        CubeMapWrapper envMapReader = new CubeMapWrapper(cubeMap);
         for (int face = 0; face < 6; face++) {
+            ImageRaster envMapReader = faces[face];
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
 
@@ -456,7 +377,7 @@ public class EnvMapUtils {
 
                     evalShBasis(texelVect, shDir);
 
-                    envMapReader.getPixel(x, y, face, color);
+                    envMapReader.getPixel(x, y, color);
 
                     for (int i = 0; i < NUM_SH_COEFFICIENT; i++) {
 
@@ -591,162 +512,6 @@ public class EnvMapUtils {
         return store;
     }
 
-    /**
-     * Creates a debug Node of the given cube map to attach to the gui node
-     *
-     * the cube map is layered this way :
-     * <pre>
-     *         _____
-     *        |     |
-     *        | +Y  |
-     *   _____|_____|_____ _____
-     *  |     |     |     |     |
-     *  | -X  | +Z  | +X  | -Z  |
-     *  |_____|_____|_____|_____|
-     *        |     |
-     *        | -Y  |
-     *        |_____|
-     *
-     *</pre>
-     *
-     * @param cubeMap the cube map
-     * @param assetManager the asset Manager
-     * @return a new Node
-     */
-    public static Node getCubeMapCrossDebugView(TextureCubeMap cubeMap, AssetManager assetManager) {
-        Node n = new Node("CubeMapDebug" + cubeMap.getName());
-        int size = cubeMap.getImage().getWidth();
-        Picture[] pics = new Picture[6];
-
-        float ratio = 128f / size;
-
-        for (int i = 0; i < 6; i++) {
-            pics[i] = new Picture("bla");
-            Texture2D tex = new Texture2D(new Image(cubeMap.getImage().getFormat(), size, size, cubeMap.getImage().getData(i), cubeMap.getImage().getColorSpace()));
-
-            pics[i].setTexture(assetManager, tex, true);
-            pics[i].setWidth(size);
-            pics[i].setHeight(size);
-            n.attachChild(pics[i]);
-        }
-
-        pics[0].setLocalTranslation(size, size * 2, 1);
-        pics[0].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-        pics[1].setLocalTranslation(size * 3, size * 2, 1);
-        pics[1].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-        pics[2].setLocalTranslation(size * 2, size * 3, 1);
-        pics[2].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-        pics[3].setLocalTranslation(size * 2, size, 1);
-        pics[3].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-        pics[4].setLocalTranslation(size * 2, size * 2, 1);
-        pics[4].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-        pics[5].setLocalTranslation(size * 4, size * 2, 1);
-        pics[5].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-
-        Quad q = new Quad(size * 4, size * 3);
-        Geometry g = new Geometry("bg", q);
-        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        mat.setColor("Color", ColorRGBA.Black);
-        g.setMaterial(mat);
-        g.setLocalTranslation(0, 0, 0);
-
-        n.attachChild(g);
-        n.setLocalScale(ratio);
-        return n;
-    }
-
-    public static Node getCubeMapCrossDebugViewWithMipMaps(TextureCubeMap cubeMap, AssetManager assetManager) {
-        Node n = new Node("CubeMapDebug" + cubeMap.getName());
-        int size = cubeMap.getImage().getWidth();
-        int nbMips = cubeMap.getImage().getMipMapSizes().length;
-        Picture[] pics = new Picture[6*nbMips];
-
-        float ratio = 1f;// 128f / (float) size;
-
-        int offset = 0;
-        int guiOffset = 0;
-        for (int mipLevel = 0; mipLevel < nbMips; mipLevel++) {
-            size = Math.max(1, cubeMap.getImage().getWidth() >> mipLevel);
-            int dataSize = cubeMap.getImage().getMipMapSizes()[mipLevel];
-            byte[] dataArray = new byte[dataSize];
-            for (int i = 0; i < 6; i++) {
-                
-                ByteBuffer bb = cubeMap.getImage().getData(i);
-              
-                bb.rewind();
-                bb.position(offset);
-                bb.get(dataArray, 0, dataSize);
-                ByteBuffer data = BufferUtils.createByteBuffer(dataArray);
-
-                pics[i] = new Picture("bla");
-                Texture2D tex = new Texture2D(new Image(cubeMap.getImage().getFormat(), size, size, data, cubeMap.getImage().getColorSpace()));
-
-                pics[i].setTexture(assetManager, tex, true);
-                pics[i].setWidth(size);
-                pics[i].setHeight(size);
-                n.attachChild(pics[i]);
-            }
-            pics[0].setLocalTranslation(guiOffset + size, guiOffset + size * 2, 1);
-            pics[0].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-            pics[1].setLocalTranslation(guiOffset + size * 3, guiOffset + size * 2, 1);
-            pics[1].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-            pics[2].setLocalTranslation(guiOffset + size * 2, guiOffset + size * 3, 1);
-            pics[2].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-            pics[3].setLocalTranslation(guiOffset + size * 2, guiOffset + size, 1);
-            pics[3].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-            pics[4].setLocalTranslation(guiOffset + size * 2, guiOffset + size * 2, 1);
-            pics[4].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-            pics[5].setLocalTranslation(guiOffset + size * 4, guiOffset + size * 2, 1);
-            pics[5].setLocalRotation(new Quaternion().fromAngleAxis(PI, Vector3f.UNIT_Z));
-            
-            guiOffset+=size *2+1;
-            offset += dataSize;
-            
-        }
-
-        Quad q = new Quad(cubeMap.getImage().getWidth() * 4 + nbMips, guiOffset + size);
-        Geometry g = new Geometry("bg", q);
-        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        mat.setColor("Color", ColorRGBA.Black);
-        g.setMaterial(mat);
-        g.setLocalTranslation(0, 0, 0);
-
-        n.attachChild(g);
-        n.setLocalScale(ratio);
-        return n;
-    }
     
-     /**
-     * initialize the irradiance map
-     * @param size the size of the map
-     * @param imageFormat the format of the image
-     * @return the initialized Irradiance map
-     */
-    public static TextureCubeMap createIrradianceMap(int size, Image.Format imageFormat) {
-
-        TextureCubeMap irrMap = new TextureCubeMap(size, size, imageFormat);
-        irrMap.setMagFilter(Texture.MagFilter.Bilinear);
-        irrMap.setMinFilter(Texture.MinFilter.BilinearNoMipMaps);
-        irrMap.getImage().setColorSpace(ColorSpace.Linear);
-        return irrMap;
-    }
-
-    /**
-     * initialize the pem map
-     * @param size the size of the map
-     * @param imageFormat the format of the image
-     * @return the initialized prefiltered env map
-     */
-    public static TextureCubeMap createPrefilteredEnvMap(int size, Image.Format imageFormat) {
-
-        TextureCubeMap pem = new TextureCubeMap(size, size, imageFormat);
-        pem.setMagFilter(Texture.MagFilter.Bilinear);
-        pem.setMinFilter(Texture.MinFilter.Trilinear);
-        pem.getImage().setColorSpace(ColorSpace.Linear);
-        int nbMipMap = Math.min(6, (int) (Math.log(size) / Math.log(2)));
-        CubeMapWrapper targetWrapper = new CubeMapWrapper(pem);
-        targetWrapper.initMipMaps(nbMipMap);
-        return pem;
-    }
 }
 

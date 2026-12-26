@@ -24,7 +24,7 @@ public class AndroidLocator implements AssetLocator {
 
     @Override
     public AssetInfo locate(AssetManager manager, AssetKey key) {
-        String assetPath = rootPath + key.getName();
+        String assetPath = rootPath + key.getPath();
         // Fix path issues
         assetPath = assetPath.replace("//", "/");
         if (assetPath.startsWith("/")) {

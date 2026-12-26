@@ -38,12 +38,10 @@ import java.util.List;
 import com.jme3.anim.AnimClip;
 import com.jme3.anim.AnimTrack;
 import com.jme3.anim.MorphTrack;
+import com.jme3.anim.MorphWeights;
 import com.jme3.anim.TransformTrack;
-import com.jme3.anim.tween.action.BlendableAction;
 import com.jme3.anim.util.HasLocalTransform;
 import com.jme3.math.Transform;
-import com.jme3.scene.Geometry;
-import com.jme3.util.clone.Cloner;
 
 public class ClipAction extends BlendableAction {
     
@@ -84,10 +82,9 @@ public class ClipAction extends BlendableAction {
     }
 
     private void interpolateMorphTrack(double t, MorphTrack track) {
-        Geometry target = track.getTarget();
-        float[] weights = target.getMorphState();
-        track.getDataAtTime(t, weights);
-        target.setMorphState(weights);
+        MorphWeights target = track.getTarget();
+        track.getDataAtTime(t, target.getWeights());
+        target.markChanged();
 
 //        if (collectTransformDelegate != null) {
 //            collectTransformDelegate.collectTransform(target, transform, getWeight(), this);
@@ -132,34 +129,4 @@ public class ClipAction extends BlendableAction {
         }
     }
 
-    /**
-     * Create a shallow clone for the JME cloner.
-     *
-     * @return a new action (not null)
-     */
-    @Override
-    public ClipAction jmeClone() {
-        try {
-            ClipAction clone = (ClipAction) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException ex) {
-            throw new RuntimeException(ex);
-        }
-    }
-
-    /**
-     * Callback from {@link com.jme3.util.clone.Cloner} to convert this
-     * shallow-cloned action into a deep-cloned one, using the specified cloner
-     * and original to resolve copied fields.
-     *
-     * @param cloner the cloner that's cloning this action (not null)
-     * @param original the action from which this action was shallow-cloned
-     * (unused)
-     */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        super.cloneFields(cloner, original);
-        clip = cloner.clone(clip);
-        transform = cloner.clone(transform);
-    }
 }

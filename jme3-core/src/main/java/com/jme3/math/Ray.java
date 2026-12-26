@@ -389,8 +389,8 @@ public final class Ray implements Savable, Cloneable, Collidable, java.io.Serial
     @Override
     public int collideWith(Collidable other, CollisionResults results) {
         if (other instanceof BoundingVolume) {
-            BoundingVolume bv = (BoundingVolume) other;
-            return bv.collideWith(this, results);
+            // the bounding volumes that can be collided with are also Collidable
+            return other.collideWith(this, results);
         } else if (other instanceof AbstractTriangle) {
             AbstractTriangle tri = (AbstractTriangle) other;
             float d = intersects(tri.get1(), tri.get2(), tri.get3());

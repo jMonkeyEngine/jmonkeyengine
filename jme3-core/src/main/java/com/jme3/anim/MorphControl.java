@@ -31,457 +31,365 @@
  */
 package com.jme3.anim;
 
-import com.jme3.export.*;
-import com.jme3.material.MatParam;
-import com.jme3.material.MatParamOverride;
-import com.jme3.material.Material;
-import com.jme3.renderer.*;
-import com.jme3.scene.*;
-import com.jme3.scene.control.AbstractControl;
+import com.jme3.math.Vector4f;
+import com.jme3.math.Vector4i;
+import com.jme3.renderer.ViewPort;
+import com.jme3.scene.Mesh;
 import com.jme3.scene.mesh.MorphTarget;
-import com.jme3.shader.VarType;
-import com.jme3.util.BufferUtils;
-import com.jme3.util.SafeArrayList;
-import com.jme3.util.clone.Cloner;
-import java.io.IOException;
-import java.nio.FloatBuffer;
+import com.jme3.util.collections.IntList;
+import com.jme3.util.struct.Std430Struct;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.BufferDescription;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.scene.Control;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.MorphState;
+
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * A control that handle morph animation for Position, Normal and Tangent buffers.
- * All stock shaders only support morphing these 3 buffers, but note that MorphTargets can have any type of buffers.
- * If you want to use other types of buffers you will need a custom MorphControl and a custom shader.
- *
- * Note that if morphed children are attached to or detached from the sub graph after the MorphControl is added to
- * spatial, you must detach and attach the control again for the changes to get reflected.
+ * A control that handles morph animation for the Position, Normal and Tangent attributes of
+ * the meshes in the controlled node's subtree, using one set of {@link MorphWeights}.
+ * <p>
+ * Morphing is done on the GPU from two storage buffers shared by every control using the same
+ * allocator: the {@link #getDeltaBuffer delta buffer}, holding the morph target deltas of each
+ * morphed mesh once however many controls morph it, and the {@link #getWeightBuffer weight
+ * buffer}, holding each control's weights. Each morphed node is given a {@link MorphState}
+ * locating its data in those buffers, which shaders read to morph its vertices.
+ * <p>
+ * Only meshes with as many morph targets as there are weights are morphed. Targets are gathered
+ * when the control is attached to a node; if morphed nodes are attached to or detached from the
+ * subtree afterward, or their meshes' morph targets change, call {@link #refreshTargets()}.
  *
  * @author Rémy Bouquet
  */
-public class MorphControl extends AbstractControl implements Savable {
+public class MorphControl implements Control {
 
     private static final Logger logger = Logger.getLogger(MorphControl.class.getName());
 
-    private static final int MAX_MORPH_BUFFERS = 14;
-    private final static float MIN_WEIGHT = 0.005f;
+    /**
+     * Attributes a morph target can have deltas for, in the order they are stored per target.
+     */
+    private static final String[] ATTRIBUTES = {CommonAttributes.position, CommonAttributes.normal, CommonAttributes.tangent};
 
-    private static final String TAG_APPROXIMATE = "approximateTangents";
-    private static final String TAG_TARGETS = "targets";
+    /**
+     * Morph buffers of each allocator used by a control.
+     */
+    private static final Map<MemoryAllocator, MorphBuffers> morphBuffers = new IdentityHashMap<>();
 
-    private SafeArrayList<Geometry> targets = new SafeArrayList<>(Geometry.class);
-    private TargetLocator targetLocator = new TargetLocator();
-
+    private final MorphWeights weights;
+    private final MemoryAllocator allocator;
+    private Node node;
     private boolean approximateTangents = true;
-    private MatParamOverride nullNumberOfBones = new MatParamOverride(VarType.Int, "NumberOfBones", null);
 
-    private float[] tmpPosArray;
-    private float[] tmpNormArray;
-    private float[] tmpTanArray;
+    /**
+     * Ids of the morphed nodes in the controlled subtree, and the delta range of each one's mesh.
+     */
+    private final IntList targets = new IntList();
+    private final List<DeltaRange> targetDeltas = new ArrayList<>();
 
-    private static final VertexBuffer.Type bufferTypes[] = VertexBuffer.Type.values();
+    /**
+     * Index of this control's first weight in the weight buffer, or -1 if this control holds no
+     * range of it.
+     */
+    private int weightStart = -1;
+    /**
+     * {@link MorphWeights#getVersion() Version} of the weights last written to the weight buffer.
+     */
+    private int writtenVersion;
 
-    @Override
-    public void setSpatial(Spatial spatial) {
-        super.setSpatial(spatial);
-
-        // Remove matparam override from the old targets
-        for (Geometry target : targets.getArray()) {
-            target.removeMatParamOverride(nullNumberOfBones);
+    /**
+     * Creates a morph control. The meshes to morph are gathered when the control is attached
+     * to a node.
+     *
+     * @param weights weights of the morph targets
+     * @param allocator allocator of the shared morph buffers
+     */
+    public MorphControl(MorphWeights weights, MemoryAllocator allocator) {
+        if (weights == null) {
+            throw new IllegalArgumentException("weights cannot be null");
         }
+        this.weights = weights;
+        this.allocator = allocator;
+    }
 
-        // gathering geometries in the sub graph.
-        // This must not be done in the render phase as the gathering might add a matparam override
-        // which then will throw an IllegalStateException if done in the render phase.
-        targets.clear();
-        if (spatial != null) {
-            spatial.depthFirstTraversal(targetLocator);
-        }
+    /**
+     * Gets the buffer holding the morph target deltas of every mesh morphed by a control using
+     * {@code allocator}, as std430 {@code vec4} elements whose {@code w} is zero, for binding as a
+     * storage buffer. Its buffer is replaced when it grows, so it should be bound by description
+     * rather than by its current buffer.
+     *
+     * @param allocator allocator the controls were created with
+     * @return the delta buffer, or null if no control using {@code allocator} has been attached
+     * @see MorphState
+     */
+    public static BufferDescription getDeltaBuffer(MemoryAllocator allocator) {
+        MorphBuffers buffers = morphBuffers.get(allocator);
+        return buffers != null ? buffers.deltas.deltas.getList() : null;
+    }
+
+    /**
+     * Gets the buffer holding the weights of every control using {@code allocator}, as std430
+     * {@code float} elements, for binding as a storage buffer. Its buffer is replaced when it
+     * grows, so it should be bound by description rather than by its current buffer.
+     *
+     * @param allocator allocator the controls were created with
+     * @return the weight buffer, or null if no control using {@code allocator} has been attached
+     * @see MorphState
+     */
+    public static BufferDescription getWeightBuffer(MemoryAllocator allocator) {
+        MorphBuffers buffers = morphBuffers.get(allocator);
+        return buffers != null ? buffers.weights.getList() : null;
     }
 
     @Override
-    protected void controlUpdate(float tpf) {
-
+    public void onAttached(Node node) {
+        this.node = node;
+        MorphBuffers buffers = morphBuffers.computeIfAbsent(allocator, MorphBuffers::new);
+        weightStart = buffers.weights.acquire(weights.getCount());
+        // the new range holds stale weights
+        writtenVersion = weights.getVersion() - 1;
+        gatherTargets();
     }
 
     @Override
-    protected void controlRender(RenderManager rm, ViewPort vp) {
-        for (Geometry geom : targets.getArray()) {
-            Mesh mesh = geom.getMesh();
-            if (!geom.isDirtyMorph()) {
+    public void onDetached(Node node) {
+        releaseTargets();
+        morphBuffers.get(allocator).weights.release(weightStart, weights.getCount());
+        weightStart = -1;
+        this.node = null;
+    }
+
+    @Override
+    public void update(Node node, float tpf) {
+    }
+
+    @Override
+    public void render(CommandBuffer cmd, ViewPort vp) {
+        if (weights.getVersion() != writtenVersion) {
+            SharedStructBuffer<Weight> buffer = morphBuffers.get(allocator).weights;
+            float[] w = weights.getWeights();
+            for (int i = 0; i < w.length; i++) {
+                buffer.index(weightStart + i).value.set(w[i]);
+            }
+            buffer.flush(cmd);
+            writtenVersion = weights.getVersion();
+        }
+    }
+
+    /**
+     * Gathers the morphed meshes in the controlled subtree again, uploading the deltas of any
+     * mesh not yet morphed by a control. Call after morphed nodes are attached to or detached
+     * from the subtree, or after the morph targets of a morphed mesh change.
+     */
+    public void refreshTargets() {
+        if (node != null) {
+            releaseTargets();
+            gatherTargets();
+        }
+    }
+
+    private void gatherTargets() {
+        Scene scene = node.getScene();
+        MorphState state = scene.getComponent(MorphState.class);
+        MorphDeltas deltas = morphBuffers.get(allocator).deltas;
+        for (int n : node.depthFirst()) {
+            Mesh mesh = scene.getMesh(n);
+            if (mesh == null || !mesh.hasMorphTargets()) {
                 continue;
             }
-
-            Material m = geom.getMaterial();
-            float weights[] = geom.getMorphState();
-            MorphTarget morphTargets[] = mesh.getMorphTargets();
-            float matWeights[];
-            //Number of buffer to handle for each morph target
-            int targetNumBuffers = getTargetNumBuffers(morphTargets[0]);
-
-            int maxGPUTargets = getMaxGPUTargets(rm, geom, m, targetNumBuffers);
-
-            MatParam param2 = m.getParam("MorphWeights");
-            matWeights = (float[]) param2.getValue();
-
-            int nbGPUTargets = 0;
-            int lastGpuTargetIndex = 0;
-            int boundBufferIdx = 0;
-            float cpuWeightSum = 0;
-            // binding the morphTargets buffer to the mesh morph buffers
-            for (int i = 0; i < morphTargets.length; i++) {
-                // discard weights below the threshold
-                if (weights[i] < MIN_WEIGHT) {
-                    continue;
-                }
-                if (nbGPUTargets >= maxGPUTargets) {
-                    // we already bound all the available gpu slots we need to merge the remaining morph targets.
-                    cpuWeightSum += weights[i];
-                    continue;
-                }
-                lastGpuTargetIndex = i;
-                // binding the morph target's buffers to the mesh morph buffers.
-                MorphTarget t = morphTargets[i];
-                boundBufferIdx = bindMorphTargetBuffer(mesh, targetNumBuffers, boundBufferIdx, t);
-                // setting the weight in the mat param array
-                matWeights[nbGPUTargets] = weights[i];
-                nbGPUTargets++;
+            int count = mesh.getMorphTargets().size();
+            if (count != weights.getCount()) {
+                logger.log(Level.WARNING, "Cannot morph a mesh with {0} morph targets using {1} weights.",
+                        new Object[]{count, weights.getCount()});
+                continue;
             }
-
-            if (nbGPUTargets < matWeights.length) {
-                // if we have less simultaneous GPU targets than the length of the weight array, the array is padded with 0
-                for (int i = nbGPUTargets; i < matWeights.length; i++) {
-                    matWeights[i] = 0;
-                }
-            } else if (cpuWeightSum > 0) {
-                // we have more simultaneous morph targets than available gpu slots,
-                // we merge the additional morph targets and bind them to the last gpu slot
-                MorphTarget mt = geom.getFallbackMorphTarget();
-                if (mt == null) {
-                    mt = initCpuMorphTarget(geom);
-                    geom.setFallbackMorphTarget(mt);
-                }
-                // adding the last Gpu target weight
-                cpuWeightSum += matWeights[nbGPUTargets - 1];
-                ensureTmpArraysCapacity(geom.getVertexCount() * 3, targetNumBuffers);
-
-                // merging all remaining targets in tmp arrays
-                for (int i = lastGpuTargetIndex; i < morphTargets.length; i++) {
-                    if (weights[i] < MIN_WEIGHT) {
-                        continue;
-                    }
-                    float weight = weights[i] / cpuWeightSum;
-                    MorphTarget t = geom.getMesh().getMorphTargets()[i];
-                    mergeMorphTargets(targetNumBuffers, weight, t, i == lastGpuTargetIndex);
-                }
-
-                // writing the tmp arrays to the float buffer
-                writeCpuBuffer(targetNumBuffers, mt);
-
-                // binding the merged morph target
-                bindMorphTargetBuffer(mesh, targetNumBuffers, (nbGPUTargets - 1) * targetNumBuffers, mt);
-
-                // setting the eight of the merged targets
-                matWeights[nbGPUTargets - 1] = cpuWeightSum;
-            }
-            geom.setDirtyMorph(false);
+            DeltaRange range = deltas.acquire(mesh, getAttributeCount(mesh));
+            targets.add(n);
+            targetDeltas.add(range);
+            state.set(n, new Vector4i(weightStart, range.start, count, range.attributes));
         }
     }
 
-    private int getMaxGPUTargets(RenderManager rm, Geometry geom, Material mat, int targetNumBuffers) {
-        if (geom.getNbSimultaneousGPUMorph() > -1) {
-            return geom.getNbSimultaneousGPUMorph();
+    private void releaseTargets() {
+        MorphState state = node.getScene().getComponent(MorphState.class);
+        MorphDeltas deltas = morphBuffers.get(allocator).deltas;
+        for (int i = 0; i < targets.size(); i++) {
+            state.set(targets.get(i), null);
+            deltas.release(targetDeltas.get(i));
         }
-
-        // Evaluate the number of CPU slots remaining for morph buffers.
-        int nbMaxBuffers = getRemainingBuffers(geom.getMesh(), rm.getRenderer());
-
-        int realNumTargetsBuffers = geom.getMesh().getMorphTargets().length * targetNumBuffers;
-
-        // compute the max number of targets to send to the GPU
-        int maxGPUTargets = Math.min(realNumTargetsBuffers, Math.min(nbMaxBuffers, MAX_MORPH_BUFFERS)) / targetNumBuffers;
-
-        MatParam param = mat.getParam("MorphWeights");
-        if (param == null) {
-            // init the mat param if it doesn't exist.
-            float[] wts = new float[maxGPUTargets];
-            mat.setParam("MorphWeights", VarType.FloatArray, wts);
-        }
-
-        mat.setInt("NumberOfTargetsBuffers", targetNumBuffers);
-
-        // test compile the shader to find the accurate number of remaining attributes slots
-        boolean compilationOk = false;
-        // Note that if ever the shader has an unrelated issue we want to break at some point, hence the maxGPUTargets > 0
-        while (!compilationOk && maxGPUTargets > 0) {
-            // setting the maximum number as the real number may change every frame and trigger a shader recompilation since it's bound to a define.
-            mat.setInt("NumberOfMorphTargets", maxGPUTargets);
-            try {
-                // preload the spatial. this will trigger a shader compilation that will fail if the number of attributes is over the limit.
-                rm.preloadScene(spatial);
-                compilationOk = true;
-            } catch (RendererException e) {
-                if (logger.isLoggable(Level.FINE)) {
-                    logger.log(Level.FINE, "{0}: failed at {1}", new Object[]{geom.getName(), maxGPUTargets});
-                }
-                // the compilation failed let's decrement the number of targets and try again.
-                maxGPUTargets--;
-            }
-        }
-        if (logger.isLoggable(Level.FINE)) {
-            logger.log(Level.FINE, "{0}: {1}", new Object[]{geom.getName(), maxGPUTargets});
-        }
-        // set the number of GPU morph on the geom to not have to recompute it next frame.
-        geom.setNbSimultaneousGPUMorph(maxGPUTargets);
-        return maxGPUTargets;
-    }
-
-    private int bindMorphTargetBuffer(Mesh mesh, int targetNumBuffers, int boundBufferIdx, MorphTarget t) {
-        int start = VertexBuffer.Type.MorphTarget0.ordinal();
-        if (targetNumBuffers >= 1) {
-            activateBuffer(mesh, boundBufferIdx, start, t.getBuffer(VertexBuffer.Type.Position));
-            boundBufferIdx++;
-        }
-        if (targetNumBuffers >= 2) {
-            activateBuffer(mesh, boundBufferIdx, start, t.getBuffer(VertexBuffer.Type.Normal));
-            boundBufferIdx++;
-        }
-        if (!approximateTangents && targetNumBuffers == 3) {
-            activateBuffer(mesh, boundBufferIdx, start, t.getBuffer(VertexBuffer.Type.Tangent));
-            boundBufferIdx++;
-        }
-        return boundBufferIdx;
-    }
-
-    private void writeCpuBuffer(int targetNumBuffers, MorphTarget mt) {
-        if (targetNumBuffers >= 1) {
-            FloatBuffer dest = mt.getBuffer(VertexBuffer.Type.Position);
-            dest.rewind();
-            dest.put(tmpPosArray, 0, dest.capacity());
-        }
-        if (targetNumBuffers >= 2) {
-            FloatBuffer dest = mt.getBuffer(VertexBuffer.Type.Normal);
-            dest.rewind();
-            dest.put(tmpNormArray, 0, dest.capacity());
-        }
-        if (!approximateTangents && targetNumBuffers == 3) {
-            FloatBuffer dest = mt.getBuffer(VertexBuffer.Type.Tangent);
-            dest.rewind();
-            dest.put(tmpTanArray, 0, dest.capacity());
-        }
-    }
-
-    private void mergeMorphTargets(int targetNumBuffers, float weight, MorphTarget t, boolean init) {
-        if (targetNumBuffers >= 1) {
-            mergeTargetBuffer(tmpPosArray, weight, t.getBuffer(VertexBuffer.Type.Position), init);
-        }
-        if (targetNumBuffers >= 2) {
-            mergeTargetBuffer(tmpNormArray, weight, t.getBuffer(VertexBuffer.Type.Normal), init);
-        }
-        if (!approximateTangents && targetNumBuffers == 3) {
-            mergeTargetBuffer(tmpTanArray, weight, t.getBuffer(VertexBuffer.Type.Tangent), init);
-        }
-    }
-
-    private void ensureTmpArraysCapacity(int capacity, int targetNumBuffers) {
-        if (targetNumBuffers >= 1) {
-            tmpPosArray = ensureCapacity(tmpPosArray, capacity);
-        }
-        if (targetNumBuffers >= 2) {
-            tmpNormArray = ensureCapacity(tmpNormArray, capacity);
-        }
-        if (!approximateTangents && targetNumBuffers == 3) {
-            tmpTanArray = ensureCapacity(tmpTanArray, capacity);
-        }
-    }
-
-    private void mergeTargetBuffer(float[] array, float weight, FloatBuffer src, boolean init) {
-        src.rewind();
-        for (int j = 0; j < src.capacity(); j++) {
-            if (init) {
-                array[j] = 0;
-            }
-            array[j] += weight * src.get();
-        }
-    }
-
-    private void activateBuffer(Mesh mesh, int idx, int start, FloatBuffer b) {
-        VertexBuffer.Type t = bufferTypes[start + idx];
-        VertexBuffer vb = mesh.getBuffer(t);
-        // only set the buffer if it's different
-        if (vb == null || vb.getData() != b) {
-            mesh.setBuffer(t, 3, b);
-        }
-    }
-
-    private float[] ensureCapacity(float[] tmpArray, int size) {
-        if (tmpArray == null || tmpArray.length < size) {
-            return new float[size];
-        }
-        return tmpArray;
-    }
-
-    private MorphTarget initCpuMorphTarget(Geometry geom) {
-        MorphTarget res = new MorphTarget();
-        MorphTarget mt = geom.getMesh().getMorphTargets()[0];
-        FloatBuffer b = mt.getBuffer(VertexBuffer.Type.Position);
-        if (b != null) {
-            res.setBuffer(VertexBuffer.Type.Position, BufferUtils.createFloatBuffer(b.capacity()));
-        }
-        b = mt.getBuffer(VertexBuffer.Type.Normal);
-        if (b != null) {
-            res.setBuffer(VertexBuffer.Type.Normal, BufferUtils.createFloatBuffer(b.capacity()));
-        }
-        if (!approximateTangents) {
-            b = mt.getBuffer(VertexBuffer.Type.Tangent);
-            if (b != null) {
-                res.setBuffer(VertexBuffer.Type.Tangent, BufferUtils.createFloatBuffer(b.capacity()));
-            }
-        }
-        return res;
-    }
-
-    private int getTargetNumBuffers(MorphTarget morphTarget) {
-        int num = 0;
-        if (morphTarget.getBuffer(VertexBuffer.Type.Position) != null) num++;
-        if (morphTarget.getBuffer(VertexBuffer.Type.Normal) != null) num++;
-
-        // if tangents are not needed we don't count the tangent buffer
-        if (!approximateTangents && morphTarget.getBuffer(VertexBuffer.Type.Tangent) != null) {
-            num++;
-        }
-        return num;
+        targets.clear();
+        targetDeltas.clear();
     }
 
     /**
-     * Computes the number of remaining buffers on this mesh.
-     * This is supposed to give a hint on how many attributes will be used in the material and computes the remaining available slots for the morph attributes.
-     * However, the shader can declare attributes that are not used and not bound to a real buffer.
-     * That's why we attempt to compile the shader later on to avoid any compilation crash.
-     * This method is here to avoid too much render test iteration.
-     *
-     * @param mesh
-     * @param renderer
-     * @return
+     * Counts the attributes stored per target for {@code mesh}: position, then normal if any
+     * target has normal deltas, then tangent if any target has tangent deltas and tangents are
+     * not approximated.
      */
-    private int getRemainingBuffers(Mesh mesh, Renderer renderer) {
-        int nbUsedBuffers = 0;
-        for (VertexBuffer vb : mesh.getBufferList().getArray()) {
-            boolean isMorphBuffer = vb.getBufferType().ordinal() >= VertexBuffer.Type.MorphTarget0.ordinal() && vb.getBufferType().ordinal() <= VertexBuffer.Type.MorphTarget9.ordinal();
-            if (vb.getBufferType() == VertexBuffer.Type.Index || isMorphBuffer) continue;
-            if (vb.getUsage() != VertexBuffer.Usage.CpuOnly) {
-                nbUsedBuffers++;
+    private int getAttributeCount(Mesh mesh) {
+        int count = 1;
+        for (MorphTarget t : mesh.getMorphTargets()) {
+            if (!approximateTangents && t.hasDeltas(CommonAttributes.tangent)) {
+                return 3;
+            }
+            if (t.hasDeltas(CommonAttributes.normal)) {
+                count = 2;
             }
         }
-        return renderer.getLimits().get(Limits.VertexAttributes) - nbUsedBuffers;
+        return count;
     }
 
     /**
-     * Alter whether this Control approximates tangents.
+     * Alter whether this Control approximates tangents. If true, tangent deltas are not
+     * uploaded, leaving the shader to approximate morphed tangents.
      *
-     * @param approximateTangents true to approximate tangents, false to get
-     * them from a VertexBuffer
+     * @param approximateTangents true to approximate tangents, false to morph them with the
+     * targets' tangent deltas
      */
     public void setApproximateTangents(boolean approximateTangents) {
-        this.approximateTangents = approximateTangents;
+        if (this.approximateTangents != approximateTangents) {
+            this.approximateTangents = approximateTangents;
+            refreshTargets();
+        }
     }
 
     /**
      * Test whether this Control approximates tangents.
      *
-     * @return true if approximating tangents, false if getting them from a
-     * VertexBuffer
+     * @return true if approximating tangents, false if morphing them with the targets'
+     * tangent deltas
      */
     public boolean isApproximateTangents() {
         return approximateTangents;
     }
 
     /**
-     * Callback from {@link com.jme3.util.clone.Cloner} to convert this
-     * shallow-cloned Control into a deep-cloned one, using the specified Cloner
-     * and original to resolve copied fields.
-     *
-     * @param cloner the Cloner that's cloning this Control (not null, modified)
-     * @param original the instance from which this Control was shallow-cloned
-     * (not null, unaffected)
+     * @return the weights applied by this control
      */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        super.cloneFields(cloner, original);
-
-        targets = cloner.clone(targets);
-        targetLocator = new TargetLocator();
-        nullNumberOfBones = cloner.clone(nullNumberOfBones);
-        tmpPosArray = null;
-        tmpNormArray = null;
-        tmpTanArray = null;
+    public MorphWeights getWeights() {
+        return weights;
     }
 
     /**
-     * Create a shallow clone for the JME cloner.
-     *
-     * @return a new instance
+     * Shared morph buffers of one allocator.
      */
-    @Override
-    public MorphControl jmeClone() {
-        try {
-            MorphControl clone = (MorphControl) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException exception) {
-            throw new RuntimeException(exception);
+    private static class MorphBuffers {
+
+        private final SharedStructBuffer<Weight> weights;
+        private final MorphDeltas deltas;
+
+        private MorphBuffers(MemoryAllocator allocator) {
+            weights = new SharedStructBuffer<>(new Weight(), 256, allocator);
+            deltas = new MorphDeltas(allocator);
         }
+
     }
 
     /**
-     * De-serialize this Control from the specified importer, for example when
-     * loading from a J3O file.
-     *
-     * @param importer (not null)
-     * @throws IOException from the importer
+     * Morph target deltas of every morphed mesh. A mesh's deltas are uploaded once for each
+     * attribute count it is morphed with, and freed when no control morphs it anymore.
      */
-    @Override
-    @SuppressWarnings("unchecked")
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        approximateTangents = capsule.readBoolean(TAG_APPROXIMATE, true);
-        targets.addAll(capsule.readSavableArrayList(TAG_TARGETS, null));
-    }
+    private static class MorphDeltas {
 
-    /**
-     * Serialize this Control to the specified exporter, for example when saving
-     * to a J3O file.
-     *
-     * @param exporter (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    @SuppressWarnings("unchecked")
-    public void write(JmeExporter exporter) throws IOException {
-        super.write(exporter);
-        OutputCapsule capsule = exporter.getCapsule(this);
-        capsule.write(approximateTangents, TAG_APPROXIMATE, true);
-        capsule.writeSavableArrayList(new ArrayList(targets), TAG_TARGETS, null);
-    }
+        private final SharedStructBuffer<Delta> deltas;
+        // ranges of each mesh, by attribute count minus one
+        private final Map<Mesh, DeltaRange[]> ranges = new IdentityHashMap<>();
 
-    private class TargetLocator extends SceneGraphVisitorAdapter {
-        @Override
-        public void visit(Geometry geom) {
-            MatParam p = geom.getMaterial().getMaterialDef().getMaterialParam("MorphWeights");
-            if (p == null) {
+        private MorphDeltas(MemoryAllocator allocator) {
+            deltas = new SharedStructBuffer<>(new Delta(), 4096, allocator);
+        }
+
+        private DeltaRange acquire(Mesh mesh, int attributes) {
+            DeltaRange[] meshRanges = ranges.computeIfAbsent(mesh, m -> new DeltaRange[ATTRIBUTES.length]);
+            DeltaRange range = meshRanges[attributes - 1];
+            if (range == null) {
+                List<MorphTarget> targets = mesh.getMorphTargets();
+                int vertices = mesh.getVertexCount();
+                int count = vertices * targets.size() * attributes;
+                range = new DeltaRange(mesh, deltas.acquire(count), count, attributes);
+                upload(range.start, targets, vertices, attributes);
+                meshRanges[attributes - 1] = range;
+            }
+            range.references++;
+            return range;
+        }
+
+        private void release(DeltaRange range) {
+            if (--range.references > 0) {
                 return;
             }
-            Mesh mesh = geom.getMesh();
-            if (mesh != null && mesh.hasMorphTargets()) {
-                targets.add(geom);
-                // If the mesh is in a subgraph of a node with a SkinningControl it might have hardware skinning activated through mat param override even if it's not skinned.
-                // this code makes sure that if the mesh has no hardware skinning buffers hardware skinning won't be activated.
-                // this is important, because if HW skinning is activated the shader will declare 2 additional useless attributes,
-                // and we desperately need all the attributes we can find for Morph animation.
-                if (mesh.getBuffer(VertexBuffer.Type.HWBoneIndex) == null && !geom.getLocalMatParamOverrides().contains(nullNumberOfBones)) {
-                    geom.addMatParamOverride(nullNumberOfBones);
+            deltas.release(range.start, range.count);
+            DeltaRange[] meshRanges = ranges.get(range.mesh);
+            meshRanges[range.attributes - 1] = null;
+            for (DeltaRange r : meshRanges) {
+                if (r != null) {
+                    return;
                 }
             }
+            ranges.remove(range.mesh);
         }
+
+        /**
+         * Writes the deltas of {@code targets} starting at {@code start}, laid out as
+         * described by {@link MorphState}. Missing deltas are written as zero.
+         */
+        private void upload(int start, List<MorphTarget> targets, int vertices, int attributes) {
+            Vector4f tmp = new Vector4f();
+            int index = start;
+            for (int v = 0; v < vertices; v++) {
+                for (MorphTarget t : targets) {
+                    for (int a = 0; a < attributes; a++) {
+                        float[] d = t.getDeltas(ATTRIBUTES[a]);
+                        int i = v * 3;
+                        if (d != null && i + 2 < d.length) {
+                            tmp.set(d[i], d[i + 1], d[i + 2], 0f);
+                        } else {
+                            tmp.set(0f, 0f, 0f, 0f);
+                        }
+                        deltas.index(index++).value.set(tmp);
+                    }
+                }
+            }
+            try (Commands.Session s = Commands.acquire()) {
+                deltas.flush(s.get());
+            }
+        }
+
     }
+
+    /**
+     * Range of the delta buffer holding one mesh's deltas for one attribute count.
+     */
+    private static class DeltaRange {
+
+        private final Mesh mesh;
+        private final int start, count, attributes;
+        private int references = 0;
+
+        private DeltaRange(Mesh mesh, int start, int count, int attributes) {
+            this.mesh = mesh;
+            this.start = start;
+            this.count = count;
+            this.attributes = attributes;
+        }
+
+    }
+
+    private static class Weight extends Std430Struct {
+        final FloatField value = add(new FloatField());
+    }
+
+    private static class Delta extends Std430Struct {
+        final Vec4Field value = add(new Vec4Field());
+    }
+
 }

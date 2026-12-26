@@ -33,17 +33,13 @@ package com.jme3.app.state;
 
 import android.graphics.Bitmap;
 import com.jme3.app.Application;
-import com.jme3.post.SceneProcessor;
 import com.jme3.profile.AppProfiler;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.Renderer;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.system.JmeSystem;
-import com.jme3.system.Timer;
+import com.jme3.system.SystemTimer;
 import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.Image;
+import com.jme3.texture.GlImage;
 import com.jme3.util.AndroidScreenshots;
 import com.jme3.util.BufferUtils;
 import java.io.File;
@@ -84,7 +80,7 @@ public class VideoRecorderAppState extends AbstractAppState {
     private int numCpus = Runtime.getRuntime().availableProcessors();
     private ViewPort lastViewPort;
     private float quality;
-    private Timer oldTimer;
+    private SystemTimer oldTimer;
 
     /**
      * Using this constructor the video files will be written sequentially to the user's home directory with
@@ -241,7 +237,7 @@ public class VideoRecorderAppState extends AbstractAppState {
                 final WorkItem item = freeItems.take();
                 usedItems.add(item);
                 item.buffer.clear();
-                renderer.readFrameBufferWithFormat(out, item.buffer, Image.Format.BGRA8);
+                renderer.readFrameBufferWithFormat(out, item.buffer, GlImage.Format.BGRA8);
                 executor.submit(new Callable<Void>() {
 
                     @Override
@@ -334,7 +330,7 @@ public class VideoRecorderAppState extends AbstractAppState {
         }
     }
 
-    public static final class IsoTimer extends com.jme3.system.Timer {
+    public static final class IsoTimer extends SystemTimer {
 
         private float framerate;
         private int ticks;

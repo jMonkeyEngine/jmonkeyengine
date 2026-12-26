@@ -1207,7 +1207,7 @@ public final class FastMath {
     /**
      * Align n to a multiple of p, where p must be a power of two.
      * This is an optimized version that uses bitwise operations.
-     * 
+     *
      * @param n the value to align
      * @param p the alignment value (must be a power of two)
      * @return the smallest value greater than or equal to n that is a multiple of p
@@ -1221,9 +1221,21 @@ public final class FastMath {
     }
 
     /**
+     *
+     * @param n
+     * @param p
+     * @return
+     * @deprecated use {@link #alignToPowerOfTwo(int, int)}
+     */
+    @Deprecated
+    public static int toMultipleOfPow2(int n, int p) {
+        return ((n - 1) | (p - 1)) + 1;
+    }
+
+    /**
      * Round n up to the nearest multiple of p.
      * This works for any positive integer p.
-     * 
+     *
      * @param n the value to round
      * @param p the multiple (must be positive)
      * @return the smallest value greater than or equal to n that is a multiple of p
@@ -1243,6 +1255,36 @@ public final class FastMath {
             return n;
         }
         return n + (p - remainder);
+    }
+
+    /**
+     * Computes the logarithm of {@code n} in base 2.
+     *
+     * @param n
+     * @return log base 2 of n
+     */
+    public static int log2(int n) {
+        assert n >= 0 : "N must be non-negative.";
+        return Integer.SIZE - 1 - Integer.numberOfTrailingZeros(n);
+    }
+
+    /**
+     * Computes the logarithm of {@code n} in base 2.
+     *
+     * @param n
+     * @return log base 2 of n
+     */
+    public static int log2(long n) {
+        assert n >= 0 : "N must be non-negative.";
+        return Long.SIZE - 1 - Long.numberOfLeadingZeros(n);
+    }
+
+    public static boolean isMultipleOf(int n, int p) {
+        return n % p == 0;
+    }
+
+    public static Vector3f randomUnitVector() {
+        return new Vector3f(rand.nextFloat() * 2 - 1, rand.nextFloat() * 2 - 1, rand.nextFloat() * 2 - 1).normalizeLocal();
     }
 
 }

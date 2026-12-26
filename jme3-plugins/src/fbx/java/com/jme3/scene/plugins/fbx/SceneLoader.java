@@ -11,20 +11,12 @@ import java.util.TreeSet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import com.jme3.animation.AnimControl;
-import com.jme3.animation.Animation;
-import com.jme3.animation.Bone;
-import com.jme3.animation.BoneTrack;
-import com.jme3.animation.Skeleton;
-import com.jme3.animation.SkeletonControl;
-import com.jme3.animation.Track;
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetLoader;
 import com.jme3.asset.AssetManager;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Node;
 import com.jme3.scene.plugins.fbx.AnimationList.AnimInverval;
 import com.jme3.scene.plugins.fbx.file.FbxElement;
 import com.jme3.scene.plugins.fbx.file.FbxFile;
@@ -100,7 +92,7 @@ public class SceneLoader implements AssetLoader {
         InputStream stream = assetInfo.openStream();
         final Node sceneNode = this.sceneNode = new Node(sceneName + "-scene");
         try {
-            sceneFilename = assetKey.getName();
+            sceneFilename = assetKey.getPath();
             sceneFolderName = assetKey.getFolder();
             String ext = assetKey.getExtension();
             sceneName = sceneFilename.substring(0, sceneFilename.length() - ext.length() - 1);

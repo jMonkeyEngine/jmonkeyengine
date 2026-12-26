@@ -43,7 +43,6 @@ import com.jme3.post.filters.ContrastAdjustmentFilter;
 import com.jme3.post.filters.CrossHatchFilter;
 import com.jme3.renderer.Caps;
 import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.Renderer;
 import com.jme3.system.AppSettings;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.Image;

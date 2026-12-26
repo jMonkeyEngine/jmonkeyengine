@@ -41,7 +41,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.fragment.app.Fragment;
 import com.jme3.audio.AudioRenderer;
-import com.jme3.input.JoyInput;
+import com.jme3.window.input.JoyInput;
 import com.jme3.input.android.AndroidJoyInput;
 import com.jme3.system.AppSettings;
 import com.jme3.system.SystemListener;

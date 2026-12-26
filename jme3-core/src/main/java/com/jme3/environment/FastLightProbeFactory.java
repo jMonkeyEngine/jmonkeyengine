@@ -31,94 +31,74 @@
  */
 package com.jme3.environment;
 
-import com.jme3.asset.AssetManager;
+import com.jme3.backend.Engine;
 import com.jme3.environment.baker.IBLGLEnvBakerLight;
-import com.jme3.environment.baker.IBLHybridEnvBakerLight;
-import com.jme3.environment.util.EnvMapUtils;
 import com.jme3.light.LightProbe;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.texture.Image.Format;
+import com.jme3.texture.Texture;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.commands.CommandPool;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.vulkan.material.experimental.ShadingTechnique;
+import com.jme3.vulkan.scene.Scene;
+
+import java.util.Collection;
 
 /**
- * A faster LightProbeFactory that uses GPU accelerated algorithms.
- * This is the GPU version of @{link LightProbeFactory} and should be generally preferred.
- * 
- * For common use cases where the probe is baking the scene or part of the scene around it, it
- * is advised to use the @{link EnvironmentProbeControl} instead since it does automatically most of the 
- * boilerplate work.
- * 
- * 
+ * Bakes {@link LightProbe light probes} on the GPU with the
+ * {@link com.jme3.environment.baker environment bakers}.
+ *
  * @author Riccardo Balbo
  */
 public class FastLightProbeFactory {
 
-    /**
-     * Creates a LightProbe with the given EnvironmentCamera in the given scene.
-     * 
-     * @param rm
-     *            The RenderManager
-     * @param am
-     *            The AssetManager
-     * @param size
-     *            The size of the probe
-     * @param pos
-     *            The position of the probe
-     * @param frustumNear
-     *            The near frustum of the probe
-     * @param frustumFar
-     *            The far frustum of the probe
-     * @param scene
-     *            The scene to bake
-     * @return The baked LightProbe
-     */
-    public static LightProbe makeProbe(RenderManager rm, AssetManager am, int size, Vector3f pos, float frustumNear, float frustumFar, Spatial scene) {
-        IBLHybridEnvBakerLight baker = new IBLGLEnvBakerLight(rm, am, null, null, size,
-                        size);
-
-        baker.setTexturePulling(true);
-        baker.bakeEnvironment(scene, pos, frustumNear, frustumFar, null);
-        baker.bakeSpecularIBL();
-        baker.bakeSphericalHarmonicsCoefficients();
-
-        LightProbe probe = new LightProbe();
-
-        probe.setPosition(pos);
-        probe.setPrefilteredMap(baker.getSpecularIBL());
-
-        int[] mipSizes = probe.getPrefilteredEnvMap().getImage().getMipMapSizes();
-        probe.setNbMipMaps(mipSizes != null ? mipSizes.length : 1);
-
-        probe.setShCoeffs(baker.getSphericalHarmonicsCoefficients());
-        probe.setReady(true);
-
-        baker.clean();
-
-        return probe;
-
+    private FastLightProbeFactory() {
     }
 
     /**
-     * For debuging purposes only Will return a Node meant to be added to a GUI
-     * presenting the 2 cube maps in a cross pattern with all the mip maps.
+     * Bakes a LightProbe of {@code scene} as seen from {@code pos}. The probe is baked before
+     * this returns: the commands are submitted to a command buffer of {@code pool}, and waited for.
+     * The probe's prefiltered map belongs to the caller, who must destroy it once no longer used.
      *
-     * @param manager
-     *            the asset manager
-     * @return a debug node
+     * @param engine the engine to bake with
+     * @param frames the cycle of frames in flight the engine renders in
+     * @param pool the pool to allocate the command buffer from, of a queue supporting graphics
+     * @param scene the scene to bake
+     * @param techniques the techniques rendering the scene, as a viewport renders them
+     * @param size the size of the probe's maps
+     * @param pos the position of the probe
+     * @param frustumNear the near plane of the cameras baking the environment
+     * @param frustumFar the far plane of the cameras baking the environment
+     * @return the baked probe
      */
-    public static Node getDebugGui(AssetManager manager, LightProbe probe) {
-        if (!probe.isReady()) {
-            throw new UnsupportedOperationException("This EnvProbe is not ready yet, try to test isReady()");
+    public static LightProbe makeProbe(Engine engine, FrameCycle frames, CommandPool pool, Scene scene,
+                                       Collection<Class<? extends ShadingTechnique>> techniques, int size,
+                                       Vector3f pos, float frustumNear, float frustumFar) {
+        IBLGLEnvBakerLight baker = new IBLGLEnvBakerLight(engine, frames, null, null, size, size);
+        try {
+            CommandBuffer cmd = pool.allocate(CommandBuffer.Level.Primary);
+            cmd.beginRecording();
+            try (Commands.Session s = Commands.start(cmd)) {
+                baker.bakeEnvironment(cmd, scene, techniques, pos, frustumNear, frustumFar);
+                baker.bakeSpecularIBL(cmd);
+                baker.bakeSphericalHarmonicsCoefficients(cmd);
+            }
+            cmd.endRecording();
+            cmd.submit();
+            cmd.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
+
+            LightProbe probe = new LightProbe();
+            probe.setPosition(pos);
+            probe.setShCoeffs(baker.getSphericalHarmonicsCoefficients());
+            Texture specular = baker.detachSpecularIBL();
+            probe.setPrefilteredMap(specular);
+            probe.setNbMipMaps(specular.getImage().getMipLevels());
+            probe.setReady(true);
+            return probe;
+        } finally {
+            baker.clean();
         }
-
-        Node debugNode = new Node("debug gui probe");
-        Node debugPfemCm = EnvMapUtils.getCubeMapCrossDebugViewWithMipMaps(probe.getPrefilteredEnvMap(), manager);
-        debugNode.attachChild(debugPfemCm);
-        debugPfemCm.setLocalTranslation(520, 0, 0);
-
-        return debugNode;
     }
 
 }

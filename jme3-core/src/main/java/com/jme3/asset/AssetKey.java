@@ -31,13 +31,13 @@
  */
 package com.jme3.asset;
 
-import com.jme3.asset.cache.AssetCache;
-import com.jme3.asset.cache.SimpleAssetCache;
 import com.jme3.export.*;
+import com.jme3.vulkan.compile.Final;
+import com.jme3.vulkan.compile.FinalWriter;
+
 import java.io.IOException;
-import java.util.LinkedList;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.net.URI;
+import java.util.Objects;
 
 /**
  * <code>AssetKey</code> is a key that is used to
@@ -46,16 +46,14 @@ import java.util.logging.Logger;
  */
 public class AssetKey<T> implements Savable, Cloneable {
 
-    protected String name;
-    protected transient String folder;
-    protected transient String extension;
+    @Final private String path;
+    private transient String folder;
+    private transient String extension;
 
-    public AssetKey(String name) {
-        this.name = reducePath(name);
-        this.extension = getExtension(this.name);
-    }
+    protected AssetKey() {}
 
-    public AssetKey() {
+    public AssetKey(String path) {
+        this.path = sanitizePath(path);
     }
 
     @Override
@@ -68,36 +66,72 @@ public class AssetKey<T> implements Savable, Cloneable {
         }
     }
 
-    protected static String getExtension(String name) {
-        int idx = name.lastIndexOf('.');
-        //workaround for filenames ending with xml and another dot ending before that (my.mesh.xml)
-        if (name.toLowerCase().endsWith(".xml")) {
-            idx = name.substring(0, idx).lastIndexOf('.');
-            if (idx == -1) {
-                idx = name.lastIndexOf('.');
-            }
-        }
-        if (idx <= 0 || idx == name.length() - 1) {
-            return "";
-        } else {
-            return name.substring(idx + 1).toLowerCase();
-        }
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        AssetKey<?> key = (AssetKey<?>) o;
+        return Objects.equals(path, key.path);
     }
 
-    protected static String getFolder(String name) {
-        int idx = name.lastIndexOf('/');
-        if (idx <= 0 || idx == name.length() - 1) {
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(path);
+    }
+
+    @Override
+    public String toString() {
+        return path;
+    }
+
+    @Override
+    public void write(JmeExporter ex) throws IOException {
+        OutputCapsule oc = ex.getCapsule(this);
+        oc.write(path, "name", null);
+    }
+
+    @Override @FinalWriter
+    public void read(JmeImporter im) throws IOException {
+        InputCapsule ic = im.getCapsule(this);
+        path = sanitizePath(ic.readString("name", null));
+        extension = extractExtensionFromPath(path);
+    }
+
+    private static String sanitizePath(String path) {
+        return URI.create(path).normalize().toString();
+    }
+
+    protected static String extractExtensionFromPath(String path) {
+        int slash = path.lastIndexOf('/');
+        String name = path.substring(slash + 1);
+        int dot = name.lastIndexOf('.');
+        if (dot <= 0) return "";
+        return name.substring(dot + 1);
+    }
+
+    private static String extractFolderFromPath(String name) {
+        int i = name.lastIndexOf('/');
+        if (i <= 0 || i >= name.length() - 1) {
             return "";
         } else {
-            return name.substring(0, idx + 1);
+            return name.substring(0, i + 1);
         }
     }
 
     /**
      * @return The asset path
      */
+    public String getPath() {
+        return path;
+    }
+
+    /**
+     *
+     * @return asset path
+     * @deprecated use {@link #getPath()} instead
+     */
+    @Deprecated
     public String getName() {
-        return name;
+        return getPath();
     }
 
     /**
@@ -105,104 +139,22 @@ public class AssetKey<T> implements Savable, Cloneable {
      * the name "Interface/Logo/Monkey.png" has an extension of "png".
      */
     public String getExtension() {
+        if (extension == null) {
+            extension = extractExtensionFromPath(path);
+        }
         return extension;
     }
 
     /**
      * @return The folder in which the asset is located in.
-     * E.g. if the {@link #getName() name} is "Models/MyModel/MyModel.j3o"
+     * E.g. if the {@link #getPath() name} is "Models/MyModel/MyModel.j3o"
      * then "Models/MyModel/" is returned.
      */
     public String getFolder() {
         if (folder == null)
-            folder = getFolder(name);
+            folder = extractFolderFromPath(path);
 
         return folder;
     }
 
-    /**
-     * @return The preferred cache class for this asset type. Specify "null"
-     * if caching is to be disabled. By default, the
-     * {@link SimpleAssetCache} is returned.
-     */
-    public Class<? extends AssetCache> getCacheType() {
-        return SimpleAssetCache.class;
-    }
-
-    /**
-     * @return The preferred processor type for this asset type. Specify "null"
-     * if no processing is required.
-     */
-    public Class<? extends AssetProcessor> getProcessorType() {
-        return null;
-    }
-
-    /**
-     * Removes all relative elements of a path (A/B/../C.png and A/./C.png).
-     * @param path The path containing relative elements
-     * @return A path without relative elements
-     */
-    public static String reducePath(String path) {
-        if (path == null || path.indexOf("./") == -1) {
-            return path;
-        }
-        String[] parts = path.split("/");
-        LinkedList<String> list = new LinkedList<>();
-        for (int i = 0; i < parts.length; i++) {
-            String string = parts[i];
-            if (string.length() == 0 || string.equals(".")) {
-                //do nothing
-            } else if (string.equals("..")) {
-                if (list.size() > 0 && !list.getLast().equals("..")) {
-                    list.removeLast();
-                } else {
-                    list.add("..");
-                    Logger.getLogger(AssetKey.class.getName())
-                            .log(Level.SEVERE, "Asset path \"{0}\" is outside the asset manager root", path);
-                }
-            } else {
-                list.add(string);
-            }
-        }
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < list.size(); i++) {
-            String string = list.get(i);
-            if (i != 0) {
-                builder.append("/");
-            }
-            builder.append(string);
-        }
-        return builder.toString();
-    }
-
-    @Override
-    public boolean equals(Object other) {
-        if (!(other instanceof AssetKey)) {
-            return false;
-        }
-        return name.equals(((AssetKey) other).name);
-    }
-
-    @Override
-    public int hashCode() {
-        return name.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return name;
-    }
-
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(name, "name", null);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        name = reducePath(ic.readString("name", null));
-        extension = getExtension(name);
-    }
 }

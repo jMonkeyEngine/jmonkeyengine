@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2026 jMonkeyEngine
+ * Copyright (c) 2009-2023 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -31,211 +31,176 @@
  */
 package com.jme3.anim;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import com.jme3.material.MatParamOverride;
-import com.jme3.math.FastMath;
-import com.jme3.math.Matrix4f;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.RendererException;
+import com.jme3.math.*;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.scene.control.AbstractControl;
-import com.jme3.scene.mesh.IndexBuffer;
-import com.jme3.shader.VarType;
-import com.jme3.util.SafeArrayList;
 import com.jme3.util.TempVars;
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
+import com.jme3.util.collections.IntList;
+import com.jme3.util.struct.StructArray;
+import com.jme3.util.struct.Std430Struct;
+import com.jme3.util.struct.StructList;
+import com.jme3.util.struct.ValueArray;
+import com.jme3.vulkan.alloc.BufferType;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.BufferDescription;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.buffer.tracking.BufferTracker;
+import com.jme3.vulkan.buffer.tracking.ExactBufferTracker;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.scene.Control;
+import com.jme3.vulkan.scene.InheritMode;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.BoneMatrices;
 
-import java.io.IOException;
-import java.nio.Buffer;
-import java.nio.FloatBuffer;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * The `SkinningControl` deforms a 3D model according to an {@link Armature}. It manages the
- * computation of deformation matrices and applies these transformations to the mesh,
- * supporting both software and hardware-accelerated skinning.
- *
+ * The Skinning control deforms a model according to an armature, It handles the
+ * computation of the deformation matrices and performs the transformations on
+ * the mesh
  * <p>
- * **Software Skinning:** Performed on the CPU, offering broader compatibility but
- * potentially lower performance for complex models.
- * <p>
- * **Hardware Skinning:** Utilizes the GPU for deformation, providing significantly
- * better performance but requiring shader support and having a limit on the number
- * of bones (typically 255 in common shaders).
+ * It can perform software skinning or Hardware skinning. Hardware skinning writes the skinning
+ * matrices to a range of the {@link #getBoneMatrixBuffer(MemoryAllocator) bone matrix buffer}
+ * shared by all controls using the same allocator, and pushes that range to the controlled
+ * node's subtree as the {@link BoneMatrices} property, for techniques to read. Software skinning transforms the bind
+ * pose ({@link CommonAttributes#bindPosition}, {@link CommonAttributes#bindNormal}, and
+ * {@link CommonAttributes#bindTangent}) of each target mesh on the CPU, so it only deforms
+ * meshes that have those attributes.
  *
- * @author Nehon
+ * @author Rémy Bouquet Based on SkeletonControl by Kirill Vainer
  */
-public class SkinningControl extends AbstractControl implements JmeCloneable {
+public class SkinningControl implements Control {
 
     private static final Logger logger = Logger.getLogger(SkinningControl.class.getName());
 
     /**
-     * The maximum number of bones supported for hardware skinning in common shaders.
+     * Maximum number of joints supported by hardware skinning.
      */
-    private static final int MAX_BONES_HW_SKINNING_SUPPORT = 255;
+    private static final int MAX_HW_JOINTS = 255;
+
+    /**
+     * Bone matrix buffer of each allocator used by a hardware-skinned control.
+     */
+    private static final Map<MemoryAllocator, BoneMatrixBuffer> boneMatrixBuffers = new IdentityHashMap<>();
+
+    private final MemoryAllocator allocator;
+    private Node node;
 
     /**
      * The armature of the model.
      */
-    private Armature armature;
+    private final Armature armature;
 
     /**
-     * A list of geometries that this control will deform.
+     * Ids of the nodes in the controlled subtree whose meshes are deformed by this control.
      */
-    private SafeArrayList<Geometry> targets = new SafeArrayList<>(Geometry.class);
+    private final IntList targets = new IntList();
 
     /**
-     * Used to track when a mesh needs to be updated. Meshes are only updated if they
-     * are visible in at least one camera.
+     * Used to track when a mesh was updated. Meshes are only updated once per frame, however
+     * many viewports render them.
      */
-    private boolean meshUpdateRequired = true;
+    private boolean wasMeshUpdated = false;
 
     /**
-     * Indicates whether hardware skinning is preferred. If `true` and the GPU
-     * supports it, hardware skinning will be enabled.
+     * User wishes to use hardware skinning if available.
      */
-    private transient boolean hwSkinningPreferred = true;
+    private boolean hwSkinningDesired = true;
 
     /**
-     * Indicates if hardware skinning is currently active and being used.
+     * Hardware skinning is currently being used.
      */
-    private transient boolean hwSkinningEnabled = false;
+    private boolean hwSkinningEnabled = false;
 
     /**
-     * Flag indicating whether hardware skinning compatibility has been tested
-     * on the current GPU. Results are stored in {@link #hwSkinningSupported}.
+     * Software skinning has warned that a target mesh has no bind pose to deform.
      */
-    private transient boolean hwSkinningTested = false;
+    private boolean warnedNoBindPose = false;
 
     /**
-     * Stores the result of the hardware skinning compatibility test. `true` if
-     * supported, `false` otherwise. This is only valid after
-     * {@link #hwSkinningTested} is `true`.
+     * Index of this control's first matrix in the bone matrix buffer, or -1 if this control
+     * holds no range of it.
      */
-    private transient boolean hwSkinningSupported = false;
+    private int boneMatrixStart = -1;
 
     /**
-     * Bone offset matrices, computed each frame to deform the mesh based on
-     * the armature's current pose.
-     */
-    private transient Matrix4f[] boneOffsetMatrices;
-
-    private MatParamOverride numberOfJointsParam = new MatParamOverride(VarType.Int, "NumberOfBones", null);
-    private MatParamOverride jointMatricesParam = new MatParamOverride(VarType.Matrix4Array, "BoneMatrices", null);
-
-    /**
-     * Serialization only. Do not use.
-     */
-    protected SkinningControl() {
-    }
-
-    /**
-     * Creates a new `SkinningControl` for the given armature.
+     * Creates an armature control. The list of targets will be acquired
+     * automatically when the control is attached to a node.
      *
-     * @param armature The armature that drives the deformation (not null).
+     * @param armature the armature
+     * @param allocator allocator of the bone matrix buffer used for hardware skinning
      */
-    public SkinningControl(Armature armature) {
+    public SkinningControl(Armature armature, MemoryAllocator allocator) {
         if (armature == null) {
-            throw new IllegalArgumentException("armature cannot be null.");
+            throw new IllegalArgumentException("armature cannot be null");
         }
         this.armature = armature;
+        this.allocator = allocator;
     }
 
     /**
-     * Configures the material parameters and meshes for hardware skinning.
-     */
-    private void enableHardwareSkinning() {
-        numberOfJointsParam.setEnabled(true);
-        jointMatricesParam.setEnabled(true);
-
-        // Calculate the number of bones rounded up to the nearest multiple of 10.
-        // This is often required by shaders for array uniform declarations.
-        int numBones = ((armature.getJointCount() / 10) + 1) * 10;
-        numberOfJointsParam.setValue(numBones);
-
-        for (Geometry geometry : targets) {
-            Mesh mesh = geometry.getMesh();
-            if (mesh != null && mesh.isAnimated()) {
-                mesh.prepareForAnim(false);
-            }
-        }
-    }
-
-    /**
-     * Configures the material parameters and meshes for software skinning.
-     */
-    private void enableSoftwareSkinning() {
-        numberOfJointsParam.setEnabled(false);
-        jointMatricesParam.setEnabled(false);
-
-        for (Geometry geometry : targets) {
-            Mesh mesh = geometry.getMesh();
-            if (mesh != null && mesh.isAnimated()) {
-                mesh.prepareForAnim(true);
-            }
-        }
-    }
-
-    /**
-     * Tests if hardware skinning is supported by the GPU for the current spatial.
+     * Gets the buffer holding the skinning matrices of every hardware-skinned control using
+     * {@code allocator}, as std430 {@code mat4} elements, for binding as a storage buffer. The
+     * description covers every matrix in use, and its buffer is replaced when it grows, so it
+     * should be bound by description rather than by its current buffer.
      *
-     * @param renderManager the RenderManager instance
-     * @return true if hardware skinning is supported, false otherwise
+     * @param allocator allocator the controls were created with
+     * @return the bone matrix buffer, or null if no control using {@code allocator} has been
+     * hardware skinned
+     * @see BoneMatrices
      */
-    private boolean testHardwareSupported(RenderManager renderManager) {
-        // Only 255 bones max supported with hardware skinning in common shaders.
-        if (armature.getJointCount() > MAX_BONES_HW_SKINNING_SUPPORT) {
-            logger.log(Level.INFO, "Hardware skinning not supported for {0}: Too many bones ({1} > 255).",
-                    new Object[]{spatial, armature.getJointCount()});
-            return false;
+    public static BufferDescription getBoneMatrixBuffer(MemoryAllocator allocator) {
+        BoneMatrixBuffer buffer = boneMatrixBuffers.get(allocator);
+        return buffer != null ? buffer.matrices : null;
+    }
+
+    private void switchToHardware(CommandBuffer cmd) {
+        int count = armature.getJointCount();
+        boneMatrixStart = boneMatrixBuffers.computeIfAbsent(allocator, BoneMatrixBuffer::new).acquire(count);
+        node.set(BoneMatrices.class, new Vector2i(boneMatrixStart, count), InheritMode.Push);
+
+        // software skinning may have deformed the meshes, which hardware skinning deforms from the bind pose
+        Scene scene = node.getScene();
+        for (int i = 0; i < targets.size(); i++) {
+            restoreBindPose(cmd, scene.getMesh(targets.get(i)));
         }
+    }
 
-        // Temporarily enable hardware skinning to test shader compilation.
-        enableHardwareSkinning();
-        boolean hwSkinningEngaged = false;
+    private void switchToSoftware() {
+        node.set(BoneMatrices.class, null);
+        boneMatrixBuffers.get(allocator).release(boneMatrixStart, armature.getJointCount());
+        boneMatrixStart = -1;
+    }
 
-        try {
-            renderManager.preloadScene(spatial);
-            hwSkinningEngaged = true;
-
-        } catch (RendererException ex) {
-            logger.log(Level.WARNING, "Could not enable HW skinning due to shader compile error: ", ex);
-        }
-
-        return hwSkinningEngaged;
+    private boolean isHardwareSupported() {
+        return armature.getJointCount() <= MAX_HW_JOINTS;
     }
 
     /**
      * Specifies if hardware skinning is preferred. If it is preferred and
-     * supported by GPU, it shall be enabled.  If it's not preferred, or not
-     * supported by GPU, then it shall be disabled.
+     * supported, it shall be enabled.  If it's not preferred, or not
+     * supported, then it shall be disabled.
      *
-     * @param preferred true to prefer hardware skinning, false to prefer 
+     * @param preferred true to prefer hardware skinning, false to prefer
      * software skinning (default=true)
      * @see #isHardwareSkinningUsed()
      */
     public void setHardwareSkinningPreferred(boolean preferred) {
-        hwSkinningPreferred = preferred;
+        hwSkinningDesired = preferred;
     }
 
     /**
      * @return True if hardware skinning is preferable to software skinning.
-     * Set to false by default.
+     * Set to true by default.
      * @see #setHardwareSkinningPreferred(boolean)
      */
     public boolean isHardwareSkinningPreferred() {
-        return hwSkinningPreferred;
+        return hwSkinningDesired;
     }
 
     /**
@@ -245,568 +210,325 @@ public class SkinningControl extends AbstractControl implements JmeCloneable {
         return hwSkinningEnabled;
     }
 
-    /**
-     * Recursively finds and adds animated geometries to the targets list.
-     *
-     * @param sp The spatial to search within.
-     */
-    private void collectAnimatedGeometries(Spatial sp) {
-        if (sp instanceof Geometry) {
-            Geometry geo = (Geometry) sp;
-            Mesh mesh = geo.getMesh();
-            if (mesh != null && mesh.isAnimated()) {
-                targets.add(geo);
-            }
-        } else if (sp instanceof Node) {
-            for (Spatial child : ((Node) sp).getChildren()) {
-                collectAnimatedGeometries(child);
-            }
-        }
+    @Override
+    public void onAttached(Node node) {
+        this.node = node;
+        hwSkinningEnabled = false;
+        wasMeshUpdated = false;
+        updateTargets();
     }
 
     @Override
-    public void setSpatial(Spatial spatial) {
-        Spatial oldSpatial = this.spatial;
-        super.setSpatial(spatial);
-        updateAnimationTargets(spatial);
-
-        if (oldSpatial != null) {
-            // Ensure parameters are removed from the old spatial to prevent memory leaks
-            oldSpatial.removeMatParamOverride(numberOfJointsParam);
-            oldSpatial.removeMatParamOverride(jointMatricesParam);
+    public void onDetached(Node node) {
+        if (hwSkinningEnabled) {
+            switchToSoftware();
+            hwSkinningEnabled = false;
         }
+        targets.clear();
+        this.node = null;
+    }
 
-        if (spatial != null) {
-            // Add parameters to the new spatial. No need to remove first if they are not already present.
-            spatial.addMatParamOverride(numberOfJointsParam);
-            spatial.addMatParamOverride(jointMatricesParam);
+    private void controlRenderSoftware(CommandBuffer cmd) {
+        Matrix4f[] offsetMatrices = armature.computeSkinningMatrices();
+        Scene scene = node.getScene();
+        for (int i = 0; i < targets.size(); i++) {
+            applySoftwareSkinning(cmd, scene.getMesh(targets.get(i)), offsetMatrices);
         }
     }
 
-    /**
-     * Performs software skinning updates.
-     */
-    private void controlRenderSoftware() {
-        resetToBind(); // reset morph meshes to bind pose
-
-        boneOffsetMatrices = armature.computeSkinningMatrices();
-
-        for (Geometry geometry : targets) {
-            Mesh mesh = geometry.getMesh();
-            // NOTE: This assumes code higher up has already ensured this mesh is animated.
-            // Otherwise, a crash will happen in skin update.
-            applySoftwareSkinning(mesh, boneOffsetMatrices);
-        }
-    }
-
-    /**
-     * Prepares parameters for hardware skinning.
-     */
-    private void controlRenderHardware() {
-        boneOffsetMatrices = armature.computeSkinningMatrices();
-        jointMatricesParam.setValue(boneOffsetMatrices);
+    private void controlRenderHardware(CommandBuffer cmd) {
+        boneMatrixBuffers.get(allocator).write(cmd, boneMatrixStart, armature.computeSkinningMatrices());
     }
 
     @Override
-    protected void controlRender(RenderManager rm, ViewPort vp) {
-        if (meshUpdateRequired) {
-            updateAnimationTargets(spatial);
+    public void render(CommandBuffer cmd, ViewPort vp) {
+        if (!wasMeshUpdated) {
+            updateTargets();
 
-            // Prevent illegal cases. These should never happen.
-            assert hwSkinningTested || (!hwSkinningSupported && !hwSkinningEnabled);
-            assert !hwSkinningEnabled || (hwSkinningTested && hwSkinningSupported);
-
-            if (hwSkinningPreferred && !hwSkinningTested) {
-                // If hardware skinning is preferred and hasn't been tested yet, test it.
-                hwSkinningTested = true;
-                hwSkinningSupported = testHardwareSupported(rm);
-
-                if (hwSkinningSupported) {
-                    hwSkinningEnabled = true;
-                } else {
-                    enableSoftwareSkinning();
-                }
-            } else if (hwSkinningPreferred && hwSkinningSupported && !hwSkinningEnabled) {
-                // If hardware skinning is preferred, supported, but not yet enabled, enable it.
-                enableHardwareSkinning();
+            boolean useHardware = hwSkinningDesired && isHardwareSupported();
+            if (useHardware && !hwSkinningEnabled) {
+                switchToHardware(cmd);
                 hwSkinningEnabled = true;
-
-            } else if (!hwSkinningPreferred && hwSkinningEnabled) {
-                // If hardware skinning is no longer preferred but is enabled, switch to software.
-                enableSoftwareSkinning();
+            } else if (!useHardware && hwSkinningEnabled) {
+                switchToSoftware();
                 hwSkinningEnabled = false;
             }
 
             if (hwSkinningEnabled) {
-                controlRenderHardware();
+                controlRenderHardware(cmd);
             } else {
-                controlRenderSoftware();
+                controlRenderSoftware(cmd);
             }
 
-            meshUpdateRequired = false; // Reset flag after update
+            wasMeshUpdated = true;
         }
     }
 
     @Override
-    protected void controlUpdate(float tpf) {
-        meshUpdateRequired = true; // Mark for mesh update on next render pass
+    public void update(Node node, float tpf) {
+        wasMeshUpdated = false;
         armature.update();
     }
 
     /**
-     * Resets the vertex, normal, and tangent buffers of animated meshes to their
-     * original bind pose. This is crucial for software skinning to ensure
-     * transformations are applied from a consistent base.
-     * This method is only applied when performing software updates.
-     */
-    void resetToBind() {
-        for (Geometry geometry : targets) {
-            Mesh mesh = geometry.getMesh();
-            if (mesh != null && mesh.isAnimated()) {
-                Buffer bwBuff = mesh.getBuffer(Type.BoneWeight).getData();
-                Buffer biBuff = mesh.getBuffer(Type.BoneIndex).getData();
-                if (!biBuff.hasArray() || !bwBuff.hasArray()) {
-                    mesh.prepareForAnim(true); // prepare for software animation
-                }
-                VertexBuffer bindPos = mesh.getBuffer(Type.BindPosePosition);
-                VertexBuffer bindNorm = mesh.getBuffer(Type.BindPoseNormal);
-                VertexBuffer pos = mesh.getBuffer(Type.Position);
-                FloatBuffer pb = (FloatBuffer) pos.getData();
-                FloatBuffer bpb = (FloatBuffer) bindPos.getData();
-                pb.clear();
-                bpb.clear();
-
-                // reset bind normals if there is a BindPoseNormal buffer
-                if (bindNorm != null) {
-                    VertexBuffer norm = mesh.getBuffer(Type.Normal);
-                    FloatBuffer nb = (FloatBuffer) norm.getData();
-                    FloatBuffer bnb = (FloatBuffer) bindNorm.getData();
-                    nb.clear();
-                    bnb.clear();
-                    nb.put(bnb).clear();
-                }
-
-                //resetting bind tangents if there is a bind tangent buffer
-                VertexBuffer bindTangents = mesh.getBuffer(Type.BindPoseTangent);
-                if (bindTangents != null) {
-                    VertexBuffer tangents = mesh.getBuffer(Type.Tangent);
-                    FloatBuffer tb = (FloatBuffer) tangents.getData();
-                    FloatBuffer btb = (FloatBuffer) bindTangents.getData();
-                    tb.clear();
-                    btb.clear();
-                    tb.put(btb).clear();
-                }
-
-                pb.put(bpb).clear();
-            }
-        }
-    }
-
-    @Override
-    public Object jmeClone() {
-        return super.jmeClone();
-    }
-
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        super.cloneFields(cloner, original);
-
-        this.armature = cloner.clone(armature);
-
-        // If the targets were cloned then this will clone them.  If the targets
-        // were shared then this will share them.
-        this.targets = cloner.clone(targets);
-
-        this.numberOfJointsParam = cloner.clone(numberOfJointsParam);
-        this.jointMatricesParam = cloner.clone(jointMatricesParam);
-    }
-
-    /**
-     * Provides access to the attachment node for a specific joint in the armature.
-     * If an attachment node does not already exist for the named joint, one will be
-     * created and attached to the scene graph. Models or effects attached to this
-     * node will follow the motion of the corresponding bone.
+     * Access the attachments node of the named bone. If the bone doesn't
+     * already have an attachments node, create one and attach it to the scene
+     * graph. Models and effects attached to the attachments node will follow
+     * the bone's motions.
      *
      * @param jointName the name of the joint
      * @return the attachments node of the joint
+     * @throws IllegalStateException if this control is not attached to a node
      */
     public Node getAttachmentsNode(String jointName) {
-        Joint joint = armature.getJoint(jointName);
-        if (joint == null) {
-            throw new IllegalArgumentException(
-                    "Given joint name '" + jointName + "' does not exist in the armature.");
+        Joint b = armature.getJoint(jointName);
+        if (b == null) {
+            throw new IllegalArgumentException("Given bone name does not exist "
+                    + "in the armature.");
+        }
+        if (node == null) {
+            throw new IllegalStateException("Control is not attached to a node.");
         }
 
-        updateAnimationTargets(spatial);
-        int jointIndex = armature.getJointIndex(joint);
-        Node attachNode = joint.getAttachmentsNode(jointIndex, targets);
+        Node n = b.getAttachmentsNode(node.getScene());
+        node.attachChild(n);
 
-        // Determine the appropriate parent for the attachment node.
-        Node parent;
-        if (spatial instanceof Node) {
-            parent = (Node) spatial; // the usual case
-        } else {
-            parent = spatial.getParent();
-        }
-        parent.attachChild(attachNode);
-
-        return attachNode;
+        return n;
     }
 
     /**
-     * Returns the armature associated with this skinning control.
+     * returns the armature of this control
      *
-     * @return The pre-existing `Armature` instance.
+     * @return the pre-existing instance
      */
     public Armature getArmature() {
         return armature;
     }
 
     /**
-     * Returns an array containing all the target meshes that this control
-     * is currently affecting.
+     * Enumerate the target meshes of this control.
      *
-     * @return A new array of `Mesh` objects.
+     * @return a new array
+     * @deprecated useless and inefficient, use the targets list directly
      */
+    @Deprecated
     public Mesh[] getTargets() {
         Mesh[] result = new Mesh[targets.size()];
-        int i = 0;
-        for (Geometry geometry : targets) {
-            Mesh mesh = geometry.getMesh();
-            result[i] = mesh;
-            i++;
+        Scene scene = node.getScene();
+        for (int i = 0; i < result.length; i++) {
+            result[i] = scene.getMesh(targets.get(i));
         }
-
         return result;
     }
 
     /**
-     * Applies software skinning transformations to the given mesh using the
-     * provided bone offset matrices.
+     * Copies the bind pose of {@code mesh} into its position, normal, and tangent
+     * attributes, undoing any software skinning.
      *
-     * @param mesh           The mesh to deform.
-     * @param offsetMatrices The array of transformation matrices for each bone.
+     * @param cmd command buffer the flushes are recorded into
+     * @param mesh the mesh
      */
-    private void applySoftwareSkinning(Mesh mesh, Matrix4f[] offsetMatrices) {
+    private void restoreBindPose(CommandBuffer cmd, Mesh mesh) {
+        if (!mesh.containsVertexAttribute(CommonAttributes.bindPosition)) {
+            return;
+        }
+        GpuBuffer flushed = copyAttribute(cmd, mesh, CommonAttributes.bindPosition, CommonAttributes.position, new Vector3f(), null);
+        if (mesh.containsVertexAttribute(CommonAttributes.bindNormal)) {
+            flushed = copyAttribute(cmd, mesh, CommonAttributes.bindNormal, CommonAttributes.normal, new Vector3f(), flushed);
+        }
+        if (mesh.containsVertexAttribute(CommonAttributes.bindTangent)) {
+            copyAttribute(cmd, mesh, CommonAttributes.bindTangent, CommonAttributes.tangent, new Vector4f(), flushed);
+        }
+    }
 
-        if (mesh.getMaxNumWeights() == 0) {
-            // controlRenderSoftware() already reset this unweighted mesh to its bind pose.
+    /**
+     * Copies every value of the {@code src} attribute into the {@code dst} attribute and
+     * flushes the buffer holding {@code dst}, unless it is {@code flushed}.
+     *
+     * @return the buffer holding {@code dst}
+     */
+    private <T> GpuBuffer copyAttribute(CommandBuffer cmd, Mesh mesh, String src, String dst, T tmp, GpuBuffer flushed) {
+        ValueArray<T> from = mesh.getVertexAttribute(src).values();
+        ValueArray<T> to = mesh.getVertexAttribute(dst).values();
+        for (int v = 0; v < to.length(); v++) {
+            to.set(v, from.get(v, tmp));
+        }
+        GpuBuffer buffer = to.getStructArray().getBuffer();
+        if (buffer != flushed) {
+            buffer.flushCache(cmd);
+        }
+        return buffer;
+    }
+
+    /**
+     * Specific method for skinning with tangents to avoid cluttering the
+     * classic skinning calculation with null checks that would slow down the
+     * process even if tangents don't have to be computed. Also the iteration
+     * has additional indexes since tangent has 4 components instead of 3 for
+     * pos and norm
+     *
+     * @param cmd            command buffer the flushes are recorded into
+     * @param mesh           the mesh
+     * @param offsetMatrices the offsetMatrices to apply
+     */
+    private void applySoftwareSkinning(CommandBuffer cmd, Mesh mesh, Matrix4f[] offsetMatrices) {
+
+        if (!mesh.containsVertexAttribute(CommonAttributes.bindPosition)
+                || !mesh.containsVertexAttribute(CommonAttributes.bindNormal)) {
+            if (!warnedNoBindPose) {
+                warnedNoBindPose = true;
+                logger.log(Level.WARNING, "Cannot software skin a mesh without {0} and {1} attributes.",
+                        new Object[]{CommonAttributes.bindPosition, CommonAttributes.bindNormal});
+            }
             return;
         }
 
-        VertexBuffer tb = mesh.getBuffer(Type.Tangent);
-        if (tb == null) {
-            // if there are no tangents use the classic skinning
-            applySkinning(mesh, offsetMatrices);
-        } else {
-            // if there are tangents use the skinning with tangents
-            applySkinningTangents(mesh, offsetMatrices, tb);
-        }
-    }
-
-    /**
-     * Applies skinning transformations to a mesh's position and normal buffers.
-     * This method iterates through each vertex, applies the weighted sum of
-     * bone transformations, and updates the vertex buffers.
-     *
-     * @param mesh           The mesh to apply skinning to.
-     * @param offsetMatrices The bone offset matrices to use for transformation.
-     */
-    private void applySkinning(Mesh mesh, Matrix4f[] offsetMatrices) {
-        int maxWeightsPerVert = mesh.getMaxNumWeights();
-        if (maxWeightsPerVert <= 0) {
-            throw new IllegalStateException("Max weights per vert is incorrectly set!");
-        }
-        int fourMinusMaxWeights = 4 - maxWeightsPerVert;
-
-        // NOTE: This code assumes the vertex buffer is in bind pose
-        // resetToBind() has been called this frame
-        VertexBuffer vb = mesh.getBuffer(Type.Position);
-        FloatBuffer fvb = (FloatBuffer) vb.getData();
-        fvb.rewind();
-
-        VertexBuffer nb = mesh.getBuffer(Type.Normal);
-        FloatBuffer fnb = (nb == null) ? null : (FloatBuffer) nb.getData();
-        if (fnb != null) {
-            fnb.rewind();
-        }
-
-        // get boneIndexes and weights for mesh
-        IndexBuffer ib = IndexBuffer.wrapIndexBuffer(mesh.getBuffer(Type.BoneIndex).getData());
-        FloatBuffer wb = (FloatBuffer) mesh.getBuffer(Type.BoneWeight).getData();
-
-        wb.rewind();
-
-        float[] weights = wb.array();
-        int idxWeights = 0;
-
         TempVars vars = TempVars.get();
 
-        float[] posBuf = vars.skinPositions;
-        float[] normBuf = vars.skinNormals;
+        ValueArray<Vector3f> pos = mesh.getVertexAttribute(CommonAttributes.position).values();
+        ValueArray<Vector3f> norm = mesh.getVertexAttribute(CommonAttributes.normal).values();
+        ValueArray<Vector4i> indices = mesh.getVertexAttribute(CommonAttributes.boneIndex).values();
+        ValueArray<Vector4f> weight = mesh.getVertexAttribute(CommonAttributes.boneWeight).values();
+        Vector3f p = vars.vect1;
+        Vector3f n = vars.vect2;
+        Vector4f w = vars.vect4f2;
+        Vector4i i = vars.vect4i1;
 
-        int iterations = (int) FastMath.ceil(fvb.limit() / ((float) posBuf.length));
-        int bufLength = posBuf.length;
-        for (int i = iterations - 1; i >= 0; i--) {
-            // read next set of positions and normals from native buffer
-            bufLength = Math.min(posBuf.length, fvb.remaining());
-            fvb.get(posBuf, 0, bufLength);
-            if (fnb != null) {
-                fnb.get(normBuf, 0, bufLength);
-            }
-            int verts = bufLength / 3;
-            int idxPositions = 0;
+        ValueArray<Vector3f> bindPos = mesh.getVertexAttribute(CommonAttributes.bindPosition).values();
+        ValueArray<Vector3f> bindNorm = mesh.getVertexAttribute(CommonAttributes.bindNormal).values();
 
-            // iterate vertices and apply skinning transform for each effecting bone
-            for (int vert = verts - 1; vert >= 0; vert--) {
-                // Skip this vertex if the first weight is zero.
-                if (weights[idxWeights] == 0) {
-                    idxPositions += 3;
-                    idxWeights += 4;
-                    continue;
-                }
-
-                float nmx = normBuf[idxPositions];
-                float vtx = posBuf[idxPositions++];
-                float nmy = normBuf[idxPositions];
-                float vty = posBuf[idxPositions++];
-                float nmz = normBuf[idxPositions];
-                float vtz = posBuf[idxPositions++];
-
-                float rx = 0, ry = 0, rz = 0, rnx = 0, rny = 0, rnz = 0;
-
-                for (int w = maxWeightsPerVert - 1; w >= 0; w--) {
-                    float weight = weights[idxWeights];
-                    Matrix4f mat = offsetMatrices[ib.get(idxWeights++)];
-
-                    rx += (mat.m00 * vtx + mat.m01 * vty + mat.m02 * vtz + mat.m03) * weight;
-                    ry += (mat.m10 * vtx + mat.m11 * vty + mat.m12 * vtz + mat.m13) * weight;
-                    rz += (mat.m20 * vtx + mat.m21 * vty + mat.m22 * vtz + mat.m23) * weight;
-
-                    rnx += (nmx * mat.m00 + nmy * mat.m01 + nmz * mat.m02) * weight;
-                    rny += (nmx * mat.m10 + nmy * mat.m11 + nmz * mat.m12) * weight;
-                    rnz += (nmx * mat.m20 + nmy * mat.m21 + nmz * mat.m22) * weight;
-                }
-
-                idxWeights += fourMinusMaxWeights;
-
-                idxPositions -= 3;
-                normBuf[idxPositions] = rnx;
-                posBuf[idxPositions++] = rx;
-                normBuf[idxPositions] = rny;
-                posBuf[idxPositions++] = ry;
-                normBuf[idxPositions] = rnz;
-                posBuf[idxPositions++] = rz;
-            }
-
-            fvb.position(fvb.position() - bufLength);
-            fvb.put(posBuf, 0, bufLength);
-            if (fnb != null) {
-                fnb.position(fnb.position() - bufLength);
-                fnb.put(normBuf, 0, bufLength);
-            }
+        Vector4f t = vars.vect4f1;
+        ValueArray<Vector4f> tan = null;
+        ValueArray<Vector4f> bindTan = null;
+        if (mesh.containsVertexAttribute(CommonAttributes.tangent)
+                && mesh.containsVertexAttribute(CommonAttributes.bindTangent)) {
+            tan = mesh.getVertexAttribute(CommonAttributes.tangent).values();
+            bindTan = mesh.getVertexAttribute(CommonAttributes.bindTangent).values();
         }
 
+        for (int v = 0, vertexCount = mesh.getVertexCount(); v < vertexCount; v++) {
+            weight.get(v, w);
+            if (w.x == 0f) continue;
+            indices.get(v, i);
+            bindPos.get(v, p);
+            bindNorm.get(v, n);
+            if (tan != null) {
+                bindTan.get(v, t);
+            }
+            float rx = 0, ry = 0, rz = 0, rnx = 0, rny = 0, rnz = 0, rtx = 0, rty = 0, rtz = 0;
+            for (int boneWeightIndex = 0; boneWeightIndex < 4; boneWeightIndex++) {
+                float boneWeight = w.get(boneWeightIndex);
+                Matrix4f mat = offsetMatrices[i.get(boneWeightIndex)];
+                // transform position
+                rx += (mat.m00 * p.x + mat.m01 * p.y + mat.m02 * p.z + mat.m03) * boneWeight;
+                ry += (mat.m10 * p.x + mat.m11 * p.y + mat.m12 * p.z + mat.m13) * boneWeight;
+                rz += (mat.m20 * p.x + mat.m21 * p.y + mat.m22 * p.z + mat.m23) * boneWeight;
+                // transform normal
+                rnx += (n.x * mat.m00 + n.y * mat.m01 + n.z * mat.m02) * boneWeight;
+                rny += (n.x * mat.m10 + n.y * mat.m11 + n.z * mat.m12) * boneWeight;
+                rnz += (n.x * mat.m20 + n.y * mat.m21 + n.z * mat.m22) * boneWeight;
+                // transform tangent (xyz only)
+                if (tan != null) {
+                    rtx += (t.x * mat.m00 + t.y * mat.m01 + t.z * mat.m02) * boneWeight;
+                    rty += (t.x * mat.m10 + t.y * mat.m11 + t.z * mat.m12) * boneWeight;
+                    rtz += (t.x * mat.m20 + t.y * mat.m21 + t.z * mat.m22) * boneWeight;
+                }
+            }
+            pos.set(v, p.set(rx, ry, rz));
+            norm.set(v, n.set(rnx, rny, rnz));
+            if (tan != null) {
+                tan.set(v, t.set(rtx, rty, rtz, t.w));
+            }
+        }
         vars.release();
 
-        vb.updateData(fvb);
-        if (nb != null) {
-            nb.updateData(fnb);
+        // position, normal, and tangent may share a vertex buffer
+        GpuBuffer posBuffer = pos.getStructArray().getBuffer();
+        GpuBuffer normBuffer = norm.getStructArray().getBuffer();
+        posBuffer.flushCache(cmd);
+        if (normBuffer != posBuffer) {
+            normBuffer.flushCache(cmd);
+        }
+        if (tan != null) {
+            GpuBuffer tanBuffer = tan.getStructArray().getBuffer();
+            if (tanBuffer != posBuffer && tanBuffer != normBuffer) {
+                tanBuffer.flushCache(cmd);
+            }
         }
     }
 
     /**
-     * Applies skinning transformations to a mesh's position, normal, and tangent buffers.
-     * This method is specifically designed for meshes that include tangent data,
-     * ensuring proper deformation of tangents alongside positions and normals.
-     *
-     * @param mesh           The mesh to apply skinning to.
-     * @param offsetMatrices The bone offset matrices to use for transformation.
-     * @param tb             The tangent `VertexBuffer`.
+     * Updates the lists of animation targets.
      */
-    private void applySkinningTangents(Mesh mesh, Matrix4f[] offsetMatrices, VertexBuffer tb) {
-        int maxWeightsPerVert = mesh.getMaxNumWeights();
-
-        if (maxWeightsPerVert <= 0) {
-            throw new IllegalStateException("Max weights per vert is incorrectly set!");
-        }
-
-        int fourMinusMaxWeights = 4 - maxWeightsPerVert;
-
-        // NOTE: This code assumes the vertex buffer is in bind pose
-        // resetToBind() has been called this frame
-        VertexBuffer vb = mesh.getBuffer(Type.Position);
-        FloatBuffer fvb = (FloatBuffer) vb.getData();
-        fvb.rewind();
-
-        VertexBuffer nb = mesh.getBuffer(Type.Normal);
-
-        FloatBuffer fnb = (nb == null) ? null : (FloatBuffer) nb.getData();
-        if (fnb != null) {
-            fnb.rewind();
-        }
-
-        FloatBuffer ftb = (FloatBuffer) tb.getData();
-        ftb.rewind();
-
-        // get boneIndexes and weights for mesh
-        IndexBuffer ib = IndexBuffer.wrapIndexBuffer(mesh.getBuffer(Type.BoneIndex).getData());
-        FloatBuffer wb = (FloatBuffer) mesh.getBuffer(Type.BoneWeight).getData();
-
-        wb.rewind();
-
-        float[] weights = wb.array();
-        int idxWeights = 0;
-
-        TempVars vars = TempVars.get();
-        float[] posBuf = vars.skinPositions;
-        float[] normBuf = vars.skinNormals;
-        float[] tanBuf = vars.skinTangents;
-
-        int iterations = (int) FastMath.ceil(fvb.limit() / ((float) posBuf.length));
-        int bufLength = 0;
-        int tanLength = 0;
-        for (int i = iterations - 1; i >= 0; i--) {
-            // read next set of positions and normals from native buffer
-            bufLength = Math.min(posBuf.length, fvb.remaining());
-            tanLength = Math.min(tanBuf.length, ftb.remaining());
-            fvb.get(posBuf, 0, bufLength);
-            if (fnb != null) {
-                fnb.get(normBuf, 0, bufLength);
-            }
-            ftb.get(tanBuf, 0, tanLength);
-            int verts = bufLength / 3;
-            int idxPositions = 0;
-            // Tangents have their own index because they have 4 components.
-            int idxTangents = 0;
-
-            // iterate vertices and apply skinning transform for each effecting bone
-            for (int vert = verts - 1; vert >= 0; vert--) {
-                // Skip this vertex if the first weight is zero.
-                if (weights[idxWeights] == 0) {
-                    idxTangents += 4;
-                    idxPositions += 3;
-                    idxWeights += 4;
-                    continue;
-                }
-
-                float nmx = normBuf[idxPositions];
-                float vtx = posBuf[idxPositions++];
-                float nmy = normBuf[idxPositions];
-                float vty = posBuf[idxPositions++];
-                float nmz = normBuf[idxPositions];
-                float vtz = posBuf[idxPositions++];
-
-                float tnx = tanBuf[idxTangents++];
-                float tny = tanBuf[idxTangents++];
-                float tnz = tanBuf[idxTangents++];
-
-                // skipping the 4th component of the tangent since it doesn't have to be transformed
-                idxTangents++;
-
-                float rx = 0, ry = 0, rz = 0, rnx = 0, rny = 0, rnz = 0, rtx = 0, rty = 0, rtz = 0;
-
-                for (int w = maxWeightsPerVert - 1; w >= 0; w--) {
-                    float weight = weights[idxWeights];
-                    Matrix4f mat = offsetMatrices[ib.get(idxWeights++)];
-
-                    rx += (mat.m00 * vtx + mat.m01 * vty + mat.m02 * vtz + mat.m03) * weight;
-                    ry += (mat.m10 * vtx + mat.m11 * vty + mat.m12 * vtz + mat.m13) * weight;
-                    rz += (mat.m20 * vtx + mat.m21 * vty + mat.m22 * vtz + mat.m23) * weight;
-
-                    rnx += (nmx * mat.m00 + nmy * mat.m01 + nmz * mat.m02) * weight;
-                    rny += (nmx * mat.m10 + nmy * mat.m11 + nmz * mat.m12) * weight;
-                    rnz += (nmx * mat.m20 + nmy * mat.m21 + nmz * mat.m22) * weight;
-
-                    rtx += (tnx * mat.m00 + tny * mat.m01 + tnz * mat.m02) * weight;
-                    rty += (tnx * mat.m10 + tny * mat.m11 + tnz * mat.m12) * weight;
-                    rtz += (tnx * mat.m20 + tny * mat.m21 + tnz * mat.m22) * weight;
-                }
-
-                idxWeights += fourMinusMaxWeights;
-
-                idxPositions -= 3;
-
-                normBuf[idxPositions] = rnx;
-                posBuf[idxPositions++] = rx;
-                normBuf[idxPositions] = rny;
-                posBuf[idxPositions++] = ry;
-                normBuf[idxPositions] = rnz;
-                posBuf[idxPositions++] = rz;
-
-                idxTangents -= 4;
-
-                tanBuf[idxTangents++] = rtx;
-                tanBuf[idxTangents++] = rty;
-                tanBuf[idxTangents++] = rtz;
-
-                //once again skipping the 4th component of the tangent
-                idxTangents++;
-            }
-
-            fvb.position(fvb.position() - bufLength);
-            fvb.put(posBuf, 0, bufLength);
-            if (fnb != null) {
-                fnb.position(fnb.position() - bufLength);
-                fnb.put(normBuf, 0, bufLength);
-            }
-            ftb.position(ftb.position() - tanLength);
-            ftb.put(tanBuf, 0, tanLength);
-        }
-
-        vars.release();
-
-        vb.updateData(fvb);
-        if (fnb != null) {
-            nb.updateData(fnb);
-        }
-        tb.updateData(ftb);
-    }
-
-    /**
-     * Serialize this Control to the specified exporter, for example when saving
-     * to a J3O file.
-     *
-     * @param ex the exporter to write to (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(armature, "armature", null);
-    }
-
-    /**
-     * De-serialize this Control from the specified importer, for example when
-     * loading from a J3O file.
-     *
-     * @param im the importer to read from (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        super.read(im);
-        InputCapsule in = im.getCapsule(this);
-        armature = (Armature) in.readSavable("armature", null);
-
-        for (MatParamOverride mpo : spatial.getLocalMatParamOverrides().getArray()) {
-            if (mpo.getName().equals("NumberOfBones") || mpo.getName().equals("BoneMatrices")) {
-                spatial.removeMatParamOverride(mpo);
-            }
-        }
-        spatial.addMatParamOverride(numberOfJointsParam);
-        spatial.addMatParamOverride(jointMatricesParam);
-    }
-
-    /**
-     * Update the lists of animation targets.
-     *
-     * @param spatial the controlled spatial
-     */
-    private void updateAnimationTargets(Spatial spatial) {
+    private void updateTargets() {
         targets.clear();
-        collectAnimatedGeometries(spatial);
+        Scene scene = node.getScene();
+        for (int n : node.depthFirst()) {
+            Mesh m = scene.getMesh(n);
+            if (m != null && m.isBoneAnimated()) {
+                targets.add(n);
+            }
+        }
+    }
+
+    /**
+     * Bone matrices of every hardware-skinned control using one allocator. Each control holds
+     * a contiguous range of matrices, one per joint, while it uses hardware skinning.
+     */
+    private static class BoneMatrixBuffer {
+
+        private static final int INITIAL_CAPACITY = 256;
+
+        private final StructList<BoneMatrix> matrices;
+
+        /**
+         * Ranges of {@link #matrices} acquired by controls, in matrices. Everything else
+         * within the length of {@link #matrices} is free.
+         */
+        private final BufferTracker used = new ExactBufferTracker();
+
+        private BoneMatrixBuffer(MemoryAllocator allocator) {
+            matrices = StructArray.listStd430(new BoneMatrix(), INITIAL_CAPACITY,
+                    bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Storage));
+        }
+
+        /**
+         * Acquires the first free range large enough for {@code count} matrices, extending
+         * the length of the buffer if there is none.
+         *
+         * @return index of the first matrix of the range
+         */
+        private int acquire(int count) {
+            // the gap before each used range, or after the last one
+            int start = 0;
+            for (BufferTracker.Island i : used) {
+                if (i.getStart() - start >= count) {
+                    break;
+                }
+                start = i.getEnd();
+            }
+            used.add(start, count);
+            matrices.ensureLength(start + count);
+            return start;
+        }
+
+        private void release(int start, int count) {
+            used.remove(start, count);
+        }
+
+        private void write(CommandBuffer cmd, int start, Matrix4f[] values) {
+            for (int i = 0; i < values.length; i++) {
+                matrices.index(start + i).matrix.set(values[i]);
+            }
+            matrices.getBuffer().flushCache(cmd);
+        }
+
+    }
+
+    private static class BoneMatrix extends Std430Struct {
+
+        final Mat4Field matrix = add(new Mat4Field());
+
     }
 
 }

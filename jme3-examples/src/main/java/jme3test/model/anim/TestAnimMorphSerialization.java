@@ -33,15 +33,12 @@ package jme3test.model.anim;
 
 import com.jme3.anim.*;
 import com.jme3.app.ChaseCameraAppState;
-import com.jme3.app.SimpleApplication;
 import com.jme3.asset.plugins.FileLocator;
 import com.jme3.export.binary.BinaryExporter;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.math.*;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
 import com.jme3.scene.debug.custom.ArmatureDebugAppState;
 import com.jme3.system.JmeSystem;
 

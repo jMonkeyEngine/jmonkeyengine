@@ -36,7 +36,7 @@ import com.jme3.asset.DesktopAssetManager;
 import com.jme3.asset.plugins.FileLocator;
 import com.jme3.system.JmeSystem;
 import com.jme3.texture.Image;
-import com.jme3.texture.plugins.StbImageLoader;
+import com.jme3.texture.plugins.GlStbImageLoader;
 
 import java.io.File;
 import java.io.IOException;
@@ -70,7 +70,7 @@ public final class ScreenshotImageIo {
         File absoluteFile = file.getAbsoluteFile();
         AssetManager assetManager = new DesktopAssetManager();
         assetManager.registerLocator(absoluteFile.getParent(), FileLocator.class);
-        assetManager.registerLoader(StbImageLoader.class, "png", "jpg", "jpeg");
+        assetManager.registerLoader(GlStbImageLoader::new, "png", "jpg", "jpeg");
         return assetManager.loadTexture(absoluteFile.getName()).getImage();
     }
 

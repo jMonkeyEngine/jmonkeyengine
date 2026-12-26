@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2020 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -32,74 +32,70 @@
 package com.jme3.texture.image;
 
 import com.jme3.math.ColorRGBA;
-import com.jme3.math.FastMath;
-import com.jme3.texture.Image;
+import com.jme3.vulkan.formats.Format;
+
 import java.nio.ByteBuffer;
 
-public class DefaultImageRaster extends ImageRaster {
+/**
+ * An {@link ImageRaster} over one 2D slice of tightly packed texels in host memory: a layer of an
+ * image, or a depth slice of a 3D image, at one mip level.
+ */
+public class DefaultImageRaster implements ImageRaster {
 
-    private final int[] components = new int[4];
-    private ByteBuffer buffer;
-    private final Image image;
+    private final ByteBuffer buffer;
+    private final int offset;
+    private final Format format;
     private final ImageCodec codec;
     private final int width;
     private final int height;
-    private final int offset;
-    private final byte[] temp;
     private final boolean convertToLinear;
-    private int slice;
+    private final Runnable onWrite;
 
-    private void rangeCheck(int x, int y) {
+    /**
+     * Creates a raster over {@code width} by {@code height} texels of {@code format}, starting
+     * {@code offset} bytes into {@code buffer}, row after row with no padding.
+     *
+     * @param buffer memory holding the texels; its position and limit are ignored
+     * @param offset byte offset of the first texel in {@code buffer}
+     * @param format format of the texels
+     * @param width width in texels
+     * @param height height in texels
+     * @param convertToLinear true to exchange colors in linear space, converting from and to sRGB
+     *                        if the texels are sRGB encoded; false to exchange them as stored
+     * @param srgb true if the texels are sRGB encoded, whether or not {@code format} says so
+     * @param onWrite run after each {@link #setPixel write}, e.g. to mark the image changed, or
+     *                null
+     * @throws UnsupportedOperationException if {@code format} is not
+     *                                       {@link ImageRaster#isSupported(Format) supported}
+     * @throws IllegalArgumentException if the texels do not fit in {@code buffer}
+     */
+    public DefaultImageRaster(ByteBuffer buffer, int offset, Format format, int width, int height,
+                              boolean convertToLinear, boolean srgb, Runnable onWrite) {
+        if (width < 1 || height < 1) {
+            throw new IllegalArgumentException("Raster size must be at least 1x1: " + width + "x" + height);
+        }
+        this.codec = ImageCodec.lookup(format);
+        long end = offset + (long)width * height * codec.getBytes();
+        if (buffer == null || offset < 0 || end > buffer.capacity()) {
+            throw new IllegalArgumentException("A " + width + "x" + height + " " + format + " raster at offset "
+                    + offset + " does not fit in " + (buffer == null ? "no buffer" : buffer.capacity() + " bytes") + ".");
+        }
+        this.buffer = buffer;
+        this.offset = offset;
+        this.format = format;
+        this.width = width;
+        this.height = height;
+        // conversion is only needed if the texels are sRGB encoded
+        this.convertToLinear = convertToLinear && (srgb || format.getSpace() == Format.Space.SRGB);
+        this.onWrite = onWrite;
+    }
+
+    private int texel(int x, int y) {
         if (x < 0 || y < 0 || x >= width || y >= height) {
             throw new IllegalArgumentException("x and y must be inside the image dimensions:"
-                                                + x + ", " + y + " in:" + width + ", " + height);
+                    + x + ", " + y + " in:" + width + ", " + height);
         }
-    }
-
-    public DefaultImageRaster(Image image, int slice, int mipMapLevel, boolean convertToLinear) {
-        int[] mipMapSizes = image.getMipMapSizes();
-        int availableMips = mipMapSizes != null ? mipMapSizes.length : 1;
-
-        if (mipMapLevel >= availableMips) {
-            throw new IllegalStateException("Cannot create image raster for mipmap level #" + mipMapLevel + ". "
-                                          + "Image only has " + availableMips + " mipmap levels.");
-        }
-
-        if (image.hasMipmaps()) {
-            this.width  = Math.max(1, image.getWidth()  >> mipMapLevel);
-            this.height = Math.max(1, image.getHeight() >> mipMapLevel);
-
-            int mipOffset = 0;
-            for (int i = 0; i < mipMapLevel; i++) {
-                mipOffset += mipMapSizes[i];
-            }
-
-            this.offset = mipOffset;
-        } else {
-            this.width = image.getWidth();
-            this.height = image.getHeight();
-            this.offset = 0;
-        }
-
-        this.image = image;
-        this.slice = slice;
-
-        // Conversion to linear only needed if image's color space is sRGB.
-        this.convertToLinear = convertToLinear && image.getColorSpace() == ColorSpace.sRGB;
-
-        this.buffer = image.getData(slice);
-        this.codec = ImageCodec.lookup(image.getFormat());
-
-        if (codec instanceof ByteAlignedImageCodec || codec instanceof ByteOffsetImageCodec) {
-            this.temp = new byte[codec.bpp];
-        } else {
-            this.temp = null;
-        }
-    }
-
-    public void setSlice(int slice) {
-        this.slice = slice;
-        this.buffer = image.getData(slice);
+        return offset + (y * width + x) * codec.getBytes();
     }
 
     @Override
@@ -113,111 +109,45 @@ public class DefaultImageRaster extends ImageRaster {
     }
 
     @Override
-    public void setPixel(int x, int y, ColorRGBA color) {
-        rangeCheck(x, y);
-
-        if (convertToLinear) {
-            // Input is linear, needs to be converted to sRGB before writing
-            // into image.
-            color = color.getAsSrgb();
-        }
-
-        // Check flags for grayscale
-        if (codec.isGray) {
-            float gray = color.r * 0.27f + color.g * 0.67f + color.b * 0.06f;
-            color = new ColorRGBA(gray, gray, gray, color.a);
-        }
-
-        switch (codec.type) {
-            case ImageCodec.FLAG_F16:
-                components[0] = FastMath.convertFloatToHalf(color.a);
-                components[1] = FastMath.convertFloatToHalf(color.r);
-                components[2] = FastMath.convertFloatToHalf(color.g);
-                components[3] = FastMath.convertFloatToHalf(color.b);
-                break;
-            case ImageCodec.FLAG_F32:
-                components[0] = Float.floatToIntBits(color.a);
-                components[1] = Float.floatToIntBits(color.r);
-                components[2] = Float.floatToIntBits(color.g);
-                components[3] = Float.floatToIntBits(color.b);
-                break;
-            case 0:
-                // Convert color to bits by multiplying by size
-                components[0] = Math.min( (int) (color.a * codec.maxAlpha + 0.5f), codec.maxAlpha);
-                components[1] = Math.min( (int) (color.r * codec.maxRed + 0.5f), codec.maxRed);
-                components[2] = Math.min( (int) (color.g * codec.maxGreen + 0.5f), codec.maxGreen);
-                components[3] = Math.min( (int) (color.b * codec.maxBlue + 0.5f), codec.maxBlue);
-                break;
-        }
-        codec.writeComponents(getBuffer(), x, y, width, offset, components, temp);
-        image.setUpdateNeeded();
+    public Format getFormat() {
+        return format;
     }
 
-    private ByteBuffer getBuffer() {
-        if (buffer == null) {
-            if (image.getDepth() > 1) {
-                int skip = image.getWidth() * image.getHeight() * codec.bpp * slice;
-                this.buffer = image.getData(0);
-                this.buffer.position(skip);
-                this.buffer = this.buffer.slice();
-            } else {
-                this.buffer = image.getData(slice);
-            }
+    @Override
+    public boolean hasAlpha() {
+        return codec.hasAlpha();
+    }
+
+    @Override
+    public boolean isFloatingPoint() {
+        return codec.isFloat();
+    }
+
+    @Override
+    public void setPixel(int x, int y, ColorRGBA color) {
+        int t = texel(x, y);
+        if (convertToLinear) {
+            // the color is linear and the texels are sRGB encoded
+            color = color.getAsSrgb();
         }
-        return buffer;
+        codec.write(buffer, t, color);
+        if (onWrite != null) {
+            onWrite.run();
+        }
     }
 
     @Override
     public ColorRGBA getPixel(int x, int y, ColorRGBA store) {
-        rangeCheck(x, y);
-
-        codec.readComponents(getBuffer(), x, y, width, offset, components, temp);
+        int t = texel(x, y);
         if (store == null) {
             store = new ColorRGBA();
         }
-        switch (codec.type) {
-            case ImageCodec.FLAG_F16:
-                store.set(FastMath.convertHalfToFloat((short)components[1]),
-                          FastMath.convertHalfToFloat((short)components[2]),
-                          FastMath.convertHalfToFloat((short)components[3]),
-                          FastMath.convertHalfToFloat((short)components[0]));
-                break;
-            case ImageCodec.FLAG_F32:
-                store.set(Float.intBitsToFloat(components[1]),
-                          Float.intBitsToFloat(components[2]),
-                          Float.intBitsToFloat(components[3]),
-                          Float.intBitsToFloat(components[0]));
-                break;
-            case 0:
-                // Convert to float and divide by bitsize to get into range 0.0 - 1.0.
-                store.set((float) components[1] / codec.maxRed,
-                          (float) components[2] / codec.maxGreen,
-                          (float) components[3] / codec.maxBlue,
-                          (float) components[0] / codec.maxAlpha);
-                break;
-        }
-        if (codec.isGray) {
-            store.g = store.b = store.r;
-        } else {
-            if (codec.maxRed == 0) {
-                store.r = 1;
-            }
-            if (codec.maxGreen == 0) {
-                store.g = 1;
-            }
-            if (codec.maxBlue == 0) {
-                store.b = 1;
-            }
-            if (codec.maxAlpha == 0) {
-                store.a = 1;
-            }
-        }
-
+        codec.read(buffer, t, store);
         if (convertToLinear) {
-            // Input image is sRGB, need to convert to linear.
+            // the texels are sRGB encoded and the color is to be linear
             store.setAsSrgb(store.r, store.g, store.b, store.a);
         }
-
         return store;
     }
+
 }

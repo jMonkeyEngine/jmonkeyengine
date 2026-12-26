@@ -31,18 +31,17 @@
  */
 package com.jme3.scene.shape;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
 import com.jme3.math.FastMath;
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.util.BufferUtils;
-import java.io.IOException;
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
+import com.jme3.util.struct.OptimalStruct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
 
 /**
  * An ordinary (single holed) torus.
@@ -52,7 +51,16 @@ import java.nio.ShortBuffer;
  * @author Mark Powell
  * @version $Revision: 4131 $, $Date: 2009-03-19 16:15:28 -0400 (Thu, 19 Mar 2009) $
  */
-public class Torus extends Mesh {
+public class Torus extends BasicMesh {
+
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+    }
+
+    private final MemoryAllocator allocator;
+    private final StructList<Vertex> vertices;
 
     private int circleSamples;
 
@@ -66,13 +74,11 @@ public class Torus extends Mesh {
      */
     private float outerRadius;
 
-    public Torus() {
-    }
-
     /**
      * Constructs a new Torus. Center is the origin, but the Torus may be
      * transformed.
      * 
+     * @param allocator allocates the torus's vertex and index buffers
      * @param circleSamples
      *            The number of samples along the circles.
      * @param radialSamples
@@ -80,9 +86,11 @@ public class Torus extends Mesh {
      * @param innerRadius minor radius of the torus
      * @param outerRadius major radius of the torus
      */
-    public Torus(int circleSamples, int radialSamples,
+    public Torus(MemoryAllocator allocator, int circleSamples, int radialSamples,
             float innerRadius, float outerRadius) {
-        super();
+        this.allocator = allocator;
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), (circleSamples + 1) * (radialSamples + 1));
+        addVertexBuffer(vertices);
         updateGeometry(circleSamples, radialSamples, innerRadius, outerRadius);
     }
 
@@ -102,29 +110,12 @@ public class Torus extends Mesh {
         return radialSamples;
     }
 
-    @Override
-    public void read(JmeImporter importer) throws IOException {
-        super.read(importer);
-        InputCapsule capsule = importer.getCapsule(this);
-        circleSamples = capsule.readInt("circleSamples", 0);
-        radialSamples = capsule.readInt("radialSamples", 0);
-        innerRadius = capsule.readFloat("innerRadius", 0);
-        outerRadius = capsule.readFloat("outerRadius", 0);
-    }
-
     private void setGeometryData() {
         // allocate vertices
         int vertCount = (circleSamples + 1) * (radialSamples + 1);
-        FloatBuffer fpb = BufferUtils.createVector3Buffer(vertCount);
-        setBuffer(Type.Position, 3, fpb);
-
-        // allocate normals if requested
-        FloatBuffer fnb = BufferUtils.createVector3Buffer(vertCount);
-        setBuffer(Type.Normal, 3, fnb);
-
-        // allocate texture coordinates
-        FloatBuffer ftb = BufferUtils.createVector2Buffer(vertCount);
-        setBuffer(Type.TexCoord, 2, ftb);
+        float[] pos = new float[vertCount * 3];
+        float[] norm = new float[vertCount * 3];
+        float[] tex = new float[vertCount * 2];
 
         // generate geometry
         float inverseCircleSamples = 1.0f / circleSamples;
@@ -151,76 +142,79 @@ public class Torus extends Mesh {
                 float sinPhi = FastMath.sin(phi);
                 tempNormal.set(radialAxis).multLocal(cosPhi);
                 tempNormal.z += sinPhi;
-                fnb.put(tempNormal.x).put(tempNormal.y).put(
-                        tempNormal.z);
-       
-                tempNormal.multLocal(innerRadius).addLocal(torusMiddle);
-                fpb.put(tempNormal.x).put(tempNormal.y).put(
-                        tempNormal.z);
+                put3(norm, i, tempNormal);
 
-                ftb.put(radialFraction).put(circleFraction);
+                tempNormal.multLocal(innerRadius).addLocal(torusMiddle);
+                put3(pos, i, tempNormal);
+
+                tex[i * 2] = radialFraction;
+                tex[i * 2 + 1] = circleFraction;
                 i++;
             }
 
-            BufferUtils.copyInternalVector3(fpb, iSave, i);
-            BufferUtils.copyInternalVector3(fnb, iSave, i);
+            System.arraycopy(pos, iSave * 3, pos, i * 3, 3);
+            System.arraycopy(norm, iSave * 3, norm, i * 3, 3);
 
-            ftb.put(1.0f).put(circleFraction);
+            tex[i * 2] = 1.0f;
+            tex[i * 2 + 1] = circleFraction;
 
             i++;
         }
 
         // duplicate the cylinder ends to form a torus
         for (int iR = 0; iR <= radialSamples; iR++, i++) {
-            BufferUtils.copyInternalVector3(fpb, iR, i);
-            BufferUtils.copyInternalVector3(fnb, iR, i);
-            BufferUtils.copyInternalVector2(ftb, iR, i);
-            ftb.put(i * 2 + 1, 1.0f);
+            System.arraycopy(pos, iR * 3, pos, i * 3, 3);
+            System.arraycopy(norm, iR * 3, norm, i * 3, 3);
+            tex[i * 2] = tex[iR * 2];
+            tex[i * 2 + 1] = 1.0f;
         }
+
+        // the old contents are discarded, so growing doesn't need to copy them
+        vertices.clear();
+        vertices.ensureLength(vertCount);
+        Vector3f v3 = new Vector3f();
+        Vector2f v2 = new Vector2f();
+        for (int j = 0; j < vertCount; j++) {
+            Vertex v = vertices.index(j);
+            v.position.getField().set(v3.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]));
+            v.normal.getField().set(v3.set(norm[j * 3], norm[j * 3 + 1], norm[j * 3 + 2]));
+            v.texCoord.getField().set(v2.set(tex[j * 2], tex[j * 2 + 1]));
+        }
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
+    }
+
+    private static void put3(float[] array, int vertex, Vector3f v) {
+        array[vertex * 3] = v.x;
+        array[vertex * 3 + 1] = v.y;
+        array[vertex * 3 + 2] = v.z;
     }
 
     private void setIndexData() {
         // allocate connectivity
         int triCount = 2 * circleSamples * radialSamples;
+        int[] indices = new int[3 * triCount];
 
-        ShortBuffer sib = BufferUtils.createShortBuffer(3 * triCount);
-        setBuffer(Type.Index, 3, sib);
-
-        int i;
         // generate connectivity
         int connectionStart = 0;
-        int index = 0;
+        int n = 0;
         for (int circleCount = 0; circleCount < circleSamples; circleCount++) {
             int i0 = connectionStart;
             int i1 = i0 + 1;
             connectionStart += radialSamples + 1;
             int i2 = connectionStart;
             int i3 = i2 + 1;
-            for (i = 0; i < radialSamples; i++, index += 6) {
-//                if (true) {
-                    sib.put((short)i0++);
-                    sib.put((short)i2);
-                    sib.put((short)i1);
-                    sib.put((short)i1++);
-                    sib.put((short)i2++);
-                    sib.put((short)i3++);
-
-//                    getIndexBuffer().put(i0++);
-//                    getIndexBuffer().put(i2);
-//                    getIndexBuffer().put(i1);
-//                    getIndexBuffer().put(i1++);
-//                    getIndexBuffer().put(i2++);
-//                    getIndexBuffer().put(i3++);
-//                } else {
-//                    getIndexBuffer().put(i0++);
-//                    getIndexBuffer().put(i1);
-//                    getIndexBuffer().put(i2);
-//                    getIndexBuffer().put(i1++);
-//                    getIndexBuffer().put(i3++);
-//                    getIndexBuffer().put(i2++);
-//                }
+            for (int i = 0; i < radialSamples; i++) {
+                indices[n++] = i0++;
+                indices[n++] = i2;
+                indices[n++] = i1;
+                indices[n++] = i1++;
+                indices[n++] = i2++;
+                indices[n++] = i3++;
             }
         }
+        MeshBuffers.replaceIndices(this, allocator, indices);
     }
 
     /**
@@ -239,17 +233,6 @@ public class Torus extends Mesh {
         setGeometryData();
         setIndexData();
         updateBound();
-        updateCounts();
-    }
-
-    @Override
-    public void write(JmeExporter e) throws IOException {
-        super.write(e);
-        OutputCapsule capsule = e.getCapsule(this);
-        capsule.write(circleSamples, "circleSamples", 0);
-        capsule.write(radialSamples, "radialSamples", 0);
-        capsule.write(innerRadius, "innerRadius", 0);
-        capsule.write(outerRadius, "outerRadius", 0);
     }
 
 }

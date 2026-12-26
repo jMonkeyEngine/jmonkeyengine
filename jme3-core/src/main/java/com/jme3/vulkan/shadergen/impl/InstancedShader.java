@@ -1,0 +1,197 @@
+package com.jme3.vulkan.shadergen.impl;
+
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std140Struct;
+import com.jme3.util.struct.Std430Struct;
+import com.jme3.vulkan.material.experimental.InstancedTechnique;
+import com.jme3.vulkan.shadergen.*;
+import com.jme3.vulkan.shadergen.struct.ShaderStructs;
+import com.jme3.vulkan.shadergen.vars.*;
+
+import static com.jme3.vulkan.shadergen.struct.ShaderStructs.*;
+
+/**
+ * Base of shaders drawn instanced by an {@link InstancedTechnique}. Everything that differs
+ * between the instances of a draw is read from storage buffers in set {@value #INSTANCE_SET} by
+ * instance index, which is {@link DrawConstants#firstInstance} plus the index within the draw:
+ * <ul>
+ *     <li>the instance's {@link #getWorldMatrices() world matrix},</li>
+ *     <li>the {@link #getInstanceIndices() indices} of its material and first bone matrix,</li>
+ *     <li>its material, in the {@link #getMaterials() material buffer} of the implementation:
+ *     a storage buffer in set {@value #INSTANCE_SET} holding a runtime array of the
+ *     implementation's material struct, which it indexes with {@link #materialIndex},</li>
+ *     <li>and, if the {@link #getSkinning() skinning} constant is true, its bone matrices in the
+ *     {@link #getBoneMatrices() bone matrix buffer}.</li>
+ * </ul>
+ * Subclasses write their entry points with the protected helpers, e.g. {@link #instance()},
+ * {@link #modelMatrix} and {@link #materialIndex}.
+ * <p>
+ * The values pushed before each draw are a {@link DrawConstants}. Shaders reading more push
+ * constants extend it with fields of their own, and override {@link #getPushConstants()} to
+ * return push constants of the extended struct, which the technique also
+ * {@link #createConstants() creates} its values from.
+ */
+public abstract class InstancedShader extends Shader {
+
+    /**
+     * Descriptor set of the instance, material and bone matrix buffers.
+     */
+    public static final int INSTANCE_SET = 0;
+    /**
+     * Tag of the entry points rendering only depth, e.g. for a depth prepass or a shadow map. They
+     * must transform vertices with the same expression as the default entry points, so the depth
+     * they write meets the depth those write.
+     */
+    public static final String DEPTH = "depth";
+
+    /**
+     * Values shared by every instance of a draw. Subclasses may add fields after these.
+     */
+    public static class DrawConstants extends Std140Struct {
+        public final Mat4Field viewProjection = add(new Mat4Field());
+        /**
+         * Index of the draw's first instance in the instance buffers. Pushed rather than given as
+         * the draw's first instance, since OpenGL does not add that to the instance index.
+         */
+        public final IntField firstInstance = add(new IntField());
+        /**
+         * World location of the camera rendering the draw, e.g. for lighting.
+         */
+        public final Vec3Field cameraPosition = add(new Vec3Field());
+    }
+
+    public static class WorldMatrixBlock extends Std430Struct {
+        public final RuntimeArrayField<Mat4Field> matrices = add(new RuntimeArrayField<>(new Mat4Field()));
+    }
+
+    /**
+     * Per instance: x is the index of the instance's material, y the index of its first bone
+     * matrix (only read if the mesh is skinned).
+     */
+    public static class InstanceIndexBlock extends Std430Struct {
+        public final RuntimeArrayField<Vec2iField> indices = add(new RuntimeArrayField<>(new Vec2iField()));
+    }
+
+    private final PushConstants<DrawConstants> constants = Global.pushConstants(new DrawConstants());
+    private final Storage<WorldMatrixBlock> worldMatrices = Global.storage(INSTANCE_SET, new WorldMatrixBlock());
+    private final Storage<InstanceIndexBlock> instanceIndices = Global.storage(INSTANCE_SET, new InstanceIndexBlock());
+    private final Storage<BoneMatrixBlock> boneMatrices = Global.storage(INSTANCE_SET, new BoneMatrixBlock());
+    private final Specialization<Bool> skinning = Global.specialization(False());
+
+    /**
+     * @param name tag of the entry points to compile
+     */
+    protected InstancedShader(String name) {
+        super(name);
+    }
+
+    /**
+     * Declares the index of the instance being drawn in the instance buffers.
+     *
+     * @return declared variable of the instance index
+     */
+    protected Int instance() {
+        return var(getPushConstants().use().firstInstance).add(gl.instanceIndex).declare();
+    }
+
+    /**
+     * Declares the matrix transforming the instance's vertices from model to world space: its
+     * world matrix, multiplied by its skinning matrix if {@link #getSkinning() skinning} is true.
+     * Stages that must produce the same depth should all transform positions with this matrix.
+     *
+     * @param instance index of the instance
+     * @param boneIndex indices of the vertex's bones, relative to the instance's first bone
+     * @param boneWeight weights of the vertex's bones
+     * @return declared variable of the matrix
+     */
+    protected Mat4 modelMatrix(Int instance, IVec4 boneIndex, Vec4 boneWeight) {
+        Mat4 model = new Mat4(var(index(worldMatrices.use().matrices, instance))).declare();
+        If(skinning.use(), () -> {
+            RuntimeArrayField<Std430Struct.Mat4Field> m = boneMatrices.use().matrices;
+            Int first = var(index(instanceIndices.use().indices, instance)).y().declare();
+            Mat4 skin = var(index(m, first.add(boneIndex.x()))).mult(boneWeight.x())
+                    .add(var(index(m, first.add(boneIndex.y()))).mult(boneWeight.y()))
+                    .add(var(index(m, first.add(boneIndex.z()))).mult(boneWeight.z()))
+                    .add(var(index(m, first.add(boneIndex.w()))).mult(boneWeight.w())).declare();
+            model.set(model.mult(skin));
+        });
+        return model;
+    }
+
+    /**
+     * Gets the index of the instance's material in the {@link #getMaterials() material buffer},
+     * which is the slot the technique's material pipe gave the instance's node.
+     *
+     * @param instance index of the instance
+     * @return index of the instance's material
+     */
+    protected Int materialIndex(Int instance) {
+        return var(index(instanceIndices.use().indices, instance)).x();
+    }
+
+    /**
+     * @return the world location of the camera rendering the draw
+     */
+    protected Vec3 cameraPosition() {
+        return var(getPushConstants().use().cameraPosition);
+    }
+
+    /**
+     * @return the view projection matrix shared by the draw's instances
+     */
+    protected Mat4 viewProjection() {
+        return var(getPushConstants().use().viewProjection);
+    }
+
+    /**
+     * Gets the push constants, which are of {@link DrawConstants} by default. Subclasses pushing
+     * more values override this to return push constants of their own subclass of
+     * {@link DrawConstants}, narrowing the return type to it.
+     *
+     * @return the push constants
+     */
+    @Override
+    public PushConstants<? extends DrawConstants> getPushConstants() {
+        return constants;
+    }
+
+    /**
+     * Creates a struct of the values pushed before each draw, of the same class and layout as the
+     * struct of the shader's {@link #getPushConstants() push constants}, for a technique to write
+     * them with. The struct class needs a no-arg constructor.
+     *
+     * @return new, unbound struct
+     */
+    public DrawConstants createConstants() {
+        return ShaderStructs.newInstance(getPushConstants().getValue());
+    }
+
+    public Storage<WorldMatrixBlock> getWorldMatrices() {
+        return worldMatrices;
+    }
+
+    public Storage<InstanceIndexBlock> getInstanceIndices() {
+        return instanceIndices;
+    }
+
+    /**
+     * Gets the storage buffer of every material, declared by the implementation in set
+     * {@value #INSTANCE_SET}. Its block holds a runtime array of the implementation's material
+     * struct, laid out std430, which the technique writes with the same struct.
+     *
+     * @return the material buffer
+     */
+    public abstract Storage<?> getMaterials();
+
+    public Storage<BoneMatrixBlock> getBoneMatrices() {
+        return boneMatrices;
+    }
+
+    /**
+     * @return specialization constant that is true if vertices are skinned
+     */
+    public Specialization<Bool> getSkinning() {
+        return skinning;
+    }
+
+}

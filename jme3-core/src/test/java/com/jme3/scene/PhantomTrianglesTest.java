@@ -37,7 +37,6 @@ import com.jme3.asset.plugins.ClasspathLocator;
 import com.jme3.collision.CollisionResult;
 import com.jme3.collision.CollisionResults;
 import com.jme3.material.Material;
-import com.jme3.material.plugins.J3MLoader;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.shape.Quad;
@@ -103,9 +102,9 @@ public class PhantomTrianglesTest {
             1f, 1f, 0f,
             1f, -1f, 0f
         };
-        lineMesh.setBuffer(VertexBuffer.Type.Position, 3, corners);
+        lineMesh.setBuffer(GlVertexBuffer.Type.Position, 3, corners);
         short[] indices = new short[]{0, 1, 2, 3};
-        lineMesh.setBuffer(VertexBuffer.Type.Index, 2, indices);
+        lineMesh.setBuffer(GlVertexBuffer.Type.Index, 2, indices);
         lineMesh.updateBound();
         Geometry whiteLines = new Geometry("white lines", lineMesh);
         Material white = assetManager.loadMaterial("Common/Materials/WhiteColor.j3m");

@@ -31,23 +31,14 @@
  */
 package com.jme3.system.lwjgl;
 
-import com.jme3.input.JoyInput;
-import com.jme3.input.KeyInput;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.JoyInput;
+import com.jme3.window.input.KeyInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.lwjgl3.utils.APIUtil;
-import com.jme3.renderer.Caps;
-import com.jme3.renderer.Renderer;
-import com.jme3.renderer.RendererException;
-import com.jme3.renderer.lwjgl.LwjglGL;
-import com.jme3.renderer.lwjgl.LwjglGLES;
-import com.jme3.renderer.lwjgl.LwjglGLExt;
-import com.jme3.renderer.lwjgl.LwjglGLFboEXT;
-import com.jme3.renderer.lwjgl.LwjglGLFboGL3;
-import com.jme3.renderer.opengl.*;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
 import com.jme3.system.SystemListener;
-import com.jme3.system.Timer;
+import com.jme3.system.SystemTimer;
 import com.jme3.util.BufferAllocatorFactory;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.LWJGLBufferAllocator;
@@ -87,7 +78,7 @@ public abstract class LwjglContext implements JmeContext {
 
     static {
         final String implementation = BufferAllocatorFactory.PROPERTY_BUFFER_ALLOCATOR_IMPLEMENTATION;
-        final String configuredImplementation = System.getProperty(implementation);
+final String configuredImplementation = System.getProperty(implementation);
 
         if (LWJGLSaferAllocMemoryAllocator.isAvailable()) {
             Configuration.MEMORY_ALLOCATOR.set(new LWJGLSaferAllocMemoryAllocator());
@@ -104,19 +95,6 @@ public abstract class LwjglContext implements JmeContext {
         }
     }
 
-    private static final Set<String> SUPPORTED_RENDERS = new HashSet<>(Arrays.asList(
-            AppSettings.LWJGL_OPENGL32,
-            AppSettings.LWJGL_OPENGL33,
-            AppSettings.LWJGL_OPENGL40,
-            AppSettings.LWJGL_OPENGL41,
-            AppSettings.LWJGL_OPENGL42,
-            AppSettings.LWJGL_OPENGL43,
-            AppSettings.LWJGL_OPENGL44,
-            AppSettings.LWJGL_OPENGL45, AppSettings.ANGLE_GLES3
-    ));
-
-    public static final boolean CL_GL_SHARING_POSSIBLE = false;
-
     protected final Object createdLock = new Object();
     protected final AtomicBoolean created = new AtomicBoolean(false);
     protected final AtomicBoolean renderable = new AtomicBoolean(false);
@@ -126,9 +104,7 @@ public abstract class LwjglContext implements JmeContext {
     protected MouseInput mouseInput;
     protected JoyInput joyInput;
 
-    protected Timer timer;
-
-    protected Renderer renderer;
+    protected SystemTimer timer;
     protected SystemListener listener;
 
     /**
@@ -154,7 +130,7 @@ public abstract class LwjglContext implements JmeContext {
     }
 
     protected abstract String getCurrentVideoDriver();
-    
+
     protected int determineMaxSamples() {
         final GLCapabilities capabilities = org.lwjgl.opengl.GL.getCapabilities();
         if (capabilities.GL_ARB_framebuffer_object) {
@@ -206,91 +182,6 @@ public abstract class LwjglContext implements JmeContext {
      */
     private void initContext(boolean first) {
 
-        final String renderer = settings.getRenderer();
-
-        if (first) {
-            GL gl;
-            GLExt glext;
-            GLFbo glfbo;
-            if (!useAngle) {
-
-                final GLCapabilities capabilities = createCapabilities(true);
-
-                if (!SUPPORTED_RENDERS.contains(renderer)) {
-                    throw new UnsupportedOperationException("Unsupported renderer: " + renderer);
-                } else if (!capabilities.OpenGL32) {
-                    throw new RendererException("OpenGL 3.2 core profile or higher is required for the LWJGL3 backend");
-                }
-
-                gl = new LwjglGL();
-                glext = new LwjglGLExt();
-
-                if (capabilities.OpenGL30) {
-                    glfbo = new LwjglGLFboGL3();
-                } else {
-                    glfbo = new LwjglGLFboEXT();
-                }
-
-                if (settings.isGraphicsDebug()) {
-                    gl = (GL) GLDebug.createProxy(gl, gl, GL.class, GL2.class, GL3.class, GL4.class);
-                    glext = (GLExt) GLDebug.createProxy(gl, glext, GLExt.class);
-                    glfbo = (GLFbo) GLDebug.createProxy(gl, glfbo, GLFbo.class);
-                }
-
-                if (settings.isGraphicsTiming()) {
-                    GLTimingState timingState = new GLTimingState();
-                    gl = (GL) GLTiming.createGLTiming(gl, timingState, GL.class, GL2.class, GL3.class,
-                            GL4.class);
-                    glext = (GLExt) GLTiming.createGLTiming(glext, timingState, GLExt.class);
-                    glfbo = (GLFbo) GLTiming.createGLTiming(glfbo, timingState, GLFbo.class);
-                }
-
-                if (settings.isGraphicsTrace()) {
-                    gl = (GL) GLTracer.createDesktopGlTracer(gl, GL.class, GL2.class, GL3.class, GL4.class);
-                    glext = (GLExt) GLTracer.createDesktopGlTracer(glext, GLExt.class);
-                    glfbo = (GLFbo) GLTracer.createDesktopGlTracer(glfbo, GLFbo.class);
-                }
-
-                if (capabilities.GL_ARB_debug_output && settings.isGraphicsDebug()) {
-                    ARBDebugOutput.glDebugMessageCallbackARB(new LwjglGLDebugOutputHandler(), 0);
-                }
-
-            } else {
-                final GLESCapabilities capabilities = GLES.createCapabilities();
-                GL gles = new LwjglGLES();
-
-                if (settings.isGraphicsDebug()) {
-                    gles = (GL) GLDebug.createProxy(gles, gles, GL.class, GL2.class, GLES_30.class,
-                            GLFbo.class, GLExt.class);
-
-                }
-
-                if (settings.isGraphicsTiming()) {
-                    GLTimingState timingState = new GLTimingState();
-                    gles = (GL) GLTiming.createGLTiming(gles, timingState, GL.class, GL2.class,
-                            GLES_30.class, GLFbo.class, GLExt.class);
-                }
-
-                if (settings.isGraphicsTrace()) {
-                    gles = (GL) GLTracer.createGlesTracer(gles, GL.class, GL2.class, GLES_30.class,
-                            GLFbo.class, GLExt.class);
-                }
-
-                gl = gles;
-                glext = (GLExt) gles;
-                glfbo = (GLFbo) gles;
-
-            }
-            this.renderer = new GLRenderer(gl, glext, glfbo);
-            if (this.settings.isGraphicsDebug()) ((GLRenderer)this.renderer).setDebugEnabled(true);
-        }
-        this.renderer.initialize();
-
- 
-
-        this.renderer.setMainFrameBufferSrgb(false);
-        this.renderer.setLinearizeSrgbImages(settings.isGammaCorrection());
-
         if (first) {
             // Init input
             if (keyInput != null) {
@@ -325,7 +216,6 @@ public abstract class LwjglContext implements JmeContext {
     }
 
     public void internalDestroy() {
-        renderer = null;
         timer = null;
         renderable.set(false);
         synchronized (createdLock) {
@@ -367,11 +257,6 @@ public abstract class LwjglContext implements JmeContext {
     }
 
     @Override
-    public boolean isRenderable() {
-        return renderable.get();
-    }
-
-    @Override
     public void setSettings(AppSettings settings) {
         this.settings.copyFrom(settings);
         useAngle = settings.getRenderer().equals(AppSettings.ANGLE_GLES3);
@@ -383,12 +268,7 @@ public abstract class LwjglContext implements JmeContext {
     }
 
     @Override
-    public Renderer getRenderer() {
-        return renderer;
-    }
-
-    @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return timer;
     }
 

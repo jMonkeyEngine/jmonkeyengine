@@ -32,7 +32,8 @@
 package com.jme3.app.state;
 
 import com.jme3.app.Application;
-import com.jme3.renderer.RenderManager;
+import com.jme3.renderer.ViewPort;
+import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
  * <code>AbstractAppState</code> implements some common methods
@@ -40,6 +41,7 @@ import com.jme3.renderer.RenderManager;
  * @author Kirill Vainer
  * @see com.jme3.app.state.BaseAppState
  */
+@Deprecated
 public abstract class AbstractAppState implements AppState {
 
     /**
@@ -64,7 +66,6 @@ public abstract class AbstractAppState implements AppState {
         initialized = true;
     }
 
-    @Override
     public boolean isInitialized() {
         return initialized;
     }
@@ -80,39 +81,35 @@ public abstract class AbstractAppState implements AppState {
         this.id = id;
     }
 
-    @Override
     public String getId() {
         return id;
     }
 
-    @Override
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
 
-    @Override
     public boolean isEnabled() {
         return enabled;
     }
 
     @Override
-    public void stateAttached(AppStateManager stateManager) {
+    public void attached(AppStateManager stateManager) {
     }
 
     @Override
-    public void stateDetached(AppStateManager stateManager) {
+    public void detached(AppStateManager stateManager) {
     }
 
     @Override
     public void update(float tpf) {
     }
 
-    @Override
-    public void render(RenderManager rm) {
+    public void postRender() {
     }
 
     @Override
-    public void postRender() {
+    public void render(CommandBuffer cmd, ViewPort vp) {
     }
 
     @Override

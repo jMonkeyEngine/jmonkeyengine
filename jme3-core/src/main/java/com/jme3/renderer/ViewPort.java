@@ -31,346 +31,243 @@
  */
 package com.jme3.renderer;
 
+import com.jme3.bounding.BoundingBox;
 import com.jme3.math.ColorRGBA;
-import com.jme3.post.SceneProcessor;
-import com.jme3.renderer.pipeline.PipelineContext;
-import com.jme3.renderer.pipeline.RenderPipeline;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Spatial;
-import com.jme3.texture.FrameBuffer;
-import com.jme3.util.SafeArrayList;
+import com.jme3.math.Vector4i;
+import com.jme3.renderer.camera.Camera;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.material.experimental.ShadingTechnique;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+import com.jme3.vulkan.render.Bucket;
+import com.jme3.vulkan.render.RenderList;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.scene.properties.BucketHint;
 
-/**
- * Represents a view inside the display
- * window or a {@link FrameBuffer} to which scenes will be rendered.
- *
- * <p>A viewport has a {@link #ViewPort(java.lang.String, com.jme3.renderer.Camera) camera}
- * which is used to render a set of {@link #attachScene(com.jme3.scene.Spatial) scenes}.
- * A view port has a location on the screen as set by the
- * {@link Camera#setViewPort(float, float, float, float) } method.
- * By default, a view port does not clear the framebuffer, but it can be
- * set to {@link #setClearFlags(boolean, boolean, boolean) clear the framebuffer}.
- * The background color which the color buffer is cleared to can be specified
- * via the {@link #setBackgroundColor(com.jme3.math.ColorRGBA)} method.
- *
- * <p>A ViewPort has a list of {@link SceneProcessor}s which can
- * control how the ViewPort is rendered by the {@link RenderManager}.
- *
- * @author Kirill Vainer
- *
- * @see RenderManager
- * @see SceneProcessor
- * @see Spatial
- * @see Camera
- */
+import java.util.*;
+
 public class ViewPort {
 
     /**
-     * Name for this viewport.
+     * Name of the bucket rendering opaque nodes front to back, which nodes without a
+     * {@link BucketHint} are rendered in.
      */
-    protected final String name;
+    public static final String OPAQUE_BUCKET = "opaque";
     /**
-     * Camera used for rendering.
+     * Name of the bucket rendering transparent nodes back to front.
      */
-    protected Camera cam;
-    /**
-     * Geometries for rendering, sorted.
-     */
-    protected final RenderQueue queue = new RenderQueue();
-    /**
-     * Scene-graph hierarchies for rendering.
-     */
-    protected final SafeArrayList<Spatial> sceneList = new SafeArrayList<>(Spatial.class);
-    /**
-     * Scene processors currently applied.
-     */
-    protected final SafeArrayList<SceneProcessor> processors = new SafeArrayList<>(SceneProcessor.class);
-    /**
-     * Dedicated pipeline.
-     */
-    protected RenderPipeline<? extends PipelineContext> pipeline;
-    /**
-     * FrameBuffer for output.
-     */
-    protected FrameBuffer out = null;
-    private boolean resizeWithDefaultFramebuffer;
-    protected int renderTargetWidth;
-    protected int renderTargetHeight;
+    public static final String TRANSPARENT_BUCKET = "transparent";
 
-    /**
-     * Color applied when the color buffer is cleared.
-     */
+    protected final Camera cam;
+    protected Scene scene;
+    protected FrameBuffer out;
+
     protected final ColorRGBA backColor = new ColorRGBA(0, 0, 0, 0);
-    /**
-     * Enables clearing the depth buffer.
-     */
-    protected boolean clearDepth = false;
-    /**
-     * Enables clearing the color buffer.
-     */
-    protected boolean clearColor = false;
-    /**
-     * Enables clearing the stencil buffer.
-     */
-    protected boolean clearStencil = false;
     private boolean enabled = true;
+    private final LoadStorePolicy loadStore = new LoadStorePolicy();
+
+    private final ViewPortArea area;
+    private final Vector4i scissor = new Vector4i(0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    private final Map<String, Bucket> buckets = new LinkedHashMap<>();
+    private final RenderList renderList = new RenderList();
 
     /**
-     * Creates a new viewport. User code should generally use these methods instead:<br>
-     * <ul>
-     * <li>{@link RenderManager#createPreView(java.lang.String, com.jme3.renderer.Camera) }</li>
-     * <li>{@link RenderManager#createMainView(java.lang.String, com.jme3.renderer.Camera)  }</li>
-     * <li>{@link RenderManager#createPostView(java.lang.String, com.jme3.renderer.Camera)  }</li>
-     * </ul>
+     * Creates a new viewport.
      *
-     * @param name The name of the viewport. Used for debugging only.
-     * @param cam The camera through which the viewport is rendered (not null).
+     * @param cam The camera through which the viewport is rendered. The camera
+     *     cannot be swapped to a different one after creating the viewport.
+     * @param area area of the output framebuffer that this viewport should render to
      */
-    public ViewPort(String name, Camera cam) {
-        if (cam == null) {
-            throw new IllegalArgumentException("Camera cannot be null.");
-        }
-        this.name = name;
+    public ViewPort(Camera cam, ViewPortArea area) {
+        this(cam, null, area);
+    }
+
+    /**
+     * Creates a new viewport that renders {@code scene}.
+     *
+     * @param cam The camera through which the viewport is rendered. The camera
+     *     cannot be swapped to a different one after creating the viewport.
+     * @param scene scene to render, or null to render nothing
+     * @param area area of the output framebuffer that this viewport should render to
+     */
+    public ViewPort(Camera cam, Scene scene, ViewPortArea area) {
         this.cam = cam;
+        this.area = area;
+        this.scene = scene;
+        buckets.put(OPAQUE_BUCKET, Bucket.OPAQUE);
+        buckets.put(TRANSPARENT_BUCKET, Bucket.TRANSPARENT);
+    }
+
+    @SafeVarargs
+    public final void render(CommandBuffer cmd, Class<? extends ShadingTechnique>... techniqueTypes) {
+        render(cmd, Arrays.asList(techniqueTypes));
     }
 
     /**
-     * Returns the name of the viewport as set in the constructor.
+     * Renders the nodes of {@link #getScene() the scene} visible to the camera. Does nothing if
+     * no scene is set.
+     * <p>
+     * Visible nodes are ordered by their world bucket hint, lowest first, and within each hint by
+     * the {@link #getBuckets() bucket} registered for it, if any. Each bucket is then rendered in
+     * turn: every technique, in the order {@code techniques} iterates them, is handed a
+     * {@link RenderList.Section section} of the bucket's nodes that no earlier technique rendered,
+     * so a node is rendered by the first technique that takes it, and a bucket is finished before
+     * the next one starts.
+     * <p>
+     * The visible nodes are kept from frame to frame in the order they were rendered in, so the
+     * next frame's sort, from a similar view, has little to do.
      *
-     * @return the name of the viewport
+     * <p>
+     * Rendering to the {@link #setOutputFrameBuffer(FrameBuffer) output frame buffer} begins and
+     * ends within this call, loading and storing its targets as the
+     * {@link #getLoadStorePolicy() load/store policy} says.
      *
-     * @see #ViewPort(java.lang.String, com.jme3.renderer.Camera)
+     * @param cmd command buffer to record into
+     * @param techniqueTypes techniques to render with, rendered in the collection's iterator order
+     * @throws IllegalStateException if a scene is set but no output frame buffer is
      */
-    public String getName() {
-        return name;
-    }
-
-    /**
-     * Gets the list of {@link SceneProcessor scene processors} that were
-     * added to this <code>ViewPort</code>.
-     *
-     * @return the list of processors attached to this ViewPort
-     *
-     * @see #addProcessor(com.jme3.post.SceneProcessor)
-     */
-    public SafeArrayList<SceneProcessor> getProcessors() {
-        return processors;
-    }
-
-    /**
-     * Adds a {@link SceneProcessor} to this ViewPort.
-     *
-     * <p>SceneProcessors that are added to the ViewPort will be notified
-     * of events as the ViewPort is being rendered by the {@link RenderManager}.
-     *
-     * @param processor The processor to add
-     *
-     * @see SceneProcessor
-     */
-    public void addProcessor(SceneProcessor processor) {
-        if (processor == null) {
-            throw new IllegalArgumentException("Processor cannot be null.");
+    public void render(CommandBuffer cmd, Collection<Class<? extends ShadingTechnique>> techniqueTypes) {
+        if (scene == null) {
+            return;
         }
-        processors.add(processor);
-    }
-
-    /**
-     * Removes a {@link SceneProcessor} from this ViewPort.
-     *
-     * <p>The processor will no longer receive events occurring to this ViewPort.
-     *
-     * @param processor The processor to remove
-     *
-     * @see SceneProcessor
-     */
-    public void removeProcessor(SceneProcessor processor) {
-        if (processor == null) {
-            throw new IllegalArgumentException("Processor cannot be null.");
+        if (out == null) {
+            throw new IllegalStateException("No output frame buffer to render to.");
         }
-        processors.remove(processor);
-        processor.cleanup();
-    }
-
-    /**
-     * Removes all {@link SceneProcessor scene processors} from this
-     * ViewPort.
-     *
-     * @see SceneProcessor
-     */
-    public void clearProcessors() {
-        for (SceneProcessor proc : processors) {
-            proc.cleanup();
+        scene.updateStates();
+        // color targets cleared on load are cleared to the background color
+        for (RenderTarget t : out.getColorTargets()) {
+            t.getClearColor().set(backColor);
         }
-        processors.clear();
+        out.begin(cmd, loadStore);
+        cmd.cmdSetViewPort(area);
+        applyScissor(cmd);
+        scene.preRender(cmd, this);
+        List<ShadingTechnique> techniques = new ArrayList<>(techniqueTypes.size());
+        for (Class<? extends ShadingTechnique> type : techniqueTypes) {
+            ShadingTechnique tech = scene.getTechnique(type);
+            if (tech != null) {
+                techniques.add(tech);
+            }
+        }
+        BoundingBox box = new BoundingBox();
+        Scene.Group visible = scene.createHierarchalGroup(node -> {
+            scene.getWorldBounds(node, box);
+            return cam.contains(box) != Camera.FrustumIntersect.Outside;
+        });
+        visible.removeIf((int node) -> !scene.hasMesh(node));
+        // IMPORTANT: removeIf() preserves the previous sorted node order, which could already be close
+        // to the order we need, while clear() wipes that order out.
+        renderList.removeIf(node -> !scene.nodeExists(node) || !visible.contains(node));
+        visible.intStream().forEach(renderList::add);
+        RenderList.Section all = renderList.section();
+        for (Map.Entry<String, Bucket> e : buckets.entrySet()) {
+            e.getValue().render(cmd, this, all.partition(node -> scene.getProperty(
+                    BucketHint.class, node, e.getKey()).equals(e.getKey())), techniques);
+        }
+        out.end(cmd);
     }
 
     /**
-     * Checks if depth buffer clearing is enabled.
-     *
-     * @return true if depth buffer clearing is enabled.
-     *
-     * @see #setClearDepth(boolean)
+     * Sets the scissor to the part of the {@link #getScissor() scissor rectangle} inside the area,
+     * since {@link CommandBuffer#cmdSetViewPort} has set it to the whole area.
      */
-    public boolean isClearDepth() {
-        return clearDepth;
+    private void applyScissor(CommandBuffer cmd) {
+        // longs, since the default scissor extends to Integer.MAX_VALUE
+        long areaX = (long)area.getViewX(), areaY = (long)area.getViewY();
+        long x0 = Math.max(areaX, scissor.x);
+        long y0 = Math.max(areaY, scissor.y);
+        long x1 = Math.min(areaX + (long)area.getViewWidth(), (long)scissor.x + scissor.z);
+        long y1 = Math.min(areaY + (long)area.getViewHeight(), (long)scissor.y + scissor.w);
+        cmd.cmdSetScissor((int)x0, (int)y0, (int)Math.max(0, x1 - x0), (int)Math.max(0, y1 - y0));
     }
 
     /**
-     * Enables or disables clearing of the depth buffer for this ViewPort.
+     * Sets the scene rendered by {@link #render(CommandBuffer, Collection)}.
      *
-     * <p>By default depth clearing is disabled.
-     *
-     * @param clearDepth Enable/disable depth buffer clearing.
+     * @param scene scene to render, or null to render nothing
      */
-    public void setClearDepth(boolean clearDepth) {
-        this.clearDepth = clearDepth;
+    public void setScene(Scene scene) {
+        if (this.scene != scene) {
+            this.scene = scene;
+            // the kept render order refers to nodes of the previous scene
+            renderList.clear();
+        }
     }
 
     /**
-     * Checks if color buffer clearing is enabled.
-     *
-     * @return true if color buffer clearing is enabled.
-     *
-     * @see #setClearColor(boolean)
+     * @return scene rendered by {@link #render(CommandBuffer, Collection)}, or null
      */
-    public boolean isClearColor() {
-        return clearColor;
+    public Scene getScene() {
+        return scene;
     }
 
     /**
-     * Enables or disables clearing of the color buffer for this ViewPort.
+     * Sets the frame buffer that {@link #render(CommandBuffer, Collection) rendering}
+     * draws to. Pipelines are created to match its targets' formats.
      *
-     * <p>By default color clearing is disabled.
-     *
-     * @param clearColor Enable/disable color buffer clearing.
+     * @param out frame buffer to render to; must be set before rendering
      */
-    public void setClearColor(boolean clearColor) {
-        this.clearColor = clearColor;
+    public void setOutputFrameBuffer(FrameBuffer out) {
+        this.out = out;
     }
 
     /**
-     * Checks if stencil buffer clearing is enabled.
+     * Returns the frame buffer that {@link #render(CommandBuffer, Collection) rendering}
+     * draws to.
      *
-     * @return true if stencil buffer clearing is enabled.
-     *
-     * @see #setClearStencil(boolean)
-     */
-    public boolean isClearStencil() {
-        return clearStencil;
-    }
-
-    /**
-     * Enables or disables clearing of the stencil buffer for this ViewPort.
-     *
-     * <p>By default stencil clearing is disabled.
-     *
-     * @param clearStencil Enable/disable stencil buffer clearing.
-     */
-    public void setClearStencil(boolean clearStencil) {
-        this.clearStencil = clearStencil;
-    }
-
-    /**
-     * Sets the clear flags (color, depth, stencil) in one call.
-     *
-     * @param color If color buffer clearing should be enabled.
-     * @param depth If depth buffer clearing should be enabled.
-     * @param stencil If stencil buffer clearing should be enabled.
-     *
-     * @see #setClearColor(boolean)
-     * @see #setClearDepth(boolean)
-     * @see #setClearStencil(boolean)
-     */
-    public void setClearFlags(boolean color, boolean depth, boolean stencil) {
-        this.clearColor = color;
-        this.clearDepth = depth;
-        this.clearStencil = stencil;
-    }
-
-    /**
-     * Returns the framebuffer where this ViewPort's scenes are
-     * rendered to.
-     *
-     * @return the framebuffer where this ViewPort's scenes are
-     *     rendered to.
-     *
-     * @see #setOutputFrameBuffer(com.jme3.texture.FrameBuffer)
+     * @return output frame buffer, or null
+     * @see #setOutputFrameBuffer(FrameBuffer)
      */
     public FrameBuffer getOutputFrameBuffer() {
         return out;
     }
 
     /**
-     * Sets the output framebuffer for the ViewPort.
+     * Gets the buckets this viewport renders, by name, in the order they are rendered. A node is
+     * rendered in the bucket named by its {@link BucketHint}; nodes without a hint are rendered
+     * in the first bucket. Nodes whose hint names no bucket are not rendered. The map may be
+     * modified.
+     * <p>
+     * Buckets named {@value #OPAQUE_BUCKET} and {@value #TRANSPARENT_BUCKET} are registered
+     * when the viewport is created.
      *
-     * <p>The output framebuffer specifies where the scenes attached
-     * to this ViewPort are rendered to. By default, this is <code>null</code>,
-     * which indicates the scenes are rendered to the display window.
-     *
-     * @param out The framebuffer to render scenes to, or null if to render
-     *     to the screen.
+     * @return buckets by name
      */
-    public void setOutputFrameBuffer(FrameBuffer out) {
-        this.out = out;
-        resizeWithDefaultFramebuffer = false;
+    public Map<String, Bucket> getBuckets() {
+        return buckets;
     }
 
     /**
-     * Determines whether reshape notifications for this viewport should follow
-     * the default framebuffer size.
+     * Gets how the output framebuffer's targets are loaded when rendering begins, and stored when
+     * it ends. It may be modified, e.g. to load what an earlier pass rendered instead of clearing
+     * it.
      *
-     * @return true if reshape should use the default framebuffer size, otherwise
-     *     false
+     * @return load and store operations (default: clear, then store)
      */
-    public boolean isResizeWithDefaultFramebuffer() {
-        return resizeWithDefaultFramebuffer;
+    public LoadStorePolicy getLoadStorePolicy() {
+        return loadStore;
     }
 
     /**
-     * Sets whether reshape notifications for this viewport should follow the
-     * default framebuffer size.
+     * Gets the area this viewport renders to.
      *
-     * @param resizeWithDefaultFramebuffer true to use the default framebuffer size, false to
-     *     use the explicit output framebuffer size
+     * @return area
      */
-    public void setResizeWithDefaultFramebuffer(boolean resizeWithDefaultFramebuffer) {
-        this.resizeWithDefaultFramebuffer = resizeWithDefaultFramebuffer;
+    public ViewPortArea getArea() {
+        return area;
     }
 
-    void setRenderTargetSize(int width, int height) {
-        renderTargetWidth = Math.max(width, 1);
-        renderTargetHeight = Math.max(height, 1);
+    public Vector4i getScissor() {
+        return scissor;
     }
 
-    /**
-     * Returns the width of this ViewPort's current render target.
-     *
-     * @return the width in pixels
-     */
-    public int getRenderTargetWidth() {
-        if (out != null && out.getWidth() > 0) {
-            return out.getWidth();
-        }
-        if (renderTargetWidth > 0) {
-            return renderTargetWidth;
-        }
-        return cam.getWidth();
+    public void setScissor(int x, int y, int w, int h) {
+        scissor.set(x, y, w, h);
     }
 
-    /**
-     * Returns the height of this ViewPort's current render target.
-     *
-     * @return the height in pixels
-     */
-    public int getRenderTargetHeight() {
-        if (out != null && out.getHeight() > 0) {
-            return out.getHeight();
-        }
-        if (renderTargetHeight > 0) {
-            return renderTargetHeight;
-        }
-        return cam.getHeight();
+    public void disableScissor() {
+        scissor.set(0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE);
     }
 
     /**
@@ -385,91 +282,8 @@ public class ViewPort {
     }
 
     /**
-     * Replaces the camera used by this viewport.
-     *
-     * <p>Scene processors can use this method to install a temporary camera
-     * for a render pass. They are responsible for restoring the previous
-     * camera when the pass completes.</p>
-     *
-     * @param camera the camera to use (not null)
-     */
-    public void setCamera(Camera camera) {
-        if (camera == null) {
-            throw new IllegalArgumentException("Camera cannot be null.");
-        }
-        this.cam = camera;
-    }
-
-    /**
-     * Internal use only.
-     *
-     * @return the pre-existing instance
-     */
-    public RenderQueue getQueue() {
-        return queue;
-    }
-
-    /**
-     * Attaches a new scene to render in this ViewPort.
-     *
-     * @param scene The scene to attach
-     *
-     * @see Spatial
-     */
-    public void attachScene(Spatial scene) {
-        if (scene == null) {
-            throw new IllegalArgumentException("Scene cannot be null.");
-        }
-        sceneList.add(scene);
-        if (scene instanceof Geometry) {
-            scene.forceRefresh(true, false, true);
-        }
-    }
-
-    /**
-     * Detaches a scene from rendering.
-     *
-     * @param scene The scene to detach
-     *
-     * @see #attachScene(com.jme3.scene.Spatial)
-     */
-    public void detachScene(Spatial scene) {
-        if (scene == null) {
-            throw new IllegalArgumentException("Scene cannot be null.");
-        }
-        sceneList.remove(scene);
-        if (scene instanceof Geometry) {
-            scene.forceRefresh(true, false, true);
-        }
-    }
-
-    /**
-     * Removes all attached scenes.
-     *
-     * @see #attachScene(com.jme3.scene.Spatial)
-     */
-    public void clearScenes() {
-        sceneList.clear();
-    }
-
-    /**
-     * Returns a list of all attached scenes.
-     *
-     * @return a list of all attached scenes.
-     *
-     * @see #attachScene(com.jme3.scene.Spatial)
-     */
-    public SafeArrayList<Spatial> getScenes() {
-        return sceneList;
-    }
-
-    /**
-     * Sets the background color.
-     *
-     * <p>When the ViewPort's color buffer is cleared
-     * (if {@link #setClearColor(boolean) color clearing} is enabled),
-     * this specifies the color to which the color buffer is set to.
-     * By default, the background color is black without alpha.
+     * Sets the background color, which the output frame buffer's color targets are cleared to
+     * when the {@link #getLoadStorePolicy() load/store policy} clears them.
      *
      * @param background the background color.
      */
@@ -491,9 +305,6 @@ public class ViewPort {
     /**
      * Enables or disables this ViewPort.
      *
-     * <p>Disabled ViewPorts are skipped by the {@link RenderManager} when
-     * rendering. By default, all viewports are enabled.
-     *
      * @param enable If the viewport should be disabled or enabled.
      */
     public void setEnabled(boolean enable) {
@@ -508,29 +319,6 @@ public class ViewPort {
      */
     public boolean isEnabled() {
         return enabled;
-    }
-    
-    /**
-     * Sets the pipeline used by this viewport for rendering.
-     * <p>
-     * If null, the render manager's default pipeline will be used
-     * to render this viewport.
-     * <p>
-     * default=null
-     * 
-     * @param pipeline pipeline, or null to use render manager's pipeline
-     */
-    public void setPipeline(RenderPipeline<? extends PipelineContext> pipeline) {
-        this.pipeline = pipeline;
-    }
-    
-    /**
-     * Gets the framegraph used by this viewport for rendering.
-     * 
-     * @return 
-     */
-    public RenderPipeline<? extends PipelineContext> getPipeline() {
-        return pipeline;
     }
 
 }

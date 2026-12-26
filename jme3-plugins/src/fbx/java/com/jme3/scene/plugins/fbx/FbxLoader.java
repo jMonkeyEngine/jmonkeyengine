@@ -31,12 +31,6 @@
  */
 package com.jme3.scene.plugins.fbx;
 
-import com.jme3.animation.AnimControl;
-import com.jme3.animation.Animation;
-import com.jme3.animation.Bone;
-import com.jme3.animation.BoneTrack;
-import com.jme3.animation.Skeleton;
-import com.jme3.animation.Track;
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetLoadException;
@@ -44,8 +38,6 @@ import com.jme3.asset.AssetLoader;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.ModelKey;
 import com.jme3.math.Matrix4f;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
 import com.jme3.scene.plugins.fbx.anim.FbxToJmeTrack;
 import com.jme3.scene.plugins.fbx.anim.FbxAnimCurveNode;
 import com.jme3.scene.plugins.fbx.anim.FbxAnimLayer;
@@ -103,7 +95,7 @@ public class FbxLoader implements AssetLoader {
         
         InputStream stream = assetInfo.openStream();
         try {
-            sceneFilename = assetKey.getName();
+            sceneFilename = assetKey.getPath();
             sceneFolderName = assetKey.getFolder();
             String ext = assetKey.getExtension();
             

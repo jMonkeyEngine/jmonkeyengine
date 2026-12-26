@@ -31,7 +31,7 @@
  */
 package com.jme3.input.event;
 
-import com.jme3.input.Input;
+import com.jme3.window.input.InputType;
 
 /**
  * An abstract input event.
@@ -45,7 +45,7 @@ public abstract class InputEvent {
 
     /**
      * The time when the event occurred. This is relative to
-     * {@link Input#getInputTimeNanos() }.
+     * {@link InputType#getInputTimeNanos() }.
      * 
      * @return time when the event occurred
      */

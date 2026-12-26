@@ -31,20 +31,14 @@
  */
 package jme3test.texture;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.bounding.BoundingBox;
-import com.jme3.light.PointLight;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.scene.VertexBuffer.Usage;
 import com.jme3.scene.shape.Sphere;
-import com.jme3.texture.Image;
-import com.jme3.texture.Image.Format;
-import com.jme3.texture.Texture;
+import com.jme3.texture.GlImage;
+import com.jme3.texture.GlImage.Format;
+import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture3D;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
@@ -73,7 +67,7 @@ public class TestTexture3D extends SimpleApplication {
         float[] ext = new float[]{bb.getXExtent() * 2, bb.getYExtent() * 2, bb.getZExtent() * 2};
         //we need to change the UV coordinates (the sphere is assumed to be inside the 3D image box)
         sphere.clearBuffer(Type.TexCoord);
-        VertexBuffer vb = sphere.getBuffer(Type.Position);
+        GlVertexBuffer vb = sphere.getBuffer(Type.Position);
         FloatBuffer fb = (FloatBuffer) vb.getData();
         float[] uvCoordinates = BufferUtils.getFloatArray(fb);
         //now transform the coordinates so that they are in the range of <0; 1>
@@ -83,15 +77,15 @@ public class TestTexture3D extends SimpleApplication {
             uvCoordinates[i + 2] = (uvCoordinates[i + 2] - min.z) / ext[2];
         }
         //apply new texture coordinates
-        VertexBuffer uvCoordsBuffer = new VertexBuffer(Type.TexCoord);
-        uvCoordsBuffer.setupData(Usage.Static, 3, com.jme3.scene.VertexBuffer.Format.Float,
+        GlVertexBuffer uvCoordsBuffer = new GlVertexBuffer(Type.TexCoord);
+        uvCoordsBuffer.setupData(Usage.Static, 3, GlVertexBuffer.Format.Float,
                 BufferUtils.createFloatBuffer(uvCoordinates));
         sphere.setBuffer(uvCoordsBuffer);
         //create geometry, and apply material and our 3D texture
         Geometry g = new Geometry("sphere", sphere);
         Material material = new Material(assetManager, "jme3test/texture/tex3D.j3md");
         try {
-            Texture texture = this.getTexture();
+            GlTexture texture = this.getTexture();
             material.setTexture("Texture", texture);
         } catch (IOException e) {
             e.printStackTrace();
@@ -114,7 +108,7 @@ public class TestTexture3D extends SimpleApplication {
     /**
          * This method creates an RGB8 texture with the sizes of 10x10x10 pixels.
          */
-    private Texture getTexture() throws IOException {
+    private GlTexture getTexture() throws IOException {
         ArrayList<ByteBuffer> data = new ArrayList<>(1);
         ByteBuffer bb = BufferUtils.createByteBuffer(10 * 10 * 10 * 3);//all data must be inside one buffer
         for (int i = 0; i < 10; ++i) {
@@ -126,6 +120,6 @@ public class TestTexture3D extends SimpleApplication {
         }
         bb.rewind();
         data.add(bb);
-        return new Texture3D(new Image(Format.RGB8, 10, 10, 10, data, null, ColorSpace.Linear));
+        return new Texture3D(new GlImage(Format.RGB8, 10, 10, 10, data, null, ColorSpace.Linear));
     }
 }

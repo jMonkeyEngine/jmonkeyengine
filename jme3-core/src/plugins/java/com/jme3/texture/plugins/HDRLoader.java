@@ -36,10 +36,11 @@ import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
 import com.jme3.export.binary.ByteUtils;
 import com.jme3.math.FastMath;
-import com.jme3.texture.Image;
-import com.jme3.texture.Image.Format;
+import com.jme3.texture.GlImage;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
+import com.jme3.vulkan.formats.Format;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -193,7 +194,7 @@ public class HDRLoader implements AssetLoader {
             ByteUtils.readFully(in, rgbe);
             writeRGBE(rgbe);
         }
-        
+
     }
     
     private void decodeScanline(InputStream in, int width) throws IOException{
@@ -219,7 +220,7 @@ public class HDRLoader implements AssetLoader {
         }
     }
 
-    public Image load(InputStream in, boolean flipY) throws IOException{
+    public GlImage load(InputStream in, boolean flipY) throws IOException{
         float gamma = -1f;
         float exposure = -1f;
 
@@ -290,14 +291,14 @@ public class HDRLoader implements AssetLoader {
         // each pixel times size of component times # of components
         Format pixelFormat;
         if (writeRGBE){
-            pixelFormat = Format.RGBA8;
+            pixelFormat = Format.RGBA8_SRGB;
         }else{
-            pixelFormat = Format.RGB16F;
+            pixelFormat = Format.RGB16_SFloat;
         }
 
-        int bytesPerPixel = pixelFormat.getBitsPerPixel() / 8;
-        dataStore = BufferUtils.createByteBuffer(width * height * bytesPerPixel);
+        dataStore = BufferUtils.createByteBuffer(width * height * pixelFormat.getBytes());
 
+        int bytesPerPixel = pixelFormat.getBytes();
         int scanLineBytes = bytesPerPixel * width;
         for (int y = height - 1; y >= 0; y--) {
             if (flipY)
@@ -309,7 +310,7 @@ public class HDRLoader implements AssetLoader {
 
         dataStore.rewind();        
         //HDR files color data is actually stored in linear space.
-        return new Image(pixelFormat, width, height, dataStore, ColorSpace.Linear);
+        return new GlImage(pixelFormat, width, height, dataStore, ColorSpace.Linear);
     }
 
     @Override
@@ -321,7 +322,7 @@ public class HDRLoader implements AssetLoader {
         InputStream in = null;
         try {
             in = info.openStream();
-            Image img = load(in, flip);
+            GlImage img = load(in, flip);
             return img;
         } finally {
             if (in != null){

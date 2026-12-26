@@ -32,9 +32,7 @@
 
 package jme3test.app.state;
 
-import com.jme3.app.LegacyApplication;
 import com.jme3.niftygui.NiftyJmeDisplay;
-import com.jme3.scene.Spatial;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
 import com.jme3.texture.image.ColorSpace;

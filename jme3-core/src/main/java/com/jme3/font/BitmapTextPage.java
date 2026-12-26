@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2026 jMonkeyEngine
+ * Copyright (c) 2009-2021 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -31,262 +31,228 @@
  */
 package com.jme3.font;
 
-import com.jme3.material.Material;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.texture.Texture2D;
-import com.jme3.util.BufferUtils;
-import com.jme3.util.clone.Cloner;
+import com.jme3.math.ColorRGBA8;
+import com.jme3.math.Vector2f;
+import com.jme3.math.Vector3f;
+import com.jme3.texture.Texture;
+import com.jme3.util.struct.OptimalStruct;
+import com.jme3.util.struct.StructArray;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.BufferType;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.buffer.BasicIndexBuffer;
+import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.buffer.IdxBuffer;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.IndexType;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.scene.AbstractNodeType;
+import com.jme3.vulkan.scene.properties.ColorMap;
+
 import java.nio.ByteBuffer;
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
 import java.util.ArrayList;
 
 /**
- * One page per BitmapText Font Texture.
+ * One page per BitmapText Font Texture. Renders the letters of its owning {@link BitmapText}
+ * that use its font page as one quad each.
+ *
+ * <p>The owning text distributes its letters among its pages with {@link #clearQuads()} and
+ * {@link #addQuad(LetterQuad)}, then marks the pages for a full rebuild ({@link #assemble()})
+ * or a color-only refresh ({@link #updateColors()}). The work itself is done by
+ * {@link #flush()} once this page is assigned to a node.</p>
+ *
  * @author Lim, YongHoon
  */
-class BitmapTextPage extends Geometry {
+class BitmapTextPage extends AbstractNodeType {
 
-    private float[] pos;
-    private float[] tc;
-    private byte[] color;
-    private final Texture2D texture;
-    private ArrayList<LetterQuad> pageQuads = new ArrayList<>();
-    private int initializedIndexQuads;
+    private static final int VERTS_PER_QUAD = 4;
+    private static final int INDICES_PER_QUAD = 6;
 
-    /**
-     * Creates the page at the given index for the specified font.
-     *
-     * @param font the font to use (not null)
-     * @param page the index of the font page to display
-     */
-    BitmapTextPage(BitmapFont font, int page) {
-        super("BitmapFont", new Mesh());
-        setRequiresUpdates(false);
-        setBatchHint(BatchHint.Never);
+    private final Texture texture;
+    private final MemoryAllocator allocator;
+    private final BasicMesh mesh = new BasicMesh();
+    private final ArrayList<LetterQuad> pageQuads = new ArrayList<>();
+    private StructList<TextVertex> vertices;
+    private int indexQuads = -1; // quads the current index buffer holds
+    private boolean layoutDirty = true;
+    private boolean colorsDirty = false;
+
+    // scratch arrays filled by LetterQuad#storeToArrays
+    private final float[] pos = new float[VERTS_PER_QUAD * 3];
+    private final float[] tc = new float[VERTS_PER_QUAD * 2];
+    private final Vector3f tempPos = new Vector3f();
+    private final Vector2f tempTc = new Vector2f();
+    private final ColorRGBA8 tempColor = new ColorRGBA8();
+
+    BitmapTextPage(BitmapFont font, int page, MemoryAllocator allocator) {
         if (font == null) {
             throw new IllegalArgumentException("font cannot be null.");
         }
-
-        Material mat = font.getPage(page);
-        if (mat == null) {
+        this.texture = font.getPage(page);
+        if (texture == null) {
             throw new IllegalStateException("The font's texture was not found!");
         }
-
-        setMaterial(mat);
-        this.texture = (Texture2D) mat.getTextureParam("ColorMap").getTextureValue();
-
-        // initialize buffers
-        Mesh m = getMesh();
-        m.setBuffer(Type.Position, 3, new float[0]);
-        m.setBuffer(Type.TexCoord, 2, new float[0]);
-        m.setBuffer(Type.Color, 4, new byte[0]);
-        m.setBuffer(Type.Index, 3, new short[0]);
-
-        // scale colors from 0 - 255 range into 0 - 1
-        m.getBuffer(Type.Color).setNormalized(true);
-
-        // The buffers are always array-based: one quad is stored in these
-        // arrays and reused for every quad of this page.
-        pos = new float[4 * 3];  // 4 vertices * 3 floats
-        tc = new float[4 * 2];  // 4 vertices * 2 floats
-        color = new byte[4 * 4];   // 4 vertices * 4 bytes
+        this.allocator = allocator;
     }
 
-    /**
-     * @deprecated The arrayBased parameter is ignored; array-based buffers are
-     * always used. Use {@link #BitmapTextPage(BitmapFont, int)} instead.
-     *
-     * @param font the font to use (not null)
-     * @param arrayBased ignored
-     * @param page the index of the font page to display
-     */
-    @Deprecated
-    BitmapTextPage(BitmapFont font, boolean arrayBased, int page) {
-        this(font, page);
+    @Override
+    protected void assigned() {
+        vertices = StructArray.listOptimal(new TextVertex(), 64 * VERTS_PER_QUAD,
+                bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Vertex));
+        mesh.addVertexBuffer(vertices);
+        node.set(ColorMap.class, texture);
+        // whatever was assembled before assignment is built on the next flush
+        layoutDirty = true;
     }
 
-    /**
-     * @deprecated The arrayBased parameter is ignored; array-based buffers are
-     * always used. Use {@link #BitmapTextPage(BitmapFont, int)} instead.
-     *
-     * @param font the font to use (not null)
-     * @param arrayBased ignored
-     */
-    @Deprecated
-    BitmapTextPage(BitmapFont font, boolean arrayBased) {
-        this(font, 0);
+    @Override
+    protected void destroyed() {
+        vertices.getBuffer().destroy();
+        vertices = null;
+        IdxBuffer indices = mesh.getIndexBuffer();
+        if (indices != null) {
+            indices.getBuffer().destroy();
+        }
+        indexQuads = -1;
     }
 
-    BitmapTextPage(BitmapFont font) {
-        this(font, 0);
-    }
-
-    Texture2D getTexture() {
+    Texture getTexture() {
         return texture;
     }
 
-    @Override
-    public BitmapTextPage clone() {
-        return (BitmapTextPage) super.clone();
-    }
-
-    /**
-     * Called internally by com.jme3.util.clone.Cloner. Do not call directly.
-     */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        Mesh originalMesh = this.mesh;
-        super.cloneFields(cloner, original);
-
-        // Each text needs independent mesh data, even when the caller did not
-        // request deep mesh cloning.
-        if (this.mesh == originalMesh) {
-            this.mesh = mesh.deepClone();
-        }
-        pos = pos.clone();
-        tc = tc.clone();
-        color = color.clone();
-        // BitmapText rebuilds the clone's membership from its own Letters.
-        pageQuads = new ArrayList<>(pageQuads.size());
-        // A deep-cloned buffer may contain only its logical length, rather
-        // than the original buffer's spare, previously initialized capacity.
-        initializedIndexQuads = mesh.getBuffer(Type.Index).getData().limit() / 6;
-    }
-
-    /**
-     * Clears cached membership before BitmapText redistributes its letters.
-     */
     void clearQuads() {
         pageQuads.clear();
+        layoutDirty = true;
     }
 
-    /**
-     * Adds a printable quad in text order during the layout pass.
-     *
-     * @param quad the quad belonging to this font page
-     */
     void addQuad(LetterQuad quad) {
         pageQuads.add(quad);
+        layoutDirty = true;
     }
 
     /**
-     * Rebuilds layout-dependent buffers from this page's cached quads.
+     * Marks this page's mesh for a full rebuild from its quads.
      */
     void assemble() {
-        Mesh m = getMesh();
-        int quadCount = pageQuads.size();
-        boolean countChanged = m.getVertexCount() != quadCount * 4;
-        if (quadCount == 0 && !countChanged) {
-            return;
-        }
-
-        VertexBuffer pb = m.getBuffer(Type.Position);
-        VertexBuffer tb = m.getBuffer(Type.TexCoord);
-        VertexBuffer cb = m.getBuffer(Type.Color);
-        FloatBuffer fpb = prepare((FloatBuffer) pb.getData(), quadCount * 12);
-        FloatBuffer ftb = prepare((FloatBuffer) tb.getData(), quadCount * 8);
-        ByteBuffer bcb = prepare((ByteBuffer) cb.getData(), quadCount * 16);
-
-        for (int i = 0; i < quadCount; i++) {
-            LetterQuad quad = pageQuads.get(i);
-            quad.storeToArrays(pos, tc, color);
-            fpb.put(pos);
-            ftb.put(tc);
-            bcb.put(color);
-        }
-        fpb.rewind();
-        ftb.rewind();
-        bcb.rewind();
-        pb.updateData(fpb);
-        tb.updateData(ftb);
-        cb.updateData(bcb);
-
-        // Index topology depends only on how many quads this page contains.
-        if (countChanged) {
-            updateIndices(quadCount);
-            m.updateCounts();
-        }
-        updateModelBound();
+        layoutDirty = true;
     }
 
     /**
-     * Refreshes vertex colors without changing layout, indices, or bounds.
+     * Marks this page's vertex colors for a refresh from its quads. Positions,
+     * texture coordinates and indices are kept.
      */
     void updateColors() {
-        if (pageQuads.isEmpty()) {
+        colorsDirty = true;
+    }
+
+    /**
+     * Applies the pending rebuild or color refresh, if this page is assigned to a node.
+     */
+    void flush() {
+        if (node == null) {
             return;
         }
-        VertexBuffer cb = getMesh().getBuffer(Type.Color);
-        ByteBuffer bcb = (ByteBuffer) cb.getData();
-        boolean changed = false;
-        for (int i = 0; i < pageQuads.size(); i++) {
-            pageQuads.get(i).storeColors(color);
-            int offset = i * color.length;
-            // All four vertices of a glyph have the same RGBA tuple. Compare
-            // bytes explicitly so the buffer's native byte order is irrelevant.
-            if (bcb.get(offset) != color[0] || bcb.get(offset + 1) != color[1]
-                    || bcb.get(offset + 2) != color[2] || bcb.get(offset + 3) != color[3]) {
-                bcb.position(offset);
-                bcb.put(color);
-                changed = true;
+        if (layoutDirty) {
+            rebuild();
+        } else if (colorsDirty) {
+            refreshColors();
+        }
+        layoutDirty = false;
+        colorsDirty = false;
+    }
+
+    private void rebuild() {
+        int quadCount = pageQuads.size();
+        vertices.clear();
+        if (quadCount == 0) {
+            node.setMesh(null); // nothing to draw on this page
+            return;
+        }
+        vertices.ensureLength(quadCount * VERTS_PER_QUAD);
+        for (int q = 0; q < quadCount; q++) {
+            LetterQuad letter = pageQuads.get(q);
+            letter.storeToArrays(pos, tc);
+            for (int v = 0; v < VERTS_PER_QUAD; v++) {
+                TextVertex vertex = vertices.index(q * VERTS_PER_QUAD + v);
+                vertex.position.getField().set(tempPos.set(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
+                vertex.texCoord.getField().set(tempTc.set(tc[v * 2], tc[v * 2 + 1]));
+                vertex.color.getField().set(letter.getColor());
             }
         }
-        bcb.rewind();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
+
+        // index topology depends only on how many quads this page contains
+        if (quadCount != indexQuads) {
+            updateIndices(quadCount);
+        }
+
+        mesh.updateBound();
+        node.setMesh(mesh);
+        node.getScene().forceBoundsRefresh(node.getId());
+    }
+
+    private void refreshColors() {
+        boolean changed = false;
+        for (int q = 0; q < pageQuads.size(); q++) {
+            ColorRGBA8 color = pageQuads.get(q).getColor();
+            // all four vertices of a glyph share one color
+            if (vertices.index(q * VERTS_PER_QUAD).color.getField().get(tempColor).equals(color)) {
+                continue;
+            }
+            for (int v = 0; v < VERTS_PER_QUAD; v++) {
+                vertices.index(q * VERTS_PER_QUAD + v).color.getField().set(color);
+            }
+            changed = true;
+        }
         if (changed) {
-            cb.updateData(bcb);
+            try (Commands.Session session = Commands.acquire()) {
+                vertices.getBuffer().flushCache(session.get());
+            }
         }
     }
 
     private void updateIndices(int quadCount) {
-        VertexBuffer ib = getMesh().getBuffer(Type.Index);
-        ShortBuffer indices = (ShortBuffer) ib.getData();
-        int required = quadCount * 6;
-        if (indices.capacity() < required) {
-            indices = BufferUtils.createShortBuffer(growCapacity(indices.capacity(), required));
-            initializedIndexQuads = 0;
+        IdxBuffer old = mesh.getIndexBuffer();
+        IndexType type = quadCount * VERTS_PER_QUAD > 0xFFFF ? IndexType.UInt32 : IndexType.UInt16;
+        GpuBuffer buffer = allocator.createBuffer(BufferType.Dynamic,
+                quadCount * INDICES_PER_QUAD * type.getBytes(), GpuBuffer.Role.Index);
+        ByteBuffer bytes = buffer.cache().getBytes();
+        for (int q = 0, i = 0; q < quadCount; q++) {
+            int base = q * VERTS_PER_QUAD;
+            i = putIndex(bytes, type, i, base);
+            i = putIndex(bytes, type, i, base + 1);
+            i = putIndex(bytes, type, i, base + 2);
+            i = putIndex(bytes, type, i, base);
+            i = putIndex(bytes, type, i, base + 2);
+            i = putIndex(bytes, type, i, base + 3);
         }
-        indices.clear();
-        if (quadCount > initializedIndexQuads) {
-            indices.position(initializedIndexQuads * 6);
-            for (int i = initializedIndexQuads; i < quadCount; i++) {
-                short first = (short) (i * 4);
-                indices.put(first).put((short) (first + 1)).put((short) (first + 2));
-                indices.put(first).put((short) (first + 2)).put((short) (first + 3));
-            }
-            initializedIndexQuads = quadCount;
+        try (Commands.Session session = Commands.acquire()) {
+            buffer.flushCache(session.get());
         }
-        indices.rewind();
-        indices.limit(required);
-        // Even a shrink must notify the renderer of the changed draw length.
-        ib.updateData(indices);
+        mesh.setIndexBuffer(new BasicIndexBuffer(type, buffer));
+        indexQuads = quadCount;
+        if (old != null) {
+            old.getBuffer().destroy();
+        }
     }
 
-    private static FloatBuffer prepare(FloatBuffer buffer, int required) {
-        if (buffer.capacity() < required) {
-            buffer = BufferUtils.createFloatBuffer(growCapacity(buffer.capacity(), required));
+    private static int putIndex(ByteBuffer bytes, IndexType type, int i, int index) {
+        if (type == IndexType.UInt32) {
+            bytes.putInt(i * Integer.BYTES, index);
+        } else {
+            bytes.putShort(i * Short.BYTES, (short) index);
         }
-        buffer.clear();
-        buffer.limit(required);
-        return buffer;
+        return i + 1;
     }
 
-    private static ByteBuffer prepare(ByteBuffer buffer, int required) {
-        if (buffer.capacity() < required) {
-            buffer = BufferUtils.createByteBuffer(growCapacity(buffer.capacity(), required));
-        }
-        buffer.clear();
-        buffer.limit(required);
-        return buffer;
+    private static class TextVertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Color8Field> color = add(new VertexAttr<>(CommonAttributes.color, new Color8Field()));
     }
 
-    private static int growCapacity(int capacity, int required) {
-        // Leave spare capacity for incrementally growing text. All buffer
-        // limits still describe only the currently used vertices or indices.
-        long grown = (long) capacity + capacity / 2;
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(grown, required));
-    }
 }

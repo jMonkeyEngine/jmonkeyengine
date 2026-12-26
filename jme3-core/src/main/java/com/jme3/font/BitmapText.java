@@ -33,111 +33,78 @@ package com.jme3.font;
 
 import com.jme3.font.BitmapFont.Align;
 import com.jme3.font.BitmapFont.VAlign;
-import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Node;
-import com.jme3.util.clone.Cloner;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.scene.AbstractNodeType;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * `BitmapText` is a spatial node that displays text using a {@link BitmapFont}.
- * It handles text layout, alignment, wrapping, coloring, and styling based on
- * the properties set via its methods. The text is rendered as a series of
- * quads (rectangles) with character textures from the font's pages.
+ * Node type that makes a node display text. Each page of the font is drawn by a child node
+ * created when this type is assigned, so the text node should be destroyed with
+ * {@link com.jme3.vulkan.scene.Scene#destroyTree(int)} to also destroy the pages.
+ *
+ * <p>The page meshes are rebuilt during {@link com.jme3.vulkan.scene.Scene#update(float)}
+ * after the text changes.</p>
  *
  * @author YongHoon
  */
-public class BitmapText extends Node {
+public class BitmapText extends AbstractNodeType {
 
-    // The font used to render this text.
-    private BitmapFont font;
-    // Stores the text content and its layout properties (size, box, alignment, etc.).
-    private StringBlock block;
+    private final BitmapFont font;
+    private final StringBlock block;
+    private final BitmapTextPage[] textPages;
+    private final Letters letters;
     // Layout changes rebuild page membership and vertex positions.
     private boolean needRefresh = true;
     // Color changes can reuse the existing layout and update only vertex colors.
     private boolean colorsNeedRefresh;
-    // An array of `BitmapTextPage` instances, each corresponding to a font page.
-    private BitmapTextPage[] textPages;
-    // Manages the individual letter quads, their positions, colors, and styles.
-    private Letters letters;
 
     /**
-     * Creates a new `BitmapText` instance using the specified font.
-     * The text will be rendered left-to-right by default, unless the font itself
-     * is configured for right-to-left rendering.
-     *
-     * @param font The {@link BitmapFont} to use for rendering the text (not null).
+     * @param font font to display text with
+     * @param allocator allocates the page meshes' buffers
      */
-    public BitmapText(BitmapFont font) {
-        this(font, font.isRightToLeft(), false);
+    public BitmapText(BitmapFont font, MemoryAllocator allocator) {
+        this(font, allocator, font.isRightToLeft());
     }
 
     /**
-     * @deprecated The "rightToLeft" flag should be specified in the font.
-     * Use {@link BitmapText#BitmapText(com.jme3.font.BitmapFont)}
-     *
-     * @param font the font to use (not null, alias created)
-     * @param rightToLeft true &rarr; right-to-left, false &rarr; left-to-right
-     *     (default=false)
+     * @param font font to display text with
+     * @param allocator allocates the page meshes' buffers
+     * @param rightToLeft true to lay out text right to left
      */
-    @Deprecated
-    public BitmapText(BitmapFont font, boolean rightToLeft) {
-        this(font, rightToLeft, false);
-    }
-
-    /**
-     * Creates a new `BitmapText` instance with the specified font, text direction,
-     * and a legacy rendering flag.
-     *
-     * @param font The {@link BitmapFont} to use for rendering the text (not null).
-     * @param rightToLeft true for right-to-left text rendering, false for left-to-right.
-     * @param arrayBased ignored; array-based buffers are always used.
-     */
-    public BitmapText(BitmapFont font, boolean rightToLeft, boolean arrayBased) {
+    public BitmapText(BitmapFont font, MemoryAllocator allocator, boolean rightToLeft) {
+        this.font = font;
         textPages = new BitmapTextPage[font.getPageSize()];
         for (int page = 0; page < textPages.length; page++) {
-            textPages[page] = new BitmapTextPage(font, page);
-            attachChild(textPages[page]);
+            textPages[page] = new BitmapTextPage(font, page, allocator);
         }
-
-        this.font = font;
-        this.block = new StringBlock();
+        block = new StringBlock();
         block.setSize(font.getPreferredSize());
         letters = new Letters(font, block, rightToLeft);
     }
 
     @Override
-    public BitmapText clone() {
-        return (BitmapText) super.clone(false);
+    protected void assigned() {
+        for (BitmapTextPage p : textPages) {
+            node.attachChild(node.getScene().createNode(p).getNode());
+        }
     }
 
-    /**
-     *  Called internally by com.jme3.util.clone.Cloner.  Do not call directly.
-     */
     @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        super.cloneFields(cloner, original);
+    protected void destroyed() {
+    }
 
-        textPages = textPages.clone();
-        for (int i = 0; i < textPages.length; i++) {
-            textPages[i] = cloner.clone(textPages[i]);
+    @Override
+    public void update(float tpf) {
+        if (needRefresh || colorsNeedRefresh) {
+            assemble();
         }
-
-        // Cannot use the cloner to clone the StringBlock because it
-        // is package private... so we'll forgo the (probably unnecessary)
-        // reference fixup in this case and just clone it directly.
-        //this.block = cloner.clone(block);
-        this.block = block != null ? block.clone() : null;
-
-        this.letters = new Letters(letters, block);
-        // The cloned pages must refer to the cloned letters, including their
-        // substring styles and colors, before a color-only update can run.
-        needRefresh = true;
-        colorsNeedRefresh = false;
+        // pages assembled before they were assigned are built here once they are
+        for (BitmapTextPage page : textPages) {
+            page.flush();
+        }
     }
 
     /**
@@ -519,17 +486,6 @@ public class BitmapText extends Node {
         }
     }
 
-    @Override
-    public void updateLogicalState(float tpf) {
-        super.updateLogicalState(tpf);
-        if (needRefresh || colorsNeedRefresh) {
-            assemble();
-        }
-    }
-
-    /**
-     * Updates layout and page buffers, or only colors when the layout is valid.
-     */
     private void assemble() {
         if (needRefresh) {
             letters.update();
@@ -557,24 +513,6 @@ public class BitmapText extends Node {
         }
         needRefresh = false;
         colorsNeedRefresh = false;
-    }
-
-    /**
-     * Renders the `BitmapText` spatial. This method iterates through each
-     * `BitmapTextPage`, sets its texture, and renders it using the provided
-     * `RenderManager`.
-     *
-     * @param rm The `RenderManager` responsible for drawing.
-     * @param color The base color to apply during rendering. Note that colors
-     * set per-substring will override this for those parts.
-     */
-    public void render(RenderManager rm, ColorRGBA color) {
-        for (BitmapTextPage page : textPages) {
-            Material mat = page.getMaterial();
-            mat.setTexture("ColorMap", page.getTexture());
-            // mat.setColor("Color", color); // If the material supports a "Color" parameter
-            mat.render(page, rm);
-        }
     }
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2023 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -29,24 +29,50 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package com.jme3.environment.baker;
 
 import com.jme3.math.Vector3f;
-import com.jme3.texture.TextureCubeMap;
+import com.jme3.texture.Texture;
+import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
  * An environment baker for IBL, that uses spherical harmonics for irradiance.
- * 
+ *
  * @author Riccardo Balbo
  */
 public interface IBLEnvBakerLight extends EnvBaker {
 
-    public void bakeSpecularIBL();
+    /**
+     * Records baking the specular map from the environment map, which must have been baked.
+     *
+     * @param cmd command buffer to record into, with no frame buffer being rendered to
+     * @see IBLEnvBaker#getSpecularIBL()
+     */
+    void bakeSpecularIBL(CommandBuffer cmd);
 
-    public void bakeSphericalHarmonicsCoefficients();
+    /**
+     * Records what computing the spherical harmonics coefficients of the environment map needs,
+     * which must have been baked. The coefficients are read back to the host, so they can only
+     * be {@link #getSphericalHarmonicsCoefficients() gotten} once {@code cmd} has finished
+     * executing.
+     *
+     * @param cmd command buffer to record into, with no frame buffer being rendered to
+     */
+    void bakeSphericalHarmonicsCoefficients(CommandBuffer cmd);
 
-    public TextureCubeMap getSpecularIBL();
+    /**
+     * @return the prefiltered specular cube map
+     * @see IBLEnvBaker#getSpecularIBL()
+     */
+    Texture getSpecularIBL();
 
-    public Vector3f[] getSphericalHarmonicsCoefficients();
+    /**
+     * Gets the spherical harmonics coefficients last baked, prepared for shaders with
+     * {@link SphericalHarmonics#prepare}. The command buffer they were baked in must have
+     * finished executing.
+     *
+     * @return the 9 coefficients, or null if never baked
+     */
+    Vector3f[] getSphericalHarmonicsCoefficients();
+
 }

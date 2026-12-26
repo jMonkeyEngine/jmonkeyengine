@@ -32,7 +32,8 @@
 package com.jme3.app.state;
 
 import com.jme3.app.Application;
-import com.jme3.renderer.RenderManager;
+import com.jme3.renderer.ViewPort;
+import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
  * AppState represents continuously executing code inside the main loop.
@@ -67,116 +68,19 @@ import com.jme3.renderer.RenderManager;
  * </ul>
  * @author Kirill Vainer
  */
+@Deprecated
 public interface AppState {
 
-    /**
-     * Called by {@link AppStateManager} when transitioning this {@code AppState}
-     * from <i>initializing</i> to <i>running</i>.<br>
-     * This will happen on the next iteration through the update loop after
-     * {@link AppStateManager#attach(com.jme3.app.state.AppState) } was called.
-     * <p>
-     * <code>AppStateManager</code> will call this only from the update loop
-     * inside the rendering thread. This means is it safe to modify the scene 
-     * graph from this method.
-     *
-     * @param stateManager The state manager
-     * @param app The application
-     */
-    public void initialize(AppStateManager stateManager, Application app);
+    void initialize(AppStateManager stateManager, Application app);
 
-    /**
-     * @return True if <code>initialize()</code> was called on the state,
-     * false otherwise.
-     */
-    public boolean isInitialized();
+    void attached(AppStateManager stateManager);
 
-    /**
-     *  Returns the unique ID for this AppState or null if it has no
-     *  unique ID.
-     *
-     * @return the ID, or null if none
-     */
-    public String getId();
+    void detached(AppStateManager stateManager);
 
-    /**
-     * Enable or disable the functionality of the <code>AppState</code>.
-     * The effect of this call depends on implementation. An 
-     * <code>AppState</code> starts as being enabled by default.
-     * A disabled <code>AppState</code>s does not get calls to
-     * {@link #update(float)}, {@link #render(RenderManager)}, or
-     * {@link #postRender()} from its {@link AppStateManager}.
-     * 
-     * @param active activate the AppState or not.
-     */
-    public void setEnabled(boolean active);
-    
-    /**
-     * @return True if the <code>AppState</code> is enabled, false otherwise.
-     * 
-     * @see AppState#setEnabled(boolean)
-     */
-    public boolean isEnabled();
+    void update(float tpf);
 
-    /**
-     * Called by {@link AppStateManager#attach(com.jme3.app.state.AppState) }
-     * when transitioning this
-     * <code>AppState</code> from <i>detached</i> to <i>initializing</i>.
-     * <p>
-     * There is no assumption about the thread from which this function is
-     * called, therefore it is <b>unsafe</b> to modify the scene graph
-     * from this method. Please use 
-     * {@link #initialize(com.jme3.app.state.AppStateManager, com.jme3.app.Application) }
-     * instead.
-     *
-     * @param stateManager State manager to which the state was attached to.
-     */
-    public void stateAttached(AppStateManager stateManager);
+    void render(CommandBuffer cmd, ViewPort vp);
 
-   /**
-    * Called by {@link AppStateManager#detach(com.jme3.app.state.AppState) } 
-    * when transitioning this
-    * <code>AppState</code> from <i>running</i> to <i>terminating</i>.
-    * <p>
-    * There is no assumption about the thread from which this function is
-    * called, therefore it is <b>unsafe</b> to modify the scene graph
-    * from this method. Please use 
-    * {@link #cleanup() }
-    * instead.
-    * 
-    * @param stateManager The state manager from which the state was detached from.
-    */
-    public void stateDetached(AppStateManager stateManager);
-
-    /**
-     * Called to update the <code>AppState</code>. This method will be called 
-     * every render pass if the <code>AppState</code> is both attached and enabled.
-     *
-     * @param tpf Time since the last call to update(), in seconds.
-     */
-    public void update(float tpf);
-
-    /**
-     * Render the state. This method will be called 
-     * every render pass if the <code>AppState</code> is both attached and enabled.
-     *
-     * @param rm RenderManager
-     */
-    public void render(RenderManager rm);
-
-    /**
-     * Called after all rendering commands are flushed. This method will be called 
-     * every render pass if the <code>AppState</code> is both attached and enabled.
-     */
-    public void postRender();
-
-    /**
-     * Called by {@link AppStateManager} when transitioning this
-     * <code>AppState</code> from <i>terminating</i> to <i>detached</i>. This
-     * method is called the following render pass after the <code>AppState</code> has 
-     * been detached and is always called once and only once for each time
-     * <code>initialize()</code> is called. Either when the <code>AppState</code>
-     * is detached or when the application terminates (if it terminates normally).
-     */
-    public void cleanup();
+    void cleanup();
 
 }

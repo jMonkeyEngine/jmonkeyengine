@@ -34,6 +34,7 @@ package com.jme3.system;
 import com.jme3.asset.AssetManager;
 import com.jme3.audio.AudioRenderer;
 import com.jme3.input.SoftTextDialogInput;
+import com.jme3.texture.GlImage;
 
 import java.io.File;
 import java.io.IOException;
@@ -106,8 +107,9 @@ public class JmeSystem {
     }
 
     public static boolean isLowPermissions() {
-        checkDelegate();
-        return systemDelegate.isLowPermissions();
+        // only set through setLowPermissions, which loads the delegate, so without one it was
+        // never set; asset locators ask this, and must work without a desktop or android jar
+        return systemDelegate != null && systemDelegate.isLowPermissions();
     }
 
     public static void setSoftTextDialogInput(SoftTextDialogInput input) {
@@ -170,7 +172,7 @@ public class JmeSystem {
      *
      * @param outStream The stream where to write the image data.
      * @param format    The format to use, either "png" or "jpg".
-     * @param imageData The image data in {@link com.jme3.texture.Image.Format#RGBA8} format.
+     * @param imageData The image data in {@link GlImage.Format#RGBA8} format.
      * @param width     The width of the image.
      * @param height    The height of the image.
      * @throws IOException If outStream throws an exception while writing.
@@ -198,7 +200,8 @@ public class JmeSystem {
      */
     public static Platform getPlatform() {
         checkDelegate();
-        return systemDelegate.getPlatform();
+        // the platform can be detected without a delegate, e.g. by applications that only use jme3-core
+        return systemDelegate != null ? systemDelegate.getPlatform() : JmeSystemDelegate.detectPlatform();
     }
 
     public static JmeContext newContext(AppSettings settings, JmeContext.Type contextType) {

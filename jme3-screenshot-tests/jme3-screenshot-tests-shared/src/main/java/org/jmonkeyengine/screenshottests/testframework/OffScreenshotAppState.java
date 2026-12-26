@@ -34,7 +34,6 @@ package org.jmonkeyengine.screenshottests.testframework;
 import com.jme3.app.Application;
 import com.jme3.app.state.AbstractAppState;
 import com.jme3.app.state.AppStateManager;
-import com.jme3.renderer.Renderer;
 import com.jme3.system.JmeSystem;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.Texture2D;

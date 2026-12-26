@@ -37,7 +37,7 @@ import com.jme3.app.state.AppStateManager;
 import com.jme3.bullet.PhysicsSpace.BroadphaseType;
 import com.jme3.bullet.debug.BulletDebugAppState;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.RenderManager;
+
 import java.util.concurrent.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -314,8 +314,8 @@ public class BulletAppState
      * @param stateManager (not null)
      */
     @Override
-    public void stateAttached(AppStateManager stateManager) {
-        super.stateAttached(stateManager);
+    public void attached(AppStateManager stateManager) {
+        super.attached(stateManager);
         if (!isRunning) {
             startPhysics();
         }

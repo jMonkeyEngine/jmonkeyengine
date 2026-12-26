@@ -31,48 +31,30 @@
  */
 package com.jme3.scene.plugins.gltf;
 
+import com.jme3.asset.AssetInfo;
+import com.jme3.asset.AssetLoadException;
+import com.jme3.math.*;
+import com.jme3.plugins.json.*;
+import com.jme3.scene.Mesh;
+import com.jme3.texture.GlTexture;
+import com.jme3.util.BufferUtils;
+import com.jme3.util.LittleEndien;
+import com.jme3.util.collections.IntMap;
+import com.jme3.vulkan.formats.Format;
+
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.Buffer;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-import java.nio.ShortBuffer;
+import java.nio.*;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
-import com.jme3.asset.AssetInfo;
-import com.jme3.asset.AssetLoadException;
-import com.jme3.math.ColorRGBA;
-import com.jme3.math.FastMath;
-import com.jme3.math.Matrix4f;
-import com.jme3.math.Quaternion;
-import com.jme3.math.Vector3f;
-import com.jme3.plugins.json.Json;
-import com.jme3.plugins.json.JsonArray;
-import com.jme3.plugins.json.JsonElement;
-import com.jme3.plugins.json.JsonObject;
-import com.jme3.plugins.json.JsonParser;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.plugins.gltf.GltfLoader.SkinBuffers;
-import com.jme3.texture.Texture;
-import com.jme3.util.ByteBufferUtils;
-import com.jme3.util.BufferUtils;
-import com.jme3.util.IntMap;
-import com.jme3.util.LittleEndien;
 
 /**
  * Created by Nehon on 07/08/2017.
@@ -126,20 +108,20 @@ public class GltfUtils {
         return Mesh.Mode.Triangles;
     }
 
-    public static VertexBuffer.Format getVertexBufferFormat(int componentType) {
+    public static GlVertexBuffer.Format getVertexBufferFormat(int componentType) {
         switch (componentType) {
             case GltfConstants.GL_BYTE:
-                return VertexBuffer.Format.Byte;
+                return GlVertexBuffer.Format.Byte;
             case GltfConstants.GL_UNSIGNED_BYTE:
-                return VertexBuffer.Format.UnsignedByte;
+                return GlVertexBuffer.Format.UnsignedByte;
             case GltfConstants.GL_SHORT:
-                return VertexBuffer.Format.Short;
+                return GlVertexBuffer.Format.Short;
             case GltfConstants.GL_UNSIGNED_SHORT:
-                return VertexBuffer.Format.UnsignedShort;
+                return GlVertexBuffer.Format.UnsignedShort;
             case GltfConstants.GL_UNSIGNED_INT:
-                return VertexBuffer.Format.UnsignedInt;
+                return GlVertexBuffer.Format.UnsignedInt;
             case GltfConstants.GL_FLOAT:
-                return VertexBuffer.Format.Float;
+                return GlVertexBuffer.Format.Float;
             default:
                 throw new AssetLoadException("Illegal component type: " + componentType);
         }
@@ -166,36 +148,36 @@ public class GltfUtils {
         }
     }
 
-    public static VertexBuffer.Type getVertexBufferType(String attribute) {
+    public static GlVertexBuffer.Type getVertexBufferType(String attribute) {
         switch (attribute) {
             case "POSITION":
-                return VertexBuffer.Type.Position;
+                return GlVertexBuffer.Type.Position;
             case "NORMAL":
-                return VertexBuffer.Type.Normal;
+                return GlVertexBuffer.Type.Normal;
             case "TANGENT":
-                return VertexBuffer.Type.Tangent;
+                return GlVertexBuffer.Type.Tangent;
             case "TEXCOORD_0":
-                return VertexBuffer.Type.TexCoord;
+                return GlVertexBuffer.Type.TexCoord;
             case "TEXCOORD_1":
-                return VertexBuffer.Type.TexCoord2;
+                return GlVertexBuffer.Type.TexCoord2;
             case "TEXCOORD_2":
-                return VertexBuffer.Type.TexCoord3;
+                return GlVertexBuffer.Type.TexCoord3;
             case "TEXCOORD_3":
-                return VertexBuffer.Type.TexCoord4;
+                return GlVertexBuffer.Type.TexCoord4;
             case "TEXCOORD_4":
-                return VertexBuffer.Type.TexCoord5;
+                return GlVertexBuffer.Type.TexCoord5;
             case "TEXCOORD_5":
-                return VertexBuffer.Type.TexCoord6;
+                return GlVertexBuffer.Type.TexCoord6;
             case "TEXCOORD_6":
-                return VertexBuffer.Type.TexCoord7;
+                return GlVertexBuffer.Type.TexCoord7;
             case "TEXCOORD_7":
-                return VertexBuffer.Type.TexCoord8;
+                return GlVertexBuffer.Type.TexCoord8;
             case "COLOR_0":
-                return VertexBuffer.Type.Color;
+                return GlVertexBuffer.Type.Color;
             case "JOINTS_0":
-                return VertexBuffer.Type.BoneIndex;
+                return GlVertexBuffer.Type.BoneIndex;
             case "WEIGHTS_0":
-                return VertexBuffer.Type.BoneWeight;
+                return GlVertexBuffer.Type.BoneWeight;
             default:
                 logger.log(Level.WARNING, "Unsupported Vertex Buffer type " + attribute);
                 return null;
@@ -208,52 +190,52 @@ public class GltfUtils {
         return Integer.parseInt(num);
     }
 
-    public static Texture.MagFilter getMagFilter(Integer value) {
+    public static GlTexture.MagFilter getMagFilter(Integer value) {
         if (value == null) {
             return null;
         }
         switch (value) {
             case 9728:
-                return Texture.MagFilter.Nearest;
+                return GlTexture.MagFilter.Nearest;
             case 9729:
-                return Texture.MagFilter.Bilinear;
+                return GlTexture.MagFilter.Bilinear;
         }
         return null;
     }
 
-    public static Texture.MinFilter getMinFilter(Integer value) {
+    public static GlTexture.MinFilter getMinFilter(Integer value) {
         if (value == null) {
             return null;
         }
         switch (value) {
             case 9728:
-                return Texture.MinFilter.NearestNoMipMaps;
+                return GlTexture.MinFilter.NearestNoMipMaps;
             case 9729:
-                return Texture.MinFilter.BilinearNoMipMaps;
+                return GlTexture.MinFilter.BilinearNoMipMaps;
             case 9984:
-                return Texture.MinFilter.NearestNearestMipMap;
+                return GlTexture.MinFilter.NearestNearestMipMap;
             case 9985:
-                return Texture.MinFilter.BilinearNearestMipMap;
+                return GlTexture.MinFilter.BilinearNearestMipMap;
             case 9986:
-                return Texture.MinFilter.NearestLinearMipMap;
+                return GlTexture.MinFilter.NearestLinearMipMap;
             case 9987:
-                return Texture.MinFilter.Trilinear;
+                return GlTexture.MinFilter.Trilinear;
 
         }
         return null;
     }
 
-    public static Texture.WrapMode getWrapMode(Integer value) {
+    public static GlTexture.WrapMode getWrapMode(Integer value) {
         if (value == null) {
-            return Texture.WrapMode.Repeat;
+            return GlTexture.WrapMode.Repeat;
         }
         switch (value) {
             case 33071:
-                return Texture.WrapMode.EdgeClamp;
+                return GlTexture.WrapMode.EdgeClamp;
             case 33648:
-                return Texture.WrapMode.MirroredRepeat;
+                return GlTexture.WrapMode.MirroredRepeat;
             default:
-                return Texture.WrapMode.Repeat;
+                return GlTexture.WrapMode.Repeat;
         }
     }
 
@@ -317,7 +299,7 @@ public class GltfUtils {
 
 
 
-    public static void populateBuffer(Object store, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
+    public static void populateBuffer(Object store, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
         source = asReadableByteBuffer(source);
 
         if (store instanceof Buffer) {
@@ -357,7 +339,7 @@ public class GltfUtils {
         buff.position(Math.min(buff.position() + n, buff.limit()));
     }
 
-    private static void populateByteBuffer(ByteBuffer buffer, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) {
+    private static void populateByteBuffer(ByteBuffer buffer, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) {
         int componentSize = format.getComponentSize();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
@@ -371,7 +353,7 @@ public class GltfUtils {
         }
     }
 
-    private static void populateShortBuffer(ShortBuffer buffer, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
+    private static void populateShortBuffer(ShortBuffer buffer, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
         int componentSize = format.getComponentSize();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
@@ -391,7 +373,7 @@ public class GltfUtils {
     }
 
 
-    private static void populateIntBuffer(IntBuffer buffer, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
+    private static void populateIntBuffer(IntBuffer buffer, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
         int componentSize = format.getComponentSize();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
@@ -409,7 +391,7 @@ public class GltfUtils {
         }
     }
 
-    private static void populateFloatBuffer(FloatBuffer buffer, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
+    private static void populateFloatBuffer(FloatBuffer buffer, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
         int componentSize = format.getComponentSize();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
@@ -427,7 +409,7 @@ public class GltfUtils {
         }
     }
 
-    public static float readAsFloat(ByteBuffer source, VertexBuffer.Format format) throws IOException {
+    public static float readAsFloat(ByteBuffer source, Format format) throws IOException {
         //We may have packed data so depending on the format, we need to read data differently and unpack it
         // Implementations must use following equations to get corresponding floating-point value f from a normalized integer c and vise-versa:
         // accessor.componentType    int-to-float                float-to-int
@@ -437,16 +419,16 @@ public class GltfUtils {
         // 5123 (UNSIGNED_SHORT)     f = c / 65535.0             c = round(f * 65535.0)
         int c;
         switch (format) {
-            case Byte:
+            case R8_SNorm:
                 c = source.get();
                 return Math.max(c / 127f, -1f);
-            case UnsignedByte:
+            case R8_UNorm:
                 c = source.get() & 0xFF;
                 return c / 255f;
-            case Short:
+            case R16_SNorm:
                 c = source.getShort();
                 return Math.max(c / 32767f, -1f);
-            case UnsignedShort:               
+            case R16_UNorm:
                 c = source.get() & 0xff | (source.get() & 0xff) << 8;
                 return c / 65535f;
             default:
@@ -456,7 +438,7 @@ public class GltfUtils {
 
     }
 
-    private static void populateByteArray(byte[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
+    private static void populateByteArray(byte[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
         int componentSize = format.getComponentSize();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
@@ -495,7 +477,7 @@ public class GltfUtils {
         }
     }
 
-    private static void populateShortArray(short[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
+    private static void populateShortArray(short[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, GlVertexBuffer.Format format) throws IOException {
         int componentSize = format.getComponentSize();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
@@ -545,18 +527,7 @@ public class GltfUtils {
                     }
 
                 }
-                Collections.sort(weightData, new Comparator<GltfLoader.WeightData>() {
-                    @Override
-                    public int compare(GltfLoader.WeightData o1, GltfLoader.WeightData o2) {
-                        if (o1.value > o2.value) {
-                            return -1;
-                        } else if (o1.value < o2.value) {
-                            return 1;
-                        } else {
-                            return 0;
-                        }
-                    }
-                });
+                weightData.sort((o1, o2) -> Float.compare(o2.value, o1.value));
 
                 float sum = 0;
                 for (int j = 0; j < 4; j++) {
@@ -564,9 +535,10 @@ public class GltfUtils {
                     jointsArray[i + j] = data.index;
                     weightsArray[i + j] = data.value;
                     sum += data.value;
-                    if (data.value > 0 && (j + 1) > mesh.getMaxNumWeights()) {
-                        mesh.setMaxNumWeights(j + 1);
-                    }
+                    // this always sets mesh max num weights to 4 in the end
+//                    if (data.value > 0 && (j + 1) > mesh.getMaxNumWeights()) {
+//                        mesh.setMaxNumWeights(j + 1);
+//                    }
                     if (data.componentSize > componentSize) {
                         componentSize = data.componentSize;
                     }
@@ -588,16 +560,16 @@ public class GltfUtils {
 
     public static void setSkinBuffers(Mesh mesh, short[] jointsArray, float[] weightsArray, int componentSize) {
         if (componentSize == 1) {
-            mesh.setBuffer(VertexBuffer.Type.BoneIndex, 4, BufferUtils.createByteBuffer(toByteArray(jointsArray)));
+            mesh.setBuffer(GlVertexBuffer.Type.BoneIndex, 4, BufferUtils.createByteBuffer(toByteArray(jointsArray)));
         } else {
-            mesh.setBuffer(VertexBuffer.Type.BoneIndex, 4, BufferUtils.createShortBuffer(jointsArray));
+            mesh.setBuffer(GlVertexBuffer.Type.BoneIndex, 4, BufferUtils.createShortBuffer(jointsArray));
         }
-        mesh.setBuffer(VertexBuffer.Type.BoneWeight, 4, BufferUtils.createFloatBuffer(weightsArray));
-        mesh.getBuffer(VertexBuffer.Type.BoneIndex).setUsage(VertexBuffer.Usage.CpuOnly);
-        mesh.getBuffer(VertexBuffer.Type.BoneWeight).setUsage(VertexBuffer.Usage.CpuOnly);
+        mesh.setBuffer(GlVertexBuffer.Type.BoneWeight, 4, BufferUtils.createFloatBuffer(weightsArray));
+        mesh.getBuffer(GlVertexBuffer.Type.BoneIndex).setUsage(GlVertexBuffer.Usage.CpuOnly);
+        mesh.getBuffer(GlVertexBuffer.Type.BoneWeight).setUsage(GlVertexBuffer.Usage.CpuOnly);
     }
 
-    private static void populateFloatArray(float[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
+    private static void populateFloatArray(float[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, Format format) throws IOException {
         int componentSize = format.getComponentSize();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
@@ -617,8 +589,8 @@ public class GltfUtils {
         }
     }
 
-    private static void populateVector3fArray(Vector3f[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
-        int componentSize = format.getComponentSize();
+    private static void populateVector3fArray(Vector3f[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, Format format) throws IOException {
+        int componentSize = format.getBytes();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
         int stride = Math.max(dataLength, byteStride);
@@ -640,8 +612,8 @@ public class GltfUtils {
         }
     }
 
-    private static void populateQuaternionArray(Quaternion[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
-        int componentSize = format.getComponentSize();
+    private static void populateQuaternionArray(Quaternion[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, Format format) throws IOException {
+        int componentSize = format.getBytes();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
         int stride = Math.max(dataLength, byteStride);
@@ -664,8 +636,8 @@ public class GltfUtils {
         }
     }
 
-    private static void populateMatrix4fArray(Matrix4f[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, VertexBuffer.Format format) throws IOException {
-        int componentSize = format.getComponentSize();
+    private static void populateMatrix4fArray(Matrix4f[] array, ByteBuffer source, int count, int byteOffset, int byteStride, int numComponents, Format format) throws IOException {
+        int componentSize = format.getBytes();
         int index = byteOffset;
         int dataLength = componentSize * numComponents;
         int stride = Math.max(dataLength, byteStride);
@@ -925,7 +897,7 @@ public class GltfUtils {
     }
 
     public static void dumpMesh(Mesh m) {
-        for (VertexBuffer vertexBuffer : m.getBufferList().getArray()) {
+        for (GlVertexBuffer vertexBuffer : m.getBufferList().getArray()) {
             System.err.println(vertexBuffer.getBufferType());
             System.err.println(vertexBuffer.getFormat());
             if (vertexBuffer.getData() instanceof FloatBuffer) {

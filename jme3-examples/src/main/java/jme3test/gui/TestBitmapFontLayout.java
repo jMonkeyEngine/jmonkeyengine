@@ -47,27 +47,23 @@ import java.io.IOException;
 import java.util.*;
 import javax.imageio.ImageIO;
 
-import com.jme3.app.DebugKeysAppState;
 import com.jme3.app.StatsAppState;
-import com.jme3.app.SimpleApplication;
-import com.jme3.app.state.ScreenshotAppState; 
 import com.jme3.bounding.BoundingBox;
 import com.jme3.font.BitmapCharacterSet;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.*;
 import com.jme3.scene.debug.WireBox;
 import com.jme3.scene.shape.*;
-import com.jme3.texture.Image;
-import com.jme3.texture.Texture;
+import com.jme3.texture.GlImage;
+import com.jme3.texture.GlTexture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.plugins.StbImageLoader;
+import com.jme3.texture.plugins.GlStbImageLoader;
 
 /**
  *
@@ -112,7 +108,7 @@ public class TestBitmapFontLayout extends SimpleApplication {
         }
     }
     
-    private Texture renderAwtFont( TestConfig test, int width, int height, BitmapFont bitmapFont ) {
+    private GlTexture renderAwtFont(TestConfig test, int width, int height, BitmapFont bitmapFont ) {
  
         BitmapCharacterSet charset = bitmapFont.getCharSet();
           
@@ -158,7 +154,7 @@ public class TestBitmapFontLayout extends SimpleApplication {
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             ImageIO.write(image, "png", baos);
-            Image jmeImage = new StbImageLoader().load(new ByteArrayInputStream(baos.toByteArray()), true);
+            GlImage jmeImage = new GlStbImageLoader().load(new ByteArrayInputStream(baos.toByteArray()), true);
             return new Texture2D(jmeImage);
         } catch (IOException e) {
             throw new RuntimeException("Failed to convert AWT image to jME Image", e);
@@ -252,7 +248,7 @@ public class TestBitmapFontLayout extends SimpleApplication {
         int width = Math.round(x2 - Math.min(0, x1));
         int height = Math.round(y2 - Math.min(0, y1)); 
         
-        Texture awtText = renderAwtFont(test, width, height, bitmapFont);
+        GlTexture awtText = renderAwtFont(test, width, height, bitmapFont);
         Quad quad = new Quad(width, height);
         geom = new Geometry(test.name + " awt1", quad);
         geom.setMaterial(new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md"));

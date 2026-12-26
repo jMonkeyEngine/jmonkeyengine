@@ -33,9 +33,9 @@ package com.jme3.util.mikktspace;
 
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.*;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.util.*;
+import com.jme3.scene.Mesh;
+import com.jme3.util.TangentUtils;
+import com.jme3.vulkan.scene.Node;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -103,19 +103,10 @@ public class MikktspaceTangentGenerator {
         return tsRes;
     }
 
-    public static void generate(Spatial s){
-        if(s instanceof Node){
-            Node n = (Node)s;
-            for (Spatial child : n.getChildren()) {
-                generate(child);
-            }
-
-        } else if (s instanceof Geometry) {
-            Geometry g = (Geometry) s;
-            Mesh mesh = g.getMesh();
-            boolean success = generateTangents(mesh);
-            if (!success) {
-                logger.log(Level.SEVERE, "Failed to generate tangents for geometry {0}", g.getName());
+    public static void generate(Node n) {
+        for (int c : n.depthFirst()) {
+            if (n.getScene().hasMesh(c) && !generateTangents(n.getScene().getMesh(c))) {
+                logger.severe("Failed to generate tangents for mesh.");
             }
         }
     }
@@ -128,40 +119,8 @@ public class MikktspaceTangentGenerator {
     }
 
     private static boolean generateTangents(Mesh mesh) {
-        Mesh.Mode mode = mesh.getMode();
-        boolean hasTriangles;
-        
-        if (mesh.getBuffer(Type.TexCoord) == null || mesh.getBuffer(Type.Normal) == null) {
-            logger.log(Level.SEVERE, "Tangent generation requires both a normal and texCoord buffer");
-            return false;
-        }    
-        
-        switch (mode) {
-            case Points:
-            case Lines:
-            case LineStrip:
-            case LineLoop:
-                hasTriangles = false; // skip this mesh
-                logger.log(Level.SEVERE, "Tangent generation requires a mesh with Triangles", mode);
-                break;
-
-            case Triangles:
-            case TriangleFan:
-            case TriangleStrip:
-                hasTriangles = true;
-                break;
-
-            case Patch:
-                logger.log(Level.SEVERE, "Tangent generation does not support mesh mode={0}", mode);
-                return false;
-
-            default:
-                logger.log(Level.SEVERE, "Tangent generation isn't implemented for mode={0}", mode);
-                return false;
-        }
-        
-        if (hasTriangles) {
-            MikkTSpaceImpl context = new MikkTSpaceImpl(mesh);
+        if (mesh.getTopology().isTriangular()) {
+            MikkTSpaceContext context = new MikkTSpaceImpl(mesh);
             boolean results = genTangSpaceDefault(context);
             TangentUtils.generateBindPoseTangentsIfNecessary(mesh);
             return results;
@@ -308,11 +267,11 @@ public class MikktspaceTangentGenerator {
         return true;
     }
 
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // it is IMPORTANT that this function is called to evaluate the hash since
     // inlining could potentially reorder instructions and generate different
     // results for the same effective input value fVal.
     //TODO nehon: Wuuttt? something is fishy about this. How the fuck inlining can reorder instructions? Is that a C thing?
+    //TODO codex: 100% agreed. That shouldn't be happening.
     static int findGridCell(final float min, final float max, final float val) {
         final float fIndex = CELLS * ((val - min) / (max - min));
         final int iIndex = (int) fIndex;
@@ -434,12 +393,12 @@ public class MikktspaceTangentGenerator {
             } else {
                 //TODO Nehon: pTempVert is very unlikely to be null...maybe remove this...
                 int[] pTable = Arrays.copyOfRange(piHashTable, piHashOffsets[k], piHashOffsets[k] + iEntries);
-                MergeVertsSlow(piTriList_in_and_out, mikkTSpace, pTable, iEntries);
+                mergeVertsSlow(piTriList_in_and_out, mikkTSpace, pTable, iEntries);
             }
         }
     }
 
-    static void MergeVertsFast(int piTriList_in_and_out[], TmpVert pTmpVert[], final MikkTSpaceContext mikkTSpace, final int iL_in, final int iR_in) {
+    static void MergeVertsFast(int[] piTriList_in_and_out, TmpVert[] pTmpVert, final MikkTSpaceContext mikkTSpace, final int iL_in, final int iR_in) {
         // make bbox        
         float[] fvMin = new float[3];
         float[] fvMax = new float[3];
@@ -560,7 +519,7 @@ public class MikktspaceTangentGenerator {
     }
 
     //TODO Nehon: Used only if an array failed to be allocated... Can't happen in Java...
-    static void MergeVertsSlow(int piTriList_in_and_out[], final MikkTSpaceContext mikkTSpace, final int pTable[], final int iEntries) {
+    static void mergeVertsSlow(int[] piTriList_in_and_out, final MikkTSpaceContext mikkTSpace, final int[] pTable, final int iEntries) {
         // this can be optimized further using a tree structure or more hashing.
         for (int e = 0; e < iEntries; e++) {
             int i = pTable[e];

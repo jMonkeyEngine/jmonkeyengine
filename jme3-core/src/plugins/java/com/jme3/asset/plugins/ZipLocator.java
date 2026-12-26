@@ -84,13 +84,19 @@ public class ZipLocator implements AssetLocator {
 
     @Override
     public AssetInfo locate(AssetManager manager, AssetKey key) {
-        String name = key.getName();
+        String name = key.getPath();
         if(name.startsWith("/"))name=name.substring(1);
         ZipEntry entry = zipfile.getEntry(name);
         if (entry == null)
             return null;
         
         return new JarAssetInfo(manager, key, entry);
+    }
+
+    @Override
+    public AssetInfo locate(AssetKey<?> key) {
+        // the manager attaches itself to the located info
+        return locate(null, key);
     }
 
 }

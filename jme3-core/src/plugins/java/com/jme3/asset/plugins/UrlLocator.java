@@ -68,7 +68,7 @@ public class UrlLocator implements AssetLocator {
 
     @Override
     public AssetInfo locate(AssetManager manager, AssetKey key) {
-        String name = key.getName();
+        String name = key.getPath();
         try{
             //TODO: remove workaround for SDK
 //            URL url = new URL(root, name);
@@ -85,5 +85,10 @@ public class UrlLocator implements AssetLocator {
         }
     }
 
+    @Override
+    public AssetInfo locate(AssetKey<?> key) {
+        // the manager attaches itself to the located info
+        return locate(null, key);
+    }
 
 }

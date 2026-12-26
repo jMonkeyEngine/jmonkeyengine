@@ -31,7 +31,7 @@
  */
 package com.jme3.input.event;
 
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 
 /**
  * Keyboard key event.

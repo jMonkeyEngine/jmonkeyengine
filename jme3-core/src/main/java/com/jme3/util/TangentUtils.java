@@ -31,21 +31,28 @@
  */
 package com.jme3.util;
 
-import static com.jme3.util.BufferUtils.populateFromBuffer;
-import static com.jme3.util.BufferUtils.setInBuffer;
-
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.*;
-import com.jme3.scene.VertexBuffer.Type;
+import com.jme3.math.Vector4f;
+import com.jme3.scene.Mesh;
+import com.jme3.util.struct.*;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
  * Created by Nehon on 03/10/2016.
  */
 public class TangentUtils {
+
+    private static class LineVertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<ColorField> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
+    }
 
     /**
      * A private constructor to inhibit instantiation of this class.
@@ -53,162 +60,145 @@ public class TangentUtils {
     private TangentUtils() {
     }
 
+    /**
+     * Copies the mesh's tangents to its bind pose tangents, if it has both, and bind pose
+     * positions.
+     *
+     * @param mesh the mesh to update (not null)
+     */
     public static void generateBindPoseTangentsIfNecessary(Mesh mesh){
-        if (mesh.getBuffer(VertexBuffer.Type.BindPosePosition) != null) {
-
-            VertexBuffer tangents = mesh.getBuffer(VertexBuffer.Type.Tangent);
-            if (tangents != null) {
-                VertexBuffer bindTangents = new VertexBuffer(VertexBuffer.Type.BindPoseTangent);
-                bindTangents.setupData(VertexBuffer.Usage.CpuOnly,
-                        4,
-                        VertexBuffer.Format.Float,
-                        BufferUtils.clone(tangents.getData()));
-
-                if (mesh.getBuffer(VertexBuffer.Type.BindPoseTangent) != null) {
-                    mesh.clearBuffer(VertexBuffer.Type.BindPoseTangent);
-                }
-                mesh.setBuffer(bindTangents);
-                tangents.setUsage(VertexBuffer.Usage.Stream);
+        if (mesh.containsVertexAttribute(CommonAttributes.bindPosition)
+                && mesh.containsVertexAttribute(CommonAttributes.tangent)
+                && mesh.containsVertexAttribute(CommonAttributes.bindTangent)) {
+            ValueArray<Vector4f> tangents = mesh.getVertexAttribute(CommonAttributes.tangent).values();
+            ValueArray<Vector4f> bindTangents = mesh.getVertexAttribute(CommonAttributes.bindTangent).values();
+            Vector4f tangent = new Vector4f();
+            for (int i = 0, n = tangents.length(); i < n; i++) {
+                bindTangents.set(i, tangents.get(i, tangent));
+            }
+            try (Commands.Session session = Commands.acquire()) {
+                bindTangents.getStructArray().getBuffer().flushCache(session.get());
             }
         }
     }
 
-    public static Mesh genTbnLines(Mesh mesh, float scale) {
-        if (mesh.getBuffer(Type.Tangent) == null) {
-            return genNormalLines(mesh, scale);
+    public static Mesh genTbnLines(MemoryAllocator allocator, Mesh mesh, float scale) {
+        if (!mesh.containsVertexAttribute(CommonAttributes.tangent)) {
+            return genNormalLines(allocator, mesh, scale);
         } else {
-            return genTangentLines(mesh, scale);
+            return genTangentLines(allocator, mesh, scale);
         }
     }
 
-    public static Mesh genNormalLines(Mesh mesh, float scale) {
-        FloatBuffer vertexBuffer = (FloatBuffer) mesh.getBuffer(Type.Position).getData();
-        FloatBuffer normalBuffer = (FloatBuffer) mesh.getBuffer(Type.Normal).getData();
+    public static Mesh genNormalLines(MemoryAllocator allocator, Mesh mesh, float scale) {
+        FieldArray<? extends ValueField<Vector3f>> positions = mesh.getPosition();
+        FieldArray<? extends ValueField<Vector3f>> normals = mesh.getVertexAttribute(CommonAttributes.normal);
 
         ColorRGBA originColor = ColorRGBA.White;
         ColorRGBA normalColor = ColorRGBA.Blue;
 
-        Mesh lineMesh = new Mesh();
-        lineMesh.setMode(Mesh.Mode.Lines);
+        int vertexCount = positions.length();
+        StructList<LineVertex> lineVertices = MeshBuffers.createVertices(allocator, new LineVertex(), vertexCount * 2);
 
         Vector3f origin = new Vector3f();
         Vector3f point = new Vector3f();
 
-        FloatBuffer lineVertex = BufferUtils.createFloatBuffer(vertexBuffer.limit() * 2);
-        FloatBuffer lineColor = BufferUtils.createFloatBuffer(vertexBuffer.limit() / 3 * 4 * 2);
-
-        for (int i = 0; i < vertexBuffer.limit() / 3; i++) {
-            populateFromBuffer(origin, vertexBuffer, i);
-            populateFromBuffer(point, normalBuffer, i);
+        for (int i = 0; i < vertexCount; i++) {
+            positions.index(i).get(origin);
+            normals.index(i).get(point);
 
             int index = i * 2;
 
-            setInBuffer(origin, lineVertex, index);
-            setInBuffer(originColor, lineColor, index);
+            setLineVertex(lineVertices, index, origin, originColor);
 
             point.multLocal(scale);
             point.addLocal(origin);
-            setInBuffer(point, lineVertex, index + 1);
-            setInBuffer(normalColor, lineColor, index + 1);
+            setLineVertex(lineVertices, index + 1, point, normalColor);
+        }
+        try (Commands.Session session = Commands.acquire()) {
+            lineVertices.getBuffer().flushCache(session.get());
         }
 
-        lineMesh.setBuffer(Type.Position, 3, lineVertex);
-        lineMesh.setBuffer(Type.Color, 4, lineColor);
-
-        lineMesh.setStatic();
-        // lineMesh.setInterleaved();
+        BasicMesh lineMesh = new BasicMesh();
+        lineMesh.setTopology(Topology.LineList);
+        lineMesh.addVertexBuffer(lineVertices);
+        lineMesh.updateBound();
         return lineMesh;
     }
 
-    public static Mesh genTangentLines(Mesh mesh, float scale) {
-        FloatBuffer vertexBuffer = (FloatBuffer) mesh.getBuffer(Type.Position).getData();
-        FloatBuffer normalBuffer = (FloatBuffer) mesh.getBuffer(Type.Normal).getData();
-        FloatBuffer tangentBuffer = (FloatBuffer) mesh.getBuffer(Type.Tangent).getData();
-
-        FloatBuffer binormalBuffer = null;
-        if (mesh.getBuffer(Type.Binormal) != null) {
-            binormalBuffer = (FloatBuffer) mesh.getBuffer(Type.Binormal).getData();
-        }
+    public static Mesh genTangentLines(MemoryAllocator allocator, Mesh mesh, float scale) {
+        FieldArray<? extends ValueField<Vector3f>> positions = mesh.getPosition();
+        FieldArray<? extends ValueField<Vector3f>> normals = mesh.getVertexAttribute(CommonAttributes.normal);
+        FieldArray<? extends ValueField<Vector4f>> tangents = mesh.getVertexAttribute(CommonAttributes.tangent);
 
         ColorRGBA originColor = ColorRGBA.White;
         ColorRGBA tangentColor = ColorRGBA.Red;
         ColorRGBA binormalColor = ColorRGBA.Green;
         ColorRGBA normalColor = ColorRGBA.Blue;
 
-        Mesh lineMesh = new Mesh();
-        lineMesh.setMode(Mesh.Mode.Lines);
+        int vertexCount = positions.length();
+        StructList<LineVertex> lineVertices = MeshBuffers.createVertices(allocator, new LineVertex(), vertexCount * 4);
+        int[] lineIndex = new int[vertexCount * 6];
 
         Vector3f origin = new Vector3f();
         Vector3f point = new Vector3f();
         Vector3f tangent = new Vector3f();
         Vector3f normal = new Vector3f();
+        Vector4f tangent4 = new Vector4f();
 
-        IntBuffer lineIndex = BufferUtils.createIntBuffer(vertexBuffer.limit() / 3 * 6);
-        FloatBuffer lineVertex = BufferUtils.createFloatBuffer(vertexBuffer.limit() * 4);
-        FloatBuffer lineColor = BufferUtils.createFloatBuffer(vertexBuffer.limit() / 3 * 4 * 4);
-
-        boolean hasParity = mesh.getBuffer(Type.Tangent).getNumComponents() == 4;
-        float tangentW = 1;
-
-        for (int i = 0; i < vertexBuffer.limit() / 3; i++) {
-            populateFromBuffer(origin, vertexBuffer, i);
-            populateFromBuffer(normal, normalBuffer, i);
-
-            if (hasParity) {
-                tangent.x = tangentBuffer.get(i * 4);
-                tangent.y = tangentBuffer.get(i * 4 + 1);
-                tangent.z = tangentBuffer.get(i * 4 + 2);
-                tangentW = tangentBuffer.get(i * 4 + 3);
-            } else {
-                populateFromBuffer(tangent, tangentBuffer, i);
-            }
+        for (int i = 0; i < vertexCount; i++) {
+            positions.index(i).get(origin);
+            normals.index(i).get(normal);
+            tangents.index(i).get(tangent4);
+            tangent.set(tangent4.x, tangent4.y, tangent4.z);
+            float tangentW = tangent4.w;
 
             int index = i * 4;
 
             int id = i * 6;
-            lineIndex.put(id, index);
-            lineIndex.put(id + 1, index + 1);
-            lineIndex.put(id + 2, index);
-            lineIndex.put(id + 3, index + 2);
-            lineIndex.put(id + 4, index);
-            lineIndex.put(id + 5, index + 3);
+            lineIndex[id] = index;
+            lineIndex[id + 1] = index + 1;
+            lineIndex[id + 2] = index;
+            lineIndex[id + 3] = index + 2;
+            lineIndex[id + 4] = index;
+            lineIndex[id + 5] = index + 3;
 
-            setInBuffer(origin, lineVertex, index);
-            setInBuffer(originColor, lineColor, index);
+            setLineVertex(lineVertices, index, origin, originColor);
 
             point.set(tangent);
             point.multLocal(scale);
             point.addLocal(origin);
-            setInBuffer(point, lineVertex, index + 1);
-            setInBuffer(tangentColor, lineColor, index + 1);
+            setLineVertex(lineVertices, index + 1, point, tangentColor);
 
             // wvBinormal = cross(wvNormal, wvTangent) * -inTangent.w
-            if (binormalBuffer == null) {
-                normal.cross(tangent, point);
-                point.multLocal(-tangentW);
-                point.normalizeLocal();
-            } else {
-                populateFromBuffer(point, binormalBuffer, i);
-            }
+            normal.cross(tangent, point);
+            point.multLocal(-tangentW);
+            point.normalizeLocal();
 
             point.multLocal(scale);
             point.addLocal(origin);
-            setInBuffer(point, lineVertex, index + 2);
-            setInBuffer(binormalColor, lineColor, index + 2);
+            setLineVertex(lineVertices, index + 2, point, binormalColor);
 
             point.set(normal);
             point.multLocal(scale);
             point.addLocal(origin);
-            setInBuffer(point, lineVertex, index + 3);
-            setInBuffer(normalColor, lineColor, index + 3);
+            setLineVertex(lineVertices, index + 3, point, normalColor);
+        }
+        try (Commands.Session session = Commands.acquire()) {
+            lineVertices.getBuffer().flushCache(session.get());
         }
 
-        lineMesh.setBuffer(Type.Index, 1, lineIndex);
-        lineMesh.setBuffer(Type.Position, 3, lineVertex);
-        lineMesh.setBuffer(Type.Color, 4, lineColor);
-
-        lineMesh.setStatic();
-        // lineMesh.setInterleaved();
+        BasicMesh lineMesh = new BasicMesh();
+        lineMesh.setTopology(Topology.LineList);
+        lineMesh.addVertexBuffer(lineVertices);
+        lineMesh.setIndexBuffer(MeshBuffers.createIndices(allocator, lineIndex));
+        lineMesh.updateBound();
         return lineMesh;
+    }
+
+    private static void setLineVertex(StructList<LineVertex> vertices, int index, Vector3f position, ColorRGBA color) {
+        LineVertex vertex = vertices.index(index);
+        vertex.position.getField().set(position);
+        vertex.color.getField().set(color);
     }
 }

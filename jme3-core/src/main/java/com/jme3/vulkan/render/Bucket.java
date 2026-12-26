@@ -1,0 +1,52 @@
+package com.jme3.vulkan.render;
+
+import com.jme3.math.Vector3f;
+import com.jme3.renderer.ViewPort;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.material.experimental.ShadingTechnique;
+
+import java.util.List;
+
+public interface Bucket {
+
+    void render(CommandBuffer cmd, ViewPort vp, RenderList.Section available, List<ShadingTechnique> techniques);
+
+    Bucket OPAQUE = (cmd, vp, available, techniques) -> {
+        Vector3f vec1 = new Vector3f();
+        Vector3f vec2 = new Vector3f();
+        available.sort((a, b) -> {
+            vp.getScene().getWorldTranslation(a, vec1);
+            vp.getScene().getWorldTranslation(b, vec2);
+            Vector3f camLoc = vp.getCamera().getLocation();
+            return Float.compare(camLoc.distanceSquared(vec1), camLoc.distanceSquared(vec2));
+        });
+        for (ShadingTechnique t : techniques) {
+            if (available.isEmpty()) {
+                break;
+            }
+            t.render(cmd, vp, available.partition(t::select));
+        }
+    };
+
+    Bucket TRANSPARENT = (cmd, vp, available, techniques) -> {
+        Vector3f vec1 = new Vector3f();
+        Vector3f vec2 = new Vector3f();
+        available.sort((a, b) -> {
+            vp.getScene().getWorldTranslation(a, vec1);
+            vp.getScene().getWorldTranslation(b, vec2);
+            Vector3f camLoc = vp.getCamera().getLocation();
+            return Float.compare(camLoc.distanceSquared(vec2), camLoc.distanceSquared(vec1));
+        });
+        nodeLoop: while (!available.isEmpty()) {
+            RenderList.Section s = available.take(1);
+            for (ShadingTechnique t : techniques) {
+                if (t.select(s.get(0))) {
+                    t.render(cmd, vp, s);
+                    continue nodeLoop;
+                }
+            }
+            break;
+        }
+    };
+
+}

@@ -31,84 +31,73 @@
  */
 package com.jme3.light;
 
-import com.jme3.bounding.*;
-import com.jme3.environment.EnvironmentCamera;
-import com.jme3.environment.LightProbeFactory;
+import com.jme3.bounding.BoundingBox;
+import com.jme3.bounding.BoundingSphere;
+import com.jme3.bounding.BoundingVolume;
 import com.jme3.export.*;
-import com.jme3.math.*;
-import com.jme3.renderer.Camera;
-import com.jme3.scene.Spatial;
-import com.jme3.texture.TextureCubeMap;
+import com.jme3.math.Matrix4f;
+import com.jme3.math.Vector3f;
+import com.jme3.renderer.camera.Camera;
+import com.jme3.texture.Texture;
 import com.jme3.util.TempVars;
 
 import java.io.IOException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
  * A LightProbe is not exactly a light. It holds environment map information used for Image Based Lighting.
- * This is used for indirect lighting in the Physically Based Rendering pipeline.
+ * This is used for indirect lighting in the Physically Based Rendering pipeline. Unlike
+ * {@link Light lights}, probes are not part of a scene's {@link Lights}.
  * <p>
  * A light probe has a position in world space. This is the position from where the Environment Map are rendered.
  * There are two environment data structure  held by the LightProbe :
  * - The irradiance spherical harmonics factors (used for indirect diffuse lighting in the PBR pipeline).
  * - The prefiltered environment map (used for indirect specular lighting and reflection in the PBE pipeline).
  * Note that when instantiating the LightProbe, both of those structures are null.
- * To compute them see
- * {@link com.jme3.environment.LightProbeFactory#makeProbe(com.jme3.environment.EnvironmentCamera, com.jme3.scene.Spatial)}
- * and {@link EnvironmentCamera}.
+ * To compute them see {@link com.jme3.environment.FastLightProbeFactory} and the
+ * {@link com.jme3.environment.baker environment bakers}.
  * <p>
- * The light probe has an area of effect centered on its position. It can have a Spherical area or an Oriented Box area
+ * The light probe has an area of effect centered on its position.
  * <p>
  * A LightProbe will only be taken into account when it's marked as ready and enabled.
  * A light probe is ready when it has valid environment map data set.
- * Note that you should never call setReady yourself.
+ * <p>
+ * The prefiltered map is a device texture, which is not saved: a loaded probe is not ready
+ * until its map is baked again.
  *
- * @see LightProbeFactory
- * @see EnvironmentCamera
  * @author nehon
  */
-public class LightProbe extends Light implements Savable {
+public class LightProbe implements Savable {
 
-    private static final Logger logger = Logger.getLogger(LightProbe.class.getName());
     public static final Matrix4f FALLBACK_MATRIX = new Matrix4f(
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1);
 
     private Vector3f[] shCoefficients;
-    private TextureCubeMap prefilteredEnvMap;
+    private Texture prefilteredEnvMap;
     private ProbeArea area = new SphereProbeArea(Vector3f.ZERO, 1.0f);
     private boolean ready = false;
+    private boolean enabled = true;
     private Vector3f position = new Vector3f();
     private int nbMipMaps;
 
-    public enum AreaType{
-        Spherical,
-        OrientedBox
-    }
-
-    /**
-     * Empty constructor used for serialization.
-     * You should never call it, use 
-     * {@link com.jme3.environment.LightProbeFactory#makeProbe(com.jme3.environment.EnvironmentCamera, com.jme3.scene.Spatial)}
-     * instead.
-     */
     public LightProbe() {
     }
 
     /**
-     * returns the prefiltered environment map texture of this light probe
-     * Note that this Texture may not have image data yet if the LightProbe is not ready
-     * @return the prefiltered environment map
+     * Returns the prefiltered environment map texture.
+     *
+     * @return the prefiltered cube map, or null
      */
-    public TextureCubeMap getPrefilteredEnvMap() {
+    public Texture getPrefilteredEnvMap() {
         return prefilteredEnvMap;
     }
 
     /**
-     * Sets the prefiltered environment map
-     * @param prefilteredEnvMap the prefiltered environment map
+     * Sets the prefiltered environment map, which the probe does not own.
+     *
+     * @param prefilteredEnvMap the prefiltered cube map, mip level {@code m} of {@code n}
+     *                          filtered for the roughness {@code (m / (n - 1))²}
      */
-    public void setPrefilteredMap(TextureCubeMap prefilteredEnvMap) {
+    public void setPrefilteredMap(Texture prefilteredEnvMap) {
         this.prefilteredEnvMap = prefilteredEnvMap;
     }
 
@@ -129,23 +118,18 @@ public class LightProbe extends Light implements Savable {
      * (cx, cy, cz) is the roll rotation axis
      * Like in a standard 3x3 rotation matrix.
      * It's also the valid rotation matrix of the probe in world space.
-     * Note that for the Spherical Probe area this part is a 3x3 identity matrix.
+     * Note that for the Sphere area setting the rotation is a waste of data.
      * <p>
      * (px, py, pz) is the position of the center of the probe in world space
      * Like in a valid 4x4 transform matrix.
      * <p>
      * (sx, sy, sy) is the extent of the probe ( the scale )
-     * In a standard transform matrix, the scale is applied to the rotation matrix part.
-     * In the shader, we need the rotation and the scale to be separated. Doing so avoids extracting
-     * the scale from a classic transform matrix in the shader.
+     * In a standard transform matrix the scale is applied to the rotation matrix part.
+     * In the shader we need the rotation and the scale to be separated, doing this avoid to extract
+     * the scale from a classic transform matrix in the shader
      * <p>
-     * (sp) is a special entry, it contains the packed number of mip maps of the probe and the inverse radius for the probe.
-     * since the inverse radius in lower than 1, it's packed in the decimal part of the float.
-     * The number of mip maps is packed in the integer part of the float.
-     * (ie: for 6 mip maps and a radius of 3, sp= 6.3333333)
-     * <p>
-     * The radius is obvious for a SphereProbeArea,
-     * but in the case of an OrientedBoxProbeArea it's the max of the extent vector's components.
+     * (sp) is a special entry, it contains the number of mip maps of the prefiltered env map
+     * and the inverse radius of the probe (integer part is the mip count, fractional part 1/radius)
      *
      * @return the pre-existing matrix
      */
@@ -158,82 +142,68 @@ public class LightProbe extends Light implements Savable {
 
     @Override
     public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
         OutputCapsule oc = ex.getCapsule(this);
         oc.write(shCoefficients, "shCoeffs", null);
-        oc.write(prefilteredEnvMap, "prefilteredEnvMap", null);
         oc.write(position, "position", null);
         oc.write(area, "area", new SphereProbeArea(Vector3f.ZERO, 1.0f));
-        oc.write(ready, "ready", false);
         oc.write(nbMipMaps, "nbMipMaps", 0);
+        oc.write(enabled, "enabled", true);
     }
 
     @Override
     public void read(JmeImporter im) throws IOException {
-        super.read(im);
         InputCapsule ic = im.getCapsule(this);
-
-        prefilteredEnvMap = (TextureCubeMap) ic.readSavable("prefilteredEnvMap", null);
-        position = (Vector3f) ic.readSavable("position", null);
-        area = (ProbeArea)ic.readSavable("area", null);
-        if(area == null) {
-            // retro compatibility
-            BoundingSphere bounds = (BoundingSphere) ic.readSavable("bounds", new BoundingSphere(1.0f, Vector3f.ZERO));
-            area = new SphereProbeArea(bounds.getCenter(), bounds.getRadius());
+        position = (Vector3f) ic.readSavable("position", new Vector3f());
+        area = (ProbeArea) ic.readSavable("area", null);
+        if (area == null) {
+            // probes saved with bounds rather than an area get the default area
+            area = new SphereProbeArea(Vector3f.ZERO, 1.0f);
         }
         area.setCenter(position);
         nbMipMaps = ic.readInt("nbMipMaps", 0);
-        ready = ic.readBoolean("ready", false);
-
+        enabled = ic.readBoolean("enabled", true);
         Savable[] coeffs = ic.readSavableArray("shCoeffs", null);
         if (coeffs == null) {
-            ready = false;
-            logger.log(Level.WARNING, "LightProbe is missing parameters, it should be recomputed. Please use lightProbeFactory.updateProbe()");
+            shCoefficients = null;
         } else {
             shCoefficients = new Vector3f[coeffs.length];
             for (int i = 0; i < coeffs.length; i++) {
                 shCoefficients[i] = (Vector3f) coeffs[i];
             }
         }
+        // the prefiltered map is not saved, so it must be baked again
+        prefilteredEnvMap = null;
+        ready = false;
     }
 
     /**
-     * returns the bounding volume of this LightProbe
-     * @return a bounding volume.
-     * @deprecated use {@link LightProbe#getArea()}
+     * @return the bounding sphere of a spherical probe area
+     * @deprecated use {@link #getArea()}
      */
     @Deprecated
     public BoundingVolume getBounds() {
-        return new BoundingSphere(area.getRadius(), ((SphereProbeArea)area).getCenter());
+        return new BoundingSphere(area.getRadius(), ((SphereProbeArea) area).getCenter());
     }
 
     public ProbeArea getArea() {
         return area;
     }
 
-    public void setAreaType(AreaType type){
-        switch (type){
-            case Spherical:
-                area = new SphereProbeArea(Vector3f.ZERO, 1.0f);
-                break;
-            case OrientedBox:
-                area = new OrientedBoxProbeArea(new Transform());
-                break;
-        }
+    /**
+     * Sets the area of effect of this probe, which is moved to the probe's position.
+     *
+     * @param area area of effect (not null)
+     */
+    public void setArea(ProbeArea area) {
+        this.area = area;
         area.setCenter(position);
     }
 
-    public AreaType getAreaType(){
-        if(area instanceof SphereProbeArea){
-            return AreaType.Spherical;
-        }
-        return AreaType.OrientedBox;
-    }
-
     /**
-     * return true if the LightProbe is ready, meaning the Environment maps have
+     * Return true if the LightProbe is ready, meaning the Environment maps have
      * been loaded or rendered and are ready to be used by a material
-     * @return the LightProbe ready state
+     *
+     * @return true if ready, otherwise false
      */
     public boolean isReady() {
         return ready;
@@ -243,12 +213,27 @@ public class LightProbe extends Light implements Savable {
      * Don't call this method directly.
      * It's meant to be called by additional systems that will load or render
      * the Environment maps of the LightProbe
-     * @param ready the ready state of the LightProbe.
+     *
+     * @param ready the desired state (default=false)
      */
     public void setReady(boolean ready) {
         this.ready = ready;
     }
 
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    /**
+     * Returns the spherical harmonics coefficients, prepared for shaders with
+     * {@link com.jme3.environment.baker.SphericalHarmonics#prepare}.
+     *
+     * @return the 9 coefficients, or null
+     */
     public Vector3f[] getShCoeffs() {
         return shCoefficients;
     }
@@ -259,6 +244,7 @@ public class LightProbe extends Light implements Savable {
 
     /**
      * Returns the position of the LightProbe in world space
+     *
      * @return the world-space position
      */
     public Vector3f getPosition() {
@@ -267,6 +253,7 @@ public class LightProbe extends Light implements Savable {
 
     /**
      * Sets the position of the LightProbe in world space
+     *
      * @param position the world-space position
      */
     public void setPosition(Vector3f position) {
@@ -282,41 +269,22 @@ public class LightProbe extends Light implements Savable {
         this.nbMipMaps = nbMipMaps;
     }
 
-    @Override
     public boolean intersectsBox(BoundingBox box, TempVars vars) {
         return area.intersectsBox(box, vars);
     }
 
-    @Override
     public boolean intersectsFrustum(Camera camera, TempVars vars) {
         return area.intersectsFrustum(camera, vars);
     }
 
-    @Override
     public boolean intersectsSphere(BoundingSphere sphere, TempVars vars) {
         return area.intersectsSphere(sphere, vars);
     }
 
     @Override
-    protected void computeLastDistance(Spatial owner) {
-        if (owner.getWorldBound() != null) {
-            BoundingVolume bv = owner.getWorldBound();
-            lastDistance = bv.distanceSquaredTo(position);
-        } else {
-            lastDistance = owner.getWorldTranslation().distanceSquared(position);
-        }
-    }
-
-    @Override
-    public Type getType() {
-        return Type.Probe;
-    }
-
-    @Override
     public String toString() {
         return getClass().getSimpleName()
-                + "[name=" + name
-                + ", position=" + position
+                + "[position=" + position
                 + ", area=" + area
                 + ", enabled=" + enabled
                 + "]";

@@ -895,7 +895,7 @@ public class Tweens {
         }
     }
 
-    private static class Invert extends AbstractTween implements ContainsTweens {
+    private static class Invert extends AbstractTween implements ContainsTweens, JmeCloneable {
 
         private Tween[] delegate = new Tween[1];
 
@@ -905,8 +905,16 @@ public class Tweens {
         }
 
         @Override
+        public Object jmeClone() {
+            try {
+                return super.clone();
+            } catch (CloneNotSupportedException exception) {
+                throw new RuntimeException(exception);
+            }
+        }
+
+        @Override
         public void cloneFields(Cloner cloner, Object original) {
-            super.cloneFields(cloner, original);
             delegate = cloneTweens(cloner, delegate);
         }
 

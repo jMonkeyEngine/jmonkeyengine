@@ -36,7 +36,7 @@ import com.jme3.app.*;
 import com.jme3.asset.plugins.FileLocator;
 import com.jme3.asset.plugins.UrlLocator;
 import com.jme3.bounding.BoundingBox;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.math.*;

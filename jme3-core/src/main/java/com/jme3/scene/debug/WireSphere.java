@@ -34,80 +34,61 @@ package com.jme3.scene.debug;
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.VertexBuffer.Format;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.scene.VertexBuffer.Usage;
-import com.jme3.util.BufferUtils;
+import com.jme3.util.struct.OptimalStruct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
-
-public class WireSphere extends Mesh {
+/**
+ * A sphere, centered at the origin, drawn as two great circles and a stack of
+ * parallel circles, as lines.
+ */
+public class WireSphere extends BasicMesh {
 
     private static final int samples = 30;
     private static final int zSamples = 10;
 
-    public WireSphere() {
-        this(1);
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
-    public WireSphere(float radius) {
-        updatePositions(radius);
-        ShortBuffer ib = BufferUtils.createShortBuffer(samples * 2 * 2 + zSamples * samples * 2 /*+ 3 * 2*/);
-        setBuffer(Type.Index, 2, ib);
+    private final StructList<Vertex> vertices;
 
-//        ib.put(new byte[]{
-//            (byte) 0, (byte) 1,
-//            (byte) 2, (byte) 3,
-//            (byte) 4, (byte) 5,
-//        });
+    public WireSphere(MemoryAllocator allocator) {
+        this(allocator, 1);
+    }
 
-//        int curNum = 3 * 2;
+    public WireSphere(MemoryAllocator allocator, float radius) {
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), samples * 2 + samples * zSamples);
+        addVertexBuffer(vertices);
+        setTopology(Topology.LineList);
+
+        // each circle is a closed loop of line segments
+        int[] indices = new int[samples * 2 * 2 + zSamples * samples * 2];
+        int n = 0;
         int curNum = 0;
         for (int j = 0; j < 2 + zSamples; j++) {
             for (int i = curNum; i < curNum + samples - 1; i++) {
-                ib.put((short) i).put((short) (i + 1));
+                indices[n++] = i;
+                indices[n++] = i + 1;
             }
-            ib.put((short) (curNum + samples - 1)).put((short) curNum);
+            indices[n++] = curNum + samples - 1;
+            indices[n++] = curNum;
             curNum += samples;
         }
+        setIndexBuffer(MeshBuffers.createIndices(allocator, indices));
 
-        setMode(Mode.Lines);
-
-        updateBound();
-        updateCounts();
+        updatePositions(radius);
     }
 
     public void updatePositions(float radius) {
-        VertexBuffer pvb = getBuffer(Type.Position);
-        FloatBuffer pb;
-
-        if (pvb == null) {
-            pvb = new VertexBuffer(Type.Position);
-            pb = BufferUtils.createVector3Buffer(samples * 2 + samples * zSamples /*+ 6 * 3*/);
-            pvb.setupData(Usage.Dynamic, 3, Format.Float, pb);
-            setBuffer(pvb);
-        } else {
-            pb = (FloatBuffer) pvb.getData();
-        }
-
-        pb.rewind();
-
-        // X axis
-//        pb.put(radius).put(0).put(0);
-//        pb.put(-radius).put(0).put(0);
-//
-//        // Y axis
-//        pb.put(0).put(radius).put(0);
-//        pb.put(0).put(-radius).put(0);
-//
-//        // Z axis
-//        pb.put(0).put(0).put(radius);
-//        pb.put(0).put(0).put(-radius);
-
+        Vector3f tmp = new Vector3f();
+        int v = 0;
         /*
          * Update vertex positions for the great circle in the X-Y plane.
          */
@@ -116,7 +97,7 @@ public class WireSphere extends Mesh {
         for (int i = 0; i < samples; i++) {
             float x = radius * FastMath.cos(angle);
             float y = radius * FastMath.sin(angle);
-            pb.put(x).put(y).put(0);
+            vertices.index(v++).position.getField().set(tmp.set(x, y, 0));
             angle += rate;
         }
         /*
@@ -126,7 +107,7 @@ public class WireSphere extends Mesh {
         for (int i = 0; i < samples; i++) {
             float x = radius * FastMath.cos(angle);
             float y = radius * FastMath.sin(angle);
-            pb.put(0).put(x).put(y);
+            vertices.index(v++).position.getField().set(tmp.set(0, x, y));
             angle += rate;
         }
         /*
@@ -142,12 +123,16 @@ public class WireSphere extends Mesh {
             for (int i = 0; i < samples; i++) {
                 float x = radius * FastMath.cos(angle);
                 float y = radius * FastMath.sin(angle);
-                pb.put(x * scale).put(zHeight).put(y * scale);
+                vertices.index(v++).position.getField().set(tmp.set(x * scale, zHeight, y * scale));
                 angle += rate;
             }
             zHeight += zRate;
             b += rb;
         }
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
+        updateBound();
     }
 
     /**
@@ -159,19 +144,4 @@ public class WireSphere extends Mesh {
         updatePositions(bsph.getRadius());
     }
 
-    /**
-     * Create a geometry suitable for visualizing the specified bounding sphere.
-     *
-     * @param bsph the bounding sphere (not null)
-     * @return a new Geometry instance in world space
-     */
-    public static Geometry makeGeometry(BoundingSphere bsph) {
-        WireSphere mesh = new WireSphere(bsph.getRadius());
-        Geometry result = new Geometry("bounding sphere", mesh);
-
-        Vector3f center = bsph.getCenter();
-        result.setLocalTranslation(center);
-
-        return result;
-    }
 }

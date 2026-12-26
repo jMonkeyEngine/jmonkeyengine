@@ -35,7 +35,7 @@ package com.jme3.input.android;
 import android.view.MotionEvent;
 
 import com.jme3.cursors.plugins.JmeCursor;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.InputEvent;
 import com.jme3.input.event.MouseButtonEvent;

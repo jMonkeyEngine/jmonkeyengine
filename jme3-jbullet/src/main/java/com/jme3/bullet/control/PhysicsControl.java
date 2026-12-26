@@ -32,7 +32,6 @@
 package com.jme3.bullet.control;
 
 import com.jme3.bullet.PhysicsSpace;
-import com.jme3.scene.control.Control;
 
 /**
  * An interface for a scene-graph control that links a physics object to a

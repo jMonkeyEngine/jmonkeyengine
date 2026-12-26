@@ -32,17 +32,18 @@
 
 package jme3test.helloworld;
 
-import com.jme3.app.SimpleApplication;
-import com.jme3.material.Material;
+import com.jme3.example.SimpleApplication;
 import com.jme3.math.ColorRGBA;
-import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
+import com.jme3.math.Quaternion;
 import com.jme3.scene.shape.Box;
+import com.jme3.vulkan.material.experimental.UnshadedTechnique;
+import com.jme3.vulkan.scene.Node;
+import com.jme3.vulkan.scene.properties.BaseColor;
+import com.jme3.window.AppRunner;
 
 /** Sample 2 - How to use nodes as handles to manipulate objects in the scene.
  * You can rotate, translate, and scale objects by manipulating their parent nodes.
- * The Root Node is special: Only what is attached to the Root Node appears in the scene. */
+ * Root nodes are special: only what is attached to a root node appears in the scene. */
 public class HelloNode extends SimpleApplication {
 
     public static void main(String[] args){
@@ -51,35 +52,38 @@ public class HelloNode extends SimpleApplication {
     }
 
     @Override
-    public void simpleInitApp() {
+    protected void simpleInit(AppRunner runner) {
 
         /* create a blue box at coordinates (1,-1,1) */
-        Box box1 = new Box(1,1,1);
-        Geometry blue = new Geometry("Box", box1);
-        blue.setLocalTranslation(new Vector3f(1,-1,1));
-        Material mat1 = new Material(assetManager, 
-                "Common/MatDefs/Misc/Unshaded.j3md");
-        mat1.setColor("Color", ColorRGBA.Blue);
-        blue.setMaterial(mat1);
+        Box box1 = new Box(engine, 1f, 1f, 1f);
+        Node blue = scene.createNode();
+        blue.setMesh(box1);
+        blue.setTag(UnshadedTechnique.TAG);
+        blue.setTranslation(1f, -1f, 1f);
+        blue.set(BaseColor.class, ColorRGBA.Blue);
 
-        /* create a red box straight above the blue one at (1,3,1) */
-        Box box2 = new Box(1,1,1);      
-        Geometry red = new Geometry("Box", box2);
-        red.setLocalTranslation(new Vector3f(1,3,1));
-        Material mat2 = new Material(assetManager, 
-                "Common/MatDefs/Misc/Unshaded.j3md");
-        mat2.setColor("Color", ColorRGBA.Red);
-        red.setMaterial(mat2);
+        /* create a red box at coordinates (1,3,1) */
+        Box box2 = new Box(engine, 1f, 1f, 1f);
+        Node red = scene.createNode();
+        red.setMesh(box2);
+        red.setTag(UnshadedTechnique.TAG);
+        red.setTranslation(1f, 3f, 1f);
+        red.set(BaseColor.class, ColorRGBA.Red);
 
-        /* Create a pivot node at (0,0,0) and attach it to the root node */
-        Node pivot = new Node("pivot");
-        rootNode.attachChild(pivot); // put this node in the scene
-
-        /* Attach the two boxes to the *pivot* node. (And transitively to the root node.) */
+        /* Create a pivot node at (0,0,0) and make it a root */
+        Node pivot = scene.createRootNode();
         pivot.attachChild(blue);
         pivot.attachChild(red);
+
         /* Rotate the pivot node: Note that both boxes have rotated! */
-        pivot.rotate(.4f,.4f,0f);
+        pivot.rotate(new Quaternion().fromAngles(.4f, .4f, 0f));
+
     }
+
+    @Override
+    protected void simpleUpdate(AppRunner runner) {
+        // nothing to do here yet
+    }
+
 }
 

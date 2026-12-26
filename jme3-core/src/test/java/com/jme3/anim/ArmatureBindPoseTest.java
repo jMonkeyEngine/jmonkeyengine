@@ -31,7 +31,6 @@
  */
 package com.jme3.anim;
 
-import com.jme3.anim.util.JointModelTransform;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;

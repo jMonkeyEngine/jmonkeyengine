@@ -31,9 +31,6 @@
  */
 package com.jme3.scene.plugins.fbx.node;
 
-import com.jme3.animation.AnimControl;
-import com.jme3.animation.Skeleton;
-import com.jme3.animation.SkeletonControl;
 import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
@@ -42,14 +39,7 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.queue.RenderQueue.Bucket;
-import com.jme3.renderer.queue.RenderQueue.ShadowMode;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.Spatial.CullHint;
-import com.jme3.scene.debug.SkeletonDebugger;
 import com.jme3.scene.plugins.fbx.anim.FbxAnimCurveNode;
 import com.jme3.scene.plugins.fbx.anim.FbxCluster;
 import com.jme3.scene.plugins.fbx.anim.FbxLimbNode;
@@ -60,7 +50,7 @@ import com.jme3.scene.plugins.fbx.material.FbxMaterial;
 import com.jme3.scene.plugins.fbx.material.FbxTexture;
 import com.jme3.scene.plugins.fbx.mesh.FbxMesh;
 import com.jme3.scene.plugins.fbx.obj.FbxObject;
-import com.jme3.util.IntMap;
+import com.jme3.util.collections.IntMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

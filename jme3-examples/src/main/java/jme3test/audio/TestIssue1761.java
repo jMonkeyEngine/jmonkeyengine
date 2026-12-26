@@ -31,7 +31,6 @@
  */
 package jme3test.audio;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.asset.plugins.UrlLocator;
 import com.jme3.audio.AudioData;
 import com.jme3.audio.AudioNode;

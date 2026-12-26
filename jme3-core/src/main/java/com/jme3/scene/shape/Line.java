@@ -31,53 +31,52 @@
  */
 package com.jme3.scene.shape;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.VertexBuffer.Type;
-import java.io.IOException;
-import java.nio.FloatBuffer;
+import com.jme3.util.struct.OptimalStruct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
  * A simple line implementation with a start and an end.
  * 
  * @author Brent Owens
  */
-public class Line extends Mesh {
+public class Line extends BasicMesh {
 
-    private Vector3f start = new Vector3f();
-    private Vector3f end = new Vector3f();
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+    }
+
+    private final Vector3f start = new Vector3f();
+    private final Vector3f end = new Vector3f();
+    private final StructList<Vertex> vertices;
 
     /**
-     * No-argument constructor needed by SavableClassUtil.
+     * @param allocator allocates the line's vertex and index buffers
+     * @param start the mesh location of the start (not null, unaffected)
+     * @param end the mesh location of the end (not null, unaffected)
      */
-    protected Line() {
-    }
-
-    public Line(Vector3f start, Vector3f end) {
-        setMode(Mode.Lines);
-        updateGeometry(start, end);
-    }
-
-    protected void updateGeometry(Vector3f start, Vector3f end) {
-        this.start.set(start);
-        this.end.set(end);
-        setBuffer(Type.Position, 3, new float[]{start.x,    start.y,    start.z,
-                                                end.x,      end.y,      end.z,});
-
-        setBuffer(Type.TexCoord, 2, new float[]{0, 0,
-                                                1, 1});
-
-        setBuffer(Type.Normal, 3, new float[]{0, 0, 1,
-                                              0, 0, 1});
-
-        setBuffer(Type.Index, 2, new short[]{0, 1});
-
-        updateBound();
+    public Line(MemoryAllocator allocator, Vector3f start, Vector3f end) {
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), 2);
+        addVertexBuffer(vertices);
+        setTopology(Topology.LineList);
+        Vertex v = vertices.index(0);
+        v.normal.getField().set(Vector3f.UNIT_Z);
+        v.texCoord.getField().set(new Vector2f(0, 0));
+        v = vertices.index(1);
+        v.normal.getField().set(Vector3f.UNIT_Z);
+        v.texCoord.getField().set(new Vector2f(1, 1));
+        setIndexBuffer(MeshBuffers.createIndices(allocator, 0, 1));
+        updatePoints(start, end);
     }
 
     /**
@@ -90,16 +89,11 @@ public class Line extends Mesh {
     public void updatePoints(Vector3f start, Vector3f end) {
         this.start.set(start);
         this.end.set(end);
-
-        VertexBuffer posBuf = getBuffer(Type.Position);
-        
-        FloatBuffer fb = (FloatBuffer) posBuf.getData();
-        fb.rewind();
-        fb.put(start.x).put(start.y).put(start.z);
-        fb.put(end.x).put(end.y).put(end.z);
-        
-        posBuf.updateData(fb);
-        
+        vertices.index(0).position.getField().set(start);
+        vertices.index(1).position.getField().set(end);
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
         updateBound();
     }
 
@@ -111,21 +105,4 @@ public class Line extends Mesh {
         return start;
     }
 
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
-        OutputCapsule out = ex.getCapsule(this);
-
-        out.write(start, "startVertex", null);
-        out.write(end, "endVertex", null);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        super.read(im);
-        InputCapsule in = im.getCapsule(this);
-
-        start = (Vector3f) in.readSavable("startVertex", start);
-        end = (Vector3f) in.readSavable("endVertex", end);
-    }
 }

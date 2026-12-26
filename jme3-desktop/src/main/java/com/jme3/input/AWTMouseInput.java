@@ -46,6 +46,8 @@ import java.util.LinkedList;
 import java.util.Map;
 
 import com.jme3.system.AWTContext;
+import com.jme3.window.input.MouseInput;
+
 /**
  * The implementation of the {@link MouseInput} dedicated to AWT {@link Component component}.
  * <p>

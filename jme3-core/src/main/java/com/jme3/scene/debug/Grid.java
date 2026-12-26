@@ -31,78 +31,73 @@
  */
 package com.jme3.scene.debug;
 
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.util.BufferUtils;
-
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
+import com.jme3.math.Vector3f;
+import com.jme3.util.struct.OptimalStruct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
  * Simple grid shape.
  *
  * @author Kirill Vainer
  */
-public class Grid extends Mesh {
+public class Grid extends BasicMesh {
 
-    public Grid() {
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
     /**
      * Creates a grid debug shape.
      *
+     * @param allocator allocates the grid's vertex and index buffers
      * @param xLines number of lines parallel to the X axis
      * @param yLines number of lines parallel to the Y axis
      * @param lineDist the separation between consecutive lines (in world units)
      */
-    public Grid(int xLines, int yLines, float lineDist){
-        xLines -= 2;
-        yLines -= 2;
-        int lineCount = xLines + yLines + 4;
+    public Grid(MemoryAllocator allocator, int xLines, int yLines, float lineDist) {
+        int lineCount = xLines + yLines;
+        StructList<Vertex> vertices = MeshBuffers.createVertices(allocator, new Vertex(), lineCount * 2);
+        addVertexBuffer(vertices);
+        setTopology(Topology.LineList);
 
-        FloatBuffer fpb = BufferUtils.createFloatBuffer(6 * lineCount);
-        ShortBuffer sib = BufferUtils.createShortBuffer(2 * lineCount);
-
-        float xLineLen = (yLines + 1) * lineDist;
-        float yLineLen = (xLines + 1) * lineDist;
+        float xLineLen = (yLines - 1) * lineDist;
+        float yLineLen = (xLines - 1) * lineDist;
+        Vector3f tmp = new Vector3f();
         int curIndex = 0;
 
         // add lines along X
-        for (int i = 0; i < xLines + 2; i++){
-            float y = (i) * lineDist;
-
-            // positions
-            fpb.put(0)       .put(0).put(y);
-            fpb.put(xLineLen).put(0).put(y);
-
-            // indices
-            sib.put((short) (curIndex++));
-            sib.put((short) (curIndex++));
+        for (int i = 0; i < xLines; i++) {
+            float y = i * lineDist;
+            vertices.index(curIndex).position.getField().set(tmp.set(0, 0, y));
+            curIndex++;
+            vertices.index(curIndex).position.getField().set(tmp.set(xLineLen, 0, y));
+            curIndex++;
         }
-
         // add lines along Y
-        for (int i = 0; i < yLines + 2; i++) {
-            float x = (i) * lineDist;
-
-            // positions
-            fpb.put(x).put(0).put(0);
-            fpb.put(x).put(0).put(yLineLen);
-
-            // indices
-            sib.put((short) (curIndex++));
-            sib.put((short) (curIndex++));
+        for (int i = 0; i < yLines; i++) {
+            float x = i * lineDist;
+            vertices.index(curIndex).position.getField().set(tmp.set(x, 0, 0));
+            curIndex++;
+            vertices.index(curIndex).position.getField().set(tmp.set(x, 0, yLineLen));
+            curIndex++;
+        }
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
         }
 
-        fpb.flip();
-        sib.flip();
-
-        setBuffer(Type.Position, 3, fpb);
-        setBuffer(Type.Index, 2, sib);
-
-        setMode(Mode.Lines);
-
+        int[] indices = new int[lineCount * 2];
+        for (int i = 0; i < indices.length; i++) {
+            indices[i] = i;
+        }
+        setIndexBuffer(MeshBuffers.createIndices(allocator, indices));
         updateBound();
-        updateCounts();
-        setStatic();
     }
+
 }

@@ -35,12 +35,12 @@ import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetManager;
 import com.jme3.export.*;
 import com.jme3.math.FastMath;
-import com.jme3.util.IntMap;
 import java.io.*;
 import java.net.URL;
 import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -56,16 +56,13 @@ public final class BinaryImporter implements JmeImporter {
     private SavableClassFilter classFilter = SavableClassFilter.ACCEPT_ALL;
 
     //Key - alias, object - bco
-    private final IntMap<BinaryClassObject> classes = new IntMap<>();
+    private final Map<Integer, BinaryClassObject> classes = new HashMap<>();
     //Key - id, object - the savable
-    private final HashMap<Integer, Savable> contentTable
-            = new HashMap<>();
+    private final HashMap<Integer, Savable> contentTable = new HashMap<>();
     //Key - savable, object - capsule
-    private final IdentityHashMap<Savable, BinaryInputCapsule> capsuleTable
-             = new IdentityHashMap<>();
+    private final IdentityHashMap<Savable, BinaryInputCapsule> capsuleTable = new IdentityHashMap<>();
     //Key - id, object - location in the file
-    private final HashMap<Integer, Integer> locationTable
-             = new HashMap<>();
+    private final HashMap<Integer, Integer> locationTable = new HashMap<>();
 
     public static boolean debug = false;
 
@@ -128,20 +125,10 @@ public final class BinaryImporter implements JmeImporter {
 
         assetManager = info.getManager();
 
-        InputStream is = null;
-        try {
-            is = info.openStream();
-            Savable s = load(is);
-            
-            return s;
+        try (InputStream is = info.openStream()) {
+            return load(is);
         } catch (IOException ex) {
             logger.log(Level.SEVERE, "An error occurred while loading jME binary object", ex);
-        } finally {
-            if (is != null){
-                try {
-                    is.close();
-                } catch (IOException ex) {}
-            }
         }
         return null;
     }
@@ -197,13 +184,13 @@ public final class BinaryImporter implements JmeImporter {
             
             // jME3 NEW: Read class version number
             int[] classHierarchyVersions;
-            if (formatVersion >= 1){
+            if (formatVersion >= 1) {
                 int classHierarchySize = readUnsignedByte(bis, "class hierarchy size");
                 classHierarchyVersions = new int[classHierarchySize];
                 for (int j = 0; j < classHierarchySize; j++){
                     classHierarchyVersions[j] = ByteUtils.readInt(bis);
                 }
-            }else{
+            } else {
                 classHierarchyVersions = new int[]{ 0 };
             }
             
@@ -214,7 +201,7 @@ public final class BinaryImporter implements JmeImporter {
             if (!classFilter.isAllowed(SavableClassUtil.remapClass(className))) {
                 throw new IOException("J3O class rejected by filter: " + className);
             }
-            
+
             BinaryClassObject bco = new BinaryClassObject();
             bco.className = className;
             bco.classHierarchyVersions = classHierarchyVersions;
@@ -264,20 +251,17 @@ public final class BinaryImporter implements JmeImporter {
         if (listener != null) listener.readBytes(bytes);
 
         if (baos == null) {
-                baos = new ByteArrayOutputStream(bytes);
+            baos = new ByteArrayOutputStream(bytes);
         } else {
-                baos.reset();
+            baos.reset();
         }
-        int size = -1;
         byte[] cache = new byte[4096];
-        while((size = bis.read(cache)) != -1) {
+        for (int size; (size = bis.read(cache)) != -1;) {
             baos.write(cache, 0, size);
             if (listener != null) listener.readBytes(size);
         }
-        bis = null;
 
         dataArray = baos.toByteArray();
-        baos = null;
 
         Savable rVal = readObject(id);
         if (debug) {
@@ -326,26 +310,12 @@ public final class BinaryImporter implements JmeImporter {
         return capsuleTable.get(id);
     }
 
-    protected String readString(InputStream f, int length) throws IOException {
+    private String readString(InputStream f, int length) throws IOException {
         checkLength(length);
         byte[] data = new byte[length];
         for(int j = 0; j < length; j++) {
             data[j] = (byte) readUnsignedByte(f, "string");
         }
-
-        return new String(data);
-    }
-
-    protected String readString(int length, int offset) throws IOException {
-        checkLength(length);
-        if (offset < 0 || offset + length < offset || offset + length > dataArray.length) {
-            throw new IOException("String outside J3O payload: offset=" + offset + ", length=" + length);
-        }
-        byte[] data = new byte[length];
-        for(int j = 0; j < length; j++) {
-            data[j] = dataArray[j+offset];
-        }
-
         return new String(data);
     }
 
@@ -391,7 +361,7 @@ public final class BinaryImporter implements JmeImporter {
 
     public Savable readObject(int id) {
 
-        if(contentTable.get(id) != null) {
+        if (contentTable.get(id) != null) {
             return contentTable.get(id);
         }
 
@@ -424,10 +394,11 @@ public final class BinaryImporter implements JmeImporter {
                 throw new IOException("Invalid J3O object data length: " + dataLength);
             }
 
-            Savable  out = SavableClassUtil.fromName(bco.className, classFilter, assetManager == null ? null : assetManager.getClassLoaders());
-
-            BinaryInputCapsule cap = new BinaryInputCapsule(this, out, bco);
+            Class<?> savableType = SavableClassUtil.loadSavableClass(bco.className, classFilter, null);
+            BinaryInputCapsule cap = new BinaryInputCapsule(this, savableType, bco);
             cap.setContent(dataArray, loc, loc+dataLength);
+
+            Savable out = SavableClassUtil.fromName(cap, savableType);
 
             capsuleTable.put(out, cap);
             contentTable.put(id, out);

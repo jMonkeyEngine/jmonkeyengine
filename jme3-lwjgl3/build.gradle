@@ -15,6 +15,8 @@ dependencies {
     api libs.lwjgl3.opengles
     api libs.lwjgl3.egl
     api libs.angle
+    api libs.lwjgl3.vulkan
+    api libs.lwjgl3.shaderc
 
 
     runtimeOnly libs.angle
@@ -59,12 +61,12 @@ dependencies {
     runtimeOnly(variantOf(libs.lwjgl3.opengles){ classifier('natives-linux-arm64') })
     runtimeOnly(variantOf(libs.lwjgl3.opengles){ classifier('natives-macos') })
     runtimeOnly(variantOf(libs.lwjgl3.opengles){ classifier('natives-macos-arm64') })
- 
+
     runtimeOnly(variantOf(libs.lwjgl3.sdl){ classifier('natives-windows') })
     runtimeOnly(variantOf(libs.lwjgl3.sdl){ classifier('natives-windows-arm64') })
     runtimeOnly(variantOf(libs.lwjgl3.sdl){ classifier('natives-linux') })
     runtimeOnly(variantOf(libs.lwjgl3.sdl){ classifier('natives-linux-arm64') })
     runtimeOnly(variantOf(libs.lwjgl3.sdl){ classifier('natives-macos') })
     runtimeOnly(variantOf(libs.lwjgl3.sdl){ classifier('natives-macos-arm64') })
- 
+
 }

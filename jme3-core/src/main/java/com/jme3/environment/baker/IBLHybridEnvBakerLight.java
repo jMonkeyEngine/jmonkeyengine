@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2023 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -29,229 +29,135 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package com.jme3.environment.baker;
 
-import java.util.Arrays;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import com.jme3.asset.AssetManager;
-import com.jme3.environment.util.EnvMapUtils;
-import com.jme3.material.Material;
-import com.jme3.math.FastMath;
+import com.jme3.backend.Engine;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
-import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.TextureCubeMap;
-import com.jme3.texture.FrameBuffer.FrameBufferTarget;
-import com.jme3.texture.Image.Format;
-import com.jme3.texture.Texture.MagFilter;
-import com.jme3.texture.Texture.MinFilter;
-import com.jme3.texture.Texture.WrapMode;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.texture.Texture;
+import com.jme3.texture.image.ImageRaster;
+import com.jme3.texture.image.ImageStaging;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.vulkan.util.Flag;
 
 /**
- * An env baker for IBL that bakes the specular map on the GPU and uses
- * spherical harmonics generated on the CPU for the irradiance map.
- * 
- * This is lighter on VRAM but uses the CPU to compute the irradiance map.
- * 
+ * An env baker for IBL that bakes the specular map on the GPU and uses spherical harmonics
+ * computed on the CPU for the irradiance. This is lighter on VRAM, but reads the environment map
+ * back to the host, and takes the CPU's time to compute the coefficients.
+ *
  * @author Riccardo Balbo
  */
 public class IBLHybridEnvBakerLight extends GenericEnvBaker implements IBLEnvBakerLight {
-    private static final Logger LOGGER = Logger.getLogger(IBLHybridEnvBakerLight.class.getName());
-    protected TextureCubeMap specular;
+
+    private CubeTarget specular;
+    private ImageStaging envStaging;
+    /**
+     * True if spherical harmonics were baked but not yet read back.
+     */
+    protected boolean shPending = false;
     protected Vector3f[] shCoef;
-    private FrameBuffer[][] specularBakers;
 
     /**
-     * Create a new IBL env baker
-     * 
-     * @param rm
-     *            The render manager used to render the env scene
-     * @param am
-     *            The asset manager used to load the baking shaders
-     * @param format
-     *            The format of the color buffers
-     * @param depthFormat
-     *            The format of the depth buffers
-     * @param env_size
-     *            The size in pixels of the output environment cube map (eg.
-     *            1024)
-     * @param specular_size
-     *            The size in pixels of the output specular cube map (eg. 1024)
+     * Create a new IBL env baker.
+     *
+     * @param engine engine to render with and create resources with
+     * @param frames cycle of frames in flight the baker renders in
+     * @param format format of the cube maps, or null for the best the device supports
+     * @param depthFormat format of the depth buffer the environment is rendered with, or null for
+     *                    the best the device supports
+     * @param envSize size in pixels of the output environment cube map (e.g. 1024)
+     * @param specularSize size in pixels of the output specular cube map (e.g. 1024)
      */
-    public IBLHybridEnvBakerLight(RenderManager rm, AssetManager am, Format format, Format depthFormat, int env_size, int specular_size) {
-        super(rm, am, format, depthFormat, env_size);
-
-        specular = new TextureCubeMap(specular_size, specular_size, getColorFormat());
-        specular.setWrap(WrapMode.EdgeClamp);
-        specular.setMagFilter(MagFilter.Bilinear);
-        specular.setMinFilter(MinFilter.Trilinear);
-        specular.getImage().setColorSpace(ColorSpace.Linear);
-
-        int nbMipMaps = (int) (Math.log(specular_size) / Math.log(2) + 1);
-        nbMipMaps = limitMips(nbMipMaps, specular.getImage().getWidth(), specular.getImage().getHeight(), rm);
-
-        int[] sizes = new int[nbMipMaps];
-        for (int i = 0; i < nbMipMaps; i++) {
-            int size = (int) FastMath.pow(2, nbMipMaps - 1 - i);
-            sizes[i] = size * size * (specular.getImage().getFormat().getBitsPerPixel() / 8);
-        }
-        specular.getImage().setMipMapSizes(sizes);
-        specular.getImage().setMipmapsGenerated(true);
-
+    public IBLHybridEnvBakerLight(Engine engine, FrameCycle frames, Format format, Format depthFormat,
+                                  int envSize, int specularSize) {
+        super(engine, frames, format, depthFormat, envSize);
+        specular = new CubeTarget(engine, colorFormat, specularSize, getSpecularMipLevels(specularSize), Flag.empty(),
+                linearSampler);
     }
 
     @Override
-    public void clean() {
-        super.clean();
-        if (specularBakers != null) {
-            for (FrameBuffer[] mipBakers : specularBakers) {
-                if (mipBakers == null) {
-                    continue;
-                }
-                for (FrameBuffer specularBaker : mipBakers) {
-                    if (specularBaker != null) {
-                        specularBaker.dispose();
-                    }
-                }
-            }
-            specularBakers = null;
+    public void bakeSpecularIBL(CommandBuffer cmd) {
+        if (specular == null) {
+            throw new IllegalStateException("The specular map was detached.");
         }
-    }
-
-    @Override
-    public boolean isTexturePulling() { // always pull textures from gpu
-        return true;
+        bakeSpecular(cmd, specular);
     }
 
     /**
-     * Runtime samples the prefiltered map with sqrt(roughness) to recover a
-     * normalized mip coordinate. Bake-time therefore needs the inverse mapping:
-     * roughness = mipNorm^2.
+     * @return the specular map, or null if it was {@link #detachSpecularIBL() detached}
      */
-    private float roughnessFromMip(int mip) {
-        int mipCount = specular.getImage().getMipMapSizes().length;
-        if (mipCount <= 1) {
-            return 0f;
-        }
-        float mipNorm = (float) mip / (float) (mipCount - 1);
-        return mipNorm * mipNorm;
-    }
-
-    private FrameBuffer[] getSpecularBakers(int mip, int mipWidth, int mipHeight) {
-        if (specularBakers == null) {
-            specularBakers = new FrameBuffer[specular.getImage().getMipMapSizes().length][];
-        }
-
-        FrameBuffer[] specularbakers = specularBakers[mip];
-        if (specularbakers != null
-                && specularbakers[0].getWidth() == mipWidth
-                && specularbakers[0].getHeight() == mipHeight) {
-            return specularbakers;
-        }
-
-        specularbakers = new FrameBuffer[6];
-        for (int i = 0; i < 6; i++) {
-            specularbakers[i] = new FrameBuffer(mipWidth, mipHeight, 1);
-            specularbakers[i].setSrgb(false);
-            specularbakers[i].addColorTarget(FrameBufferTarget.newTarget(specular).level(mip).face(i));
-            specularbakers[i].setMipMapsGenerationHint(false);
-        }
-        specularBakers[mip] = specularbakers;
-        return specularbakers;
-    }
-
-    private void bakeSpecularIBL(int mip, float roughness, Material mat, Geometry screen) throws Exception {
-        mat.setFloat("Roughness", roughness);
-
-        int mipWidth = (int) (specular.getImage().getWidth() * FastMath.pow(0.5f, mip));
-        int mipHeight = (int) (specular.getImage().getHeight() * FastMath.pow(0.5f, mip));
-
-        FrameBuffer specularbakers[] = getSpecularBakers(mip, mipWidth, mipHeight);
-
-        for (int i = 0; i < 6; i++) {
-            FrameBuffer specularbaker = specularbakers[i];
-            mat.setInt("FaceId", i);
-
-            screen.updateLogicalState(0);
-            screen.updateGeometricState();
-
-            renderManager.setCamera(updateAndGetInternalCamera(i, specularbaker.getWidth(), specularbaker.getHeight(), Vector3f.ZERO, 1, 1000), false);
-            renderManager.getRenderer().setFrameBuffer(specularbaker);
-            renderManager.renderGeometry(screen);
-
-            if (isTexturePulling()) {
-                pull(specularbaker, specular, i);
-            }
-
-        }
-    }
-
     @Override
-    public void bakeSpecularIBL() {
-        Box boxm = new Box(1, 1, 1);
-        Geometry screen = new Geometry("BakeBox", boxm);
-
-        Material mat = new Material(assetManager, "Common/IBL/IBLKernels.j3md");
-        mat.setBoolean("UseSpecularIBL", true);
-        mat.setTexture("EnvMap", envMap);
-        screen.setMaterial(mat);
-
-        if (isTexturePulling()) {
-          startPulling();  
-        } 
-
-        int mip = 0;
-        for (; mip < specular.getImage().getMipMapSizes().length; mip++) {
-            try {
-                float roughness = roughnessFromMip(mip);
-                bakeSpecularIBL(mip, roughness, mat, screen);
-            } catch (Exception e) {
-                LOGGER.log(Level.WARNING, "Error while computing mip level " + mip, e);
-                break;
-            }
-        }
-
-        if (mip < specular.getImage().getMipMapSizes().length) {
-
-            int[] sizes = specular.getImage().getMipMapSizes();
-            sizes = Arrays.copyOf(sizes, mip);
-            specular.getImage().setMipMapSizes(sizes);
-            specular.getImage().setMipmapsGenerated(true);
-            if (sizes.length <= 1) {
-                try {
-                    LOGGER.log(Level.WARNING, "Workaround driver BUG: only one mip level is usable, regenerate mip 0 with roughness 1 to avoid an overly shiny fallback");
-                    bakeSpecularIBL(0, 1f, mat, screen);
-                } catch (Exception e) {
-                    LOGGER.log(Level.FINE, "Error while recomputing mip level 0", e);
-                }
-            }
-        }
-
-        if (isTexturePulling()) {
-            endPulling(specular);
-        }
-        specular.getImage().clearUpdateNeeded();
-
+    public Texture getSpecularIBL() {
+        return specular != null ? specular.getTexture() : null;
     }
 
-    @Override
-    public TextureCubeMap getSpecularIBL() {
-        return specular;
+    /**
+     * Hands the specular map over to the caller, who becomes responsible for destroying it, so it
+     * outlives this baker. The specular map can no longer be baked afterward.
+     *
+     * @return the specular map
+     * @throws IllegalStateException if it was already detached
+     */
+    public Texture detachSpecularIBL() {
+        if (specular == null) {
+            throw new IllegalStateException("The specular map was already detached.");
+        }
+        Texture texture = specular.getTexture();
+        specular = null;
+        return texture;
     }
 
+    /**
+     * Records reading the environment map back to the host, whose spherical harmonics are
+     * computed when they are first {@link #getSphericalHarmonicsCoefficients() gotten}.
+     */
     @Override
-    public void bakeSphericalHarmonicsCoefficients() {
-        shCoef = EnvMapUtils.getSphericalHarmonicsCoefficents(getEnvMap());
-        EnvMapUtils.prepareShCoefs(shCoef);
+    public void bakeSphericalHarmonicsCoefficients(CommandBuffer cmd) {
+        checkEnvironmentBaked();
+        if (envStaging == null) {
+            envStaging = new ImageStaging(engine, getEnvMap().getImage(), 0, 1);
+        }
+        envStaging.recordDownload(cmd);
+        shPending = true;
     }
 
     @Override
     public Vector3f[] getSphericalHarmonicsCoefficients() {
+        if (shPending) {
+            shCoef = readSphericalHarmonics();
+            SphericalHarmonics.prepare(shCoef);
+            shPending = false;
+        }
         return shCoef;
     }
+
+    /**
+     * Computes the spherical harmonics coefficients baked last, once the command buffer they
+     * were baked in has finished executing.
+     *
+     * @return the coefficients, not yet {@link SphericalHarmonics#prepare prepared}
+     */
+    protected Vector3f[] readSphericalHarmonics() {
+        envStaging.completeDownload();
+        ImageRaster[] faces = new ImageRaster[6];
+        for (int face = 0; face < 6; face++) {
+            faces[face] = envStaging.getRaster(0, face, false);
+        }
+        return SphericalHarmonics.compute(faces);
+    }
+
+    @Override
+    public void clean() {
+        if (envStaging != null) {
+            envStaging.destroy();
+            envStaging = null;
+        }
+        if (specular != null) {
+            specular.destroy();
+            specular = null;
+        }
+        super.clean();
+    }
+
 }

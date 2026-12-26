@@ -37,7 +37,7 @@
 package com.jme3.app.state;
 
 import com.jme3.app.Application;
-import com.jme3.util.SafeArrayList;
+import com.jme3.util.collections.SafeArrayList;
 
 /**
  *  An AppState that manages a set of child app states, making sure
@@ -130,7 +130,7 @@ public class CompositeAppState extends BaseAppState {
     }
     
     @Override 
-    public void stateAttached(AppStateManager stateManager) {
+    public void attached(AppStateManager stateManager) {
         this.stateManager = stateManager;
         for (AppStateEntry e : states.getArray()) {
             stateManager.attach(e.state);
@@ -139,7 +139,7 @@ public class CompositeAppState extends BaseAppState {
     }
     
     @Override
-    public void stateDetached(AppStateManager stateManager) {
+    public void detached(AppStateManager stateManager) {
         // Reverse order
         for (int i = states.size() - 1; i >= 0; i--) {
             stateManager.detach(states.get(i).state);
@@ -179,7 +179,7 @@ public class CompositeAppState extends BaseAppState {
             e.override = true;
         } else {
             e.override = false;
-            e.state.setEnabled(isEnabled());
+            setEnabled(e.state, isEnabled());
         }   
     }
 
@@ -201,6 +201,24 @@ public class CompositeAppState extends BaseAppState {
         setChildrenEnabled(false);
     }
     
+    // states only have an enabled flag if their base class gives them one
+    private static boolean isEnabled(AppState state) {
+        if (state instanceof BaseAppState) {
+            return ((BaseAppState) state).isEnabled();
+        } else if (state instanceof AbstractAppState) {
+            return ((AbstractAppState) state).isEnabled();
+        }
+        return true;
+    }
+
+    private static void setEnabled(AppState state, boolean enabled) {
+        if (state instanceof BaseAppState) {
+            ((BaseAppState) state).setEnabled(enabled);
+        } else if (state instanceof AbstractAppState) {
+            ((AbstractAppState) state).setEnabled(enabled);
+        }
+    }
+
     private class AppStateEntry {
         AppState state;
         boolean enabled;
@@ -209,7 +227,7 @@ public class CompositeAppState extends BaseAppState {
         public AppStateEntry(AppState state, boolean overrideEnable) {
             this.state = state;
             this.override = overrideEnable;
-            this.enabled = state.isEnabled();
+            this.enabled = isEnabled(state);
         }
         
         public void setEnabled(boolean b) {
@@ -218,17 +236,17 @@ public class CompositeAppState extends BaseAppState {
                 if (b) {
                     // Set it to whatever its enabled state
                     // was before going disabled last time.
-                    state.setEnabled(enabled);
+                    CompositeAppState.setEnabled(state, enabled);
                 } else {
                     // We are going to set enabled to false
                     // but keep track of what it was before we did
                     // that
-                    this.enabled = state.isEnabled();
-                    state.setEnabled(false);
+                    this.enabled = isEnabled(state);
+                    CompositeAppState.setEnabled(state, false);
                 }               
             } else {
                 // Just synch it always
-                state.setEnabled(b);
+                CompositeAppState.setEnabled(state, b);
             }
         }
     }

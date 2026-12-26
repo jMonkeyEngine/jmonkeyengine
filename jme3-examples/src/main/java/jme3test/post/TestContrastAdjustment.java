@@ -31,9 +31,8 @@
  */
 package jme3test.post;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.font.BitmapText;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
@@ -41,9 +40,8 @@ import com.jme3.material.Material;
 import com.jme3.math.FastMath;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.ContrastAdjustmentFilter;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Sphere;
-import com.jme3.texture.Texture;
+import com.jme3.texture.GlTexture;
 
 /**
  * A {@link ContrastAdjustmentFilter} with user-controlled exponents, scales, and input range.
@@ -74,7 +72,7 @@ public class TestContrastAdjustment extends SimpleApplication {
         final Geometry earth = new Geometry("Earth", globe);
         earth.rotate(-FastMath.HALF_PI, 0f, 0f);
         final Material material = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        final Texture texture = assetManager.loadTexture("Textures/Sky/Earth/Earth.jpg");
+        final GlTexture texture = assetManager.loadTexture("Textures/Sky/Earth/Earth.jpg");
         material.setTexture("ColorMap", texture);
         earth.setMaterial(material);
         rootNode.attachChild(earth);

@@ -37,24 +37,17 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 
 import com.jme3.anim.SkinningControl;
-import com.jme3.app.SimpleApplication;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.font.BitmapText;
 import com.jme3.input.ChaseCamera;
-import com.jme3.input.KeyInput;
+import com.jme3.window.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.input.controls.Trigger;
-import com.jme3.light.AmbientLight;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.VertexBuffer;
 
 import jme3tools.optimize.LodGenerator;
 
@@ -217,7 +210,7 @@ public class TestLodGeneration extends SimpleApplication implements ActionListen
             public void run() {
                 for (final Geometry geom : listGeoms) {
                     LodGenerator lodGenerator = new LodGenerator(geom);
-                    final VertexBuffer[] lods = lodGenerator.computeLods(reductionMethod, reductionPercentage);
+                    final GlVertexBuffer[] lods = lodGenerator.computeLods(reductionMethod, reductionPercentage);
 
                     // --- JME Thread Synchronization ---
                     // Mesh modifications and scene graph updates must be done on the main thread.

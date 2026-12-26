@@ -33,10 +33,15 @@ package com.jme3.scene.debug;
 
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.VertexBuffer.Type;
-import java.nio.FloatBuffer;
+import com.jme3.util.struct.OptimalStruct;
+import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
+import com.jme3.vulkan.mesh.BasicMesh;
+import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.vulkan.pipeline.Topology;
 
 /**
  * The <code>Arrow</code> debug shape represents an arrow.
@@ -45,10 +50,11 @@ import java.nio.FloatBuffer;
  * 
  * @author Kirill Vainer
  */
-public class Arrow extends Mesh {
-    
-    private final Quaternion tempQuat = new Quaternion();
-    private final Vector3f tempVec = new Vector3f();
+public class Arrow extends BasicMesh {
+
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+    }
 
     private static final float[] positions = new float[]{
         0, 0, 0,
@@ -59,51 +65,27 @@ public class Arrow extends Mesh {
         0, -0.05f, 0.9f, // tip bottom
     };
 
-    /**
-     * Serialization only. Do not use.
-     */
-    protected Arrow() {
-    }
+    private static final int VERTICES = positions.length / 3;
+
+    private final Quaternion tempQuat = new Quaternion();
+    private final Vector3f tempVec = new Vector3f();
+    private final StructList<Vertex> vertices;
 
     /**
      * Creates an arrow mesh with the given extent.
      * The arrow will start at the origin (0,0,0) and finish
      * at the given extent.
      * 
+     * @param allocator allocates the arrow's vertex and index buffers
      * @param extent Extent of the arrow from origin
      */
-    public Arrow(Vector3f extent) {
-        float len = extent.length();
-        Vector3f dir = extent.normalize();
-
-        tempQuat.lookAt(dir, Vector3f.UNIT_Y);
-        tempQuat.normalizeLocal();
-
-        float[] newPositions = new float[positions.length];
-        for (int i = 0; i < positions.length; i += 3) {
-            Vector3f vec = tempVec.set(positions[i],
-                    positions[i + 1],
-                    positions[i + 2]);
-            vec.multLocal(len);
-            tempQuat.mult(vec, vec);
-
-            newPositions[i] = vec.getX();
-            newPositions[i + 1] = vec.getY();
-            newPositions[i + 2] = vec.getZ();
-        }
-
-        setBuffer(Type.Position, 3, newPositions);
-        setBuffer(Type.Index, 2,
-                new short[]{
-                    0, 1,
-                    1, 2,
-                    1, 3,
-                    1, 4,
-                    1, 5,});
-        setMode(Mode.Lines);
-
-        updateBound();
-        updateCounts();
+    public Arrow(MemoryAllocator allocator, Vector3f extent) {
+        vertices = MeshBuffers.createVertices(allocator, new Vertex(), VERTICES);
+        addVertexBuffer(vertices);
+        setTopology(Topology.LineList);
+        // the shaft, then a line from the tip to each of the four barbs
+        setIndexBuffer(MeshBuffers.createIndices(allocator, 0, 1, 1, 2, 1, 3, 1, 4, 1, 5));
+        setArrowExtent(extent);
     }
 
     /**
@@ -114,29 +96,19 @@ public class Arrow extends Mesh {
      */
     public void setArrowExtent(Vector3f extent) {
         float len = extent.length();
-//        Vector3f dir = extent.normalize();
 
         tempQuat.lookAt(extent, Vector3f.UNIT_Y);
         tempQuat.normalizeLocal();
 
-        VertexBuffer pvb = getBuffer(Type.Position);
-        FloatBuffer buffer = (FloatBuffer)pvb.getData(); 
-        buffer.rewind();
-        for (int i = 0; i < positions.length; i += 3) {
-            Vector3f vec = tempVec.set(positions[i],
-                    positions[i + 1],
-                    positions[i + 2]);
-            vec.multLocal(len);
-            tempQuat.mult(vec, vec);
-
-            buffer.put(vec.x);
-            buffer.put(vec.y);
-            buffer.put(vec.z);
+        for (int i = 0; i < VERTICES; i++) {
+            tempVec.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]).multLocal(len);
+            vertices.index(i).position.getField().set(tempQuat.mult(tempVec, tempVec));
         }
-        
-        pvb.updateData(buffer);
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
 
         updateBound();
-        updateCounts();
     }
+
 }

@@ -5,7 +5,7 @@ import com.jme3.bounding.BoundingSphere;
 import com.jme3.export.Savable;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
+import com.jme3.renderer.camera.Camera;
 import com.jme3.util.TempVars;
 
 public interface ProbeArea extends Savable, Cloneable{

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009-2023 jMonkeyEngine
+ * Copyright (c) 2009-2026 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -29,297 +29,325 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package com.jme3.environment.baker;
 
-import java.io.ByteArrayOutputStream;
-import java.nio.ByteBuffer;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Predicate;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import com.jme3.asset.AssetManager;
+import com.jme3.backend.Engine;
 import com.jme3.math.ColorRGBA;
-import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Spatial;
-import com.jme3.texture.FrameBuffer;
+import com.jme3.renderer.ViewPortArea;
+import com.jme3.renderer.camera.PerspectiveCamera;
+import com.jme3.texture.ImageTexture;
 import com.jme3.texture.Texture;
-import com.jme3.texture.FrameBuffer.FrameBufferTarget;
-import com.jme3.texture.Image.Format;
-import com.jme3.texture.Texture.MagFilter;
-import com.jme3.texture.Texture.MinFilter;
-import com.jme3.texture.Texture.WrapMode;
-import com.jme3.texture.TextureCubeMap;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.util.BufferUtils;
+import com.jme3.vulkan.FormatFeature;
+import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.formats.Format;
+import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.vulkan.images.AddressMode;
+import com.jme3.vulkan.images.FilterMode;
+import com.jme3.vulkan.images.MipmapMode;
+import com.jme3.vulkan.images.newimage.*;
+import com.jme3.vulkan.material.experimental.ShadingTechnique;
+import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
+import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+import com.jme3.vulkan.scene.Scene;
+import com.jme3.vulkan.util.Flag;
+
+import java.util.Collection;
+
 /**
- * Render the environment into a cubemap
+ * Renders the environment into a cube map.
+ * <p>
+ * Each face is rendered by a camera with a 90° field of view into a texture of its own, then
+ * copied into the cube map mirrored, since cube faces are seen from inside the cube while a
+ * camera sees the world from outside its image.
+ * <p>
+ * Every texture a baker creates is in linear color space, and is left in the
+ * {@link EngineImage.Layout#ShaderReadOnlyOptimal shader read only} layout once baked.
  *
  * @author Riccardo Balbo
  */
 public abstract class GenericEnvBaker implements EnvBaker {
-    private static final Logger LOG = Logger.getLogger(GenericEnvBaker.class.getName());
 
-    protected static Vector3f[] axisX = new Vector3f[6];
-    protected static Vector3f[] axisY = new Vector3f[6];
-    protected static Vector3f[] axisZ = new Vector3f[6];
-    static {
-        // PositiveX axis(left, up, direction)
-        axisX[0] = Vector3f.UNIT_Z.mult(1.0F);
-        axisY[0] = Vector3f.UNIT_Y.mult(-1.0F);
-        axisZ[0] = Vector3f.UNIT_X.mult(1.0F);
-        // NegativeX
-        axisX[1] = Vector3f.UNIT_Z.mult(-1.0F);
-        axisY[1] = Vector3f.UNIT_Y.mult(-1.0F);
-        axisZ[1] = Vector3f.UNIT_X.mult(-1.0F);
-        // PositiveY
-        axisX[2] = Vector3f.UNIT_X.mult(-1.0F);
-        axisY[2] = Vector3f.UNIT_Z.mult(1.0F);
-        axisZ[2] = Vector3f.UNIT_Y.mult(1.0F);
-        // NegativeY
-        axisX[3] = Vector3f.UNIT_X.mult(-1.0F);
-        axisY[3] = Vector3f.UNIT_Z.mult(-1.0F);
-        axisZ[3] = Vector3f.UNIT_Y.mult(-1.0F);
-        // PositiveZ
-        axisX[4] = Vector3f.UNIT_X.mult(-1.0F);
-        axisY[4] = Vector3f.UNIT_Y.mult(-1.0F);
-        axisZ[4] = Vector3f.UNIT_Z;
-        // NegativeZ
-        axisX[5] = Vector3f.UNIT_X.mult(1.0F);
-        axisY[5] = Vector3f.UNIT_Y.mult(-1.0F);
-        axisZ[5] = Vector3f.UNIT_Z.mult(-1.0F);
-    }
+    /**
+     * Largest number of mip levels of a specular map.
+     */
+    protected static final int MAX_SPECULAR_MIPS = 6;
 
-    protected TextureCubeMap envMap;
-    protected Format depthFormat;
-    protected Format colorFormat;
+    // direction and up of the camera of each face: +X, -X, +Y, -Y, +Z, -Z
+    private static final Vector3f[] FACE_DIRECTIONS = {
+            Vector3f.UNIT_X, Vector3f.UNIT_X.negate(), Vector3f.UNIT_Y,
+            Vector3f.UNIT_Y.negate(), Vector3f.UNIT_Z, Vector3f.UNIT_Z.negate()
+    };
+    private static final Vector3f[] FACE_UPS = {
+            Vector3f.UNIT_Y, Vector3f.UNIT_Y, Vector3f.UNIT_Z.negate(),
+            Vector3f.UNIT_Z, Vector3f.UNIT_Y, Vector3f.UNIT_Y
+    };
 
-    protected final RenderManager renderManager;
-    protected final AssetManager assetManager;
-    protected final Camera cam;
-    protected boolean texturePulling = false;
-    protected List<ByteArrayOutputStream> bos = new ArrayList<>();
-    private FrameBuffer[] envBakers;
+    protected final Engine engine;
+    protected final FrameCycle frames;
+    protected final Format colorFormat;
+    protected final Format depthFormat;
 
-    protected GenericEnvBaker(RenderManager rm, AssetManager am, Format colorFormat, Format depthFormat, int env_size) {
-        this.depthFormat = depthFormat;
-        this.colorFormat = colorFormat;
+    /**
+     * Samples linearly, between mip levels too, clamping to the edges.
+     */
+    protected final Sampler linearSampler;
+    private final Sampler nearestSampler;
+    private final CubeTarget envMap;
+    private final ColorRGBA backgroundColor = new ColorRGBA(0f, 0f, 0f, 1f);
 
-        renderManager = rm;
-        assetManager = am;
+    private ImageTexture captureColor;
+    private EngineImage captureDepth;
+    private FrameBuffer captureFrameBuffer;
+    private final PerspectiveCamera[] cameras = new PerspectiveCamera[6];
+    private final ViewPort[] viewPorts = new ViewPort[6];
+    private BakePass resolvePass, specularPass;
 
-        cam = new Camera(128, 128);
-
-        envMap = new TextureCubeMap(env_size, env_size, getColorFormat());
-        envMap.setMagFilter(MagFilter.Bilinear);
-        envMap.setMinFilter(MinFilter.BilinearNoMipMaps);
-        envMap.setWrap(WrapMode.EdgeClamp);
-        envMap.getImage().setColorSpace(ColorSpace.Linear);
-    }
-
-    protected Format getColorFormat() {
-        if (colorFormat == null) {
-            this.colorFormat = renderManager.getRenderer().getBestColorTargetFormat(true, false, false, false);
+    /**
+     * @param engine engine to render with and create resources with
+     * @param frames cycle of frames in flight the baker renders in
+     * @param colorFormat format of the cube maps, or null for the
+     *                    {@link #getBestColorFormat(Engine) best} the device supports
+     * @param depthFormat format of the depth buffer the environment is rendered with, or null for
+     *                    the {@link #getBestDepthFormat(Engine) best} the device supports
+     * @param envSize width and height of a face of the environment map (e.g. 1024)
+     */
+    protected GenericEnvBaker(Engine engine, FrameCycle frames, Format colorFormat, Format depthFormat, int envSize) {
+        if (envSize < 1) {
+            throw new IllegalArgumentException("Environment map size must be at least 1: " + envSize);
         }
-        return colorFormat;
-    }
-
-    protected Format getDepthFormat() {
-        if (depthFormat == null) {
-            this.depthFormat = renderManager.getRenderer().getBestDepthTargetFormat(false, false, false);
-        }
-        return depthFormat;
-    }
-
-    @Override
-    public void setTexturePulling(boolean v) {
-        texturePulling = v;
-    }
-
-    @Override
-    public boolean isTexturePulling() {
-        return texturePulling;
-    }
-
-    public TextureCubeMap getEnvMap() {
-        return envMap;
+        this.engine = engine;
+        this.frames = frames;
+        this.colorFormat = colorFormat != null ? colorFormat : getBestColorFormat(engine);
+        this.depthFormat = depthFormat != null ? depthFormat : getBestDepthFormat(engine);
+        linearSampler = engine.createSampler(new SamplerInfo()
+                .setMinFilter(FilterMode.Linear).setMagFilter(FilterMode.Linear)
+                .setMipmapMode(MipmapMode.Linear)
+                .setEdgeMode(AddressMode.ClampToEdge, AddressMode.ClampToEdge, AddressMode.ClampToEdge));
+        nearestSampler = engine.createSampler(new SamplerInfo()
+                .setMinFilter(FilterMode.Nearest).setMagFilter(FilterMode.Nearest)
+                .setMipmapMode(MipmapMode.Nearest)
+                .setEdgeMode(AddressMode.ClampToEdge, AddressMode.ClampToEdge, AddressMode.ClampToEdge));
+        // the spherical harmonics of the environment may be computed on the host
+        envMap = new CubeTarget(engine, this.colorFormat, envSize, 1, Flag.of(EngineImage.Role.TransferSrc),
+                linearSampler);
     }
 
     /**
-     * Updates the internal camera to face the given cubemap face
-     * and return it.
-     * 
-     * @param faceId
-     *            the id of the face (0-5)
-     * @param w
-     *            width of the camera
-     * @param h
-     *            height of the camera
-     * @param position
-     *            position of the camera
-     * @param frustumNear
-     *            near frustum
-     * @param frustumFar
-     *            far frustum
-     * @return The updated camera
+     * Finds the best format for cube maps the device can render to and filter linearly: a 16 bit
+     * float format if possible, since lighting exceeds the range of normalized formats.
+     *
+     * @param engine engine to query
+     * @return the format
+     * @throws UnsupportedOperationException if the device supports none
      */
-    protected Camera updateAndGetInternalCamera(int faceId, int w, int h, Vector3f position, float frustumNear, float frustumFar) {
-        cam.resize(w, h, false);
-        cam.setLocation(position);
-        cam.setFrustumPerspective(90.0F, 1F, frustumNear, frustumFar);
-        cam.setRotation(new Quaternion().fromAxes(axisX[faceId], axisY[faceId], axisZ[faceId]));
-        return cam;
+    public static Format getBestColorFormat(Engine engine) {
+        return engine.findSupportedFormat(EngineImage.Tiling.Optimal,
+                Flag.of(FormatFeature.ColorAttachment, FormatFeature.SampledImage, FormatFeature.SampledImageFilterLinear),
+                Format.RGBA16_SFloat, Format.RGBA32_SFloat, Format.RGBA8_UNorm)
+                .orElseThrow(() -> new UnsupportedOperationException("No color format can be rendered to and filtered."));
+    }
+
+    /**
+     * Finds the most precise depth format the device can render to.
+     *
+     * @param engine engine to query
+     * @return the format
+     * @throws UnsupportedOperationException if the device supports none
+     */
+    public static Format getBestDepthFormat(Engine engine) {
+        return engine.findSupportedFormat(EngineImage.Tiling.Optimal, Flag.of(FormatFeature.DepthStencilAttachment),
+                Format.Depth32_SFloat, Format.Depth24_UNorm_Stencil8_UInt, Format.Depth16_UNorm)
+                .orElseThrow(() -> new UnsupportedOperationException("No depth format can be rendered to."));
+    }
+
+    /**
+     * Computes the number of mip levels of a specular map: a full chain, but at most
+     * {@value #MAX_SPECULAR_MIPS}, since the roughest levels need little resolution.
+     *
+     * @param size width and height of a face of mip level 0
+     * @return the number of mip levels
+     */
+    protected static int getSpecularMipLevels(int size) {
+        int levels = 32 - Integer.numberOfLeadingZeros(size);
+        return Math.min(levels, MAX_SPECULAR_MIPS);
+    }
+
+    /**
+     * Gets the roughness mip level {@code mip} of {@code mipLevels} is prefiltered for. Shaders
+     * sample the specular map at the normalized mip level {@code sqrt(roughness)}, so the inverse
+     * maps a level to {@code (mip / (mipLevels - 1))²}.
+     *
+     * @param mip mip level
+     * @param mipLevels number of mip levels
+     * @return the roughness, from 0 to 1
+     */
+    public static float getRoughness(int mip, int mipLevels) {
+        if (mipLevels <= 1) {
+            return 0f;
+        }
+        float normalized = (float) mip / (float) (mipLevels - 1);
+        return normalized * normalized;
+    }
+
+    /**
+     * Sets the color the environment is cleared to before it is rendered.
+     *
+     * @param color background color (not null, unaffected)
+     */
+    public void setBackgroundColor(ColorRGBA color) {
+        backgroundColor.set(color);
+        for (ViewPort vp : viewPorts) {
+            if (vp != null) {
+                vp.setBackgroundColor(color);
+            }
+        }
+    }
+
+    public ColorRGBA getBackgroundColor() {
+        return backgroundColor;
+    }
+
+    @Override
+    public Texture getEnvMap() {
+        return envMap.getTexture();
+    }
+
+    /**
+     * @return format of the cube maps
+     */
+    public Format getColorFormat() {
+        return colorFormat;
+    }
+
+    /**
+     * @return format of the depth buffer the environment is rendered with
+     */
+    public Format getDepthFormat() {
+        return depthFormat;
+    }
+
+    /**
+     * Creates a 2D texture to render color to and then sample.
+     *
+     * @param format color format of the image
+     * @param width width in pixels
+     * @param height height in pixels
+     * @param sampler sampler to read the image with, not owned
+     * @return new texture, which owns its image
+     */
+    protected ImageTexture createColorTarget(Format format, int width, int height, Sampler sampler) {
+        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                .setFormat(format)
+                .setSize(width, height, 1)
+                .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.Sampled)));
+        return new ImageTexture(engine.createImageView(image), sampler);
+    }
+
+    @Override
+    public void bakeEnvironment(CommandBuffer cmd, Scene scene, Collection<Class<? extends ShadingTechnique>> techniques,
+                                Vector3f position, float frustumNear, float frustumFar) {
+        int size = envMap.getSize(0);
+        if (captureFrameBuffer == null) {
+            captureColor = createColorTarget(colorFormat, size, size, nearestSampler);
+            captureDepth = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+                    .setFormat(depthFormat)
+                    .setSize(size, size, 1)
+                    .setRoles(Flag.of(EngineImage.Role.DepthStencilAttachment)));
+            captureFrameBuffer = new FrameBuffer();
+            captureFrameBuffer.addColorTarget(RenderTarget.createColorTarget(captureColor.getView()));
+            captureFrameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(
+                    engine.createImageView(captureDepth, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth)));
+            resolvePass = new BakePass(engine, frames, IBLKernels.RESOLVE);
+            resolvePass.setSource(new BasicTexture(captureColor.getView(), nearestSampler));
+        }
+        for (int face = 0; face < 6; face++) {
+            ViewPort vp = getViewPort(face, size, scene);
+            PerspectiveCamera cam = cameras[face];
+            cam.setPerspective(90f, 1f, frustumNear, frustumFar);
+            cam.setLocation(position);
+            Vector3f dir = FACE_DIRECTIONS[face], up = FACE_UPS[face];
+            cam.setAxes(up.cross(dir), up, dir);
+            vp.render(cmd, techniques);
+            captureColor.getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+            resolvePass.render(cmd, envMap.frameBuffer(0, face));
+        }
+        envMap.getTexture().getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+    }
+
+    private ViewPort getViewPort(int face, int size, Scene scene) {
+        ViewPort vp = viewPorts[face];
+        if (vp == null) {
+            cameras[face] = new PerspectiveCamera();
+            vp = new ViewPort(cameras[face], new ViewPortArea(size, size));
+            vp.setOutputFrameBuffer(captureFrameBuffer);
+            vp.setBackgroundColor(backgroundColor);
+            // the depth buffer is only needed while the face is rendered
+            vp.getLoadStorePolicy()
+                    .setColorLoad(EngineImage.Load.Clear).setColorStore(EngineImage.Store.Store)
+                    .setDepthLoad(EngineImage.Load.Clear).setDepthStore(EngineImage.Store.DontCare);
+            viewPorts[face] = vp;
+        }
+        vp.setScene(scene);
+        return vp;
+    }
+
+    /**
+     * Records drawing {@code pass} over the six faces of {@code mip} of {@code target}, setting
+     * the face it draws before each, and leaves the target in the shader read only layout.
+     */
+    void renderCube(CommandBuffer cmd, BakePass pass, CubeTarget target, int mip) {
+        for (int face = 0; face < 6; face++) {
+            pass.getConstants().face.set(face);
+            pass.render(cmd, target.frameBuffer(mip, face));
+        }
+    }
+
+    /**
+     * Records prefiltering the environment map into every mip level of {@code specular}.
+     */
+    void bakeSpecular(CommandBuffer cmd, CubeTarget specular) {
+        checkEnvironmentBaked();
+        if (specularPass == null) {
+            specularPass = new BakePass(engine, frames, IBLKernels.SPECULAR);
+            specularPass.setEnvMap(getEnvMap());
+        }
+        int mips = specular.getMipLevels();
+        for (int mip = 0; mip < mips; mip++) {
+            specularPass.getConstants().roughness.set(getRoughness(mip, mips));
+            renderCube(cmd, specularPass, specular, mip);
+        }
+        specular.getTexture().getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+    }
+
+    /**
+     * @throws IllegalStateException if the environment map was never baked
+     */
+    protected void checkEnvironmentBaked() {
+        if (getEnvMap().getImage().getLayout() == EngineImage.Layout.Undefined) {
+            throw new IllegalStateException("The environment must be baked first.");
+        }
     }
 
     @Override
     public void clean() {
-        if (envBakers != null) {
-            for (FrameBuffer envBaker : envBakers) {
-                if (envBaker != null) {
-                    envBaker.dispose();
-                }
-            }
-            envBakers = null;
+        if (resolvePass != null) {
+            resolvePass.release();
+            resolvePass = null;
         }
-
-    }
-
-    private FrameBuffer[] getEnvBakers() {
-        if (envBakers != null) {
-            return envBakers;
+        if (specularPass != null) {
+            specularPass.release();
+            specularPass = null;
         }
-
-        envBakers = new FrameBuffer[6];
-        for (int i = 0; i < 6; i++) {
-            envBakers[i] = new FrameBuffer(envMap.getImage().getWidth(), envMap.getImage().getHeight(), 1);
-            envBakers[i].setDepthTarget(FrameBufferTarget.newTarget(getDepthFormat()));
-            envBakers[i].setSrgb(false);
-            envBakers[i].addColorTarget(FrameBufferTarget.newTarget(envMap).face(TextureCubeMap.Face.values()[i]));
+        if (captureFrameBuffer != null) {
+            captureColor.destroy();
+            captureDepth.destroy();
+            captureFrameBuffer = null;
         }
-        return envBakers;
-    }
-
-    @Override
-    public void bakeEnvironment(Spatial scene, Vector3f position, float frustumNear, float frustumFar, Predicate<Geometry> filter) {
-        FrameBuffer envbakers[] = getEnvBakers();
-
-        if (isTexturePulling()) {
-            startPulling();
-        }
-
-        for (int i = 0; i < 6; i++) {
-            FrameBuffer envbaker = envbakers[i];
-
-            ViewPort viewPort = new ViewPort("EnvBaker", updateAndGetInternalCamera(i, envbaker.getWidth(), envbaker.getHeight(), position, frustumNear, frustumFar));
-            viewPort.setClearFlags(true, true, true);
-            viewPort.setBackgroundColor(ColorRGBA.Pink);
-
-            viewPort.setOutputFrameBuffer(envbaker);
-            viewPort.clearScenes();
-            viewPort.attachScene(scene);
-
-            scene.updateLogicalState(0);
-            scene.updateGeometricState();
-
-            Predicate<Geometry> ofilter = renderManager.getRenderFilter();
-
-            renderManager.setRenderFilter(filter);
-            try {
-                renderManager.renderViewPort(viewPort, 0.16f);
-            } finally {
-                renderManager.setRenderFilter(ofilter);
-            }
-
-            if (isTexturePulling()) {
-                pull(envbaker, envMap, i);
-            }
-
-        }
-
-        if (isTexturePulling()) {
-            endPulling(envMap);
-        }
-
-        envMap.getImage().clearUpdateNeeded();
-    }
-
-    /**
-     * Starts pulling the data from the framebuffer into the texture.
-     */
-    protected void startPulling() {
-        bos.clear();
-    }
-
-    /**
-     * Pulls the data from the framebuffer into the texture Nb. mipmaps must be
-     * pulled sequentially on the same faceId.
-     * 
-     * @param fb
-     *            the framebuffer to pull from
-     * @param env
-     *            the texture to pull into
-     * @param faceId
-     *            id of face if cubemap or 0 otherwise
-     * @return the ByteBuffer containing the pulled data
-     */
-    protected ByteBuffer pull(FrameBuffer fb, Texture env, int faceId) {
-
-        if (fb.getColorTarget().getFormat() != env.getImage().getFormat())
-            throw new IllegalArgumentException("Format mismatch: " + fb.getColorTarget().getFormat() + "!=" + env.getImage().getFormat());
-
-        ByteBuffer face = BufferUtils.createByteBuffer(fb.getWidth() * fb.getHeight() * (fb.getColorTarget().getFormat().getBitsPerPixel() / 8));
-        renderManager.getRenderer().readFrameBufferWithFormat(fb, face, fb.getColorTarget().getFormat());
-        face.rewind();
-
-        while (bos.size() <= faceId) {
-            bos.add(null);
-        }
-
-        ByteArrayOutputStream bo = bos.get(faceId);
-        if (bo == null) {
-            bos.set(faceId, bo = new ByteArrayOutputStream());
-        }
-        try {
-            byte array[] = new byte[face.limit()];
-            face.get(array);
-            bo.write(array);
-        } catch (Exception ex) {
-            LOG.log(Level.SEVERE, null, ex);
-        }
-        return face;
-    }
-
-    /**
-     * Ends pulling the data into the texture
-     * 
-     * @param tx
-     *            the texture to pull into
-     */
-    protected void endPulling(Texture tx) {
-        for (int i = 0; i < bos.size(); i++) {
-            ByteArrayOutputStream bo = bos.get(i);
-            if (bo != null) {
-                ByteBuffer faceMip = ByteBuffer.wrap(bo.toByteArray());
-                tx.getImage().setData(i, faceMip);
-            } else {
-                LOG.log(Level.SEVERE, "Missing face {0}. Pulling incomplete!", i);
-            }
-        }
-        bos.clear();
-        tx.getImage().clearUpdateNeeded();
-    }
-
-    protected int limitMips(int nbMipMaps, int baseW, int baseH, RenderManager rm) {
-        if (nbMipMaps > 6) {
-            nbMipMaps = 6;
-        }
-        return nbMipMaps;
+        envMap.destroy();
+        linearSampler.destroy();
+        nearestSampler.destroy();
     }
 
 }

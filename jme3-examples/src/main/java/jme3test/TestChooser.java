@@ -32,8 +32,6 @@
 
 package jme3test;
 
-import com.jme3.app.LegacyApplication;
-import com.jme3.app.SimpleApplication;
 import com.jme3.system.JmeContext;
 import com.jme3.system.JmeSystem;
 import java.awt.BorderLayout;

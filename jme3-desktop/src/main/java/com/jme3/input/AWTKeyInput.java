@@ -41,6 +41,7 @@ import java.util.LinkedList;
 import java.util.Map;
 
 import com.jme3.system.AWTContext;
+import com.jme3.window.input.KeyInput;
 
 /**
  * The implementation of the {@link KeyInput} dedicated to AWT {@link Component component}.

@@ -31,9 +31,6 @@
  */
 package com.jme3.texture;
 
-import com.jme3.renderer.opengl.GL2;
-import com.jme3.renderer.opengl.GL4;
-import com.jme3.renderer.opengl.TextureUtil;
 import java.util.Objects;
 
 /**
@@ -42,6 +39,7 @@ import java.util.Objects;
  * 
  * @author codex
  */
+@Deprecated
 public class TextureImage {
     
     /**
@@ -54,17 +52,17 @@ public class TextureImage {
         /**
          * The image can only be read from in a shader.
          */
-        ReadOnly(true, false, GL2.GL_READ_ONLY),
+        ReadOnly(true, false, -1),
         
         /**
          * The image can only be written to in a shader.
          */
-        WriteOnly(false, true, GL2.GL_WRITE_ONLY),
+        WriteOnly(false, true, -1),
         
         /**
          * The image can both be written to and read from in a shader.
          */
-        ReadWrite(true, true, GL2.GL_READ_WRITE);
+        ReadWrite(true, true, -1);
         
         private final boolean read, write;
         private final int glEnum;
@@ -104,24 +102,24 @@ public class TextureImage {
         
     }
     
-    private Texture texture;
+    private GlTexture texture;
     private int level, layer;
     private Access access;
     private boolean updateFlag = true;
     
-    public TextureImage(Texture texture) {
+    public TextureImage(GlTexture texture) {
         this(texture, 0, -1, Access.ReadWrite);
     }
     
-    public TextureImage(Texture texture, Access access) {
+    public TextureImage(GlTexture texture, Access access) {
         this(texture, 0, -1, access);
     }
     
-    public TextureImage(Texture texture, int level, int layer) {
+    public TextureImage(GlTexture texture, int level, int layer) {
         this(texture, level, layer, Access.ReadWrite);
     }
     
-    public TextureImage(Texture texture, int level, int layer, Access access) {
+    public TextureImage(GlTexture texture, int level, int layer, Access access) {
         this.texture = Objects.requireNonNull(texture, "Underlying texture cannot be null");
         this.level = level;
         this.layer = layer;
@@ -129,23 +127,6 @@ public class TextureImage {
         if (this.level < 0) {
             throw new IllegalArgumentException("Level cannot be less than zero.");
         }
-    }
-    
-    /**
-     * Binds this texture image to the texture unit.
-     * <p>
-     * Calling this is not completely sufficient for totally binding an image
-     * to an image unit. Additionally, the image must be bound beforehand using
-     * {@link GL2#glBindTexture(int, int)}.
-     * 
-     * @param gl4 GL4 implementation (not null)
-     * @param texUtil utility used to convert JME's image format to the corresponding GL enum (not null)
-     * @param unit texture unit to bind to
-     */
-    public void bindImage(GL4 gl4, TextureUtil texUtil, int unit) {
-        Image img = texture.getImage();
-        gl4.glBindImageTexture(unit, img.getId(), level, isLayered(), Math.max(layer, 0),
-                access.getGlEnum(), texUtil.getImageFormat(img.getFormat(), false).internalFormat);
     }
     
     /**
@@ -172,7 +153,7 @@ public class TextureImage {
      * 
      * @param texture wrapped texture (not null)
      */
-    public void setTexture(Texture texture) {
+    public void setTexture(GlTexture texture) {
         Objects.requireNonNull(texture, "Wrapped texture cannot be null.");
         if (this.texture != texture) {
             this.texture = texture;
@@ -235,7 +216,7 @@ public class TextureImage {
      * 
      * @return underlying texture
      */
-    public Texture getTexture() {
+    public GlTexture getTexture() {
         return texture;
     }
     
@@ -244,17 +225,8 @@ public class TextureImage {
      * 
      * @return 
      */
-    public Image getImage() {
+    public GlImage getImage() {
         return texture.getImage();
-    }
-    
-    /**
-     * Gets the format of the image belonging to the underlying texture.
-     * 
-     * @return 
-     */
-    public Image.Format getFormat() {
-        return texture.getImage().getFormat();
     }
     
     /**
@@ -263,7 +235,7 @@ public class TextureImage {
      * @return 
      */
     public int getImageId() {
-        return texture.getImage().getId();
+        return (int) texture.getImage().getId();
     }
     
     /**

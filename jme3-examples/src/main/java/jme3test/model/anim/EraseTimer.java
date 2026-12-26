@@ -31,12 +31,12 @@
  */
 package jme3test.model.anim;
 
-import com.jme3.system.Timer;
+import com.jme3.system.SystemTimer;
 
 /**
  * @author Nehon
  */
-public class EraseTimer extends Timer {
+public class EraseTimer extends SystemTimer {
 
 
     //private static final long TIMER_RESOLUTION = 1000L;

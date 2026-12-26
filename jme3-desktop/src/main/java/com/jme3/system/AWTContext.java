@@ -33,9 +33,8 @@ package com.jme3.system;
 
 import com.jme3.input.AWTKeyInput;
 import com.jme3.input.AWTMouseInput;
-import com.jme3.input.JoyInput;
-import com.jme3.input.TouchInput;
-import com.jme3.renderer.Renderer;
+import com.jme3.window.input.JoyInput;
+import com.jme3.window.input.TouchInput;
 
 /**
  * A JMonkey {@link JmeContext context} that is dedicated to AWT component rendering.
