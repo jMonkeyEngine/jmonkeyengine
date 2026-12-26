@@ -25,6 +25,9 @@ import static org.lwjgl.opengl.GL45.*;
  * views are OpenGL texture views where the context supports them (OpenGL 4.3 or
  * {@code ARB_texture_view}); without them such views also share the image's texture, so they
  * see all of it.
+ * <p>
+ * Images can be created off the engine's thread, for example by asset loaders: the texture is
+ * then created on the engine's thread before it is first used there.
  */
 public class GlEngineImage implements EngineImage {
 
@@ -33,7 +36,8 @@ public class GlEngineImage implements EngineImage {
 
     private final GlEngine engine;
     private final ImageInfo info;
-    private final int name, target;
+    private final GlName name;
+    private final int target;
     private final GlEnums.TexFormat format;
     private final boolean immutable;
     private final ResourceLifecycle lifecycle;
@@ -48,14 +52,34 @@ public class GlEngineImage implements EngineImage {
         GlCaps caps = engine.getCaps();
         format = GlEnums.texFormat(info.getFormat());
         target = targetOf(info);
+        immutable = caps.textureStorage && (info.getSamples() <= 1 || caps.atLeast(430));
+        name = new GlName(engine, this::createTexture);
+        // the destroyer must not reference this, or the leak backstop could never see it
+        GlName nm = name;
+        lifecycle = new ResourceLifecycle(this, () -> nm.delete(n -> {
+            if (n != 0) {
+                engine.unregisterTexture(n);
+                engine.getFramebuffers().forgetTexture(n);
+                engine.getState().forgetTexture(n);
+                glDeleteTextures(n);
+            }
+        }));
+        engine.getLifecycle().addDependent(lifecycle);
+    }
+
+    /**
+     * Creates the texture, on the engine's thread.
+     *
+     * @return its name
+     */
+    private int createTexture() {
         IntVector size = info.getSize();
         int levels = info.getMipLevels(), layers = info.getArrayLayers(), samples = info.getSamples();
-        name = glGenTextures();
+        int name = glGenTextures();
         engine.getState().activeTexture(0);
         glBindTexture(target, name);
         engine.getState().textureBoundExternally(0, target, name);
         boolean multisample = samples > 1;
-        immutable = caps.textureStorage && (!multisample || caps.atLeast(430));
         if (immutable) {
             allocateImmutable(size, levels, layers, samples);
         } else {
@@ -69,16 +93,7 @@ public class GlEngineImage implements EngineImage {
         }
         engine.registerTexture(name, target, format.internal, levels);
         engine.checkError("creating " + info.getFormat() + " image");
-        int n = name;
-        lifecycle = new ResourceLifecycle(this, () -> {
-            engine.unregisterTexture(n);
-            engine.runOnGlThread(() -> {
-                engine.getFramebuffers().forgetTexture(n);
-                engine.getState().forgetTexture(n);
-                glDeleteTextures(n);
-            });
-        });
-        engine.getLifecycle().addDependent(lifecycle);
+        return name;
     }
 
     /**
@@ -212,15 +227,15 @@ public class GlEngineImage implements EngineImage {
      */
     private static final class SharedView implements GlImageView.Backing {
 
-        private final int name;
+        private final GlName name;
 
-        SharedView(int name) {
+        SharedView(GlName name) {
             this.name = name;
         }
 
         @Override
         public long getHandle() {
-            return name;
+            return name.get();
         }
 
         @Override
@@ -237,7 +252,8 @@ public class GlEngineImage implements EngineImage {
     private static final class TextureView implements GlImageView.Backing {
 
         private final GlEngine engine;
-        private final int imageName, target, internal, minLevel, levels, minLayer, layers;
+        private final GlName imageName;
+        private final int target, internal, minLevel, levels, minLayer, layers;
         private final int[] swizzle;
         private int name = 0;
         private boolean destroyed = false;
@@ -261,7 +277,7 @@ public class GlEngineImage implements EngineImage {
             if (name == 0 && !destroyed) {
                 engine.checkGlThread();
                 name = glGenTextures();
-                glTextureView(name, target, imageName, internal, minLevel, levels, minLayer, layers);
+                glTextureView(name, target, imageName.get(), internal, minLevel, levels, minLayer, layers);
                 engine.getState().activeTexture(0);
                 glBindTexture(target, name);
                 engine.getState().textureBoundExternally(0, target, name);
@@ -323,7 +339,7 @@ public class GlEngineImage implements EngineImage {
 
     @Override
     public long getHandle() {
-        return name;
+        return name.get();
     }
 
     @Override

@@ -89,7 +89,7 @@ public abstract class InstancedTechnique <S extends InstancedShader> extends Abs
     protected static <T extends Struct, P extends StructPipe<T>> P materialPipe(Scene scene, MemoryAllocator allocator, int memberCount,
             Class<P> type, T struct, BiFunction<Scene, StructList<T>, P> factory) {
         return scene.getComponent(type, s -> {
-            StructList<T> list = StructArray.listStd430(struct, memberCount,
+            StructList<T> list = StructArray.list(struct, memberCount,
                     bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Storage));
             return factory.apply(s, list);
         });

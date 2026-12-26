@@ -46,6 +46,16 @@ public interface Engine extends MemoryAllocator {
 
     }
 
+    /**
+     * Returns whether this system supports everything the engine cannot work without, such as
+     * the device extensions and features it requires. Query this before using the engine: an
+     * engine that is not supported has created nothing, and {@link #destroy()} is the only other
+     * method that may be called on it.
+     *
+     * @return true if the engine can be used
+     */
+    boolean isSupported();
+
     Presenter createPresenter(FrameScheduler scheduler, Window window);
 
     /**

@@ -35,7 +35,7 @@ public final class MeshBuffers {
      * @param <T> vertex struct type
      */
     public static <T extends Struct> StructList<T> createVertices(MemoryAllocator allocator, T vertex, int length) {
-        StructList<T> vertices = StructArray.listOptimal(vertex, length,
+        StructList<T> vertices = StructArray.list(vertex, length,
                 bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Vertex));
         vertices.ensureLength(length);
         return vertices;

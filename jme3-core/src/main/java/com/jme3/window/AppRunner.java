@@ -134,4 +134,8 @@ public interface AppRunner extends Executor {
      */
     SystemTimer getTimer();
 
+    default float tpf() {
+        return getTimer().getTimePerFrame();
+    }
+
 }

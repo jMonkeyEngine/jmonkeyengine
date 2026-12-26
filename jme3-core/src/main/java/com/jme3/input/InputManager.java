@@ -40,6 +40,9 @@ import com.jme3.math.Vector2f;
 import com.jme3.util.collections.IntMap;
 import com.jme3.util.collections.IntMap.Entry;
 import com.jme3.util.collections.SafeArrayList;
+import com.jme3.window.App;
+import com.jme3.window.AppRunner;
+import com.jme3.window.Window;
 import com.jme3.window.input.JoyInput;
 import com.jme3.window.input.KeyInput;
 import com.jme3.window.input.MouseInput;
@@ -88,7 +91,7 @@ import java.util.logging.Logger;
  * for digital inputs. For analog inputs however, the <code>value</code> argument
  * will equal the actual analog value.
  */
-public class InputManager implements RawInputListener {
+public class InputManager implements App, RawInputListener {
 
     private static final Logger logger = Logger.getLogger(InputManager.class.getName());
     private final KeyInput keys;
@@ -124,6 +127,10 @@ public class InputManager implements RawInputListener {
         }
     }
 
+    public InputManager(Window window) {
+        this(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
+    }
+
     /**
      * Initializes the InputManager.
      *
@@ -156,6 +163,51 @@ public class InputManager implements RawInputListener {
         }
 
         keys.getInputTimeNanos();
+    }
+
+    @Override
+    public void initialize(AppRunner runner) {}
+
+    @Override
+    public void update(AppRunner runner) {
+        frameTPF = runner.tpf();
+
+        // Activate safemode if the TPF value is so small
+        // that rounding errors are inevitable
+        safeMode = runner.tpf() < 0.015f;
+
+        long currentTime = keys.getInputTimeNanos();
+        frameDelta = currentTime - lastUpdateTime;
+
+        eventsPermitted = true;
+
+        keys.update();
+        mouse.update();
+        if (joystick != null) {
+            joystick.update();
+        }
+        if (touch != null) {
+            touch.update();
+        }
+
+        eventsPermitted = false;
+
+        processQueue();
+        invokeUpdateActions();
+
+        lastLastUpdateTime = lastUpdateTime;
+        lastUpdateTime = currentTime;
+    }
+
+    @Override
+    public void requestClose(AppRunner runner) {}
+
+    @Override
+    public void destroy(AppRunner runner) {}
+
+    @Override
+    public void handleAppError(AppRunner runner, Thread thread, Throwable error) {
+
     }
 
     public String getKeyName(int key){
@@ -612,8 +664,6 @@ public class InputManager implements RawInputListener {
         return mappings.containsKey(mappingName);
     }
 
-
-
     /**
      * Returns true if at least one mapping is registered for the specified
      * trigger hash.
@@ -926,43 +976,6 @@ public class InputManager implements RawInputListener {
         }
 
         inputQueue.clear();
-    }
-
-    /**
-     * Updates the <code>InputManager</code>.
-     * This will query current input devices and send
-     * appropriate events to registered listeners.
-     *
-     * @param tpf Time per frame value.
-     */
-    public void update(float tpf) {
-        frameTPF = tpf;
-
-        // Activate safemode if the TPF value is so small
-        // that rounding errors are inevitable
-        safeMode = tpf < 0.015f;
-
-        long currentTime = keys.getInputTimeNanos();
-        frameDelta = currentTime - lastUpdateTime;
-
-        eventsPermitted = true;
-
-        keys.update();
-        mouse.update();
-        if (joystick != null) {
-            joystick.update();
-        }
-        if (touch != null) {
-            touch.update();
-        }
-
-        eventsPermitted = false;
-
-        processQueue();
-        invokeUpdateActions();
-
-        lastLastUpdateTime = lastUpdateTime;
-        lastUpdateTime = currentTime;
     }
 
     /**

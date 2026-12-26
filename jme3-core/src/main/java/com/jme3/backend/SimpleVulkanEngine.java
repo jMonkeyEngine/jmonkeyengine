@@ -35,6 +35,8 @@ import org.lwjgl.vulkan.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * A Vulkan {@link Engine} with a device that can render and present to SDL
@@ -46,52 +48,87 @@ import java.util.Optional;
  * supports a usable format and present mode is checked when a
  * {@link SwapchainPresenter} builds its swapchain.</p>
  *
+ * <p>If no device has the extensions and features the engine requires, such as dynamic
+ * rendering, the engine is not {@link #isSupported() supported}, and creates nothing.</p>
+ *
  * <p>The engine does not own the {@link VulkanInstance}, which must outlive it.</p>
  */
 public class SimpleVulkanEngine implements Engine {
+
+    private static final Logger LOGGER = Logger.getLogger(SimpleVulkanEngine.class.getName());
 
     private final LogicalDevice<GeneralPhysicalDevice> device;
     private final VmaMemoryAllocator allocator;
     private final DescriptorPlaceholders placeholders;
 
     /**
-     * Creates the device and allocator. Must be called on the main thread if
-     * no SDL window exists yet, since SDL is then initialized temporarily
-     * to choose the present queue.
+     * Creates the device and allocator, and registers loaders creating the engine's images and
+     * scenes with {@code assetManager}. If no device supports what the engine requires, nothing
+     * is created or registered, and {@link #isSupported()} returns false. Must be called on the
+     * main thread if no SDL window exists yet, since SDL is then initialized temporarily to
+     * choose the present queue.
      *
      * @param instance the instance to create the device with; must have the
      *                 SDL extensions enabled
+     * @param assetManager asset manager to register the engine's loaders with
      */
     public SimpleVulkanEngine(VulkanInstance instance, AssetManager assetManager) {
-        device = SdlVulkanWindow.withSdl(() -> LogicalDevice.build(instance, id -> new GeneralPhysicalDevice(instance, id), d -> {
-            d.addCriticalExtension(Swapchain.EXTENSION_NAME);
-            d.addCriticalExtension(KHRDynamicRendering.VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
-
-            // for VMA
-            VmaMemoryAllocator.addExtensions(d, 10f);
-            d.addFeatureContainer(p -> VkPhysicalDeviceBufferDeviceAddressFeatures.calloc().sType$Default().pNext(p));
-            d.addFeature(DeviceFeature.bufferAddressing(null)); // included in BUFFER_DEVICE_ADDRESS
-
-            d.addOptionalExtension(EXTRobustness2.VK_EXT_ROBUSTNESS_2_EXTENSION_NAME, 1f); // completely optional
-            d.addFeature(DeviceFeature.anisotropy(1f)); // completely optional
-            d.addFeatureContainer(p -> VkPhysicalDeviceRobustness2FeaturesEXT.calloc().sType$Default().pNext(p));
-            d.addFeature(DeviceFeature.nullDescriptor(1f)); // used for null shader resources
-
-            d.addCriticalExtension(EXTDescriptorIndexing.VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME);
-            d.addFeatureContainer(p -> VkPhysicalDeviceDescriptorIndexingFeatures.calloc().sType$Default().pNext(p));
-            d.addFeature(DeviceFeature.partialDescriptorBinding(null)); // for bindless textures, 94%
-            d.addFeature(DeviceFeature.runtimeDescriptorArray(null)); // for bindless textures, 94%
-            d.addFeatureContainer(p -> VkPhysicalDeviceDynamicRenderingFeatures.calloc().sType$Default().pNext(p));
-            d.addFeature(DeviceFeature.dynamicRendering(null)); // required!
-            d.addFeatureContainer(p -> VkPhysicalDeviceTimelineSemaphoreFeatures.calloc().sType$Default().pNext(p));
-            d.addFeature(DeviceFeature.timelineSemaphore(null)); // required by every command buffer's completion signal
-        }));
+        device = createDevice(instance);
+        if (device == null) {
+            allocator = null;
+            placeholders = null;
+            return;
+        }
         allocator = new VmaMemoryAllocator(device);
         placeholders = new DescriptorPlaceholders(this);
         assetManager.registerLoader(() -> new AssimpSceneLoader(this), "gltf", "glb", "fbx", "stl");
         assetManager.registerLoader(() -> new VulkanStbImageLoader(this),
                 "jpg", "jpeg", "png", "gif", "bmp", "tga", "psd", "hdr");
         assetManager.registerLoader(() -> new VulkanWebpImageLoader(this), "webp");
+    }
+
+    /**
+     * Creates a device with the extensions and features the engine requires.
+     *
+     * @return the device, or null if no device supports them
+     */
+    private static LogicalDevice<GeneralPhysicalDevice> createDevice(VulkanInstance instance) {
+        try {
+            return SdlVulkanWindow.withSdl(() -> LogicalDevice.build(instance, id -> new GeneralPhysicalDevice(instance, id), d -> {
+                d.addCriticalExtension(Swapchain.EXTENSION_NAME);
+                d.addCriticalExtension(KHRDynamicRendering.VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
+
+                // for VMA
+                VmaMemoryAllocator.addExtensions(d, 10f);
+                d.addFeatureContainer(p -> VkPhysicalDeviceBufferDeviceAddressFeatures.calloc().sType$Default().pNext(p));
+                d.addFeature(DeviceFeature.bufferAddressing(null)); // included in BUFFER_DEVICE_ADDRESS
+
+                d.addOptionalExtension(EXTRobustness2.VK_EXT_ROBUSTNESS_2_EXTENSION_NAME, 1f); // completely optional
+                d.addFeature(DeviceFeature.anisotropy(1f)); // completely optional
+                d.addFeatureContainer(p -> VkPhysicalDeviceRobustness2FeaturesEXT.calloc().sType$Default().pNext(p));
+                d.addFeature(DeviceFeature.nullDescriptor(1f)); // used for null shader resources
+
+                d.addCriticalExtension(EXTDescriptorIndexing.VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME);
+                d.addFeatureContainer(p -> VkPhysicalDeviceDescriptorIndexingFeatures.calloc().sType$Default().pNext(p));
+                d.addFeature(DeviceFeature.partialDescriptorBinding(null)); // for bindless textures, 94%
+                d.addFeature(DeviceFeature.runtimeDescriptorArray(null)); // for bindless textures, 94%
+                d.addFeatureContainer(p -> VkPhysicalDeviceDynamicRenderingFeatures.calloc().sType$Default().pNext(p));
+                d.addFeature(DeviceFeature.dynamicRendering(null)); // required!
+                d.addFeatureContainer(p -> VkPhysicalDeviceTimelineSemaphoreFeatures.calloc().sType$Default().pNext(p));
+                d.addFeature(DeviceFeature.timelineSemaphore(null)); // required by every command buffer's completion signal
+            }));
+        } catch (RuntimeException e) {
+            LOGGER.log(Level.INFO, "No Vulkan device supports what the engine requires.", e);
+            return null;
+        }
+    }
+
+    /**
+     * @return true if a device with the extensions and features the engine requires was created
+     */
+    @Override
+    public boolean isSupported() {
+        return device != null;
     }
 
     /**
@@ -206,6 +243,9 @@ public class SimpleVulkanEngine implements Engine {
 
     @Override
     public void destroy() {
+        if (device == null) {
+            return;
+        }
         device.waitIdle();
         placeholders.destroy();
         allocator.destroy();

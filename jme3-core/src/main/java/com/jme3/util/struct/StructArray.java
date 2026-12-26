@@ -44,6 +44,18 @@ public interface StructArray <T extends Struct> extends StructField, Iterable<T>
         return new StructList<>(struct, initialCapacity, 1, bufferFactory);
     }
 
+    @SuppressWarnings("unchecked")
+    static <T extends Struct> StructList<T> list(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+        if (struct instanceof Std140Struct) {
+            return (StructList<T>)listStd140((Std140Struct)struct, initialCapacity, bufferFactory);
+        } else if (struct instanceof Std430Struct) {
+            return (StructList<T>)listStd430((Std430Struct)struct, initialCapacity, bufferFactory);
+        } else if (struct instanceof OptimalStruct) {
+            return (StructList<T>)listOptimal((OptimalStruct)struct, initialCapacity, bufferFactory);
+        }
+        throw new UnsupportedOperationException("Struct type not auto-detected: " + struct.getClass());
+    }
+
     T index(int i);
 
     T index(int i, T struct);

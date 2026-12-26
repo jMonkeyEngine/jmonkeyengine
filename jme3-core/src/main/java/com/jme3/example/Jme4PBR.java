@@ -11,6 +11,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
+import com.jme3.opengl.GlEngine;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.ViewPortArea;
 import com.jme3.renderer.camera.PerspectiveCamera;
@@ -46,6 +47,7 @@ import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.util.Flag;
 import com.jme3.window.*;
 
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -75,6 +77,12 @@ public class Jme4PBR implements App {
     private ViewPort viewport;
 
     public static void main(String[] args) {
+        if (Arrays.asList(args).contains("--gl")) {
+            // OpenGL needs no instance: the engine is created for the window's context
+            Window window = new SdlGlWindow();
+            new WindowedAppRunner(window, new Jme4PBR(null, window)).start(false);
+            return;
+        }
         VulkanInstance instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
             b.addSdlExtensions();
             b.addDebugExtension();
@@ -90,13 +98,16 @@ public class Jme4PBR implements App {
     public Jme4PBR(VulkanInstance instance, Window window) {
         this.instance = instance;
         this.window = window;
-        this.inputManager = new InputManager(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
+        this.inputManager = new InputManager(window);
     }
 
     @Override
     public void initialize(AppRunner runner) {
 
-        engine = new SimpleVulkanEngine(instance, assetManager);
+        runner.addApp(inputManager);
+
+        engine = instance != null ? new SimpleVulkanEngine(instance, assetManager)
+                : GlEngine.create((GlWindow)window, assetManager);
         depthFormat = engine.findSupportedFormat(EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();
 
@@ -201,8 +212,6 @@ public class Jme4PBR implements App {
     @Override
     public void update(AppRunner runner) {
         float tpf = runner.getTimer().getTimePerFrame();
-        // dispatches the input events polled by the window to mappings such as the fly camera's
-        inputManager.update(tpf);
         scheduler.runFrame(runner);
         cam.setPerspective(90f, 1f, 1f, 1000f);
         ResourceLifecycle.flush();
@@ -222,7 +231,9 @@ public class Jme4PBR implements App {
             engine.destroy();
         }
         // completes once the window destroys its surface, which depends on the instance
-        instance.destroy();
+        if (instance != null) {
+            instance.destroy();
+        }
         ResourceLifecycle.close();
     }
 

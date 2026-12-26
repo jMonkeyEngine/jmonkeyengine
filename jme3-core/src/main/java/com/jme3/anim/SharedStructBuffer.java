@@ -28,7 +28,7 @@ public class SharedStructBuffer <T extends Struct> {
     private final BufferTracker used = new ExactBufferTracker();
 
     public SharedStructBuffer(T struct, int initialCapacity, MemoryAllocator allocator) {
-        list = StructArray.listStd430(struct, initialCapacity,
+        list = StructArray.list(struct, initialCapacity,
                 bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Storage));
     }
 

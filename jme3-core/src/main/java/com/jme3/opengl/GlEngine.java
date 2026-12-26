@@ -1,8 +1,12 @@
 package com.jme3.opengl;
 
+import com.jme3.asset.AssetManager;
 import com.jme3.backend.Engine;
 import com.jme3.backend.FrameScheduler;
 import com.jme3.backend.Presenter;
+import com.jme3.scene.asset.AssimpSceneLoader;
+import com.jme3.texture.plugins.VulkanStbImageLoader;
+import com.jme3.texture.plugins.VulkanWebpImageLoader;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.alloc.BufferType;
@@ -57,6 +61,11 @@ import static org.lwjgl.opengl.GL11.GL_NO_ERROR;
  * {@link CommandBuffer#submit submitted}. Resources may be destroyed from any thread: their
  * OpenGL objects are then deleted the next time the engine runs on its thread.
  * <p>
+ * Buffers and images can also be created, and command buffers submitted, from other threads,
+ * so asset loaders can upload images as they do with Vulkan. Their OpenGL objects are created,
+ * and the submitted commands executed, on the engine's thread before its next submission, which
+ * OpenGL orders before everything submitted later.
+ * <p>
  * OpenGL ES is not supported.
  */
 public abstract class GlEngine implements Engine {
@@ -104,6 +113,34 @@ public abstract class GlEngine implements Engine {
             return new Gl3Engine(caps);
         }
         return new Gl2Engine(caps);
+    }
+
+    /**
+     * Creates an engine for the OpenGL context current on this thread, as {@link #create(GlWindow)}
+     * does, and registers loaders creating its images and scenes with {@code assetManager}, as
+     * {@link com.jme3.backend.SimpleVulkanEngine} does.
+     *
+     * @param window window whose context is current
+     * @param assetManager asset manager to register the engine's loaders with
+     * @return engine for the context
+     */
+    public static GlEngine create(GlWindow window, AssetManager assetManager) {
+        GlEngine engine = create(window);
+        assetManager.registerLoader(() -> new AssimpSceneLoader(engine), "gltf", "glb", "fbx", "stl");
+        assetManager.registerLoader(() -> new VulkanStbImageLoader(engine),
+                "jpg", "jpeg", "png", "gif", "bmp", "tga", "psd", "hdr");
+        assetManager.registerLoader(() -> new VulkanWebpImageLoader(engine), "webp");
+        return engine;
+    }
+
+    /**
+     * The engine works with any OpenGL 2 or later context, and is created for one that exists.
+     *
+     * @return true
+     */
+    @Override
+    public boolean isSupported() {
+        return true;
     }
 
     /*-----------------*\
@@ -189,8 +226,8 @@ public abstract class GlEngine implements Engine {
         return IDS.getAndIncrement();
     }
 
-    void registerBuffer(GlBuffer buffer) {
-        buffers.put(buffer.getHandle(), new WeakReference<>(buffer));
+    void registerBuffer(long handle, GlBuffer buffer) {
+        buffers.put(handle, new WeakReference<>(buffer));
     }
 
     void unregisterBuffer(long handle) {
@@ -260,7 +297,6 @@ public abstract class GlEngine implements Engine {
 
     @Override
     public GpuBuffer createBuffer(BufferType type, int capacity, Flag<GpuBuffer.Role> roles) {
-        checkGlThread();
         return new GlBuffer(this, type, capacity, roles, hasHostShadow(type, roles));
     }
 
@@ -271,7 +307,6 @@ public abstract class GlEngine implements Engine {
 
     @Override
     public EngineImage createImage(ImageInfo info) {
-        checkGlThread();
         return new GlEngineImage(this, info);
     }
 
@@ -281,7 +316,6 @@ public abstract class GlEngine implements Engine {
      */
     @Override
     public GpuBuffer allocateStaging(CommandBuffer cmd, int capacity) {
-        checkGlThread();
         if (!cmd.isRecording()) {
             throw new IllegalStateException("Command buffer is not recording.");
         }

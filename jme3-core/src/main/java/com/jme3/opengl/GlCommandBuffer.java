@@ -1117,12 +1117,21 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         pendingAccesses.add(access);
     }
 
+    /**
+     * Executes the recorded commands. On the engine's thread they have executed when this
+     * returns. From another thread, such as an asset loader's, they are handed to the engine's
+     * thread to execute before its next submission, and this buffer may be reset or recorded
+     * again at once.
+     */
     @Override
     public void submit(Fence fence) {
         if (recording) {
             throw new IllegalStateException("Buffer is recording.");
         }
-        engine.checkGlThread();
+        if (!engine.isGlThread()) {
+            submitDeferred(fence);
+            return;
+        }
         engine.runPendingTasks();
         listeners.forEach(CommandCycleListener::onCmdSubmit);
         try {
@@ -1165,6 +1174,33 @@ public abstract class GlCommandBuffer implements CommandBuffer {
                 }
             }
         }
+    }
+
+    /**
+     * Hands what was recorded and the submission's semaphores, listeners and resource accesses
+     * to a buffer of their own, which the engine's thread submits before its next submission.
+     * The recorded commands stay in this buffer, so it can be submitted again as it is.
+     */
+    private void submitDeferred(Fence fence) {
+        GlCommandBuffer exec = engine.createCommandBuffer(pool);
+        exec.ops.addAll(ops);
+        exec.signals.addAll(signals);
+        exec.signalPayloads.addAll(signalPayloads);
+        exec.waits.addAll(waits);
+        exec.waitPayloads.addAll(waitPayloads);
+        exec.pendingLifecycles.addAll(pendingLifecycles);
+        exec.pendingAccesses.addAll(pendingAccesses);
+        exec.listeners.addAll(listeners);
+        signals.clear();
+        signalPayloads.clear();
+        waits.clear();
+        waitPayloads.clear();
+        pendingLifecycles.clear();
+        pendingAccesses.clear();
+        listeners.clear();
+        // see awaitCompletion
+        completionEvent = null;
+        engine.runOnGlThread(() -> exec.submit(fence));
     }
 
     private void resetExecutionState() {
@@ -1219,8 +1255,19 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         }
     }
 
+    /**
+     * On the engine's thread, waits for the commands to complete. After a submission from
+     * another thread, returns at once: the commands execute on the engine's thread before
+     * anything submitted there later, so whatever that later work uses them for sees them
+     * completed. Waiting instead could deadlock with the engine's thread waiting on this one, as
+     * it does for assets loaded synchronously. The submission's listeners run once its commands
+     * actually execute.
+     */
     @Override
     public void awaitCompletion(long millis) {
+        if (engine.isGlThread()) {
+            engine.runPendingTasks();
+        }
         if (completionEvent != null) {
             completionEvent.awaitSignal(millis);
         }

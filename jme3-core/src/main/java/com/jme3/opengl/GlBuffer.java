@@ -26,11 +26,15 @@ import static org.lwjgl.opengl.GL15.*;
  * <p>
  * Host visible buffers report no {@link MemoryProp#HostCoherent} memory, so code written for any
  * graphics API flushes after raw writes through {@link DataBuffer#getAddress()}.
+ * <p>
+ * Buffers can be created off the engine's thread, for example by asset loaders: the buffer
+ * object is then created on the engine's thread before it is first used there.
  */
 public class GlBuffer implements GpuBuffer {
 
     private final GlEngine engine;
-    private final int name;
+    private final GlName name;
+    private final BufferType type;
     private final int capacity;
     private final Flag<Role> roles;
     private final Flag<MemoryProp> memProps;
@@ -42,7 +46,7 @@ public class GlBuffer implements GpuBuffer {
     private long version = 0;
 
     /**
-     * @param engine engine creating the buffer, on its thread
+     * @param engine engine creating the buffer
      * @param type how the buffer is used
      * @param capacity size in bytes
      * @param roles what the buffer is used for
@@ -53,6 +57,7 @@ public class GlBuffer implements GpuBuffer {
         this.engine = engine;
         this.capacity = capacity;
         this.roles = roles;
+        this.type = type;
         boolean hostVisible = type != BufferType.Local;
         switch (type) {
             case Local: memProps = Flag.of(MemoryProp.DeviceLocal); break;
@@ -68,23 +73,36 @@ public class GlBuffer implements GpuBuffer {
             this.shadow = null;
             this.cache = null;
         }
-        name = glGenBuffers();
-        int target = engine.getScratchBufferTarget();
-        glBindBuffer(target, name);
-        glBufferData(target, capacity, usage(type));
-        glBindBuffer(target, 0);
-        engine.registerBuffer(this);
+        name = new GlName(engine, this::createObject);
         // the destroyer must not reference this, or the leak backstop could never see it
-        int n = name;
+        GlName nm = name;
         ByteBuffer s = this.shadow;
-        lifecycle = new ResourceLifecycle(this, () -> {
-            engine.unregisterBuffer(n);
-            engine.runOnGlThread(() -> glDeleteBuffers(n));
+        lifecycle = new ResourceLifecycle(this, () -> nm.delete(n -> {
+            if (n != 0) {
+                engine.unregisterBuffer(n);
+                glDeleteBuffers(n);
+            }
+            // freed on the engine's thread, after queued commands that upload from it
             if (s != null) {
                 MemoryUtil.memFree(s);
             }
-        });
+        }));
         engine.getLifecycle().addDependent(lifecycle);
+    }
+
+    /**
+     * Creates the buffer object, on the engine's thread.
+     *
+     * @return its name
+     */
+    private int createObject() {
+        int n = glGenBuffers();
+        int target = engine.getScratchBufferTarget();
+        glBindBuffer(target, n);
+        glBufferData(target, capacity, usage(type));
+        glBindBuffer(target, 0);
+        engine.registerBuffer(n, this);
+        return n;
     }
 
     private static int usage(BufferType type) {
@@ -105,7 +123,7 @@ public class GlBuffer implements GpuBuffer {
             return;
         }
         int target = engine.getScratchBufferTarget();
-        glBindBuffer(target, name);
+        glBindBuffer(target, name.get());
         for (BufferTracker.Island i : dirty) {
             int start = Math.max(0, i.getStart()), end = Math.min(capacity, i.getEnd());
             if (end > start) {
@@ -149,7 +167,7 @@ public class GlBuffer implements GpuBuffer {
     }
 
     public int getName() {
-        return name;
+        return name.get();
     }
 
     @Override
@@ -190,7 +208,7 @@ public class GlBuffer implements GpuBuffer {
         // writes to the host copy not uploaded yet would otherwise be lost
         sync();
         int target = engine.getScratchBufferTarget();
-        glBindBuffer(target, name);
+        glBindBuffer(target, name.get());
         nglGetBufferSubData(target, 0, capacity, MemoryUtil.memAddress(shadow));
         glBindBuffer(target, 0);
         deviceNewer = false;
@@ -208,7 +226,7 @@ public class GlBuffer implements GpuBuffer {
 
     @Override
     public long getHandle() {
-        return name;
+        return name.get();
     }
 
     @Override
