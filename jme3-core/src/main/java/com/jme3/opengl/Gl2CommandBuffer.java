@@ -45,7 +45,7 @@ public class Gl2CommandBuffer extends GlCommandBuffer {
                                 if (b != null) {
                                     b.refreshShadow();
                                     b.sync();
-                                    program.uploadPlainBlock(key, b, (int)a.getOffset());
+                                    program.uploadPlainBlock(key, b, Math.toIntExact(a.getOffset() + dynamicOffset(slot, e)));
                                 }
                             }
                             break;

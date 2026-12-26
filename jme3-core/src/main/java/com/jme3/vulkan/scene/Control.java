@@ -7,14 +7,14 @@ import com.jme3.vulkan.commands.CommandBuffer;
  * Custom logic attached to a {@link Node}. A controller controls at most one node at a time,
  * but a node may have any number of controllers.
  *
- * @see Scene#addController(int, Controller)
- * @see Scene#updateControllers(float)
+ * @see Scene#addControl(int, Control)
+ * @see Scene#updateControls(float)
  */
 @FunctionalInterface
-public interface Controller {
+public interface Control {
 
     /**
-     * Updates this controller. Called once per {@link Scene#updateControllers(float) update}
+     * Updates this controller. Called once per {@link Scene#updateControls(float) update}
      * while {@code node} is attached to the scene.
      *
      * @param node node controlled by this controller

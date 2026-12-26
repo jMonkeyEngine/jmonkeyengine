@@ -6,8 +6,6 @@ import com.jme3.asset.DesktopAssetManager;
 import com.jme3.asset.plugins.ClasspathLocator;
 import com.jme3.backend.*;
 import com.jme3.input.InputManager;
-import com.jme3.light.Lights;
-import com.jme3.light.PackedLightBuffer;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
@@ -21,7 +19,6 @@ import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.VulkanImageLoader;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
 import com.jme3.vulkan.images.newimage.ImageView;
@@ -58,7 +55,6 @@ public abstract class SimpleApplication implements App {
     private FrameScheduler scheduler;
     private Presenter presenter;
     private CommandPool graphicsPool;
-    private CommandPool loadingPool;
     private Format depthFormat;
 
     public SimpleApplication() {
@@ -82,11 +78,9 @@ public abstract class SimpleApplication implements App {
         assetManager.registerLocator(ClasspathLocator::new);
         inputManager = new InputManager(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
 
-        engine = new SimpleVulkanEngine(instance);
+        // the engine also registers the image and model loaders with the asset manager
+        engine = new SimpleVulkanEngine(instance, assetManager);
         graphicsPool = engine.createCommandPool(Engine.Queue.Graphics, CommandPool.Create.ResetCommandBuffer);
-        // image loaders transfer the images they load to the device with this pool
-        loadingPool = engine.createCommandPool(Engine.Queue.Graphics,
-                Flag.of(CommandPool.Create.Transient, CommandPool.Create.ResetCommandBuffer));
         // commands recorded outside a command session go to temporary buffers, from a pool per thread
         Commands.setTemporaryPools(() -> engine.createCommandPool(Engine.Queue.Graphics,
                 Flag.of(CommandPool.Create.Transient, CommandPool.Create.ResetCommandBuffer)));
@@ -96,15 +90,13 @@ public abstract class SimpleApplication implements App {
         presenter = engine.createPresenter(scheduler, window);
         scheduler.add(i -> new Frame());
 
-        assetManager.registerLoader(() -> new VulkanImageLoader(engine, loadingPool), "png", "jpg", "jpeg");
-
         scene = new Scene();
-        Lights.attach(scene, new PackedLightBuffer(engine, scheduler.getCycle(), 10));
         scene.getOrCreateTechnique(PBRTechnique.class, s -> new PBRTechnique(s, engine, scheduler.getCycle(), 32));
         scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 32));
 
         cam = new PerspectiveCamera();
         cam.lookAtDirection(Vector3f.UNIT_Z, Vector3f.UNIT_Y);
+        cam.setPerspective(60f, 1f, .1f, 100f);
         cam.setLocation(0f, 0f, -5f);
 
         viewPort = new ViewPort(cam, scene, new ViewPortArea(1, 1));
@@ -133,6 +125,8 @@ public abstract class SimpleApplication implements App {
     public void destroy(AppRunner runner) {
         Commands.setTemporaryPools(null);
         if (engine != null) engine.destroy();
+        // completes once the window destroys its surface, which depends on the instance
+        instance.destroy();
         ResourceLifecycle.close();
     }
 
@@ -183,6 +177,7 @@ public abstract class SimpleApplication implements App {
             }
             frameInFlight.reset();
             simpleUpdate(runner);
+            viewPort.getScene().updateControls(runner.getTimer().getTimePerFrame());
             PresentTarget target = acquired.get();
             fbo.getColorTargets().get(0).setView(target.getView());
             updateDepthTarget();
@@ -232,7 +227,7 @@ public abstract class SimpleApplication implements App {
             ViewPortArea area = viewPort.getArea();
             if (area.getWidth() != width || area.getHeight() != height) {
                 area.setSize(width, height);
-                cam.setPerspective(60f, (float)width / height, 0.1f, 100f);
+                cam.setAspectRatio((float)width / height);
             }
         }
 

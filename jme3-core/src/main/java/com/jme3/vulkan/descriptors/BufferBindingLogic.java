@@ -25,7 +25,7 @@ import static org.lwjgl.vulkan.VK10.VK_WHOLE_SIZE;
  */
 public class BufferBindingLogic implements BindingLogic<BufferDescription, BufferArtifact> {
 
-    private final BufferArtifact placeholder;
+    protected final BufferArtifact placeholder;
 
     /**
      * Creates logic that writes descriptors without a buffer as null buffers.

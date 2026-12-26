@@ -38,6 +38,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -53,9 +54,9 @@ import com.jme3.vulkan.mesh.VertexAttr;
 public class Dome extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
-        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
     }
 
     private final MemoryAllocator allocator;
@@ -246,12 +247,14 @@ public class Dome extends BasicMesh {
                 putVertex(i++, pos.addLocal(center), norm, tex.set(fRadialFraction, fYFraction));
             }
             Vertex v = vertices.index(first);
-            putVertex(i++, v.position.get(pos), v.normal.get(norm), tex.set(1.0f, fYFraction));
+            putVertex(i++, v.position.getField().get(pos), v.normal.getField().get(norm), tex.set(1.0f, fYFraction));
         }
 
         // pole
         putVertex(i, pos.set(center).addLocal(0f, radius, 0f), norm.set(0, insideView ? -1 : 1, 0), tex.set(0.5f, 1.0f));
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
 
         // allocate connectivity
         int triCount = (planes - 2) * radialSamples * 2 + radialSamples;
@@ -299,9 +302,9 @@ public class Dome extends BasicMesh {
 
     private void putVertex(int index, Vector3f position, Vector3f normal, Vector2f texCoord) {
         Vertex v = vertices.index(index);
-        v.position.set(position);
-        v.normal.set(normal);
-        v.texCoord.set(texCoord);
+        v.position.getField().set(position);
+        v.normal.getField().set(normal);
+        v.texCoord.getField().set(texCoord);
     }
 
     private static int vertexCount(int planes, int radialSamples) {

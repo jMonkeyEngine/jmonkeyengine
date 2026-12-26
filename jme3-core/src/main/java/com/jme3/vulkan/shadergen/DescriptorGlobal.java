@@ -136,9 +136,33 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
     }
 
     /**
-     * Makes this a dynamic uniform or storage buffer descriptor. Has no effect on other types.
+     * Makes this a dynamic uniform or storage buffer descriptor, if it is a uniform or storage
+     * buffer, so that its set can be shifted along a buffer instead of being written again. Must be
+     * called before the shader is compiled.
+     * <p>
+     * The descriptor of a dynamic buffer is written with the buffer and the size of the region
+     * assigned to it, but not with the region's offset in the buffer, which is instead given as a
+     * dynamic offset whenever the set is {@link Shader#bindDescriptors bound}. Assigning a region of
+     * the same size in the same buffer to a key whose set holds another region therefore writes
+     * nothing, and keeps the set even while a frame in flight reads it: the set is bound at the new
+     * region's offset from then on. To have draws reading different regions of one buffer, e.g.
+     * a block per node, share a single set, key the set by the buffer rather than by the region,
+     * and assign each draw's region before {@link Shader#bindDescriptors binding} for it. The
+     * offset of each region within its buffer must be a multiple of the device's
+     * {@link com.jme3.vulkan.alloc.MemoryAllocator#getMinUniformOffsetAlignment() uniform} or
+     * {@link com.jme3.vulkan.alloc.MemoryAllocator#getMinStorageOffsetAlignment() storage} buffer
+     * offset alignment.
+     * <p>
+     * Has no effect on other types, or on a global already dynamic. Devices only guarantee 8
+     * dynamic uniform buffers and 4 dynamic storage buffers among the sets of a pipeline layout.
+     *
+     * @throws IllegalStateException if the shader this global is registered with is compiled
      */
     public void makeDynamic() {
+        if (isRegistered() && getShader().isCompiled()) {
+            throw new IllegalStateException("Descriptor global at " + getKey()
+                    + " cannot be made dynamic once its shader is compiled.");
+        }
         if (type == DescriptorType.UniformBuffer) {
             type = DescriptorType.UniformBufferDynamic;
         } else if (type == DescriptorType.StorageBuffer) {
@@ -158,10 +182,12 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
     public BindingLogic getBindingLogic(DescriptorPlaceholders placeholders) {
         switch (type) {
             case UniformBuffer:
-            case UniformBufferDynamic:
             case StorageBuffer:
-            case StorageBufferDynamic:
                 return placeholders.buffers();
+            case UniformBufferDynamic:
+                return placeholders.dynamicUniformBuffers();
+            case StorageBufferDynamic:
+                return placeholders.dynamicStorageBuffers();
             case CombinedImageSampler:
                 return placeholders.textures();
         }
@@ -170,6 +196,14 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
 
     public DescriptorType getType() {
         return type;
+    }
+
+    /**
+     * @return true if this global's descriptors are bound with dynamic offsets
+     * @see #makeDynamic()
+     */
+    public boolean isDynamic() {
+        return type.isDynamicOffsets();
     }
 
     public int getDescriptorCount() {

@@ -289,7 +289,7 @@ public class LodGenerator {
         //in case the model is currently animating with software animation
         //attempting to retrieve the bind position instead of the position.
         if (mesh.containsVertexAttribute(CommonAttributes.bindPosition)) {
-            return mesh.<Vector3f>getVertexAttribute(CommonAttributes.bindPosition);
+            return mesh.<ValueField<Vector3f>>getVertexAttribute(CommonAttributes.bindPosition);
         }
         return mesh.getPosition();
     }

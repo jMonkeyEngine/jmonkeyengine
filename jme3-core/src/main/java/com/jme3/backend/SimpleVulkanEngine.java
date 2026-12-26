@@ -1,5 +1,9 @@
 package com.jme3.backend;
 
+import com.jme3.asset.AssetManager;
+import com.jme3.scene.asset.AssimpSceneLoader;
+import com.jme3.texture.plugins.VulkanStbImageLoader;
+import com.jme3.texture.plugins.VulkanWebpImageLoader;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.alloc.BufferType;
@@ -58,7 +62,7 @@ public class SimpleVulkanEngine implements Engine {
      * @param instance the instance to create the device with; must have the
      *                 SDL extensions enabled
      */
-    public SimpleVulkanEngine(VulkanInstance instance) {
+    public SimpleVulkanEngine(VulkanInstance instance, AssetManager assetManager) {
         device = SdlVulkanWindow.withSdl(() -> LogicalDevice.build(instance, id -> new GeneralPhysicalDevice(instance, id), d -> {
             d.addCriticalExtension(Swapchain.EXTENSION_NAME);
             d.addCriticalExtension(KHRDynamicRendering.VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
@@ -84,6 +88,10 @@ public class SimpleVulkanEngine implements Engine {
         }));
         allocator = new VmaMemoryAllocator(device);
         placeholders = new DescriptorPlaceholders(this);
+        assetManager.registerLoader(() -> new AssimpSceneLoader(this), "gltf", "glb", "fbx", "stl");
+        assetManager.registerLoader(() -> new VulkanStbImageLoader(this),
+                "jpg", "jpeg", "png", "gif", "bmp", "tga", "psd", "hdr");
+        assetManager.registerLoader(() -> new VulkanWebpImageLoader(this), "webp");
     }
 
     /**

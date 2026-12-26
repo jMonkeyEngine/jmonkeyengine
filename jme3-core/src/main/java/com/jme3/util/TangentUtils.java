@@ -37,6 +37,7 @@ import com.jme3.math.Vector4f;
 import com.jme3.scene.Mesh;
 import com.jme3.util.struct.*;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -49,8 +50,8 @@ import com.jme3.vulkan.pipeline.Topology;
 public class TangentUtils {
 
     private static class LineVertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<ColorField> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
     }
 
     /**
@@ -75,7 +76,9 @@ public class TangentUtils {
             for (int i = 0, n = tangents.length(); i < n; i++) {
                 bindTangents.set(i, tangents.get(i, tangent));
             }
-            bindTangents.getStructArray().getBuffer().flushCache();
+            try (Commands.Session session = Commands.acquire()) {
+                bindTangents.getStructArray().getBuffer().flushCache(session.get());
+            }
         }
     }
 
@@ -112,7 +115,9 @@ public class TangentUtils {
             point.addLocal(origin);
             setLineVertex(lineVertices, index + 1, point, normalColor);
         }
-        lineVertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            lineVertices.getBuffer().flushCache(session.get());
+        }
 
         BasicMesh lineMesh = new BasicMesh();
         lineMesh.setTopology(Topology.LineList);
@@ -179,7 +184,9 @@ public class TangentUtils {
             point.addLocal(origin);
             setLineVertex(lineVertices, index + 3, point, normalColor);
         }
-        lineVertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            lineVertices.getBuffer().flushCache(session.get());
+        }
 
         BasicMesh lineMesh = new BasicMesh();
         lineMesh.setTopology(Topology.LineList);
@@ -191,7 +198,7 @@ public class TangentUtils {
 
     private static void setLineVertex(StructList<LineVertex> vertices, int index, Vector3f position, ColorRGBA color) {
         LineVertex vertex = vertices.index(index);
-        vertex.position.set(position);
-        vertex.color.set(color);
+        vertex.position.getField().set(position);
+        vertex.color.getField().set(color);
     }
 }

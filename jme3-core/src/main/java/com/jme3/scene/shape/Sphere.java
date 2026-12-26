@@ -39,6 +39,7 @@ import com.jme3.util.TempVars;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -70,9 +71,9 @@ public class Sphere extends BasicMesh {
         Polar
     }
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
     }
 
     private final MemoryAllocator allocator;
@@ -277,11 +278,13 @@ public class Sphere extends BasicMesh {
         Vector2f v2 = new Vector2f();
         for (int j = 0; j < vertCount; j++) {
             Vertex v = vertices.index(j);
-            v.position.set(v3.set(posBuf[j * 3], posBuf[j * 3 + 1], posBuf[j * 3 + 2]));
-            v.normal.set(v3.set(normBuf[j * 3], normBuf[j * 3 + 1], normBuf[j * 3 + 2]));
-            v.texCoord.set(v2.set(texBuf[j * 2], texBuf[j * 2 + 1]));
+            v.position.getField().set(v3.set(posBuf[j * 3], posBuf[j * 3 + 1], posBuf[j * 3 + 2]));
+            v.normal.getField().set(v3.set(normBuf[j * 3], normBuf[j * 3 + 1], normBuf[j * 3 + 2]));
+            v.texCoord.getField().set(v2.set(texBuf[j * 2], texBuf[j * 2 + 1]));
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
 
         updateBound();
     }

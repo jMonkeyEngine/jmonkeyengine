@@ -43,6 +43,7 @@ import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.BasicIndexBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.IdxBuffer;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.IndexType;
@@ -175,12 +176,14 @@ class BitmapTextPage extends AbstractNodeType {
             letter.storeToArrays(pos, tc);
             for (int v = 0; v < VERTS_PER_QUAD; v++) {
                 TextVertex vertex = vertices.index(q * VERTS_PER_QUAD + v);
-                vertex.position.set(tempPos.set(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
-                vertex.texCoord.set(tempTc.set(tc[v * 2], tc[v * 2 + 1]));
-                vertex.color.set(letter.getColor());
+                vertex.position.getField().set(tempPos.set(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
+                vertex.texCoord.getField().set(tempTc.set(tc[v * 2], tc[v * 2 + 1]));
+                vertex.color.getField().set(letter.getColor());
             }
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
 
         // index topology depends only on how many quads this page contains
         if (quadCount != indexQuads) {
@@ -197,16 +200,18 @@ class BitmapTextPage extends AbstractNodeType {
         for (int q = 0; q < pageQuads.size(); q++) {
             ColorRGBA8 color = pageQuads.get(q).getColor();
             // all four vertices of a glyph share one color
-            if (vertices.index(q * VERTS_PER_QUAD).color.get(tempColor).equals(color)) {
+            if (vertices.index(q * VERTS_PER_QUAD).color.getField().get(tempColor).equals(color)) {
                 continue;
             }
             for (int v = 0; v < VERTS_PER_QUAD; v++) {
-                vertices.index(q * VERTS_PER_QUAD + v).color.set(color);
+                vertices.index(q * VERTS_PER_QUAD + v).color.getField().set(color);
             }
             changed = true;
         }
         if (changed) {
-            vertices.getBuffer().flushCache();
+            try (Commands.Session session = Commands.acquire()) {
+                vertices.getBuffer().flushCache(session.get());
+            }
         }
     }
 
@@ -225,7 +230,9 @@ class BitmapTextPage extends AbstractNodeType {
             i = putIndex(bytes, type, i, base + 2);
             i = putIndex(bytes, type, i, base + 3);
         }
-        buffer.flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            buffer.flushCache(session.get());
+        }
         mesh.setIndexBuffer(new BasicIndexBuffer(type, buffer));
         indexQuads = quadCount;
         if (old != null) {
@@ -243,9 +250,9 @@ class BitmapTextPage extends AbstractNodeType {
     }
 
     private static class TextVertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
-        final VertexAttr<ColorRGBA8> color = add(new VertexAttr<>(CommonAttributes.color, new Color8Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Color8Field> color = add(new VertexAttr<>(CommonAttributes.color, new Color8Field()));
     }
 
 }

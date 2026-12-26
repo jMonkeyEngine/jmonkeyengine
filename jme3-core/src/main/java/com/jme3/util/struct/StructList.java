@@ -52,6 +52,18 @@ import java.util.function.IntFunction;
  */
 public class StructList <T extends Struct> implements StructArray<T> {
 
+    public static <T extends Std140Struct> StructList<T> std140(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+        return StructArray.listStd140(struct, initialCapacity, bufferFactory);
+    }
+
+    public static <T extends Std430Struct> StructList<T> std430(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+        return StructArray.listStd430(struct, initialCapacity, bufferFactory);
+    }
+
+    public static <T extends OptimalStruct> StructList<T> optimal(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+        return StructArray.listOptimal(struct, initialCapacity, bufferFactory);
+    }
+
     private final T struct;
     private final IntFunction<GpuBuffer> bufferFactory;
 

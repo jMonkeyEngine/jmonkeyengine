@@ -1,6 +1,7 @@
 package com.jme3.vulkan.descriptors;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -22,10 +23,30 @@ public abstract class AbstractDescriptorSet implements DescriptorSet {
      * written for it at the next odd index.
      */
     private final Map<Integer, Object[]> resources = new HashMap<>();
+    // binding slots with dynamic offsets in ascending order, the index of each one's first offset,
+    // and the number of offsets
+    private final int[] dynamicBindings;
+    private final int[] dynamicIndices;
+    private final int dynamicOffsetCount;
 
     protected AbstractDescriptorSet(DescriptorPool pool, DescriptorSetLayout layout) {
         this.pool = pool;
         this.layout = layout;
+        dynamicBindings = layout.getBindings().entrySet().stream()
+                .filter(e -> e.getValue().getType().isDynamicOffsets())
+                .mapToInt(Map.Entry::getKey).sorted().toArray();
+        dynamicIndices = new int[dynamicBindings.length];
+        int count = 0;
+        for (int i = 0; i < dynamicBindings.length; i++) {
+            DescriptorSetLayout.Binding b = layout.getBindings().get(dynamicBindings[i]);
+            if (!(b.getLogic() instanceof DynamicBindingLogic)) {
+                throw new IllegalArgumentException("Binding " + dynamicBindings[i] + " has dynamic offsets, but its logic is not a "
+                        + DynamicBindingLogic.class.getSimpleName() + ".");
+            }
+            dynamicIndices[i] = count;
+            count += b.getDescriptors();
+        }
+        dynamicOffsetCount = count;
     }
 
     private Object[] getResources(int binding) {
@@ -76,6 +97,30 @@ public abstract class AbstractDescriptorSet implements DescriptorSet {
             }
         }
         return false;
+    }
+
+    @Override
+    public int getDynamicOffsetCount() {
+        return dynamicOffsetCount;
+    }
+
+    @Override
+    public int getDynamicOffsetIndex(int binding) {
+        int i = Arrays.binarySearch(dynamicBindings, binding);
+        return i >= 0 ? dynamicIndices[i] : -1;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void getDynamicOffsets(int[] store, int start) {
+        for (int i = 0; i < dynamicBindings.length; i++) {
+            int binding = dynamicBindings[i];
+            DynamicBindingLogic<Object, ?> logic = (DynamicBindingLogic<Object, ?>)layout.getBindings().get(binding).getLogic();
+            Object[] bound = getResources(binding);
+            for (int j = 0, k = start + dynamicIndices[i]; j < bound.length; j += 2, k++) {
+                store[k] = logic.dynamicOffset(bound[j]);
+            }
+        }
     }
 
     @Override

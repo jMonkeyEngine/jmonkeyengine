@@ -46,6 +46,12 @@ public interface AppRunner extends Executor {
      */
     void removeApp(App client);
 
+    default <T extends App> T removeApp(Class<T> type) {
+        T app = getApp(type);
+        removeApp(app);
+        return app;
+    }
+
     /**
      * Returns the first client that is an instance of the given type, in the
      * order the clients were added. Clients that were added but not yet

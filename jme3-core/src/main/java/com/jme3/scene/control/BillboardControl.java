@@ -38,7 +38,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.camera.Camera;
 import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.scene.AbstractController;
+import com.jme3.vulkan.scene.AbstractControl;
 import com.jme3.vulkan.scene.Node;
 import com.jme3.vulkan.scene.Scene;
 
@@ -47,7 +47,7 @@ import com.jme3.vulkan.scene.Scene;
  * transform is brought up to date right away, so the viewport culls and draws the node with
  * its new rotation.
  */
-public class BillboardControl extends AbstractController {
+public class BillboardControl extends AbstractControl {
 
     private final Matrix3f orient = new Matrix3f();
     private final Vector3f look = new Vector3f();

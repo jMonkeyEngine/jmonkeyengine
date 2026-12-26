@@ -1,7 +1,6 @@
 package com.jme3.vulkan.material.experimental;
 
 import com.jme3.backend.Engine;
-import com.jme3.light.LightBuffer;
 import com.jme3.light.Lights;
 import com.jme3.light.PackedLightBuffer;
 import com.jme3.math.ColorRGBA;
@@ -9,6 +8,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Mesh;
 import com.jme3.texture.Texture;
 import com.jme3.util.struct.StructList;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.scene.Scene;
@@ -16,9 +16,11 @@ import com.jme3.vulkan.scene.pipes.StructPipe;
 import com.jme3.vulkan.scene.properties.*;
 import com.jme3.vulkan.shadergen.impl.PBR;
 
+import java.util.List;
+
 /**
  * Renders nodes tagged {@code "pbr"} with the {@link PBR} shader, a port of the PBRLighting
- * material, lit by the scene's {@link Lights}, which must be held in a {@link PackedLightBuffer}.
+ * material, lit by the scene's {@link Lights}.
  * <p>
  * A node's material is made from its {@link BaseColor}, {@link Metallic}, {@link Roughness},
  * {@link Emissive}, {@link EmissivePower}, {@link EmissiveIntensity},
@@ -32,10 +34,19 @@ import com.jme3.vulkan.shadergen.impl.PBR;
  * textures with a descriptor set {@value PBR#TEXTURE_SET} of its own; the technique renders at
  * most as many different sets of textures as it has descriptor keys. Every draw shares the other
  * descriptor sets.
+ * <p>
+ * If its shader lights anything, the technique keeps the scene's lights in a
+ * {@link PackedLightBuffer} of its own, {@link Lights#addListener listening} to them, and brings
+ * the buffer up to date each frame before drawing.
  */
-public class PBRTechnique extends InstancedTechnique<PBR, RenderKey> {
+public class PBRTechnique extends InstancedTechnique<PBR> {
 
     public static final String TAG = "pbr";
+
+    private static final int INITIAL_LIGHT_CAPACITY = 8;
+
+    // null if the shader lights nothing, e.g. rendering only depth
+    private final PackedLightBuffer lights;
 
     /**
      * @param scene scene to render
@@ -64,6 +75,20 @@ public class PBRTechnique extends InstancedTechnique<PBR, RenderKey> {
                 materialPipe(scene, engine, memberCount, MaterialPipe.class, new PBR.Material(), MaterialPipe::new));
         watchProperties(ColorMap.class, NormalMap.class, MetallicRoughnessMap.class, EmissiveMap.class);
         watchPresence(Emissive.class, AlphaDiscardThreshold.class);
+        if (shader.getLights().isUsed()) {
+            lights = new PackedLightBuffer(engine, frames, INITIAL_LIGHT_CAPACITY);
+            Lights.get(scene).addListener(lights);
+        } else {
+            lights = null;
+        }
+    }
+
+    @Override
+    protected void renderBuckets(CommandBuffer cmd, ViewPort vp, List<RenderBucket> buckets) {
+        if (lights != null) {
+            lights.update(cmd);
+        }
+        super.renderBuckets(cmd, vp, buckets);
     }
 
     @Override
@@ -95,28 +120,13 @@ public class PBRTechnique extends InstancedTechnique<PBR, RenderKey> {
         super.setDescriptors(vp, key);
         Object d = key.getDescriptor();
         Key k = key.getDescriptor(PBR.TEXTURE_SET, Key.class);
-        // shaders not lighting anything, e.g. rendering only depth, need no lights in the scene
-        if (shader.getLights().isUsed()) {
-            shader.getLights().set(d, getLightBuffer());
+        if (lights != null) {
+            shader.getLights().set(d, lights);
         }
         shader.baseColorMap.setIfUsed(d, k.baseColorMap);
         shader.normalMap.setIfUsed(d, k.normalMap);
         shader.metallicRoughnessMap.setIfUsed(d, k.metallicRoughnessMap);
         shader.emissiveMap.setIfUsed(d, k.emissiveMap);
-    }
-
-    /**
-     * @return the buffer holding the scene's lights
-     * @throws IllegalStateException if the scene has no lights, or they are not held in a
-     *                               {@link PackedLightBuffer}
-     */
-    private PackedLightBuffer getLightBuffer() {
-        LightBuffer buffer = Lights.get(scene).getBuffer();
-        if (!(buffer instanceof PackedLightBuffer)) {
-            throw new IllegalStateException(getClass().getSimpleName() + " needs lights held in a "
-                    + PackedLightBuffer.class.getSimpleName() + ", not " + buffer.getClass().getName() + ".");
-        }
-        return (PackedLightBuffer)buffer;
     }
 
     /**

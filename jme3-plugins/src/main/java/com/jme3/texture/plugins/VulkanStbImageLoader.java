@@ -4,11 +4,10 @@ import java.nio.ByteBuffer;
 
 import com.jme3.asset.AssetKey;
 import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.commands.CommandPool;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.ImageKey;
 import com.jme3.vulkan.images.ImageUploader;
-import com.jme3.vulkan.images.VulkanImageLoader;
+import com.jme3.vulkan.images.ImageData;
 import com.jme3.vulkan.images.newimage.EngineImage;
 
 /**
@@ -19,9 +18,9 @@ import com.jme3.vulkan.images.newimage.EngineImage;
  * Three channel images are widened to four channels with opaque alpha, as few devices can sample
  * three channel formats.
  * <p>
- * The asset manager creates a loader per loading thread, so a loader is used by one thread at a
- * time; the command pool may be shared by every loader and by other threads. Images are uploaded
- * with an {@link ImageUploader}, which describes how the pool is used.
+ * Images are uploaded with an {@link ImageUploader}, through the loading thread's
+ * {@link com.jme3.vulkan.commands.Commands command session}, or a temporary command buffer if
+ * none is open.
  */
 public class VulkanStbImageLoader extends StbImageLoader<EngineImage> {
 
@@ -29,12 +28,9 @@ public class VulkanStbImageLoader extends StbImageLoader<EngineImage> {
 
     /**
      * @param allocator allocates the images and the staging memory to upload them through
-     * @param pool pool to allocate the transfer commands from, not owned; its queue must
-     *             support transfers and the image layout transitions to shader reads,
-     *             e.g. a graphics queue
      */
-    public VulkanStbImageLoader(MemoryAllocator allocator, CommandPool pool) {
-        this.uploader = new ImageUploader(allocator, pool);
+    public VulkanStbImageLoader(MemoryAllocator allocator) {
+        this.uploader = new ImageUploader(allocator);
     }
 
     @Override
@@ -57,7 +53,7 @@ public class VulkanStbImageLoader extends StbImageLoader<EngineImage> {
 
     @Override
     protected EngineImage createImage(ByteBuffer data, int width, int height, Format format) {
-        return uploader.upload(new VulkanImageLoader.ImageData(data, width, height, format));
+        return uploader.upload(new ImageData(data, width, height, format));
     }
 
 }

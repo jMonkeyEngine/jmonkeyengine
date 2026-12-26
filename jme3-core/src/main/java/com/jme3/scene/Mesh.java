@@ -87,15 +87,24 @@ public interface Mesh {
 
     Collection<StructArray<? extends Struct>> getInstanceBuffers();
 
+    /**
+     * Gets the fields {@link VertexAttr#getField() carried} by the vertex attribute named
+     * {@code name}, one per vertex, e.g. to read its values with {@link FieldArray#values()}.
+     *
+     * @param name attribute name
+     * @param <F> type of the field the attribute carries
+     * @return fields of the attribute
+     * @throws NullPointerException if no vertex buffer has the attribute
+     */
     @SuppressWarnings("unchecked")
-    default <T> FieldArray<? extends VertexAttr<T>> getVertexAttribute(String name) {
+    default <F extends StructField> FieldArray<F> getVertexAttribute(String name) {
         for (StructArray<? extends Struct> vb : getVertexBuffers()) {
             int i = 0;
             for (StructField f : vb.getStruct().getFields()) {
-                VertexAttr attr = (VertexAttr)f;
+                VertexAttr<?> attr = (VertexAttr<?>)f;
                 if (attr.getName().equals(name)) {
                     int fieldIndex = i; // avoid "lamda variable must be final" compile error
-                    return vb.field(s -> (VertexAttr<T>)s.getFields().get(fieldIndex));
+                    return vb.field(s -> (F)((VertexAttr<?>)s.getFields().get(fieldIndex)).getField());
                 }
                 i++;
             }
@@ -103,15 +112,24 @@ public interface Mesh {
         throw new NullPointerException("Attribute not found: " + name);
     }
 
+    /**
+     * Gets the fields {@link VertexAttr#getField() carried} by the instance attribute named
+     * {@code name}, one per instance, e.g. to read its values with {@link FieldArray#values()}.
+     *
+     * @param name attribute name
+     * @param <F> type of the field the attribute carries
+     * @return fields of the attribute
+     * @throws NullPointerException if no instance buffer has the attribute
+     */
     @SuppressWarnings("unchecked")
-    default <T> FieldArray<? extends VertexAttr<T>> getInstanceAttribute(String name) {
+    default <F extends StructField> FieldArray<F> getInstanceAttribute(String name) {
         for (StructArray<? extends Struct> vb : getInstanceBuffers()) {
             int i = 0;
             for (StructField f : vb.getStruct().getFields()) {
-                VertexAttr attr = (VertexAttr)f;
+                VertexAttr<?> attr = (VertexAttr<?>)f;
                 if (attr.getName().equals(name)) {
                     int fieldIndex = i; // avoid "lamda variable must be final" compile error
-                    return vb.field(s -> (VertexAttr<T>)s.getFields().get(fieldIndex));
+                    return vb.field(s -> (F)((VertexAttr<?>)s.getFields().get(fieldIndex)).getField());
                 }
                 i++;
             }
@@ -122,7 +140,7 @@ public interface Mesh {
     default boolean containsVertexAttribute(String name) {
         for (StructArray<? extends Struct> vb : getVertexBuffers()) {
             for (StructField f : vb.getStruct().getFields()) {
-                VertexAttr a = (VertexAttr)f;
+                VertexAttr<?> a = (VertexAttr<?>)f;
                 if (a.getName().equals(name)) return true;
             }
         }
@@ -132,7 +150,7 @@ public interface Mesh {
     default boolean containsInstanceAttribute(String name) {
         for (StructArray<? extends Struct> vb : getInstanceBuffers()) {
             for (StructField f : vb.getStruct().getFields()) {
-                VertexAttr a = (VertexAttr)f;
+                VertexAttr<?> a = (VertexAttr<?>)f;
                 if (a.getName().equals(name)) return true;
             }
         }

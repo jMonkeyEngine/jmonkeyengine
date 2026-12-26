@@ -396,21 +396,39 @@ public class VulkanCommandBuffer implements CommandBuffer {
         if (boundPipeline == null) {
             throw new IllegalStateException("No pipeline bound to bind descriptor sets against.");
         }
+        int offsetCount = 0;
+        for (DescriptorSet s : sets) {
+            if (s != null) {
+                offsetCount += s.getDynamicOffsetCount();
+            }
+        }
+        // the offsets are taken now, as the sets may be shifted again for later draws
+        int[] offsets = new int[offsetCount];
         try (MemoryStack stack = MemoryStack.stackPush()) {
             LongBuffer handles = stack.mallocLong(sets.length);
-            // each run of consecutive non-null sets is bound with one call
+            IntBuffer dynamicOffsets = offsetCount > 0 ? stack.mallocInt(offsetCount) : null;
+            // each run of consecutive non-null sets is bound with one call, with the dynamic
+            // offsets of its sets in set order
             for (int i = 0; i < sets.length;) {
                 if (sets[i] == null) {
                     i++;
                     continue;
                 }
-                int first = i;
+                int first = i, runOffsets = 0;
                 handles.clear();
                 for (; i < sets.length && sets[i] != null; i++) {
                     handles.put(sets[i].getHandle());
+                    sets[i].getDynamicOffsets(offsets, runOffsets);
+                    runOffsets += sets[i].getDynamicOffsetCount();
+                }
+                IntBuffer runBuffer = null;
+                if (runOffsets > 0) {
+                    dynamicOffsets.clear();
+                    dynamicOffsets.put(offsets, 0, runOffsets).flip();
+                    runBuffer = dynamicOffsets;
                 }
                 vkCmdBindDescriptorSets(buffer, boundPipeline.getBindPoint().getEnum(),
-                        boundPipeline.getLayout().getHandle(), first, handles.flip(), null);
+                        boundPipeline.getLayout().getHandle(), first, handles.flip(), runBuffer);
             }
         }
     }

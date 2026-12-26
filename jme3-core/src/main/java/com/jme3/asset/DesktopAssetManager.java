@@ -31,6 +31,8 @@
  */
 package com.jme3.asset;
 
+import com.jme3.asset.plugins.ClasspathLocator;
+import com.jme3.audio.plugins.OGGLoader;
 import com.jme3.audio.plugins.WAVLoader;
 import com.jme3.util.clone.JmeCloneable;
 
@@ -67,8 +69,9 @@ public class DesktopAssetManager implements AssetManager {
     private final Map<AssetKey, Object> cache = new ConcurrentHashMap<>();
 
     public DesktopAssetManager() {
+        registerLocator(ClasspathLocator::new);
         registerLoader(WAVLoader::new, "wav");
-        registerLoader(() -> );
+        registerLoader(OGGLoader::new, "ogg");
     }
 
     @Override

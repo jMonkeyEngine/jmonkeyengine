@@ -36,6 +36,37 @@ public interface DescriptorSet {
     boolean updateNeeded();
 
     /**
+     * Gets the number of dynamic offsets this set is bound with: one per descriptor of each
+     * binding whose type has {@link DescriptorType#isDynamicOffsets() dynamic offsets}.
+     *
+     * @return number of dynamic offsets
+     */
+    int getDynamicOffsetCount();
+
+    /**
+     * Gets the index of the first dynamic offset of {@code binding} among this set's
+     * {@link #getDynamicOffsets dynamic offsets}, which are ordered by binding number, then by
+     * descriptor.
+     *
+     * @param binding binding slot
+     * @return index of the binding's first dynamic offset, or -1 if the binding has none
+     */
+    int getDynamicOffsetIndex(int binding);
+
+    /**
+     * Writes the dynamic offset of each descriptor that has one into {@code store}, ordered by
+     * binding number, then by descriptor, as their bindings' {@link DynamicBindingLogic logic}
+     * derives them from the resources currently assigned. Command buffers call this when the set
+     * is bound, so a set can be bound for several draws at different offsets.
+     *
+     * @param store array to write {@link #getDynamicOffsetCount()} offsets into
+     * @param start index in {@code store} to write the first offset at
+     * @throws IllegalArgumentException if an assigned resource's offset is not aligned as the
+     *                                  device requires
+     */
+    void getDynamicOffsets(int[] store, int start);
+
+    /**
      * Copies the resources assigned to this set into {@code target}, replacing every resource
      * assigned to {@code target}. Only host-side state is changed: what is currently written to
      * {@code target} on the device is kept, so {@code target}'s next {@link #update()} writes only

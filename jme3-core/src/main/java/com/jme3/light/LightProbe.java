@@ -46,7 +46,7 @@ import java.io.IOException;
 /**
  * A LightProbe is not exactly a light. It holds environment map information used for Image Based Lighting.
  * This is used for indirect lighting in the Physically Based Rendering pipeline. Unlike
- * {@link Light lights}, probes are not stored in a {@link LightBuffer}.
+ * {@link Light lights}, probes are not part of a scene's {@link Lights}.
  * <p>
  * A light probe has a position in world space. This is the position from where the Environment Map are rendered.
  * There are two environment data structure  held by the LightProbe :

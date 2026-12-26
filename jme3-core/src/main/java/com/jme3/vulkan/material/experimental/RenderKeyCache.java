@@ -5,12 +5,7 @@ import com.jme3.vulkan.scene.PropertyListener;
 import com.jme3.vulkan.scene.Scene;
 import com.jme3.vulkan.scene.properties.Property;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.BitSet;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * A scene's cache of the {@link RenderKey render keys} its nodes are drawn with, so techniques
@@ -29,7 +24,7 @@ public final class RenderKeyCache implements Component {
 
     private final Scene scene;
     private final Map<Class<?>, Watcher<?>> watchers = new HashMap<>();
-    private final List<Table<?>> tables = new ArrayList<>();
+    private final List<Table> tables = new ArrayList<>();
 
     private RenderKeyCache(Scene scene) {
         this.scene = scene;
@@ -88,8 +83,8 @@ public final class RenderKeyCache implements Component {
      *
      * @return new table
      */
-    public <K> Table<K> createTable() {
-        Table<K> t = new Table<>();
+    public Table createTable() {
+        Table t = new Table();
         tables.add(t);
         return t;
     }
@@ -99,7 +94,7 @@ public final class RenderKeyCache implements Component {
      *
      * @param table table created by this cache
      */
-    public void removeTable(Table<?> table) {
+    public void removeTable(Table table) {
         if (tables.remove(table)) {
             table.clear();
         }
@@ -112,7 +107,7 @@ public final class RenderKeyCache implements Component {
      * @param node node id
      */
     public void invalidate(int node) {
-        for (Table<?> t : tables) {
+        for (Table t : tables) {
             t.remove(node);
         }
     }
@@ -121,7 +116,7 @@ public final class RenderKeyCache implements Component {
      * Removes every key from every table.
      */
     public void invalidateAll() {
-        for (Table<?> t : tables) {
+        for (Table t : tables) {
             t.clear();
         }
     }
@@ -136,14 +131,12 @@ public final class RenderKeyCache implements Component {
 
     /**
      * The keys made in one context, by node.
-     *
-     * @param <K> key type
      */
-    public static final class Table<K> {
+    public static final class Table {
 
-        private Object[] keys = new Object[64];
+        private RenderKey[] keys = new RenderKey[64];
         // the instance shared by equal keys, and the number of nodes holding it
-        private final Map<K, Shared<K>> shared = new HashMap<>();
+        private final Map<RenderKey, Shared> shared = new HashMap<>();
 
         private Table() {}
 
@@ -152,8 +145,8 @@ public final class RenderKeyCache implements Component {
          * @return key of {@code node}, or null if it has none
          */
         @SuppressWarnings("unchecked")
-        public K get(int node) {
-            return node < keys.length ? (K)keys[node] : null;
+        public RenderKey get(int node) {
+            return node < keys.length ? keys[node] : null;
         }
 
         /**
@@ -164,8 +157,8 @@ public final class RenderKeyCache implements Component {
          * @param key key, whose hash and equality must not change
          * @return the key put, equal to {@code key}
          */
-        public K put(int node, K key) {
-            Shared<K> s = shared.computeIfAbsent(key, Shared::new);
+        public RenderKey put(int node, RenderKey key) {
+            Shared s = shared.computeIfAbsent(key, Shared::new);
             s.users++;
             if (node >= keys.length) {
                 keys = Arrays.copyOf(keys, Math.max(node + 1, keys.length * 2));
@@ -175,12 +168,11 @@ public final class RenderKeyCache implements Component {
             return s.key;
         }
 
-        @SuppressWarnings("unchecked")
         private void remove(int node) {
             if (node < keys.length && keys[node] != null) {
-                K old = (K)keys[node];
+                RenderKey old = keys[node];
                 keys[node] = null;
-                Shared<K> s = shared.get(old);
+                Shared s = shared.get(old);
                 if (--s.users == 0) {
                     shared.remove(old);
                 }
@@ -194,12 +186,12 @@ public final class RenderKeyCache implements Component {
 
     }
 
-    private static final class Shared<K> {
+    private static final class Shared {
 
-        private final K key;
+        private final RenderKey key;
         private int users;
 
-        private Shared(K key) {
+        private Shared(RenderKey key) {
             this.key = key;
         }
 

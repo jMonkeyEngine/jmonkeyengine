@@ -43,9 +43,7 @@ import com.jme3.vulkan.scene.Scene;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -91,25 +89,25 @@ public class PackedLightBufferTest {
         return buffer.cache().getBytes().getInt(0);
     }
 
+    private static GpuBuffer update(PackedLightBuffer buffer) {
+        buffer.update(null);
+        return buffer.getBuffer();
+    }
+
     @Test
-    public void testPropertiesAreWrittenToTheBuffer() {
-        PackedLightBuffer lights = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
-        Light spot = lights.createSpot()
+    public void testPropertiesAreWritten() {
+        Lights lights = Lights.get(new Scene());
+        PackedLightBuffer buffer = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
+        lights.addListener(buffer);
+        lights.createSpot()
                 .setColor(new ColorRGBA(2f, 0.5f, 0.25f, 1f))
                 .setPosition(1f, 2f, 3f)
                 .setDirection(0f, -2f, 0f)
                 .setRadius(10f)
                 .setAngles(0.2f, 0.4f);
-        assertEquals(Light.Type.Spot, spot.getType());
-        assertEquals(new ColorRGBA(2f, 0.5f, 0.25f, 1f), spot.getColor());
-        assertEquals(new Vector3f(1f, 2f, 3f), spot.getPosition());
-        assertEquals(new Vector3f(0f, -1f, 0f), spot.getDirection(), "direction is normalized");
-        assertEquals(10f, spot.getRadius());
-        assertEquals(0.2f, spot.getInnerAngle());
-        assertEquals(0.4f, spot.getOuterAngle());
-
-        GpuBuffer device = lights.getBuffer();
+        GpuBuffer device = update(buffer);
         assertEquals(1, count(device));
+        assertEquals(16 + 64, buffer.size());
         assertEquals(2f, floatAt(device, 0, 0, 0));
         assertEquals(3f, floatAt(device, 0, 1, 2));
         assertEquals(10f, floatAt(device, 0, 1, 3));
@@ -120,122 +118,141 @@ public class PackedLightBufferTest {
     }
 
     @Test
-    public void testRemovalKeepsLightsContiguous() {
-        PackedLightBuffer lights = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
-        Light a = lights.createPoint().setRadius(1f);
-        Light b = lights.createPoint().setRadius(2f);
-        PackedLightBuffer.Light c = lights.create(Light.Type.Point).setRadius(3f);
-        a.remove();
-        assertFalse(a.isValid());
-        assertThrows(IllegalStateException.class, a::getRadius);
-        assertEquals(2, lights.size());
-        assertEquals(0, c.getIndex(), "the last light fills the gap");
-        assertEquals(3f, c.getRadius());
-        assertEquals(2f, b.getRadius());
-        GpuBuffer device = lights.getBuffer();
-        assertEquals(2, count(device));
-        assertEquals(3f, floatAt(device, 0, 1, 3));
-        assertEquals(2f, floatAt(device, 1, 1, 3));
-        a.remove(); // removing twice does nothing
-        assertEquals(2, lights.size());
+    public void testLightsPresentWhenListeningArePacked() {
+        Lights lights = Lights.get(new Scene());
+        lights.createPoint().setRadius(4f);
+        PackedLightBuffer buffer = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
+        lights.addListener(buffer);
+        GpuBuffer device = update(buffer);
+        assertEquals(1, count(device));
+        assertEquals(4f, floatAt(device, 0, 1, 3));
     }
 
     @Test
-    public void testIteratorRemoval() {
-        PackedLightBuffer lights = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
-        for (int i = 1; i <= 4; i++) {
-            lights.createPoint().setRadius(i);
-        }
-        for (Iterator<Light> it = lights.iterator(); it.hasNext();) {
-            if (it.next().getRadius() % 2 == 0) {
-                it.remove();
-            }
-        }
-        List<Float> radii = new ArrayList<>();
-        for (Light l : lights) {
-            radii.add(l.getRadius());
-        }
-        assertEquals(2, radii.size());
-        assertTrue(radii.contains(1f) && radii.contains(3f));
+    public void testOnlyTheChangedPropertyIsWritten() {
+        Lights lights = Lights.get(new Scene());
+        PackedLightBuffer buffer = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
+        lights.addListener(buffer);
+        Light light = lights.createPoint().setRadius(5f);
+        // a value written behind the light's back survives changes to its other properties
+        buffer.getData().putFloat(16 + 16, 99f);
+        light.setRadius(6f);
+        GpuBuffer device = update(buffer);
+        assertEquals(99f, floatAt(device, 0, 1, 0));
+        assertEquals(6f, floatAt(device, 0, 1, 3));
+    }
+
+    @Test
+    public void testRemovalKeepsLightsContiguous() {
+        Lights lights = Lights.get(new Scene());
+        PackedLightBuffer buffer = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
+        lights.addListener(buffer);
+        Light a = lights.createPoint().setRadius(1f);
+        Light b = lights.createPoint().setRadius(2f);
+        Light c = lights.createPoint().setRadius(3f);
+        a.remove();
+        assertEquals(2, buffer.count());
+        assertEquals(0, buffer.indexOf(c), "the last light fills the gap");
+        assertEquals(1, buffer.indexOf(b));
+        c.setRadius(7f);
+        GpuBuffer device = update(buffer);
+        assertEquals(2, count(device));
+        assertEquals(7f, floatAt(device, 0, 1, 3));
+        assertEquals(2f, floatAt(device, 1, 1, 3));
+        // the new light may reuse a's id
+        Light d = lights.createPoint().setRadius(8f);
+        assertEquals(2, buffer.indexOf(d));
+        assertEquals(8f, floatAt(update(buffer), 2, 1, 3));
     }
 
     @Test
     public void testGrowthKeepsLights() {
-        PackedLightBuffer lights = new PackedLightBuffer(allocator, new FrameCycle(1), 1);
-        Light first = lights.createDirectional().setColor(new ColorRGBA(0.1f, 0.2f, 0.3f, 1f));
-        lights.getBuffer();
+        Lights lights = Lights.get(new Scene());
+        PackedLightBuffer buffer = new PackedLightBuffer(allocator, new FrameCycle(1), 1);
+        lights.addListener(buffer);
+        lights.createDirectional().setColor(new ColorRGBA(0.1f, 0.2f, 0.3f, 1f));
+        update(buffer);
         for (int i = 0; i < 20; i++) {
             lights.createPoint().setRadius(i + 1);
         }
-        assertTrue(lights.capacity() >= 21);
-        assertEquals(new ColorRGBA(0.1f, 0.2f, 0.3f, 1f), first.getColor());
-        GpuBuffer device = lights.getBuffer();
+        assertTrue(buffer.capacity() >= 21);
+        GpuBuffer device = update(buffer);
         assertTrue(device.capacity() >= 16 + 21 * 64);
-        assertEquals(1, destroyed, "the outgrown device buffer is destroyed");
         assertEquals(21, count(device));
         assertEquals(0.2f, floatAt(device, 0, 0, 1), EPSILON);
         assertEquals(20f, floatAt(device, 20, 1, 3));
     }
 
     @Test
+    public void testOutgrownBufferIsDestroyedOnceItsFrameIsDone() {
+        FrameCycle frames = new FrameCycle(1);
+        Lights lights = Lights.get(new Scene());
+        PackedLightBuffer buffer = new PackedLightBuffer(allocator, frames, 1);
+        lights.addListener(buffer);
+        lights.createPoint();
+        update(buffer);
+        lights.createPoint();
+        update(buffer);
+        assertEquals(0, destroyed, "draws recorded this frame may still read the outgrown buffer");
+        frames.advance();
+        update(buffer);
+        assertEquals(1, destroyed);
+    }
+
+    @Test
     public void testEachFrameInFlightIsUpdated() {
         FrameCycle frames = new FrameCycle(2);
-        PackedLightBuffer lights = new PackedLightBuffer(allocator, frames, 4);
+        Lights lights = Lights.get(new Scene());
+        PackedLightBuffer buffer = new PackedLightBuffer(allocator, frames, 4);
+        lights.addListener(buffer);
         Light light = lights.createPoint().setRadius(5f);
-        GpuBuffer frame0 = lights.getBuffer();
+        GpuBuffer frame0 = update(buffer);
         frames.advance();
-        GpuBuffer frame1 = lights.getBuffer();
+        GpuBuffer frame1 = update(buffer);
         assertNotSame(frame0, frame1);
         assertEquals(5f, floatAt(frame1, 0, 1, 3));
         light.setRadius(7f);
-        GpuBuffer again1 = lights.getBuffer();
-        assertSame(frame1, again1);
+        assertSame(frame1, update(buffer));
         assertEquals(7f, floatAt(frame1, 0, 1, 3));
         assertEquals(5f, floatAt(frame0, 0, 1, 3), "frames in flight are not written to");
         frames.advance();
-        assertSame(frame0, lights.getBuffer());
+        assertSame(frame0, update(buffer));
         assertEquals(7f, floatAt(frame0, 0, 1, 3));
         assertEquals(2, created.size());
     }
 
     @Test
-    public void testValidation() {
-        PackedLightBuffer lights = new PackedLightBuffer(allocator, new FrameCycle(1), 1);
-        assertThrows(UnsupportedOperationException.class, () -> lights.create(Light.Type.Probe));
-        Light light = lights.createSpot();
-        assertThrows(IllegalArgumentException.class, () -> light.setDirection(Vector3f.ZERO));
-        assertThrows(IllegalArgumentException.class, () -> light.setRadius(0f));
-        assertThrows(IllegalArgumentException.class, () -> light.setAngles(0.5f, 0.4f));
-        assertThrows(IllegalArgumentException.class, () -> light.setOuterAngle(FastMath.HALF_PI));
-        light.setInnerAngle(0.1f);
-        assertEquals(0.1f, light.getInnerAngle());
-        assertEquals(FastMath.QUARTER_PI, light.getOuterAngle());
+    public void testDifferentListenersKeepTheSameLights() {
+        Lights lights = Lights.get(new Scene());
+        PackedLightBuffer first = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
+        PackedLightBuffer second = new PackedLightBuffer(allocator, new FrameCycle(1), 4);
+        lights.addListener(first);
+        lights.createAmbient().setColor(new ColorRGBA(0.5f, 0f, 0f, 1f));
+        lights.addListener(second);
+        assertEquals(0.5f, floatAt(update(first), 0, 0, 0));
+        assertEquals(0.5f, floatAt(update(second), 0, 0, 0));
     }
 
     @Test
     public void testClearAndDestroy() {
-        PackedLightBuffer lights = new PackedLightBuffer(allocator, new FrameCycle(1), 2);
-        Light a = lights.createAmbient();
-        lights.getBuffer();
+        Lights lights = Lights.get(new Scene());
+        PackedLightBuffer buffer = new PackedLightBuffer(allocator, new FrameCycle(1), 2);
+        lights.addListener(buffer);
+        lights.createAmbient();
+        update(buffer);
         lights.clear();
-        assertFalse(a.isValid());
-        assertEquals(0, count(lights.getBuffer()));
-        lights.destroy();
+        assertEquals(0, count(update(buffer)));
+        assertEquals(16, buffer.size());
+        lights.removeListener(buffer);
+        buffer.destroy();
         assertEquals(1, destroyed);
-        assertThrows(IllegalStateException.class, lights::getBuffer);
+        assertThrows(IllegalStateException.class, buffer::getBuffer);
     }
 
     @Test
-    public void testSceneComponent() {
-        Scene scene = new Scene();
-        assertThrows(IllegalStateException.class, () -> Lights.get(scene));
+    public void testBufferMustBeUpdatedBeforeRead() {
         PackedLightBuffer buffer = new PackedLightBuffer(allocator, new FrameCycle(1), 1);
-        Lights lights = Lights.attach(scene, buffer);
-        assertSame(lights, Lights.get(scene));
-        assertSame(buffer, lights.getBuffer());
-        assertSame(lights, Lights.attach(scene, buffer));
-        assertThrows(IllegalStateException.class,
-                () -> Lights.attach(scene, new PackedLightBuffer(allocator, new FrameCycle(1), 1)));
+        assertThrows(IllegalStateException.class, buffer::getBuffer);
     }
 
 }

@@ -8,39 +8,39 @@ import java.util.function.Supplier;
 
 public interface StructArray <T extends Struct> extends StructField, Iterable<T> {
 
-    static <T extends Struct> StructArray<T> std140(int length, T struct) {
+    static <T extends Std140Struct> StructArray<T> std140(int length, T struct) {
         return new SingletonStructArray<>(length, Float.BYTES * 4, struct);
     }
 
-    static <T extends Struct> StructArray<T> std430(int length, T struct) {
+    static <T extends Std430Struct> StructArray<T> std430(int length, T struct) {
         return new SingletonStructArray<>(length, Float.BYTES, struct);
     }
 
-    static <T extends Struct> StructArray<T> optimal(int length, T struct) {
+    static <T extends OptimalStruct> StructArray<T> optimal(int length, T struct) {
         return new SingletonStructArray<>(length, 1, struct);
     }
 
-    static <T extends Struct> StructArray<ConcurrentElement<T>> concurrentStd140(int length, Supplier<T> struct) {
+    static <T extends Std140Struct> StructArray<ConcurrentElement<T>> std140(int length, Supplier<T> struct) {
         return new ConcurrentStructArray<>(length, Float.BYTES * 4, struct);
     }
 
-    static <T extends Struct> StructArray<ConcurrentElement<T>> concurrentStd430(int length, Supplier<T> struct) {
+    static <T extends Std430Struct> StructArray<ConcurrentElement<T>> std430(int length, Supplier<T> struct) {
         return new ConcurrentStructArray<>(length, Float.BYTES, struct);
     }
 
-    static <T extends Struct> StructArray<ConcurrentElement<T>> concurrentOptimal(int length, Supplier<T> struct) {
+    static <T extends OptimalStruct> StructArray<ConcurrentElement<T>> optimal(int length, Supplier<T> struct) {
         return new ConcurrentStructArray<>(length, 1, struct);
     }
 
-    static <T extends Struct> StructList<T> listStd140(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+    static <T extends Std140Struct> StructList<T> listStd140(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
         return new StructList<>(struct, initialCapacity, Float.BYTES * 4, bufferFactory);
     }
 
-    static <T extends Struct> StructList<T> listStd430(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+    static <T extends Std430Struct> StructList<T> listStd430(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
         return new StructList<>(struct, initialCapacity, Float.BYTES, bufferFactory);
     }
 
-    static <T extends Struct> StructList<T> listOptimal(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
+    static <T extends OptimalStruct> StructList<T> listOptimal(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
         return new StructList<>(struct, initialCapacity, 1, bufferFactory);
     }
 

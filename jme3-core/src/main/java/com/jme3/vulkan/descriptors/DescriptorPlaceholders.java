@@ -5,9 +5,12 @@ import com.jme3.texture.Texture;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.buffer.BufferDescription;
 import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandPool;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.VulkanImageLoader;
+import com.jme3.vulkan.images.ImageData;
+import com.jme3.vulkan.images.ImageUploader;
 import com.jme3.vulkan.images.newimage.BasicTexture;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageView;
@@ -46,6 +49,7 @@ public class DescriptorPlaceholders {
     private final Sampler sampler;
     private final Texture texture;
     private final BindingLogic<BufferDescription, BufferArtifact> bufferLogic;
+    private final DynamicBufferBindingLogic dynamicUniformLogic, dynamicStorageLogic;
     private final BindingLogic<Texture, ImageArtifact> textureLogic;
 
     /**
@@ -57,14 +61,22 @@ public class DescriptorPlaceholders {
         buffer = engine.createBuffer(BufferType.Dynamic, BUFFER_SIZE,
                 Flag.of(GpuBuffer.Role.Uniform, GpuBuffer.Role.Storage));
         MemoryUtil.memSet(buffer.cache().getAddress(), 0, BUFFER_SIZE);
-        buffer.flushCache();
 
         ByteBuffer white = MemoryUtil.memAlloc(4);
+        // a session of its own, as engines create the placeholders before Commands has temporary pools
         CommandPool pool = engine.createCommandPool(Engine.Queue.Graphics, Flag.of(CommandPool.Create.Transient));
         try {
             white.put(0, (byte)0xFF).put(1, (byte)0xFF).put(2, (byte)0xFF).put(3, (byte)0xFF);
-            image = VulkanImageLoader.upload(engine, pool,
-                    new VulkanImageLoader.ImageData(white, 1, 1, Format.RGBA8_UNorm));
+            CommandBuffer cmd = pool.allocate(CommandBuffer.Level.Primary);
+            cmd.beginRecording();
+            try (Commands.Session s = Commands.start(cmd)) {
+                image = ImageUploader.upload(engine, new ImageData(white, 1, 1, Format.RGBA8_UNorm));
+                buffer.flushCache(cmd);
+            } finally {
+                cmd.endRecording();
+            }
+            cmd.submit();
+            cmd.awaitCompletion(Long.MAX_VALUE); // effectively unbounded
         } finally {
             pool.destroy();
             MemoryUtil.memFree(white);
@@ -74,6 +86,8 @@ public class DescriptorPlaceholders {
         texture = new BasicTexture(view, sampler);
 
         bufferLogic = new BufferBindingLogic(buffer);
+        dynamicUniformLogic = new DynamicBufferBindingLogic(buffer, engine.getMinUniformOffsetAlignment());
+        dynamicStorageLogic = new DynamicBufferBindingLogic(buffer, engine.getMinStorageOffsetAlignment());
         textureLogic = new TextureBindingLogic(texture);
     }
 
@@ -99,6 +113,28 @@ public class DescriptorPlaceholders {
      */
     public BindingLogic<BufferDescription, BufferArtifact> buffers() {
         return bufferLogic;
+    }
+
+    /**
+     * Gets the logic for dynamic uniform buffer bindings, which writes {@link #getBuffer()} for
+     * descriptors without a buffer and requires dynamic offsets aligned to the device's minimum
+     * uniform buffer offset alignment.
+     *
+     * @return dynamic uniform buffer binding logic
+     */
+    public DynamicBufferBindingLogic dynamicUniformBuffers() {
+        return dynamicUniformLogic;
+    }
+
+    /**
+     * Gets the logic for dynamic storage buffer bindings, which writes {@link #getBuffer()} for
+     * descriptors without a buffer and requires dynamic offsets aligned to the device's minimum
+     * storage buffer offset alignment.
+     *
+     * @return dynamic storage buffer binding logic
+     */
+    public DynamicBufferBindingLogic dynamicStorageBuffers() {
+        return dynamicStorageLogic;
     }
 
     /**

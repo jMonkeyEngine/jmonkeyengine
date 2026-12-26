@@ -120,38 +120,38 @@ public class Node implements Collidable {
     }
 
     /**
-     * @param controller controller to add
+     * @param control controller to add
      * @return true if {@code controller} was added
-     * @see Scene#addController(int, Controller)
+     * @see Scene#addControl(int, Control)
      */
-    public boolean addController(Controller controller) {
-        return scene.addController(id, controller);
+    public boolean addControl(Control control) {
+        return scene.addControl(id, control);
     }
 
     /**
-     * @param controller controller to remove
+     * @param control controller to remove
      * @return true if this node had {@code controller}
-     * @see Scene#removeController(int, Controller)
+     * @see Scene#removeControl(int, Control)
      */
-    public boolean removeController(Controller controller) {
-        return scene.removeController(id, controller);
+    public boolean removeControl(Control control) {
+        return scene.removeControl(id, control);
     }
 
     /**
      * @return this node's controllers in the order they were added
-     * @see Scene#getControllers(int)
+     * @see Scene#getControls(int)
      */
-    public List<Controller> getControllers() {
-        return scene.getControllers(id);
+    public List<Control> getControl() {
+        return scene.getControls(id);
     }
 
     /**
      * @param type controller type
      * @return this node's first controller that is an instance of {@code type}, or null
-     * @see Scene#getController(int, Class)
+     * @see Scene#getControl(int, Class)
      */
-    public <T extends Controller> T getController(Class<T> type) {
-        return scene.getController(id, type);
+    public <T extends Control> T getControl(Class<T> type) {
+        return scene.getControl(id, type);
     }
 
     /**

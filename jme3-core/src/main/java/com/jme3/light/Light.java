@@ -32,12 +32,15 @@
 package com.jme3.light;
 
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 
 /**
- * A light source whose properties are stored in the data buffer of the {@link LightBuffer}
- * that {@link LightBuffer#create created} it. Setters write straight into that buffer and
- * getters read from it, so a light holds no copy of its own properties.
+ * A light source of a scene's {@link Lights}, which {@link Lights#create created} it. A light
+ * holds its own properties, and each change to one is reported to the
+ * {@link LightListener listeners} of its {@link Lights} as the {@link Property} changed, so that
+ * whoever needs the lights on the device, such as a shading technique, keeps them in whatever
+ * format it reads them in.
  * <p>
  * Positions and directions are in world space. Which properties a light uses depends on its
  * {@link Type type}:
@@ -48,14 +51,16 @@ import com.jme3.math.Vector3f;
  *     <li>{@link Type#Ambient}: color.</li>
  * </ul>
  * Once {@link #remove() removed}, a light is no longer {@link #isValid() valid}, and its
- * methods other than {@link #isValid()} and {@link #getBuffer()} throw.
+ * methods other than {@link #isValid()} and {@link #getLights()} throw.
+ * <p>
+ * Lights are not thread safe.
  */
-public interface Light {
+public final class Light {
 
     /**
      * Describes the light type.
      */
-    enum Type {
+    public enum Type {
 
         Directional(0),
         Point(1),
@@ -79,24 +84,127 @@ public interface Light {
     }
 
     /**
-     * @return the buffer this light is stored in
+     * The properties of a light, each reported to {@link LightListener listeners} when it changes.
      */
-    LightBuffer getBuffer();
+    public enum Property {
+
+        /**
+         * The {@link #getType() type}.
+         */
+        Type,
+        /**
+         * The {@link #getColor(ColorRGBA) color}.
+         */
+        Color,
+        /**
+         * The {@link #getPosition(Vector3f) position}.
+         */
+        Position,
+        /**
+         * The {@link #getDirection(Vector3f) direction}.
+         */
+        Direction,
+        /**
+         * The {@link #getRadius() radius}.
+         */
+        Radius,
+        /**
+         * The {@link #getInnerAngle() inner} and {@link #getOuterAngle() outer} angles, which
+         * change together.
+         */
+        Angles
+
+    }
+
+    private static final float DEFAULT_ANGLE = FastMath.QUARTER_PI;
+
+    private final Lights lights;
+    int id;     // -1 once removed
+    int index;  // index in the lights' list, which changes as other lights are removed
+    private Type type;
+    private final ColorRGBA color = new ColorRGBA(ColorRGBA.White);
+    private final Vector3f position = new Vector3f();
+    private final Vector3f direction = new Vector3f(Vector3f.UNIT_Z);
+    private float radius = 1f;
+    private float innerAngle = DEFAULT_ANGLE;
+    private float outerAngle = DEFAULT_ANGLE;
+
+    Light(Lights lights, int id, Type type) {
+        checkType(type);
+        this.lights = lights;
+        this.id = id;
+        this.type = type;
+    }
 
     /**
-     * @return false once this light has been {@link #remove() removed} from its buffer
+     * Copies every property of {@code src}, without reporting the changes. Only for lights not
+     * yet added.
      */
-    boolean isValid();
+    void copy(Light src) {
+        type = src.type;
+        color.set(src.color);
+        position.set(src.position);
+        direction.set(src.direction);
+        radius = src.radius;
+        innerAngle = src.innerAngle;
+        outerAngle = src.outerAngle;
+    }
 
     /**
-     * Removes this light from its buffer, after which it no longer lights anything. Does
+     * @return the lights this light belongs to
+     */
+    public Lights getLights() {
+        return lights;
+    }
+
+    /**
+     * Gets the id of this light, which is unique among the valid lights of its {@link Lights} and
+     * stays the same until it is removed, after which the id may be given to a new light. Ids
+     * are small and reused, so they can index arrays of per-light data.
+     *
+     * @return the id, from 0 to {@link Lights#getIdCapacity()} exclusive
+     */
+    public int getId() {
+        checkValid();
+        return id;
+    }
+
+    /**
+     * @return false once this light has been {@link #remove() removed}
+     */
+    public boolean isValid() {
+        return id >= 0;
+    }
+
+    /**
+     * Removes this light from its {@link Lights}, after which it no longer lights anything. Does
      * nothing if it was already removed.
      */
-    void remove();
+    public void remove() {
+        if (id >= 0) {
+            lights.remove(this);
+        }
+    }
 
-    Light setType(Type type);
+    /**
+     * @param type light type, not {@link Type#Probe}
+     * @return this light
+     * @throws UnsupportedOperationException if {@code type} is {@link Type#Probe}
+     */
+    public Light setType(Type type) {
+        checkValid();
+        checkType(type);
+        if (this.type != type) {
+            this.type = type;
+            lights.changed(this, Property.Type);
+        }
+        return this;
+    }
 
-    Type getType();
+    public Type getType() {
+        checkValid();
+        return type;
+    }
 
     /**
      * Sets the color of this light, in linear space. The color may exceed 1, to make the light
@@ -105,15 +213,25 @@ public interface Light {
      * @param color color (not null, unaffected)
      * @return this light
      */
-    Light setColor(ColorRGBA color);
+    public Light setColor(ColorRGBA color) {
+        checkValid();
+        if (!this.color.equals(color)) {
+            this.color.set(color);
+            lights.changed(this, Property.Color);
+        }
+        return this;
+    }
 
-    default Light setColor(float r, float g, float b) {
+    public Light setColor(float r, float g, float b) {
         return setColor(new ColorRGBA(r, g, b, getColor().a));
     }
 
-    ColorRGBA getColor(ColorRGBA store);
+    public ColorRGBA getColor(ColorRGBA store) {
+        checkValid();
+        return store.set(color);
+    }
 
-    default ColorRGBA getColor() {
+    public ColorRGBA getColor() {
         return getColor(new ColorRGBA());
     }
 
@@ -121,15 +239,25 @@ public interface Light {
      * @param position world position (not null, unaffected)
      * @return this light
      */
-    Light setPosition(Vector3f position);
+    public Light setPosition(Vector3f position) {
+        checkValid();
+        if (!this.position.equals(position)) {
+            this.position.set(position);
+            lights.changed(this, Property.Position);
+        }
+        return this;
+    }
 
-    default Light setPosition(float x, float y, float z) {
+    public Light setPosition(float x, float y, float z) {
         return setPosition(new Vector3f(x, y, z));
     }
 
-    Vector3f getPosition(Vector3f store);
+    public Vector3f getPosition(Vector3f store) {
+        checkValid();
+        return store.set(position);
+    }
 
-    default Vector3f getPosition() {
+    public Vector3f getPosition() {
         return getPosition(new Vector3f());
     }
 
@@ -139,15 +267,30 @@ public interface Light {
      * @param direction world direction (not null, not zero, unaffected)
      * @return this light
      */
-    Light setDirection(Vector3f direction);
+    public Light setDirection(Vector3f direction) {
+        checkValid();
+        float length = direction.length();
+        if (!(length > 0f) || Float.isInfinite(length)) {
+            throw new IllegalArgumentException("Light direction must be finite and not zero: " + direction);
+        }
+        float x = direction.x / length, y = direction.y / length, z = direction.z / length;
+        if (this.direction.x != x || this.direction.y != y || this.direction.z != z) {
+            this.direction.set(x, y, z);
+            lights.changed(this, Property.Direction);
+        }
+        return this;
+    }
 
-    default Light setDirection(float x, float y, float z) {
+    public Light setDirection(float x, float y, float z) {
         return setDirection(new Vector3f(x, y, z));
     }
 
-    Vector3f getDirection(Vector3f store);
+    public Vector3f getDirection(Vector3f store) {
+        checkValid();
+        return store.set(direction);
+    }
 
-    default Vector3f getDirection() {
+    public Vector3f getDirection() {
         return getDirection(new Vector3f());
     }
 
@@ -157,9 +300,22 @@ public interface Light {
      * @param radius radius (greater than 0)
      * @return this light
      */
-    Light setRadius(float radius);
+    public Light setRadius(float radius) {
+        checkValid();
+        if (!(radius > 0f)) {
+            throw new IllegalArgumentException("Light radius must be greater than 0: " + radius);
+        }
+        if (this.radius != radius) {
+            this.radius = radius;
+            lights.changed(this, Property.Radius);
+        }
+        return this;
+    }
 
-    float getRadius();
+    public float getRadius() {
+        checkValid();
+        return radius;
+    }
 
     /**
      * Sets the angle from this light's direction within which a spot light shines at full
@@ -168,7 +324,7 @@ public interface Light {
      * @param innerAngle angle in radians, from 0 to the {@link #getOuterAngle() outer angle}
      * @return this light
      */
-    default Light setInnerAngle(float innerAngle) {
+    public Light setInnerAngle(float innerAngle) {
         return setAngles(innerAngle, getOuterAngle());
     }
 
@@ -179,7 +335,7 @@ public interface Light {
      *                   less than π/2
      * @return this light
      */
-    default Light setOuterAngle(float outerAngle) {
+    public Light setOuterAngle(float outerAngle) {
         return setAngles(getInnerAngle(), outerAngle);
     }
 
@@ -192,7 +348,19 @@ public interface Light {
      * @see #setInnerAngle(float)
      * @see #setOuterAngle(float)
      */
-    Light setAngles(float inner, float outer);
+    public Light setAngles(float inner, float outer) {
+        checkValid();
+        if (!(inner >= 0f && inner <= outer && outer < FastMath.HALF_PI)) {
+            throw new IllegalArgumentException("Spot angles must satisfy 0 <= inner <= outer < pi/2: inner="
+                    + inner + ", outer=" + outer);
+        }
+        if (innerAngle != inner || outerAngle != outer) {
+            innerAngle = inner;
+            outerAngle = outer;
+            lights.changed(this, Property.Angles);
+        }
+        return this;
+    }
 
     /**
      * Sets both angles of a spot light to {@code angle}, giving it a hard edge.
@@ -200,7 +368,7 @@ public interface Light {
      * @param angle angle in radians
      * @return this light
      */
-    default Light setAngles(float angle) {
+    public Light setAngles(float angle) {
         return setAngles(angle, angle);
     }
 
@@ -211,12 +379,38 @@ public interface Light {
      * @param add difference between the outer and inner angles
      * @return this light
      */
-    default Light setAnglesAdd(float inner, float add) {
+    public Light setAnglesAdd(float inner, float add) {
         return setAngles(inner, inner + add);
     }
 
-    float getInnerAngle();
+    public float getInnerAngle() {
+        checkValid();
+        return innerAngle;
+    }
 
-    float getOuterAngle();
+    public float getOuterAngle() {
+        checkValid();
+        return outerAngle;
+    }
+
+    @Override
+    public String toString() {
+        return isValid() ? "Light[" + type + ", id=" + id + "]" : "Light[removed]";
+    }
+
+    private void checkValid() {
+        if (id < 0) {
+            throw new IllegalStateException("Light was removed.");
+        }
+    }
+
+    static void checkType(Type type) {
+        if (type == null) {
+            throw new NullPointerException("Light type cannot be null.");
+        }
+        if (type == Type.Probe) {
+            throw new UnsupportedOperationException("Light probes are not lights of a scene's Lights.");
+        }
+    }
 
 }

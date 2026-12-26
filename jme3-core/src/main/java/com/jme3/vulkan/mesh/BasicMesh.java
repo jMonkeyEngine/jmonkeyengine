@@ -11,6 +11,7 @@ import com.jme3.util.struct.FieldArray;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.StructField;
+import com.jme3.util.struct.ValueField;
 import com.jme3.vulkan.buffer.IdxBuffer;
 import com.jme3.vulkan.mesh.lod.LodSelector;
 import com.jme3.vulkan.pipeline.FaceWinding;
@@ -43,13 +44,13 @@ public class BasicMesh implements Mesh {
     }
 
     @Override
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public FieldArray<VertexAttr<Vector3f>> getPosition() {
+    @SuppressWarnings("unchecked")
+    public FieldArray<ValueField<Vector3f>> getPosition() {
         for (StructArray<? extends Struct> vb : vertexBuffers) {
             for (StructField f : vb.getStruct().getFields()) {
-                VertexAttr a = (VertexAttr)f;
+                VertexAttr<?> a = (VertexAttr<?>)f;
                 if (CommonAttributes.position.equals(a.getName())) {
-                    VertexAttr<Vector3f> position = (VertexAttr<Vector3f>)a;
+                    ValueField<Vector3f> position = (ValueField<Vector3f>)a.getField();
                     // binding the vertex's struct also binds the position attribute to that vertex
                     return new FieldArray<>(vb, i -> {
                         vb.index(i);
@@ -190,7 +191,7 @@ public class BasicMesh implements Mesh {
             default:
                 throw new UnsupportedOperationException("Cannot get triangles from " + topology + " topology.");
         }
-        FieldArray<VertexAttr<Vector3f>> position = getPosition();
+        FieldArray<ValueField<Vector3f>> position = getPosition();
         position.index(getVertexIndex(v1)).get(store.get1());
         position.index(getVertexIndex(v2)).get(store.get2());
         position.index(getVertexIndex(v3)).get(store.get3());

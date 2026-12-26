@@ -34,7 +34,7 @@ package com.jme3.shadow.debug;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.camera.Camera;
 import com.jme3.shadow.ShadowUtil;
-import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.mesh.BasicMesh;
@@ -55,8 +55,8 @@ import com.jme3.vulkan.pipeline.Topology;
  */
 public class WireFrustum extends BasicMesh {
 
-    private static class Vertex extends Struct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vector3f()));
+    private static class Vertex extends OptimalStruct {
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
     private final StructList<Vertex> vertices;
@@ -113,7 +113,7 @@ public class WireFrustum extends BasicMesh {
             throw new IllegalArgumentException("Frustum points array must not be null and must contain 8 points.");
         }
         for (int i = 0; i < 8; i++) {
-            vertices.index(i).position.set(points[i]);
+            vertices.index(i).position.getField().set(points[i]);
         }
         vertices.getBuffer().flushCache();
         updateBound();

@@ -106,7 +106,7 @@ public abstract class StructLayout {
         addToAllLayouts(new ObjectDesc<Boolean>(Float.BYTES, Float.BYTES) {
             @Override
             public void write(DataBuffer buffer, Boolean value) {
-                buffer.put(value ? Integer.MAX_VALUE : 0);
+                buffer.putInt(value ? Integer.MAX_VALUE : 0);
             }
             @Override
             public Boolean read(DataBuffer buffer, Boolean store) {
@@ -116,7 +116,7 @@ public abstract class StructLayout {
         addToAllLayouts(new ObjectDesc<Integer>(Float.BYTES, Float.BYTES) {
             @Override
             public void write(DataBuffer buffer, Integer value) {
-                buffer.put(value);
+                buffer.putInt(value);
             }
             @Override
             public Integer read(DataBuffer buffer, Integer store) {
@@ -126,7 +126,7 @@ public abstract class StructLayout {
         addToAllLayouts(new ObjectDesc<Float>(Float.BYTES, Float.BYTES) {
             @Override
             public void write(DataBuffer buffer, Float value) {
-                buffer.put(value);
+                buffer.putFloat(value);
             }
             @Override
             public Float read(DataBuffer buffer, Float store) {
@@ -136,7 +136,7 @@ public abstract class StructLayout {
         addToLayouts(new ObjectDesc<Long>(VEC2_WIDTH, VEC2_WIDTH) {
             @Override
             public void write(DataBuffer buffer, Long value) {
-                buffer.put(value);
+                buffer.putLong(value);
             }
             @Override
             public Long read(DataBuffer buffer, Long store) {
@@ -221,7 +221,7 @@ public abstract class StructLayout {
         optimal.addFieldDescription(new ObjectDesc<Long>(VEC2_WIDTH, Float.BYTES) {
             @Override
             public void write(DataBuffer buffer, Long value) {
-                buffer.put(value);
+                buffer.putLong(value);
             }
             @Override
             public Long read(DataBuffer buffer, Long store) {
@@ -337,8 +337,8 @@ public abstract class StructLayout {
 
         @Override
         public void write(DataBuffer buffer, ColorRGBA8 value) {
-            buffer.put((byte)value.getRed()).put((byte)value.getGreen())
-                  .put((byte)value.getBlue()).put((byte)value.getAlpha());
+            buffer.putByte((byte)value.getRed()).putByte((byte)value.getGreen())
+                  .putByte((byte)value.getBlue()).putByte((byte)value.getAlpha());
         }
 
         @Override
@@ -362,7 +362,7 @@ public abstract class StructLayout {
 
         @Override
         public void write(DataBuffer buffer, Vector2i value) {
-            buffer.put(value.x).put(value.y);
+            buffer.putInt(value.x).putInt(value.y);
         }
 
         @Override
@@ -386,7 +386,7 @@ public abstract class StructLayout {
 
         @Override
         public void write(DataBuffer buffer, Vector3i value) {
-            buffer.put(value.x).put(value.y).put(value.z);
+            buffer.putInt(value.x).putInt(value.y).putInt(value.z);
         }
 
         @Override
@@ -410,7 +410,7 @@ public abstract class StructLayout {
 
         @Override
         public void write(DataBuffer buffer, Vector4i value) {
-            buffer.put(value.x).put(value.y).put(value.z).put(value.w);
+            buffer.putInt(value.x).putInt(value.y).putInt(value.z).putInt(value.w);
         }
 
         @Override

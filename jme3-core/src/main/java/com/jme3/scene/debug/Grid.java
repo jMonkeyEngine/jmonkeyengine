@@ -35,6 +35,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -49,7 +50,7 @@ import com.jme3.vulkan.pipeline.Topology;
 public class Grid extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
     /**
@@ -74,20 +75,22 @@ public class Grid extends BasicMesh {
         // add lines along X
         for (int i = 0; i < xLines; i++) {
             float y = i * lineDist;
-            vertices.index(curIndex).position.set(tmp.set(0, 0, y));
+            vertices.index(curIndex).position.getField().set(tmp.set(0, 0, y));
             curIndex++;
-            vertices.index(curIndex).position.set(tmp.set(xLineLen, 0, y));
+            vertices.index(curIndex).position.getField().set(tmp.set(xLineLen, 0, y));
             curIndex++;
         }
         // add lines along Y
         for (int i = 0; i < yLines; i++) {
             float x = i * lineDist;
-            vertices.index(curIndex).position.set(tmp.set(x, 0, 0));
+            vertices.index(curIndex).position.getField().set(tmp.set(x, 0, 0));
             curIndex++;
-            vertices.index(curIndex).position.set(tmp.set(x, 0, yLineLen));
+            vertices.index(curIndex).position.getField().set(tmp.set(x, 0, yLineLen));
             curIndex++;
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
 
         int[] indices = new int[lineCount * 2];
         for (int i = 0; i < indices.length; i++) {

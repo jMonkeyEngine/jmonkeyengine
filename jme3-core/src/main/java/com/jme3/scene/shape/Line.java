@@ -36,6 +36,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -50,9 +51,9 @@ import com.jme3.vulkan.pipeline.Topology;
 public class Line extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
     }
 
     private final Vector3f start = new Vector3f();
@@ -69,11 +70,11 @@ public class Line extends BasicMesh {
         addVertexBuffer(vertices);
         setTopology(Topology.LineList);
         Vertex v = vertices.index(0);
-        v.normal.set(Vector3f.UNIT_Z);
-        v.texCoord.set(new Vector2f(0, 0));
+        v.normal.getField().set(Vector3f.UNIT_Z);
+        v.texCoord.getField().set(new Vector2f(0, 0));
         v = vertices.index(1);
-        v.normal.set(Vector3f.UNIT_Z);
-        v.texCoord.set(new Vector2f(1, 1));
+        v.normal.getField().set(Vector3f.UNIT_Z);
+        v.texCoord.getField().set(new Vector2f(1, 1));
         setIndexBuffer(MeshBuffers.createIndices(allocator, 0, 1));
         updatePoints(start, end);
     }
@@ -88,9 +89,11 @@ public class Line extends BasicMesh {
     public void updatePoints(Vector3f start, Vector3f end) {
         this.start.set(start);
         this.end.set(end);
-        vertices.index(0).position.set(start);
-        vertices.index(1).position.set(end);
-        vertices.getBuffer().flushCache();
+        vertices.index(0).position.getField().set(start);
+        vertices.index(1).position.getField().set(end);
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
         updateBound();
     }
 

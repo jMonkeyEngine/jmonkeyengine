@@ -3,12 +3,10 @@ package com.jme3.example;
 import com.jme3.app.FlyCamAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.DesktopAssetManager;
-import com.jme3.asset.plugins.ClasspathLocator;
 import com.jme3.backend.*;
 import com.jme3.input.InputManager;
 import com.jme3.light.Light;
 import com.jme3.light.Lights;
-import com.jme3.light.PackedLightBuffer;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
@@ -31,7 +29,6 @@ import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.formats.Format;
 import com.jme3.vulkan.images.FilterMode;
 import com.jme3.vulkan.images.ImageKey;
-import com.jme3.vulkan.images.VulkanImageLoader;
 import com.jme3.vulkan.images.newimage.EngineImage;
 import com.jme3.vulkan.images.newimage.ImageInfo;
 import com.jme3.vulkan.images.newimage.ImageView;
@@ -70,7 +67,6 @@ public class Jme4PBR implements App {
     private CommandPool loadingPool;
     private Format depthFormat;
     private Texture texture;
-    private PackedLightBuffer lights;
     private Light pointLight;
     private Node pointLightMarker;
     private float time = 0f;
@@ -95,13 +91,12 @@ public class Jme4PBR implements App {
         this.instance = instance;
         this.window = window;
         this.inputManager = new InputManager(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
-        assetManager.registerLocator(ClasspathLocator::new);
     }
 
     @Override
     public void initialize(AppRunner runner) {
 
-        engine = new SimpleVulkanEngine(instance);
+        engine = new SimpleVulkanEngine(instance, assetManager);
         depthFormat = engine.findSupportedFormat(EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();
 
@@ -117,12 +112,9 @@ public class Jme4PBR implements App {
         presenter = engine.createPresenter(scheduler, window);
         scheduler.add(i -> new Frame());
 
-        assetManager.registerLoader(() -> new VulkanImageLoader(engine, loadingPool), "png", "jpg", "jpeg");
-
         Scene scene = new Scene();
-        // the PBR technique lights its nodes with the scene's lights, held in a packed light buffer
-        lights = new PackedLightBuffer(engine, scheduler.getCycle(), 4);
-        Lights.attach(scene, lights);
+        // the PBR technique lights its nodes with the scene's lights, kept in a buffer of its own
+        Lights lights = Lights.get(scene);
         lights.createDirectional()
                 .setDirection(new Vector3f(0.4f, -0.6f, 1f))
                 .setColor(new ColorRGBA(2.5f, 2.4f, 2.2f, 1f));
@@ -225,9 +217,6 @@ public class Jme4PBR implements App {
     @Override
     public void destroy(AppRunner runner) {
         logger.info("Closing application!");
-        if (lights != null) {
-            lights.destroy();
-        }
         Commands.setTemporaryPools(null);
         if (engine != null) {
             engine.destroy();

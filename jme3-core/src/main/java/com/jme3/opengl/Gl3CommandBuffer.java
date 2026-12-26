@@ -42,11 +42,11 @@ public class Gl3CommandBuffer extends GlCommandBuffer {
                                 GlBuffer b = engine.findBuffer(a.getHandle());
                                 if (b != null) {
                                     b.sync();
-                                    glBindBufferRange(GL_UNIFORM_BUFFER, unit, b.getName(), a.getOffset(), a.getRange());
+                                    glBindBufferRange(GL_UNIFORM_BUFFER, unit, b.getName(), a.getOffset() + dynamicOffset(slot, e), a.getRange());
                                 }
                             }
                             break;
-                        case StorageBuffer: bindStorageBuffer(unit, artifact); break;
+                        case StorageBuffer: bindStorageBuffer(unit, artifact, dynamicOffset(slot, e)); break;
                         case Texture: bindTexture(unit, value, artifact); break;
                         case Image: bindImage(unit, value, artifact); break;
                     }

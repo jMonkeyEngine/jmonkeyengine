@@ -66,6 +66,8 @@ public class ImageStaging {
     private final int[] offsets;
     private final GpuBuffer buffer;
     private final ByteBuffer memory;
+    // the command buffer the last download was recorded into, until it is completed
+    private CommandBuffer downloadCmd;
 
     /**
      * Creates a staging copy of levels {@code baseLevel} to {@code baseLevel + levelCount - 1} of
@@ -199,6 +201,7 @@ public class ImageStaging {
         image.transitionLayout(cmd, EngineImage.Layout.TransferSrcOptimal);
         cmd.cmdCopy(image, buffer, regions());
         image.transitionLayout(cmd, layout);
+        downloadCmd = cmd;
         return this;
     }
 
@@ -207,9 +210,14 @@ public class ImageStaging {
      * be called after the command buffer has finished executing, and before the copy is read.
      *
      * @return this staging
+     * @throws IllegalStateException if no download was recorded since the last was completed
      */
     public ImageStaging completeDownload() {
-        buffer.invalidateCache();
+        if (downloadCmd == null) {
+            throw new IllegalStateException("No download was recorded.");
+        }
+        buffer.invalidateCache(downloadCmd);
+        downloadCmd = null;
         return this;
     }
 
@@ -229,9 +237,9 @@ public class ImageStaging {
             throw new IllegalArgumentException("The image cannot be uploaded to without the TransferDst role.");
         }
         EngineImage.Layout layout = image.getLayout();
-        buffer.flushCache();
         CommandBuffer cmd = pool.allocate(CommandBuffer.Level.Primary);
         cmd.beginRecording();
+        buffer.flushCache(cmd);
         image.transitionLayout(cmd, EngineImage.Layout.TransferDstOptimal);
         cmd.cmdCopy(buffer, image, regions());
         if (layout != EngineImage.Layout.Undefined && layout != EngineImage.Layout.PreInitialized) {

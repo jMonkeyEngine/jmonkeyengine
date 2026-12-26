@@ -61,7 +61,7 @@ public class IndexByteBuffer extends IndexBuffer {
                 : "IndexBuffer was created with elements too small for value="
                 + value;
 
-        data().put(i * Byte.BYTES, (byte) value);
+        data().putByte(i * Byte.BYTES, (byte) value);
         return this;
     }
 

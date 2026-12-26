@@ -35,19 +35,19 @@ import com.jme3.input.controls.*;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.camera.Camera;
-import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Control;
 import com.jme3.vulkan.scene.Node;
 import com.jme3.window.input.MouseInput;
 
 /**
  * A camera that follows a node and can turn around it by dragging the mouse.
  * <p>
- * The camera follows the node it is {@link Node#addController(Controller) added} to as a
+ * The camera follows the node it is {@link Node#addControl(Control) added} to as a
  * controller, and is moved each time the node's scene updates its controllers. A chase camera
  * follows one node at a time.
  * @author nehon
  */
-public class ChaseCamera implements ActionListener, AnalogListener, Controller, JoystickConnectionListener {
+public class ChaseCamera implements ActionListener, AnalogListener, Control, JoystickConnectionListener {
 
     protected Node target = null;
     protected float minVerticalRotation = 0.00f;
@@ -151,7 +151,7 @@ public class ChaseCamera implements ActionListener, AnalogListener, Controller, 
      */
     public ChaseCamera(Camera cam, final Node target) {
         this(cam);
-        target.addController(this);
+        target.addControl(this);
     }
 
     /**

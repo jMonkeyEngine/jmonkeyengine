@@ -37,6 +37,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -53,7 +54,7 @@ public class WireSphere extends BasicMesh {
     private static final int zSamples = 10;
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
     private final StructList<Vertex> vertices;
@@ -96,7 +97,7 @@ public class WireSphere extends BasicMesh {
         for (int i = 0; i < samples; i++) {
             float x = radius * FastMath.cos(angle);
             float y = radius * FastMath.sin(angle);
-            vertices.index(v++).position.set(tmp.set(x, y, 0));
+            vertices.index(v++).position.getField().set(tmp.set(x, y, 0));
             angle += rate;
         }
         /*
@@ -106,7 +107,7 @@ public class WireSphere extends BasicMesh {
         for (int i = 0; i < samples; i++) {
             float x = radius * FastMath.cos(angle);
             float y = radius * FastMath.sin(angle);
-            vertices.index(v++).position.set(tmp.set(0, x, y));
+            vertices.index(v++).position.getField().set(tmp.set(0, x, y));
             angle += rate;
         }
         /*
@@ -122,13 +123,15 @@ public class WireSphere extends BasicMesh {
             for (int i = 0; i < samples; i++) {
                 float x = radius * FastMath.cos(angle);
                 float y = radius * FastMath.sin(angle);
-                vertices.index(v++).position.set(tmp.set(x * scale, zHeight, y * scale));
+                vertices.index(v++).position.getField().set(tmp.set(x * scale, zHeight, y * scale));
                 angle += rate;
             }
             zHeight += zRate;
             b += rb;
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
         updateBound();
     }
 

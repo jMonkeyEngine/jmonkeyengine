@@ -24,7 +24,7 @@ import com.jme3.vulkan.shadergen.impl.Unshaded;
  * a descriptor set of its own; the technique renders at most as many different color maps as it
  * has descriptor keys. Every draw shares the other descriptor sets.
  */
-public class UnshadedTechnique extends InstancedTechnique<Unshaded, RenderKey> {
+public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
 
     public static final String TAG = "unshaded";
 

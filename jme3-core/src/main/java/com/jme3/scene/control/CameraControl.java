@@ -36,7 +36,7 @@ import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.camera.Camera;
 import com.jme3.util.TempVars;
-import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Control;
 import com.jme3.vulkan.scene.Node;
 import com.jme3.vulkan.scene.Scene;
 
@@ -46,7 +46,7 @@ import com.jme3.vulkan.scene.Scene;
  * of the current node.
  * @author tim
  */
-public class CameraControl implements Controller {
+public class CameraControl implements Control {
 
     public static enum ControlDirection {
 

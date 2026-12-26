@@ -1,6 +1,6 @@
 package com.jme3.vulkan.scene;
 
-public abstract class AbstractController implements Controller {
+public abstract class AbstractControl implements Control {
 
     protected Node node;
 

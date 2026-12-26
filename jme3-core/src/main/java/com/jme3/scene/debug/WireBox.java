@@ -35,6 +35,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -47,7 +48,7 @@ import com.jme3.vulkan.pipeline.Topology;
 public class WireBox extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
     private final StructList<Vertex> vertices;
@@ -92,9 +93,11 @@ public class WireBox extends BasicMesh {
         };
         Vector3f tmp = new Vector3f();
         for (int i = 0; i < 8; i++) {
-            vertices.index(i).position.set(tmp.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
+            vertices.index(i).position.getField().set(tmp.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
         updateBound();
     }
 

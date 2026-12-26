@@ -8,6 +8,7 @@ import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.ExactBufferTracker;
+import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
  * Growable std430 storage buffer of structs shared by many users, each of which holds a
@@ -75,8 +76,8 @@ public class SharedStructBuffer <T extends Struct> {
     /**
      * Flushes written elements to the device.
      */
-    void flush() {
-        list.getBuffer().flushCache();
+    void flush(CommandBuffer cmd) {
+        list.getBuffer().flushCache(cmd);
     }
 
     StructList<T> getList() {

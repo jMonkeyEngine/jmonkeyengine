@@ -38,6 +38,7 @@ import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -74,9 +75,9 @@ import java.nio.ByteBuffer;
 public class RectangleMesh extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
     }
 
     private final StructList<Vertex> vertices;
@@ -223,11 +224,13 @@ public class RectangleMesh extends BasicMesh {
         }
         for (int i = 0; i < 4; i++) {
             Vertex v = vertices.index(i);
-            v.position.set(positions[i]);
-            v.normal.set(normal);
-            v.texCoord.set(texCoords[i]);
+            v.position.getField().set(positions[i]);
+            v.normal.getField().set(normal);
+            v.texCoord.getField().set(texCoords[i]);
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
 
         short[] indices = flipped ? new short[]{1, 0, 3, 3, 2, 1} : new short[]{3, 0, 1, 1, 2, 3};
         GpuBuffer indexBuf = getIndexBuffer().getBuffer();
@@ -235,7 +238,9 @@ public class RectangleMesh extends BasicMesh {
         for (int i = 0; i < indices.length; i++) {
             bytes.putShort(i * Short.BYTES, indices[i]);
         }
-        indexBuf.flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            indexBuf.flushCache(session.get());
+        }
 
         updateBound();
     }

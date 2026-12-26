@@ -4,6 +4,7 @@ import com.jme3.util.struct.RuntimeArrayField;
 import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.material.experimental.UnshadedTechnique;
 import com.jme3.vulkan.material.shader.ShaderStage;
+import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.shadergen.*;
 import com.jme3.vulkan.shadergen.vars.*;
 
@@ -68,7 +69,7 @@ public class Unshaded extends InstancedShader {
     }
 
     @EntryPoint(stage = ShaderStage.Vertex)
-    public void vertex(@Attr(loc=0, name="position") Vec3 position,
+    public void vertex(@Attr(loc=0, name=CommonAttributes.position) Vec3 position,
                        @Attr(loc=1, name="texCoord") Vec2 texCoord,
                        @Attr(loc=2, name="boneIndex") IVec4 boneIndex,
                        @Attr(loc=3, name="boneWeight") Vec4 boneWeight,

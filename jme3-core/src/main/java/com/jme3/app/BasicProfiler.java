@@ -37,6 +37,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -179,10 +180,10 @@ public class BasicProfiler {
             // For each index we add 4 colors, one for each line
             // endpoint for two layers.
             int vert = i * 4;
-            vertices.index(vert).color.set(tempColor.set(0.5f, 0.5f, 0, 1));
-            vertices.index(vert + 1).color.set(tempColor.set(1, 1, 0, 1));
-            vertices.index(vert + 2).color.set(tempColor.set(0, 0.5f, 0.5f, 1));
-            vertices.index(vert + 3).color.set(tempColor.set(0, 1, 1, 1));
+            vertices.index(vert).color.getField().set(tempColor.set(0.5f, 0.5f, 0, 1));
+            vertices.index(vert + 1).color.getField().set(tempColor.set(1, 1, 0, 1));
+            vertices.index(vert + 2).color.getField().set(tempColor.set(0, 0.5f, 0.5f, 1));
+            vertices.index(vert + 3).color.getField().set(tempColor.set(0, 1, 1, 1));
         }
         updateMesh();
     }
@@ -196,12 +197,14 @@ public class BasicProfiler {
             float t1 = frames[i * 2] * scale;
             float t2 = frames[i * 2 + 1] * scale;
             int vert = i * 4;
-            vertices.index(vert).position.set(tempPos.set(i, 0, 0));
-            vertices.index(vert + 1).position.set(tempPos.set(i, t1, 0));
-            vertices.index(vert + 2).position.set(tempPos.set(i, t1, 0));
-            vertices.index(vert + 3).position.set(tempPos.set(i, t2, 0));
+            vertices.index(vert).position.getField().set(tempPos.set(i, 0, 0));
+            vertices.index(vert + 1).position.getField().set(tempPos.set(i, t1, 0));
+            vertices.index(vert + 2).position.getField().set(tempPos.set(i, t1, 0));
+            vertices.index(vert + 3).position.getField().set(tempPos.set(i, t2, 0));
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
         mesh.updateBound();
     }
 
@@ -249,8 +252,8 @@ public class BasicProfiler {
     }
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<ColorField> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
     }
 
 }

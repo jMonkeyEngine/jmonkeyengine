@@ -281,6 +281,11 @@ public interface CommandBuffer {
      * {@code sets[i]} at set number {@code i}. Null elements are skipped, leaving whatever is bound
      * at that set number unchanged, so a shader's sets can be passed as-is even if some set numbers
      * have no bindings.
+     * <p>
+     * Sets with {@link com.jme3.vulkan.descriptors.DescriptorType#isDynamicOffsets() dynamic}
+     * bindings are bound at the {@link DescriptorSet#getDynamicOffsets dynamic offsets} of the
+     * resources assigned to them when this is called, so a set may be assigned other resources and
+     * bound again for a later draw.
      *
      * @param sets sets to bind, indexed by set number
      * @throws IllegalStateException if no pipeline has been bound since recording began

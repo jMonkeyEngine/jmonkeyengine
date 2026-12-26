@@ -244,73 +244,73 @@ public class DataBuffer implements GpuBuffer {
         return buffer.remaining();
     }
 
-    public DataBuffer put(int p, byte v) {
+    public DataBuffer putByte(int p, byte v) {
         buffer.put(p, v);
         tracker.add(p, Byte.BYTES);
         return this;
     }
 
-    public DataBuffer put(int p, short v) {
+    public DataBuffer putShort(int p, short v) {
         buffer.putShort(p, v);
         tracker.add(p, Short.BYTES);
         return this;
     }
 
-    public DataBuffer put(int p, int v) {
+    public DataBuffer putInt(int p, int v) {
         buffer.putInt(p, v);
         tracker.add(p, Integer.BYTES);
         return this;
     }
 
-    public DataBuffer put(int p, float v) {
+    public DataBuffer putFloat(int p, float v) {
         buffer.putFloat(p, v);
         tracker.add(p, Float.BYTES);
         return this;
     }
 
-    public DataBuffer put(int p, double v) {
+    public DataBuffer putDouble(int p, double v) {
         buffer.putDouble(p, v);
         tracker.add(p, Double.BYTES);
         return this;
     }
 
-    public DataBuffer put(int p, long v) {
+    public DataBuffer putLong(int p, long v) {
         buffer.putLong(p, v);
         tracker.add(p, Long.BYTES);
         return this;
     }
 
-    public DataBuffer put(byte v) {
+    public DataBuffer putByte(byte v) {
         tracker.add(buffer.position(), Byte.BYTES);
         buffer.put(v);
         return this;
     }
 
-    public DataBuffer put(short v) {
+    public DataBuffer putShort(short v) {
         tracker.add(buffer.position(), Short.BYTES);
         buffer.putShort(v);
         return this;
     }
 
-    public DataBuffer put(int v) {
+    public DataBuffer putInt(int v) {
         tracker.add(buffer.position(), Integer.BYTES);
         buffer.putInt(v);
         return this;
     }
 
-    public DataBuffer put(float v) {
+    public DataBuffer putFloat(float v) {
         tracker.add(buffer.position(), Float.BYTES);
         buffer.putFloat(v);
         return this;
     }
 
-    public DataBuffer put(double v) {
+    public DataBuffer putDouble(double v) {
         tracker.add(buffer.position(), Double.BYTES);
         buffer.putDouble(v);
         return this;
     }
 
-    public DataBuffer put(long v) {
+    public DataBuffer putLong(long v) {
         tracker.add(buffer.position(), Long.BYTES);
         buffer.putLong(v);
         return this;

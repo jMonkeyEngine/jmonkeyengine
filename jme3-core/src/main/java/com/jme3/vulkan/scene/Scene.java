@@ -1036,15 +1036,19 @@ public class Scene implements Collidable, Iterable<Integer> {
     }
 
     public Light createDirectionalLight() {
-        return getComponent(Lights.class).getBuffer().createDirectional();
+        return Lights.get(this).createDirectional();
     }
 
     public Light createPointLight() {
-        return getComponent(Lights.class).getBuffer().createPoint();
+        return Lights.get(this).createPoint();
     }
 
     public Light createSpotLight() {
-        return getComponent(Lights.class).getBuffer().createSpot();
+        return Lights.get(this).createSpot();
+    }
+
+    public Light createAmbientLight() {
+        return Lights.get(this).createAmbient();
     }
 
     /**
@@ -1052,23 +1056,23 @@ public class Scene implements Collidable, Iterable<Integer> {
      * {@code controller}.
      *
      * @param node node id
-     * @param controller controller to add
+     * @param control controller to add
      * @return true if {@code controller} was added
      * @throws IllegalStateException if {@code controller} already controls another node
      */
-    public boolean addController(int node, Controller controller) {
-        return controllers().add(node, controller);
+    public boolean addControl(int node, Control control) {
+        return controllers().add(node, control);
     }
 
     /**
      * Removes {@code controller} from {@code node}.
      *
      * @param node node id
-     * @param controller controller to remove
+     * @param control controller to remove
      * @return true if {@code node} had {@code controller}
      */
-    public boolean removeController(int node, Controller controller) {
-        return controllers().remove(node, controller);
+    public boolean removeControl(int node, Control control) {
+        return controllers().remove(node, control);
     }
 
     /**
@@ -1077,7 +1081,7 @@ public class Scene implements Collidable, Iterable<Integer> {
      * @param node node id
      * @return unmodifiable list of controllers
      */
-    public List<Controller> getControllers(int node) {
+    public List<Control> getControls(int node) {
         return controllers().get(node);
     }
 
@@ -1089,7 +1093,7 @@ public class Scene implements Collidable, Iterable<Integer> {
      * @return first matching controller, or null if none match
      * @param <T> controller type
      */
-    public <T extends Controller> T getController(int node, Class<T> type) {
+    public <T extends Control> T getControl(int node, Class<T> type) {
         return controllers().get(node, type);
     }
 
@@ -1099,7 +1103,7 @@ public class Scene implements Collidable, Iterable<Integer> {
      * @param tpf time per frame
      * @see Controllers#update(float)
      */
-    public void updateControllers(float tpf) {
+    public void updateControls(float tpf) {
         controllers().update(tpf);
     }
 
@@ -1110,20 +1114,20 @@ public class Scene implements Collidable, Iterable<Integer> {
      * @param tpf time per frame
      */
     public void update(float tpf) {
-        updateControllers(tpf);
+        updateControls(tpf);
         if (nodeTypes != null) {
             nodeTypes.update(tpf);
         }
     }
 
     /**
-     * Notifies the {@link Controller controllers} and then the {@link NodeType types} of every
+     * Notifies the {@link Control controllers} and then the {@link NodeType types} of every
      * node attached to the scene that {@code vp} is rendering the scene. Called by {@link ViewPort#render(CommandBuffer,
      * java.util.Collection) ViewPort.render} before it culls the scene.
      *
      * @param cmd command buffer the viewport is recording into
      * @param vp viewport rendering the scene
-     * @see Controller#render(CommandBuffer, ViewPort)
+     * @see Control#render(CommandBuffer, ViewPort)
      * @see NodeType#render(CommandBuffer, ViewPort)
      */
     public void preRender(CommandBuffer cmd, ViewPort vp) {

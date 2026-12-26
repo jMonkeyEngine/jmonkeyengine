@@ -38,6 +38,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -52,9 +53,9 @@ import com.jme3.vulkan.mesh.VertexAttr;
 public class PQTorus extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
     }
 
     private final MemoryAllocator allocator;
@@ -183,13 +184,15 @@ public class PQTorus extends BasicMesh {
                 tempNorm.y = (cx * N.y + cy * B.y);
                 tempNorm.z = (cx * N.z + cy * B.z);
                 Vertex v = vertices.index(nVertex);
-                v.normal.set(tempNorm);
+                v.normal.getField().set(tempNorm);
                 tempNorm.addLocal(torusPoints[i]);
-                v.position.set(tempNorm);
-                v.texCoord.set(tempTex.set(radialFraction, circleFraction));
+                v.position.getField().set(tempNorm);
+                v.texCoord.getField().set(tempTex.set(radialFraction, circleFraction));
             }
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
 
         // Update the indices data
         int[] indices = new int[6 * vertCount];

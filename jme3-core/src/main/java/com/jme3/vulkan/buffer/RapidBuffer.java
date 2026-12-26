@@ -55,12 +55,12 @@ public class RapidBuffer implements GpuBuffer {
 
     @Override
     public void flushCache(CommandBuffer cmd) {
-        current().flushCache();
+        current().flushCache(cmd);
     }
 
     @Override
     public void invalidateCache(CommandBuffer cmd) {
-        current().invalidateCache();
+        current().invalidateCache(cmd);
     }
 
     @Override

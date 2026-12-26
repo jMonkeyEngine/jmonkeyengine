@@ -3,7 +3,7 @@ package com.jme3.vulkan.mesh;
 import com.jme3.math.*;
 import com.jme3.util.struct.FieldKind;
 import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.ValueField;
+import com.jme3.util.struct.StructField;
 import com.jme3.vulkan.buffer.DataBuffer;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.formats.Format;
@@ -13,19 +13,15 @@ import java.util.Map;
 
 /**
  * A named attribute within a vertex {@link com.jme3.util.struct.Struct}, such as
- * {@link CommonAttributes#position}, describing both how
- * it is read and written on the host (via {@link #get()}/{@link #set}, like
- * {@link com.jme3.util.struct.Struct.Field}) and the device vertex format(s) it occupies
- * (via {@link #getFormats()}).
+ * {@link CommonAttributes#position}, carrying the {@link StructField} that reads and writes it on
+ * the host, {@link #getField() got} as its own type, and describing the device vertex format(s) it
+ * occupies (via {@link #getFormats()}). The attribute is the member of the struct; it lays out and
+ * binds the field it carries in its place. Values are read and written through the field, e.g.
+ * {@code vertex.position.getField().set(v)}, so those calls are made on the field's declared type.
  *
- * @param <T> value type of this attribute
+ * @param <F> type of the field carried
  */
-public class VertexAttr <T> implements ValueField<T> {
-
-    /// Performance Note:
-    /// The generic representing the value type may cause field call sites to
-    /// become megamorphic. If this is a problem, the fix is to have T be the
-    /// delegated StructField type.
+public class VertexAttr <F extends StructField> implements StructField {
 
     public static final Map<Class, Format[]> implicitFormats = new HashMap<>();
 
@@ -55,7 +51,7 @@ public class VertexAttr <T> implements ValueField<T> {
 
     private final String name;
     private final Format[] formats;
-    private final ValueField<T> field;
+    private final F field;
 
     /**
      * Creates an attribute whose formats are the {@link #addImplicitFormat implicit formats} of
@@ -67,11 +63,19 @@ public class VertexAttr <T> implements ValueField<T> {
      * @throws IllegalArgumentException if {@code field} implements no {@link FieldKind}, or its
      *                                  value type has no implicit formats
      */
-    public VertexAttr(String name, ValueField<T> field) {
+    public VertexAttr(String name, F field) {
         this(name, field, implicitFormats(field));
     }
 
-    public VertexAttr(String name, ValueField<T> field, Class<T> type) {
+    /**
+     * Creates an attribute whose formats are the {@link #addImplicitFormat implicit formats} of
+     * {@code type}.
+     *
+     * @param name attribute name (not null)
+     * @param field field reading and writing the attribute's value
+     * @param type value type of {@code field}, as registered with {@link #addImplicitFormat}
+     */
+    public VertexAttr(String name, F field, Class<?> type) {
         this.field = field;
         assert name != null : "Attribute name cannot be null.";
         this.name = name;
@@ -80,7 +84,7 @@ public class VertexAttr <T> implements ValueField<T> {
                 "Specify formats manually or register implicit formats";
     }
 
-    public VertexAttr(String name, ValueField<T> field, Format... formats) {
+    public VertexAttr(String name, F field, Format... formats) {
         this.field = field;
         assert name != null : "Name cannot be null.";
         assert formats != null && formats.length != 0 : "At least one format must be specified.";
@@ -88,7 +92,7 @@ public class VertexAttr <T> implements ValueField<T> {
         this.formats = formats;
     }
 
-    private static Format[] implicitFormats(ValueField<?> field) {
+    private static Format[] implicitFormats(StructField field) {
         Class<?> type = valueType(field);
         if (type == null) {
             throw new IllegalArgumentException(field.getClass().getName() + " implements no FieldKind, "
@@ -102,7 +106,7 @@ public class VertexAttr <T> implements ValueField<T> {
         return formats;
     }
 
-    private static Class<?> valueType(ValueField<?> f) {
+    private static Class<?> valueType(StructField f) {
         if (f instanceof FieldKind.Float) return Float.class;
         if (f instanceof FieldKind.Vec2) return Vector2f.class;
         if (f instanceof FieldKind.Vec3) return Vector3f.class;
@@ -166,35 +170,13 @@ public class VertexAttr <T> implements ValueField<T> {
     }
 
     /**
-     * Writes {@code value} into this attribute's bound location.
+     * Gets the field carried, which reads and writes this attribute's value wherever this
+     * attribute is bound.
      *
-     * @param value value to write
+     * @return field carried
      */
-    @Override
-    public void set(T value) {
-        field.set(value);
-    }
-
-    /**
-     * Reads this attribute's bound location into {@code store}.
-     *
-     * @param store object to read into
-     * @return {@code store}
-     */
-    @Override
-    public T get(T store) {
-        return field.get(store);
-    }
-
-    /**
-     * Reads this attribute's bound location into this attribute's own alias, the same
-     * object given at construction, and returns it.
-     *
-     * @return this attribute's alias, updated in place
-     */
-    @Override
-    public T get() {
-        return field.get();
+    public F getField() {
+        return field;
     }
 
     /**

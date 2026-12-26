@@ -9,6 +9,7 @@ import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.BasicIndexBuffer;
 import com.jme3.vulkan.buffer.IdxBuffer;
 import com.jme3.vulkan.buffer.LodIndexBuffer;
+import com.jme3.vulkan.commands.Commands;
 
 import java.nio.ByteBuffer;
 
@@ -52,7 +53,9 @@ public final class MeshBuffers {
         IndexType type = indexTypeOf(indices);
         GpuBuffer buf = allocator.createBuffer(BufferType.Dynamic, indices.length * type.getBytes(), GpuBuffer.Role.Index);
         putIndices(buf.cache().getBytes(), type, 0, indices);
-        buf.flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            buf.flushCache(session.get());
+        }
         return new BasicIndexBuffer(type, buf);
     }
 
@@ -92,7 +95,9 @@ public final class MeshBuffers {
         for (int l = 0; l < levels.length; l++) {
             putIndices(bytes, type, firstIndices[l], levels[l]);
         }
-        buf.flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            buf.flushCache(session.get());
+        }
         return new LodIndexBuffer(type, buf, firstIndices, indexCounts);
     }
 

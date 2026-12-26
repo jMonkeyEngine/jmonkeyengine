@@ -38,6 +38,9 @@ dependencies {
     api libs.lwjgl3.assimp
     api libs.j.ogg.vorbis
 
+    implementation libs.stb.image
+    implementation libs.imagewebp
+
     // include natives
     runtimeOnly(variantOf(libs.lwjgl3.base){ classifier('natives-windows') })
     runtimeOnly(variantOf(libs.lwjgl3.base){ classifier('natives-windows-x86') })

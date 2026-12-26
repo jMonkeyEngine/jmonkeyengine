@@ -48,7 +48,7 @@ import com.jme3.vulkan.buffer.tracking.BufferTracker;
 import com.jme3.vulkan.buffer.tracking.ExactBufferTracker;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.mesh.CommonAttributes;
-import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Control;
 import com.jme3.vulkan.scene.InheritMode;
 import com.jme3.vulkan.scene.Node;
 import com.jme3.vulkan.scene.Scene;
@@ -74,7 +74,7 @@ import java.util.logging.Logger;
  *
  * @author Rémy Bouquet Based on SkeletonControl by Kirill Vainer
  */
-public class SkinningControl implements Controller {
+public class SkinningControl implements Control {
 
     private static final Logger logger = Logger.getLogger(SkinningControl.class.getName());
 
@@ -159,7 +159,7 @@ public class SkinningControl implements Controller {
         return buffer != null ? buffer.matrices : null;
     }
 
-    private void switchToHardware() {
+    private void switchToHardware(CommandBuffer cmd) {
         int count = armature.getJointCount();
         boneMatrixStart = boneMatrixBuffers.computeIfAbsent(allocator, BoneMatrixBuffer::new).acquire(count);
         node.set(BoneMatrices.class, new Vector2i(boneMatrixStart, count), InheritMode.Push);
@@ -167,7 +167,7 @@ public class SkinningControl implements Controller {
         // software skinning may have deformed the meshes, which hardware skinning deforms from the bind pose
         Scene scene = node.getScene();
         for (int i = 0; i < targets.size(); i++) {
-            restoreBindPose(scene.getMesh(targets.get(i)));
+            restoreBindPose(cmd, scene.getMesh(targets.get(i)));
         }
     }
 
@@ -228,16 +228,16 @@ public class SkinningControl implements Controller {
         this.node = null;
     }
 
-    private void controlRenderSoftware() {
+    private void controlRenderSoftware(CommandBuffer cmd) {
         Matrix4f[] offsetMatrices = armature.computeSkinningMatrices();
         Scene scene = node.getScene();
         for (int i = 0; i < targets.size(); i++) {
-            applySoftwareSkinning(scene.getMesh(targets.get(i)), offsetMatrices);
+            applySoftwareSkinning(cmd, scene.getMesh(targets.get(i)), offsetMatrices);
         }
     }
 
-    private void controlRenderHardware() {
-        boneMatrixBuffers.get(allocator).write(boneMatrixStart, armature.computeSkinningMatrices());
+    private void controlRenderHardware(CommandBuffer cmd) {
+        boneMatrixBuffers.get(allocator).write(cmd, boneMatrixStart, armature.computeSkinningMatrices());
     }
 
     @Override
@@ -247,7 +247,7 @@ public class SkinningControl implements Controller {
 
             boolean useHardware = hwSkinningDesired && isHardwareSupported();
             if (useHardware && !hwSkinningEnabled) {
-                switchToHardware();
+                switchToHardware(cmd);
                 hwSkinningEnabled = true;
             } else if (!useHardware && hwSkinningEnabled) {
                 switchToSoftware();
@@ -255,9 +255,9 @@ public class SkinningControl implements Controller {
             }
 
             if (hwSkinningEnabled) {
-                controlRenderHardware();
+                controlRenderHardware(cmd);
             } else {
-                controlRenderSoftware();
+                controlRenderSoftware(cmd);
             }
 
             wasMeshUpdated = true;
@@ -325,18 +325,19 @@ public class SkinningControl implements Controller {
      * Copies the bind pose of {@code mesh} into its position, normal, and tangent
      * attributes, undoing any software skinning.
      *
+     * @param cmd command buffer the flushes are recorded into
      * @param mesh the mesh
      */
-    private void restoreBindPose(Mesh mesh) {
+    private void restoreBindPose(CommandBuffer cmd, Mesh mesh) {
         if (!mesh.containsVertexAttribute(CommonAttributes.bindPosition)) {
             return;
         }
-        GpuBuffer flushed = copyAttribute(mesh, CommonAttributes.bindPosition, CommonAttributes.position, new Vector3f(), null);
+        GpuBuffer flushed = copyAttribute(cmd, mesh, CommonAttributes.bindPosition, CommonAttributes.position, new Vector3f(), null);
         if (mesh.containsVertexAttribute(CommonAttributes.bindNormal)) {
-            flushed = copyAttribute(mesh, CommonAttributes.bindNormal, CommonAttributes.normal, new Vector3f(), flushed);
+            flushed = copyAttribute(cmd, mesh, CommonAttributes.bindNormal, CommonAttributes.normal, new Vector3f(), flushed);
         }
         if (mesh.containsVertexAttribute(CommonAttributes.bindTangent)) {
-            copyAttribute(mesh, CommonAttributes.bindTangent, CommonAttributes.tangent, new Vector4f(), flushed);
+            copyAttribute(cmd, mesh, CommonAttributes.bindTangent, CommonAttributes.tangent, new Vector4f(), flushed);
         }
     }
 
@@ -346,7 +347,7 @@ public class SkinningControl implements Controller {
      *
      * @return the buffer holding {@code dst}
      */
-    private <T> GpuBuffer copyAttribute(Mesh mesh, String src, String dst, T tmp, GpuBuffer flushed) {
+    private <T> GpuBuffer copyAttribute(CommandBuffer cmd, Mesh mesh, String src, String dst, T tmp, GpuBuffer flushed) {
         ValueArray<T> from = mesh.getVertexAttribute(src).values();
         ValueArray<T> to = mesh.getVertexAttribute(dst).values();
         for (int v = 0; v < to.length(); v++) {
@@ -354,7 +355,7 @@ public class SkinningControl implements Controller {
         }
         GpuBuffer buffer = to.getStructArray().getBuffer();
         if (buffer != flushed) {
-            buffer.flushCache();
+            buffer.flushCache(cmd);
         }
         return buffer;
     }
@@ -366,10 +367,11 @@ public class SkinningControl implements Controller {
      * has additional indexes since tangent has 4 components instead of 3 for
      * pos and norm
      *
+     * @param cmd            command buffer the flushes are recorded into
      * @param mesh           the mesh
      * @param offsetMatrices the offsetMatrices to apply
      */
-    private void applySoftwareSkinning(Mesh mesh, Matrix4f[] offsetMatrices) {
+    private void applySoftwareSkinning(CommandBuffer cmd, Mesh mesh, Matrix4f[] offsetMatrices) {
 
         if (!mesh.containsVertexAttribute(CommonAttributes.bindPosition)
                 || !mesh.containsVertexAttribute(CommonAttributes.bindNormal)) {
@@ -443,14 +445,14 @@ public class SkinningControl implements Controller {
         // position, normal, and tangent may share a vertex buffer
         GpuBuffer posBuffer = pos.getStructArray().getBuffer();
         GpuBuffer normBuffer = norm.getStructArray().getBuffer();
-        posBuffer.flushCache();
+        posBuffer.flushCache(cmd);
         if (normBuffer != posBuffer) {
-            normBuffer.flushCache();
+            normBuffer.flushCache(cmd);
         }
         if (tan != null) {
             GpuBuffer tanBuffer = tan.getStructArray().getBuffer();
             if (tanBuffer != posBuffer && tanBuffer != normBuffer) {
-                tanBuffer.flushCache();
+                tanBuffer.flushCache(cmd);
             }
         }
     }
@@ -514,11 +516,11 @@ public class SkinningControl implements Controller {
             used.remove(start, count);
         }
 
-        private void write(int start, Matrix4f[] values) {
+        private void write(CommandBuffer cmd, int start, Matrix4f[] values) {
             for (int i = 0; i < values.length; i++) {
                 matrices.index(start + i).matrix.set(values[i]);
             }
-            matrices.getBuffer().flushCache();
+            matrices.getBuffer().flushCache(cmd);
         }
 
     }

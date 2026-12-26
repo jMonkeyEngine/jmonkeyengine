@@ -41,8 +41,9 @@ import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.alloc.MemoryAllocator;
 import com.jme3.vulkan.buffer.BufferDescription;
 import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.CommonAttributes;
-import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Control;
 import com.jme3.vulkan.scene.Node;
 import com.jme3.vulkan.scene.Scene;
 import com.jme3.vulkan.scene.properties.MorphState;
@@ -70,7 +71,7 @@ import java.util.logging.Logger;
  *
  * @author Rémy Bouquet
  */
-public class MorphControl implements Controller {
+public class MorphControl implements Control {
 
     private static final Logger logger = Logger.getLogger(MorphControl.class.getName());
 
@@ -179,7 +180,7 @@ public class MorphControl implements Controller {
             for (int i = 0; i < w.length; i++) {
                 buffer.index(weightStart + i).value.set(w[i]);
             }
-            buffer.flush();
+            buffer.flush(cmd);
             writtenVersion = weights.getVersion();
         }
     }
@@ -358,7 +359,9 @@ public class MorphControl implements Controller {
                     }
                 }
             }
-            deltas.flush();
+            try (Commands.Session s = Commands.acquire()) {
+                deltas.flush(s.get());
+            }
         }
 
     }

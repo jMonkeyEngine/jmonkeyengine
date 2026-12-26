@@ -6,9 +6,9 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector2i;
 import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Mesh;
-import com.jme3.util.struct.StructArray;
-import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.Std430Struct;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.alloc.MemoryAllocator;
@@ -39,9 +39,8 @@ import java.util.function.BiFunction;
  * {@link Mesh#getLodSelector() default selector}; nodes with neither draw LOD 0.
  *
  * @param <S> shader type
- * @param <K> render key type
  */
-public abstract class InstancedTechnique <S extends InstancedShader, K extends RenderKey> extends AbstractShadingTechnique<S, K> {
+public abstract class InstancedTechnique <S extends InstancedShader> extends AbstractShadingTechnique<S> {
 
     /**
      * The values pushed before each draw, {@link InstancedShader#createConstants() created} by
@@ -97,7 +96,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
     }
 
     @Override
-    protected void renderBuckets(CommandBuffer cmd, ViewPort vp, List<RenderBucket<K>> buckets) {
+    protected void renderBuckets(CommandBuffer cmd, ViewPort vp, List<RenderBucket> buckets) {
         // every instance is written before any draw, since a material slot acquired here may grow
         // the material buffer, which replaces it
         int instance = writeInstances(cmd, buckets);
@@ -106,8 +105,8 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
         constants.cameraPosition.set(vp.getCamera().getLocation());
         PipelineKey boundPipeline = null;
         Object assignedDescriptors = null;
-        for (RenderBucket<K> bucket : buckets) {
-            K key = bucket.getKey();
+        for (RenderBucket bucket : buckets) {
+            RenderKey key = bucket.getKey();
             if (!key.getPipeline().equals(boundPipeline)) {
                 boundPipeline = key.getPipeline();
                 bindPipeline(cmd, boundPipeline);
@@ -137,7 +136,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
      * @param vp viewport being rendered
      * @param key render key of the draw
      */
-    protected void setDescriptors(ViewPort vp, K key) {
+    protected void setDescriptors(ViewPort vp, RenderKey key) {
         shader.getWorldMatrices().setIfUsed(key.getDescriptor(), worldMatrices);
         shader.getInstanceIndices().setIfUsed(key.getDescriptor(), instanceIndices);
         shader.getMaterials().setIfUsed(key.getDescriptor(), materials.getArray());
@@ -157,7 +156,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
      * Sets the skinning constant for {@code node}.
      */
     @Override
-    protected void configureKey(ViewPort vp, int node, K key) {
+    protected void configureKey(ViewPort vp, int node, RenderKey key) {
         super.configureKey(vp, node, key);
         key.specialize(shader.getSkinning(), scene.getProperty(BoneMatrices.class, node, Vector2i.ZERO).y > 0);
     }
@@ -168,9 +167,9 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
      *
      * @return index of the first instance reserved
      */
-    private int writeInstances(CommandBuffer cmd, List<RenderBucket<K>> buckets) {
+    private int writeInstances(CommandBuffer cmd, List<RenderBucket> buckets) {
         int count = 0;
-        for (RenderBucket<K> b : buckets) {
+        for (RenderBucket b : buckets) {
             count += b.size();
         }
         int instance = worldMatrices.reserve(cmd, count);
@@ -180,7 +179,7 @@ public abstract class InstancedTechnique <S extends InstancedShader, K extends R
         // note: multithreading can make this slightly faster but at the cost of far more CPU time spent. The main
         // bottleneck for many instances seems to be memory reading/writing, not the actual work done.
         int firstInstance = instance;
-        for (RenderBucket<K> b : buckets) {
+        for (RenderBucket b : buckets) {
             for (int i = 0, n = b.size(); i < n; i++, instance++) {
                 int node = b.get(i);
                 worldMatrices.get(instance).matrix.set(scene.getWorldMatrix(node, tempWorld));

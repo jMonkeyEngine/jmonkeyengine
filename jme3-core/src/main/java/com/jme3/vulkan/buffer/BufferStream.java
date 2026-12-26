@@ -68,6 +68,7 @@ public class BufferStream {
                 partitionOffset += i.getSize();
             }
         }
+        partition.flushCache(cmd);
         cmd.cmdCopy(partition, remote, new BufferCopy().addExpand(0, 0, regions), OpLocation.Device);
         cmd.addListener(partition);
     }
@@ -221,7 +222,7 @@ public class BufferStream {
 
         @Override
         public void onCmdSubmit() {
-            page.flushCache();
+            // flushed when the copy from this partition was recorded
         }
 
         @Override

@@ -3,6 +3,8 @@ package com.jme3.vulkan.shadergen;
 import com.jme3.backend.Engine;
 import com.jme3.backend.GraphicsAPI;
 import com.jme3.scene.Mesh;
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
 import com.jme3.vulkan.descriptors.*;
@@ -12,9 +14,6 @@ import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.PushConstantRange;
 import com.jme3.vulkan.pipeline.SpecializationConstants;
-import com.jme3.util.struct.RuntimeArrayField;
-import com.jme3.util.struct.Std140Struct;
-import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.shadergen.vars.*;
 
 import java.lang.invoke.MethodType;
@@ -607,6 +606,13 @@ public abstract class Shader implements SpecializationTarget {
         return Collections.unmodifiableMap(modules);
     }
 
+    /**
+     * @return true if this shader is {@link #compile compiled}
+     */
+    public boolean isCompiled() {
+        return orderedSetLayouts != null;
+    }
+
     private void checkCompiled() {
         if (orderedSetLayouts == null) {
             throw new IllegalStateException("Shader \"" + name + "\" is not compiled.");
@@ -781,6 +787,16 @@ public abstract class Shader implements SpecializationTarget {
         specialization.clear();
     }
 
+    /**
+     * {@link #updateDescriptors Updates} the descriptor sets of {@code key} and binds them. The
+     * sets of {@link DescriptorGlobal#makeDynamic() dynamic} globals are bound at the offsets of
+     * the regions currently assigned to them within their buffers, so a set shared by draws reading
+     * different regions of one buffer is shifted to each draw's region, as long as the region is
+     * assigned before binding for that draw.
+     *
+     * @param cmd command buffer to record to
+     * @param key descriptor key of the draw
+     */
     public void bindDescriptors(CommandBuffer cmd, Object key) {
         cmd.cmdBindDescriptors(updateDescriptors(key));
     }
@@ -2021,7 +2037,7 @@ public abstract class Shader implements SpecializationTarget {
 
     }
 
-    public static class Transforms extends Std140Struct {
+    public static class Transforms extends Std430Struct {
         public final Mat4Field worldViewProjection = add(new Mat4Field());
         /**
          * Index of the first bone matrix skinning the mesh. Only read if the mesh is skinned.

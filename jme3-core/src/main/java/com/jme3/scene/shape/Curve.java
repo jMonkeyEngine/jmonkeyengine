@@ -36,6 +36,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -57,7 +58,7 @@ import java.util.List;
 public class Curve extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
     private final Spline spline;
@@ -104,9 +105,11 @@ public class Curve extends BasicMesh {
         addVertexBuffer(vertices);
         setTopology(Topology.LineList);
         for (int i = 0; i < points.size(); i++) {
-            vertices.index(i).position.set(points.get(i));
+            vertices.index(i).position.getField().set(points.get(i));
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
         if (points.size() > 1) {
             int[] indices = new int[(points.size() - 1) * 2];
             for (int i = 0, n = 0; i < points.size() - 1; i++) {

@@ -7,13 +7,13 @@ import com.jme3.util.collections.DynamicObjectArray;
 import java.util.*;
 
 /**
- * Component storing the {@link Controller controllers} of each node in a scene.
+ * Component storing the {@link Control controllers} of each node in a scene.
  */
 public class Controllers implements Component {
 
     private final Scene scene;
-    private final DynamicObjectArray<List<Controller>> controllers = new DynamicObjectArray<>(64);
-    private final Map<Controller, Integer> owners = new IdentityHashMap<>();
+    private final DynamicObjectArray<List<Control>> controllers = new DynamicObjectArray<>(64);
+    private final Map<Control, Integer> owners = new IdentityHashMap<>();
     private final BitSet controlled = new BitSet();
 
     protected Controllers(Scene scene) {
@@ -26,22 +26,22 @@ public class Controllers implements Component {
      * {@code controller}.
      *
      * @param node node id
-     * @param controller controller to add
+     * @param control controller to add
      * @return true if {@code controller} was added
      * @throws IllegalStateException if {@code controller} already controls another node
      */
-    public boolean add(int node, Controller controller) {
-        Integer owner = owners.get(controller);
+    public boolean add(int node, Control control) {
+        Integer owner = owners.get(control);
         if (owner != null) {
             if (owner == node) {
                 return false;
             }
             throw new IllegalStateException("Controller already controls node " + owner + ".");
         }
-        owners.put(controller, node);
-        controllers.computeIfNull(node, () -> new ArrayList<>(2)).add(controller);
+        owners.put(control, node);
+        controllers.computeIfNull(node, () -> new ArrayList<>(2)).add(control);
         controlled.set(node);
-        controller.onAttached(scene.getNode(node));
+        control.onAttached(scene.getNode(node));
         return true;
     }
 
@@ -49,34 +49,34 @@ public class Controllers implements Component {
      * Removes {@code controller} from {@code node}.
      *
      * @param node node id
-     * @param controller controller to remove
+     * @param control controller to remove
      * @return true if {@code node} had {@code controller}
      */
-    public boolean remove(int node, Controller controller) {
-        Integer owner = owners.get(controller);
+    public boolean remove(int node, Control control) {
+        Integer owner = owners.get(control);
         if (owner == null || owner != node) {
             return false;
         }
-        owners.remove(controller);
-        List<Controller> list = controllers.get(node);
-        list.remove(controller);
+        owners.remove(control);
+        List<Control> list = controllers.get(node);
+        list.remove(control);
         if (list.isEmpty()) {
             controllers.set(node, null);
             controlled.clear(node);
         }
-        controller.onDetached(scene.getNode(node));
+        control.onDetached(scene.getNode(node));
         return true;
     }
 
     /**
      * Removes {@code controller} from whichever node it controls.
      *
-     * @param controller controller to remove
+     * @param control controller to remove
      * @return true if {@code controller} controlled a node
      */
-    public boolean remove(Controller controller) {
-        Integer owner = owners.get(controller);
-        return owner != null && remove(owner, controller);
+    public boolean remove(Control control) {
+        Integer owner = owners.get(control);
+        return owner != null && remove(owner, control);
     }
 
     /**
@@ -85,14 +85,14 @@ public class Controllers implements Component {
      * @param node node id
      */
     public void removeAll(int node) {
-        List<Controller> list = controllers.get(node);
+        List<Control> list = controllers.get(node);
         if (list == null) {
             return;
         }
         controllers.set(node, null);
         controlled.clear(node);
         Node n = scene.getNode(node);
-        for (Controller c : list) {
+        for (Control c : list) {
             owners.remove(c);
             c.onDetached(n);
         }
@@ -101,11 +101,11 @@ public class Controllers implements Component {
     /**
      * Gets the node controlled by {@code controller}.
      *
-     * @param controller controller
+     * @param control controller
      * @return id of the controlled node, or a null id if {@code controller} controls no node
      */
-    public int getNode(Controller controller) {
-        Integer owner = owners.get(controller);
+    public int getNode(Control control) {
+        Integer owner = owners.get(control);
         return owner != null ? owner : -1;
     }
 
@@ -115,8 +115,8 @@ public class Controllers implements Component {
      * @param node node id
      * @return unmodifiable list of controllers
      */
-    public List<Controller> get(int node) {
-        List<Controller> list = controllers.get(node);
+    public List<Control> get(int node) {
+        List<Control> list = controllers.get(node);
         return list != null ? Collections.unmodifiableList(list) : Collections.emptyList();
     }
 
@@ -128,9 +128,9 @@ public class Controllers implements Component {
      * @return first matching controller, or null if none match
      * @param <T> controller type
      */
-    public <T extends Controller> T get(int node, Class<T> type) {
-        List<Controller> list = controllers.get(node);
-        if (list != null) for (Controller c : list) {
+    public <T extends Control> T get(int node, Class<T> type) {
+        List<Control> list = controllers.get(node);
+        if (list != null) for (Control c : list) {
             if (type.isInstance(c)) {
                 return type.cast(c);
             }
@@ -153,7 +153,7 @@ public class Controllers implements Component {
                 continue;
             }
             Node n = scene.getNode(node);
-            for (Controller c : controllers.get(node)) {
+            for (Control c : controllers.get(node)) {
                 Integer owner = owners.get(c);
                 if (owner != null && owner == node) {
                     c.update(n, tpf);
@@ -178,9 +178,9 @@ public class Controllers implements Component {
             if (!controlled.get(node)) {
                 continue;
             }
-            List<Controller> list = controllers.get(node);
+            List<Control> list = controllers.get(node);
             for (int i = 0; i < list.size(); i++) {
-                Controller c = list.get(i);
+                Control c = list.get(i);
                 Integer owner = owners.get(c);
                 if (owner != null && owner == node) {
                     c.render(cmd, vp);

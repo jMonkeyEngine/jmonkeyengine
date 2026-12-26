@@ -26,12 +26,6 @@ public enum BufferType {
      * the buffer frequently changes, but has suboptimal device read/write
      * times.
      */
-    Streaming,
-
-    /**
-     * Temporary memory designed to be reclaimed. Good for one-off data
-     * transfers between the host and device local memory.
-     */
-    Staging
+    Streaming
 
 }

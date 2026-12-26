@@ -41,23 +41,23 @@ import java.util.List;
 public class AssimpMesh extends BasicMesh {
 
     public static class Position extends OptimalStruct {
-        public final VertexAttr<Vector3f> pos = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        public final VertexAttr<Vec3Field> pos = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
     public static class Normal extends OptimalStruct {
-        public final VertexAttr<Vector3f> norm = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        public final VertexAttr<Vec3Field> norm = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
     }
 
     public static class Color extends OptimalStruct {
-        public final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
+        public final VertexAttr<ColorField> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
     }
 
     public static class Tangent extends OptimalStruct {
-        public final VertexAttr<Vector4f> tan = add(new VertexAttr<>(CommonAttributes.tangent, new Vec4Field()));
+        public final VertexAttr<Vec4Field> tan = add(new VertexAttr<>(CommonAttributes.tangent, new Vec4Field()));
     }
 
     public static class TexCoord extends OptimalStruct {
-        public final VertexAttr<Vector2f> tex;
+        public final VertexAttr<Vec2Field> tex;
         public TexCoord(int n) {
             tex = add(new VertexAttr<>(CommonAttributes.texCoordZeroBased(n), new Vec2Field()));
         }

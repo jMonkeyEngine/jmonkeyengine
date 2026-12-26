@@ -41,6 +41,7 @@ import com.jme3.renderer.ViewPortArea;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.material.experimental.UnshadedTechnique;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
@@ -309,10 +310,12 @@ public class BasicProfilerState implements App {
             addVertexBuffer(vertices);
             ColorRGBA color = new ColorRGBA();
             for (int i = 0; i < VERTICES; i++) {
-                vertices.index(i).color.set(color.set(colorData[i * 4], colorData[i * 4 + 1],
+                vertices.index(i).color.getField().set(color.set(colorData[i * 4], colorData[i * 4 + 1],
                         colorData[i * 4 + 2], colorData[i * 4 + 3]));
             }
-            vertices.getBuffer().flushCache();
+            try (Commands.Session session = Commands.acquire()) {
+                vertices.getBuffer().flushCache(session.get());
+            }
             setIndexBuffer(MeshBuffers.createIndices(allocator, idxData));
         }
 
@@ -335,10 +338,12 @@ public class BasicProfilerState implements App {
                 0, 0, 0
             };
             for (int i = 0; i < VERTICES; i++) {
-                vertices.index(i).position.set(tempPos.set(positions[i * 3], positions[i * 3 + 1],
+                vertices.index(i).position.getField().set(tempPos.set(positions[i * 3], positions[i * 3 + 1],
                         positions[i * 3 + 2]));
             }
-            vertices.getBuffer().flushCache();
+            try (Commands.Session session = Commands.acquire()) {
+                vertices.getBuffer().flushCache(session.get());
+            }
             updateBound();
         }
 
@@ -348,8 +353,8 @@ public class BasicProfilerState implements App {
         }
 
         private static class Vertex extends OptimalStruct {
-            final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-            final VertexAttr<ColorRGBA> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
+            final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+            final VertexAttr<ColorField> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
         }
 
     }

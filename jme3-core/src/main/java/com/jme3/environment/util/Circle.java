@@ -37,6 +37,7 @@ package com.jme3.environment.util;
  import com.jme3.util.struct.OptimalStruct;
  import com.jme3.util.struct.StructList;
  import com.jme3.vulkan.alloc.MemoryAllocator;
+ import com.jme3.vulkan.commands.Commands;
  import com.jme3.vulkan.mesh.BasicMesh;
  import com.jme3.vulkan.mesh.CommonAttributes;
  import com.jme3.vulkan.mesh.MeshBuffers;
@@ -61,8 +62,8 @@ public class Circle extends BasicMesh {
     public static final int DEFAULT_RADIAL_SAMPLES = 256;
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
     }
 
     private final int radialSamples;
@@ -95,11 +96,13 @@ public class Circle extends BasicMesh {
         for (int i = 0; i < numVertices; i++) {
             float angle = angleStep * i;
             Vertex v = vertices.index(i);
-            v.position.set(pos.set(FastMath.cos(angle), FastMath.sin(angle), 0f));
+            v.position.getField().set(pos.set(FastMath.cos(angle), FastMath.sin(angle), 0f));
             float t = i % 2f;
-            v.texCoord.set(tex.set(t, t));
+            v.texCoord.getField().set(tex.set(t, t));
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
         addVertexBuffer(vertices);
 
         // each segment joins a vertex to the next

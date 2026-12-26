@@ -1,18 +1,17 @@
 package com.jme3.vulkan.scene;
 
 import com.jme3.renderer.ViewPort;
-import com.jme3.util.clone.JmeCloneable;
 import com.jme3.vulkan.commands.CommandBuffer;
 
 /**
  * Defines what a {@link Node} is, such as text or a particle emitter, as opposed to a
- * {@link Controller}, which defines what a node does. A node has at most one type, which
+ * {@link Control}, which defines what a node does. A node has at most one type, which
  * cannot be changed or removed once assigned. A type belongs to at most one node.
  *
  * @see Scene#setNodeType(int, NodeType)
  * @see Scene#getNodeType(int, Class)
  */
-public interface NodeType extends JmeCloneable {
+public interface NodeType {
 
     Node getNode();
 

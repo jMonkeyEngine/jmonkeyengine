@@ -57,7 +57,7 @@ public class IndexIntBuffer extends IndexBuffer {
 
     @Override
     public IndexIntBuffer put(int i, int value) {
-        data().put(i * Integer.BYTES, value);
+        data().putInt(i * Integer.BYTES, value);
         return this;
     }
 

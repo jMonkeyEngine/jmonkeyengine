@@ -8,23 +8,20 @@ import com.jme3.vulkan.alloc.BufferType;
 import com.jme3.vulkan.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.IdxBuffer;
 import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.mesh.lod.LodContext;
 import com.jme3.vulkan.mesh.lod.LodSelector;
-import com.jme3.vulkan.pipeline.PipelineLayout;
 import com.jme3.vulkan.pipeline.Pipeline;
+import com.jme3.vulkan.pipeline.PipelineLayout;
 import com.jme3.vulkan.render.RenderList;
 import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.properties.Property;
 import com.jme3.vulkan.scene.properties.LodSelectorType;
+import com.jme3.vulkan.scene.properties.Property;
 import com.jme3.vulkan.shadergen.Shader;
 import org.lwjgl.system.MemoryUtil;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Base of {@link ShadingTechnique techniques} that render the nodes carrying a tag with a single
@@ -44,9 +41,8 @@ import java.util.Map;
  * them over one at a time.
  *
  * @param <S> shader type
- * @param <K> render key type
  */
-public abstract class AbstractShadingTechnique <S extends Shader, K extends RenderKey> implements ShadingTechnique {
+public abstract class AbstractShadingTechnique <S extends Shader> implements ShadingTechnique {
 
     protected final Scene scene;
     protected final Engine engine;
@@ -58,18 +54,18 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
     private final Map<PipelineKey, Pipeline> pipelineCache = new HashMap<>();
     private final RenderKeyCache keyCache;
     // the table of keys of each key context, and the render call each was last used by
-    private final Map<Object, ContextKeys<K>> keyTables = new HashMap<>();
+    private final Map<Object, ContextKeys> keyTables = new HashMap<>();
     private long renderCalls;
     private final LodContext lodContext = new LodContext();
     private final BoundingBox tempBounds = new BoundingBox();
 
     // the buckets being rendered, and every bucket created, to reuse
-    private final List<RenderBucket<K>> buckets = new ArrayList<>();
-    private final List<RenderBucket<K>> bucketPool = new ArrayList<>();
-    private final Map<K, RenderBucket<K>> bucketsByKey = new HashMap<>();
+    private final List<RenderBucket> buckets = new ArrayList<>();
+    private final List<RenderBucket> bucketPool = new ArrayList<>();
+    private final Map<RenderKey, RenderBucket> bucketsByKey = new HashMap<>();
     // index of the first bucket with each pipeline, which orders the buckets with that pipeline
     private final Map<PipelineKey, Integer> pipelineOrder = new HashMap<>();
-    private final Comparator<RenderBucket<K>> byPipeline =
+    private final Comparator<RenderBucket> byPipeline =
             Comparator.comparingInt(b -> pipelineOrder.get(b.getKey().getPipeline()));
 
     /**
@@ -94,7 +90,9 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
         // written once from the host, so it must be mappable
         nullVertexBuffer = engine.createBuffer(BufferType.Streaming, 16, GpuBuffer.Role.Vertex);
         MemoryUtil.memSet(nullVertexBuffer.cache().getAddress(), 0, nullVertexBuffer.capacity());
-        nullVertexBuffer.flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            nullVertexBuffer.flushCache(session.get());
+        }
         keyCache = RenderKeyCache.get(scene);
         for (Class<? extends Property<?>> p : PipelineKey.NODE_PROPERTIES) {
             keyCache.watch(p);
@@ -150,7 +148,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * made from that no {@link #getKeyContext key context} tells apart.
      */
     public void invalidateKeys() {
-        for (ContextKeys<K> c : keyTables.values()) {
+        for (ContextKeys c : keyTables.values()) {
             keyCache.removeTable(c.table);
         }
         keyTables.clear();
@@ -163,10 +161,10 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
         }
         try {
             lodContext.setViewPort(vp);
-            RenderKeyCache.Table<K> keys = keyTable(vp);
+            RenderKeyCache.Table keys = keyTable(vp);
             for (int i = 0, n = nodes.size(); i < n; i++) {
                 int node = nodes.get(i);
-                K key = keys.get(node);
+                RenderKey key = keys.get(node);
                 // the LOD is selected every frame, since it depends on the camera
                 if (key == null || key.getLod() != selectLod(node, key.getMesh())) {
                     key = createRenderKey(vp, node);
@@ -180,7 +178,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
             buckets.sort(byPipeline);
             renderBuckets(cmd, vp, buckets);
         } finally {
-            for (RenderBucket<K> b : buckets) {
+            for (RenderBucket b : buckets) {
                 b.reset(null);
             }
             buckets.clear();
@@ -194,7 +192,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * if needed. Tables not used by the last {@value #KEY_TABLE_LIFETIME} render calls are
      * discarded, so contexts no longer rendered don't keep their keys' meshes and textures.
      */
-    private RenderKeyCache.Table<K> keyTable(ViewPort vp) {
+    private RenderKeyCache.Table keyTable(ViewPort vp) {
         long call = ++renderCalls;
         if (call % KEY_TABLE_LIFETIME == 0) {
             keyTables.values().removeIf(c -> {
@@ -205,7 +203,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
                 return stale;
             });
         }
-        ContextKeys<K> c = keyTables.computeIfAbsent(getKeyContext(vp), k -> new ContextKeys<>(keyCache.createTable()));
+        ContextKeys c = keyTables.computeIfAbsent(getKeyContext(vp), k -> new ContextKeys(keyCache.createTable()));
         c.lastUsed = call;
         return c.table;
     }
@@ -213,11 +211,11 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
     /**
      * Gets the bucket of the nodes with {@code key}, creating it if needed.
      */
-    private RenderBucket<K> bucketOf(K key) {
-        RenderBucket<K> bucket = bucketsByKey.get(key);
+    private RenderBucket bucketOf(RenderKey key) {
+        RenderBucket bucket = bucketsByKey.get(key);
         if (bucket == null) {
             if (bucketPool.size() == buckets.size()) {
-                bucketPool.add(new RenderBucket<>());
+                bucketPool.add(new RenderBucket());
             }
             bucket = bucketPool.get(buckets.size());
             bucket.reset(key);
@@ -244,7 +242,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * @param node node id, of a node {@link #select selected} by this technique
      * @return render key
      */
-    protected abstract K createRenderKey(ViewPort vp, int node);
+    protected abstract RenderKey createRenderKey(ViewPort vp, int node);
 
     /**
      * Configures {@code node}'s render key while it is open, before it is sealed and bucketed:
@@ -258,7 +256,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * @param node node id, of a node {@link #select selected} by this technique
      * @param key open render key {@link #createRenderKey created} for the node
      */
-    protected void configureKey(ViewPort vp, int node, K key) {}
+    protected void configureKey(ViewPort vp, int node, RenderKey key) {}
 
     /**
      * Draws {@code buckets}, in the order given.
@@ -267,7 +265,7 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
      * @param vp viewport being rendered
      * @param buckets non-empty buckets of the nodes given, valid only during this call
      */
-    protected abstract void renderBuckets(CommandBuffer cmd, ViewPort vp, List<RenderBucket<K>> buckets);
+    protected abstract void renderBuckets(CommandBuffer cmd, ViewPort vp, List<RenderBucket> buckets);
 
     /**
      * Selects the nodes carrying this technique's tag and a mesh.
@@ -353,12 +351,12 @@ public abstract class AbstractShadingTechnique <S extends Shader, K extends Rend
 
     private static final int KEY_TABLE_LIFETIME = 1024;
 
-    private static final class ContextKeys<K> {
+    private static final class ContextKeys {
 
-        private final RenderKeyCache.Table<K> table;
+        private final RenderKeyCache.Table table;
         private long lastUsed;
 
-        private ContextKeys(RenderKeyCache.Table<K> table) {
+        private ContextKeys(RenderKeyCache.Table table) {
             this.table = table;
         }
 

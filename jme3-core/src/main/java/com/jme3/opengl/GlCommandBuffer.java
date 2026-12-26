@@ -117,6 +117,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     protected GlPipeline pipeline;
     protected GlProgram program;
     protected final List<GlDescriptorSet> sets = new ArrayList<>();
+    // dynamic offsets of each bound set, taken when it was bound
+    protected final List<int[]> setOffsets = new ArrayList<>();
     protected final List<VertexBuffer> vertexBuffers = new ArrayList<>();
     protected final ByteBuffer pushData = MemoryUtil.memCalloc(256);
     protected long pushVersion = 0;
@@ -330,17 +332,27 @@ public abstract class GlCommandBuffer implements CommandBuffer {
             throw new IllegalStateException("No pipeline bound to bind descriptor sets against.");
         }
         GlDescriptorSet[] bound = new GlDescriptorSet[sets.length];
+        int[][] offsets = new int[sets.length][];
         for (int i = 0; i < sets.length; i++) {
             if (sets[i] != null && !(sets[i] instanceof GlDescriptorSet)) {
                 throw new IllegalArgumentException("OpenGL command buffers bind descriptor sets of an OpenGL engine.");
             }
             bound[i] = (GlDescriptorSet)sets[i];
+            if (bound[i] != null) {
+                // taken now, as the set may be shifted again for draws recorded later
+                offsets[i] = new int[bound[i].getDynamicOffsetCount()];
+                bound[i].getDynamicOffsets(offsets[i], 0);
+            }
         }
         record(() -> {
             for (int i = 0; i < bound.length; i++) {
                 if (bound[i] == null) continue;
-                while (this.sets.size() <= i) this.sets.add(null);
+                while (this.sets.size() <= i) {
+                    this.sets.add(null);
+                    this.setOffsets.add(null);
+                }
                 this.sets.set(i, bound[i]);
+                this.setOffsets.set(i, offsets[i]);
             }
         });
     }
@@ -810,6 +822,14 @@ public abstract class GlCommandBuffer implements CommandBuffer {
      * Binds the buffer range of a shader storage buffer descriptor.
      */
     protected void bindStorageBuffer(int unit, Object artifact) {
+        bindStorageBuffer(unit, artifact, 0);
+    }
+
+    /**
+     * Binds the buffer region of {@code artifact}, moved by {@code dynamicOffset}, as the shader
+     * storage buffer at {@code unit}.
+     */
+    protected void bindStorageBuffer(int unit, Object artifact, long dynamicOffset) {
         if (!(artifact instanceof BufferArtifact)) {
             return;
         }
@@ -819,7 +839,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
             return;
         }
         b.sync();
-        glBindBufferRange(GL_SHADER_STORAGE_BUFFER, unit, b.getName(), a.getOffset(), a.getRange());
+        glBindBufferRange(GL_SHADER_STORAGE_BUFFER, unit, b.getName(), a.getOffset() + dynamicOffset, a.getRange());
         storageBound = true;
         storageBuffers.add(b);
     }
@@ -1005,6 +1025,23 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     protected abstract void bindDescriptors(GlProgram program);
 
     /**
+     * Gets the dynamic offset descriptor {@code element} of {@code slot} was bound with, which
+     * buffer descriptors of a {@link com.jme3.vulkan.descriptors.DescriptorType#isDynamicOffsets()
+     * dynamic} type add to the offset of their artifact.
+     *
+     * @param slot slot of a bound set
+     * @param element descriptor of the slot
+     * @return dynamic offset in bytes, or 0 if the slot's type has no dynamic offsets
+     */
+    protected long dynamicOffset(GlPipelineLayout.Slot slot, int element) {
+        if (!slot.type.isDynamicOffsets()) {
+            return 0;
+        }
+        int index = sets.get(slot.set).getDynamicOffsetIndex(slot.binding);
+        return Integer.toUnsignedLong(setOffsets.get(slot.set)[index + element]);
+    }
+
+    /**
      * Applies sampler state to the texture bound to {@code unit}.
      */
     protected abstract void applySampler(int unit, int target, int texture, Sampler sampler);
@@ -1132,6 +1169,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     private void resetExecutionState() {
         sets.clear();
+        setOffsets.clear();
         vertexBuffers.clear();
         viewportSet = false;
         scX = scY = 0;

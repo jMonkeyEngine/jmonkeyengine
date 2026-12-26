@@ -34,7 +34,7 @@ package com.jme3.anim;
 import com.jme3.anim.tween.Tween;
 import com.jme3.anim.tween.Tweens;
 import com.jme3.anim.tween.action.*;
-import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Control;
 import com.jme3.vulkan.scene.Node;
 
 import java.util.*;
@@ -45,7 +45,7 @@ import java.util.*;
  *
  * @author Nehon
  */
-public class AnimComposer implements Controller {
+public class AnimComposer implements Control {
 
     /**
      * The name of the default layer.

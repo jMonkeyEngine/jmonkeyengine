@@ -39,6 +39,7 @@ import com.jme3.math.Vector4f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -58,8 +59,8 @@ import java.util.Map;
 public class Surface extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
     }
 
     private SplineType           type;                // the type of the surface
@@ -245,10 +246,12 @@ public class Surface extends BasicMesh {
         StructList<Vertex> vertexList = MeshBuffers.createVertices(allocator, new Vertex(), verticesArray.length);
         for (int i = 0; i < verticesArray.length; ++i) {
             Vertex vertex = vertexList.index(i);
-            vertex.position.set(verticesArray[i]);
-            vertex.normal.set(normalMap.get(verticesArray[i]));
+            vertex.position.getField().set(verticesArray[i]);
+            vertex.normal.getField().set(normalMap.get(verticesArray[i]));
         }
-        vertexList.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertexList.getBuffer().flushCache(session.get());
+        }
         this.addVertexBuffer(vertexList);
         this.setIndexBuffer(MeshBuffers.createIndices(allocator, indices));
         this.updateBound();

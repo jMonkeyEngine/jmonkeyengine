@@ -8,23 +8,21 @@ import java.util.Arrays;
  * <p>
  * Buckets are reused from frame to frame by the technique that fills them, so they are only valid
  * during the {@link AbstractShadingTechnique#renderBuckets} call they are given to.
- *
- * @param <K> render key type
  */
-public final class RenderBucket <K extends RenderKey> {
+public final class RenderBucket {
 
-    private K key;
+    private RenderKey key;
     private int[] nodes = new int[8];
     private int size = 0;
 
     RenderBucket() {}
 
-    void reset(K key) {
+    public void reset(RenderKey key) {
         this.key = key;
         size = 0;
     }
 
-    void add(int node) {
+    public void add(int node) {
         if (size == nodes.length) {
             nodes = Arrays.copyOf(nodes, size * 2);
         }
@@ -34,7 +32,7 @@ public final class RenderBucket <K extends RenderKey> {
     /**
      * @return key every node of this bucket is drawn with
      */
-    public K getKey() {
+    public RenderKey getKey() {
         return key;
     }
 

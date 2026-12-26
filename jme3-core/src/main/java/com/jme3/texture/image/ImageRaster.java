@@ -34,7 +34,7 @@ package com.jme3.texture.image;
 import com.jme3.math.ColorRGBA;
 import com.jme3.texture.GlImage;
 import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.VulkanImageLoader;
+import com.jme3.vulkan.images.ImageData;
 
 import java.nio.ByteBuffer;
 
@@ -50,8 +50,8 @@ import java.nio.ByteBuffer;
  * <ul>
  * <li>{@link #create(GlImage) OpenGL images} keep their texels in host memory, which their
  * rasters read and write directly;</li>
- * <li>images loaded into host memory by {@link VulkanImageLoader} are read and written
- * {@link #create(VulkanImageLoader.ImageData, boolean) directly too};</li>
+ * <li>{@link ImageData images decoded into host memory} are read and written
+ * {@link #create(ImageData, boolean) directly too};</li>
  * <li>images on the device, of any engine, are copied to and from host memory by an
  * {@link ImageStaging}, whose rasters read and write the copy.</li>
  * </ul>
@@ -113,14 +113,14 @@ public interface ImageRaster {
     }
 
     /**
-     * Creates a reader / writer of an image loaded into host memory by {@link VulkanImageLoader}.
+     * Creates a reader / writer of an image decoded into host memory.
      *
      * @param image The image to read / write to.
      * @param convertToLinear If true, the application expects read or written colors to be in
      * linear color space.
      * @return An ImageRaster to read / write to the image.
      */
-    static ImageRaster create(VulkanImageLoader.ImageData image, boolean convertToLinear) {
+    static ImageRaster create(ImageData image, boolean convertToLinear) {
         return new DefaultImageRaster(image.getBuffer(), 0, image.getFormat(), image.getWidth(), image.getHeight(),
                 convertToLinear, false, null);
     }

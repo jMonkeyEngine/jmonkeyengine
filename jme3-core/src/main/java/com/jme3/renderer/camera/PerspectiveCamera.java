@@ -157,4 +157,8 @@ public class PerspectiveCamera extends ParallelCamera {
         projectionChanged = true;
     }
 
+    public void setAspectRatio(float aspect) {
+        setPerspective(getFov(), aspect, getNearDistance(), getFarDistance());
+    }
+
 }

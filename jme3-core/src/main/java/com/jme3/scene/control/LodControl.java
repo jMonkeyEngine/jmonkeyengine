@@ -38,7 +38,7 @@ import com.jme3.renderer.camera.Camera;
 import com.jme3.scene.Mesh;
 import com.jme3.util.AreaUtils;
 import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.scene.Controller;
+import com.jme3.vulkan.scene.Control;
 import com.jme3.vulkan.scene.Node;
 
 /**
@@ -52,7 +52,7 @@ import com.jme3.vulkan.scene.Node;
  * and will update the node's LOD if the camera has moved by a specified
  * amount.
  */
-public class LodControl implements Controller {
+public class LodControl implements Control {
 
     private float trisPerPixel = 1f;
     private float distTolerance = 1f;

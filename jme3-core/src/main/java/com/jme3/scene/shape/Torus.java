@@ -37,6 +37,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
 import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.vulkan.commands.Commands;
 import com.jme3.vulkan.mesh.BasicMesh;
 import com.jme3.vulkan.mesh.CommonAttributes;
 import com.jme3.vulkan.mesh.MeshBuffers;
@@ -53,9 +54,9 @@ import com.jme3.vulkan.mesh.VertexAttr;
 public class Torus extends BasicMesh {
 
     private static class Vertex extends OptimalStruct {
-        final VertexAttr<Vector3f> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
-        final VertexAttr<Vector3f> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
-        final VertexAttr<Vector2f> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
+        final VertexAttr<Vec3Field> position = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
+        final VertexAttr<Vec3Field> normal = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
+        final VertexAttr<Vec2Field> texCoord = add(new VertexAttr<>(CommonAttributes.texCoord, new Vec2Field()));
     }
 
     private final MemoryAllocator allocator;
@@ -175,11 +176,13 @@ public class Torus extends BasicMesh {
         Vector2f v2 = new Vector2f();
         for (int j = 0; j < vertCount; j++) {
             Vertex v = vertices.index(j);
-            v.position.set(v3.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]));
-            v.normal.set(v3.set(norm[j * 3], norm[j * 3 + 1], norm[j * 3 + 2]));
-            v.texCoord.set(v2.set(tex[j * 2], tex[j * 2 + 1]));
+            v.position.getField().set(v3.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]));
+            v.normal.getField().set(v3.set(norm[j * 3], norm[j * 3 + 1], norm[j * 3 + 2]));
+            v.texCoord.getField().set(v2.set(tex[j * 2], tex[j * 2 + 1]));
         }
-        vertices.getBuffer().flushCache();
+        try (Commands.Session session = Commands.acquire()) {
+            vertices.getBuffer().flushCache(session.get());
+        }
     }
 
     private static void put3(float[] array, int vertex, Vector3f v) {
