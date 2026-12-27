@@ -1,5 +1,9 @@
-package com.jme3.buffer;
+package com.jme3.vulkan.buffer;
 
+import com.jme3.buffer.BufferCopy;
+import com.jme3.buffer.BufferType;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.memory.MemoryProp;
 import com.jme3.util.destruction.ResourceLifecycle;
@@ -18,6 +22,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
+
  *
  * @deprecated this functionality should be managed by MemoryAllocator.
  * VmaMemoryAllocator already handles buffer pooling implicitly.

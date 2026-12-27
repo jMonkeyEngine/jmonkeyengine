@@ -13,7 +13,7 @@ import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
 import com.jme3.export.binary.ByteUtils;
 import com.jme3.texture.Image;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
 import com.jme3.util.BufferUtils;
 
 public class WebpImageLoader implements AssetLoader{

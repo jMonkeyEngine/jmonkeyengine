@@ -29,13 +29,14 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.jme3.texture;
+package com.jme3.opengl;
 
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.asset.CloneableSmartAsset;
 import com.jme3.asset.TextureKey;
 import com.jme3.export.*;
+import com.jme3.image.Texture;
 import com.jme3.util.PlaceholderAssets;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.formats.Format;

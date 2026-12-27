@@ -46,8 +46,8 @@ import com.jme3.terrain.geomipmap.MultiTerrainLodControl;
 import com.jme3.terrain.geomipmap.NeighbourFinder;
 import com.jme3.terrain.geomipmap.TerrainQuad;
 import com.jme3.terrain.geomipmap.lodcalc.DistanceLodCalculator;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.GlTexture.WrapMode;
+import com.jme3.opengl.GlTexture;
+import com.jme3.opengl.GlTexture.WrapMode;
 import java.util.List;
 
 /**

@@ -1,7 +1,6 @@
 package com.jme3.descriptors;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.descriptors.VulkanDescriptorPool;
 import com.jme3.util.Flag;
 
 import java.util.Arrays;
@@ -15,8 +14,6 @@ import java.util.Optional;
  * Pool that {@link DescriptorSet descriptor sets} are allocated from, created by
  * {@link com.jme3.backend.Engine#createDescriptorPool(int, Flag, PoolSize...)}. The pool lives
  * until it or its engine is destroyed; destroying the pool frees every set allocated from it.
- *
- * @see VulkanDescriptorPool
  */
 public interface DescriptorPool extends Destructable {
 

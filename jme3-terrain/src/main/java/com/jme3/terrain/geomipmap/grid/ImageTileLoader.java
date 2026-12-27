@@ -40,7 +40,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.terrain.geomipmap.TerrainGridTileLoader;
 import com.jme3.terrain.geomipmap.TerrainQuad;
 import com.jme3.terrain.heightmap.*;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;

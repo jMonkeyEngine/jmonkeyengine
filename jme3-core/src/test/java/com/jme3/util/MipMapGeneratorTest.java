@@ -33,9 +33,9 @@ package com.jme3.util;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.IntVector;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.texture.image.ImageRaster;
+import com.jme3.opengl.GlImage;
+import com.jme3.image.raster.ColorSpace;
+import com.jme3.image.raster.ImageRaster;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.buffer.DataBuffer;
 import com.jme3.buffer.GpuBuffer;

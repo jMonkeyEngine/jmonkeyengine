@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.jme3.renderer.Limits;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.Image;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.texture.Texture2D;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;

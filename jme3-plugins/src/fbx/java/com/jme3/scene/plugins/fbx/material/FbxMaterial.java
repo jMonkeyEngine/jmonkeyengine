@@ -38,8 +38,8 @@ import com.jme3.material.RenderState.FaceCullMode;
 import com.jme3.math.ColorRGBA;
 import com.jme3.scene.plugins.fbx.file.FbxElement;
 import com.jme3.scene.plugins.fbx.obj.FbxObject;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.opengl.GlTexture;
+import com.jme3.image.raster.ColorSpace;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 

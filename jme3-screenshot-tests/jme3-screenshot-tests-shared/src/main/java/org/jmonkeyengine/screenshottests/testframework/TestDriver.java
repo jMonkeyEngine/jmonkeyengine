@@ -36,9 +36,9 @@ import com.jme3.system.AppSettings;
 import com.jme3.system.DisplayScaleUtils;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.Image;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
 
 import java.io.IOException;
 import java.nio.file.Files;

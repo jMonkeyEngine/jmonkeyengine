@@ -1,7 +1,6 @@
 package com.jme3.commands;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.commands.VulkanCommandPool;
 import com.jme3.util.Flag;
 
 import java.util.function.Consumer;
@@ -12,8 +11,6 @@ import java.util.function.Consumer;
  * {@link com.jme3.backend.Engine#createCommandPool(com.jme3.backend.Engine.Queue, Flag)}. The pool
  * lives until it or its engine is destroyed; destroying the pool frees every command buffer
  * allocated from it.
- *
- * @see VulkanCommandPool
  */
 public interface CommandPool extends Destructable {
 

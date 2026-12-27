@@ -1,6 +1,5 @@
 package com.jme3.opengl;
 
-import com.jme3.texture.GlImage;
 import com.jme3.image.EngineImage;
 import com.jme3.image.ImageView;
 

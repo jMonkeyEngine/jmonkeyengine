@@ -38,7 +38,7 @@ import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.ssao.SSAOFilter;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 public class TestSSAO extends SimpleApplication {
 

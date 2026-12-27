@@ -49,7 +49,7 @@ import com.jme3.mesh.Mesh;
 import com.jme3.mesh.shape.Box;
 import com.jme3.mesh.shape.Sphere;
 import com.jme3.mesh.shape.Sphere.TextureMode;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.BufferUtils;
 
 /**

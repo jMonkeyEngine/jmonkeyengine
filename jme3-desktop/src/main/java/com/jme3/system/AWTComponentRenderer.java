@@ -49,7 +49,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import com.jme3.system.AWTFrameProcessor.TransferMode;
 import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 import com.jme3.util.BufferUtils;
 
 

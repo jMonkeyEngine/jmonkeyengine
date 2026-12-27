@@ -38,7 +38,7 @@ import com.jme3.camera.Camera;
 import com.jme3.renderer.ViewPort;
 import com.jme3.mesh.Mesh;
 import com.jme3.mesh.shape.Quad;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import java.util.List;
 
 /**

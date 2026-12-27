@@ -7,7 +7,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.profile.*;
 import com.jme3.renderer.ViewPort;
 import com.jme3.mesh.shape.Quad;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 

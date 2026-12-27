@@ -1,11 +1,11 @@
-package com.jme3.vulkan.surface;
+package com.jme3.vulkan.window.surface;
 
 import com.jme3.backend.PresentTarget;
 import com.jme3.math.IntVector;
 import com.jme3.util.AbstractNativeBuilder;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.ColorSpace;
+import com.jme3.vulkan.window.surface.PresentColorSpace;
 import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.buffer.SharingMode;
@@ -16,7 +16,7 @@ import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
 import com.jme3.image.EngineImage;
 import com.jme3.image.ImageView;
-import com.jme3.image.VulkanImageView;
+import com.jme3.vulkan.image.VulkanImageView;
 import com.jme3.image.QueueOwnership;
 import com.jme3.pipeline.PipelineStage;
 import com.jme3.sync.BinarySemaphore;
@@ -606,16 +606,16 @@ public class Swapchain implements Destructable {
 
     }
 
-    public static FormatColorSpace format(Format format, IntEnum<ColorSpace> colorSpace) {
+    public static FormatColorSpace format(Format format, IntEnum<PresentColorSpace> colorSpace) {
         return new FormatColorSpace(format, colorSpace);
     }
 
     public static class FormatColorSpace {
 
         public final Format format;
-        public final IntEnum<ColorSpace> colorSpace;
+        public final IntEnum<PresentColorSpace> colorSpace;
 
-        public FormatColorSpace(Format format, IntEnum<ColorSpace> colorSpace) {
+        public FormatColorSpace(Format format, IntEnum<PresentColorSpace> colorSpace) {
             this.format = format;
             this.colorSpace = colorSpace;
         }

@@ -5,12 +5,11 @@ import com.jme3.formats.EnumInterpreter;
 import com.jme3.formats.Format;
 import com.jme3.math.IntVector;
 import com.jme3.memory.MemoryAllocator;
-import com.jme3.util.destruction.Destructable;
 import com.jme3.memory.MemoryProp;
-import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.pipeline.Access;
 import com.jme3.pipeline.PipelineStage;
 import com.jme3.util.Flag;
+import com.jme3.util.destruction.Destructable;
 
 /**
  * An image on the device. Every image in the engine, whether allocated from a
@@ -166,11 +165,6 @@ public interface EngineImage extends Destructable {
         }
 
     }
-
-    /**
-     * @return device this image belongs to
-     */
-    LogicalDevice<?> getDevice();
 
     long getHandle();
 

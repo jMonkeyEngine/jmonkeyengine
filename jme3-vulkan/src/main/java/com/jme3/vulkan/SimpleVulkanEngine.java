@@ -27,6 +27,8 @@ import com.jme3.vulkan.devices.GeneralPhysicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
+import com.jme3.vulkan.image.VulkanImageView;
+import com.jme3.vulkan.image.VulkanSampler;
 import com.jme3.vulkan.images.newimage.*;
 import com.jme3.shader.ShaderModule;
 import com.jme3.shader.ShaderStage;
@@ -34,8 +36,8 @@ import com.jme3.vulkan.shader.VulkanShaderModule;
 import com.jme3.pipeline.PipelineLayout;
 import com.jme3.pipeline.PushConstantRange;
 import com.jme3.vulkan.pipeline.VulkanPipelineLayout;
-import com.jme3.vulkan.surface.Swapchain;
-import com.jme3.vulkan.surface.SwapchainPresenter;
+import com.jme3.vulkan.window.surface.Swapchain;
+import com.jme3.vulkan.window.surface.SwapchainPresenter;
 import com.jme3.vulkan.sync.*;
 import com.jme3.util.Flag;
 import com.jme3.vulkan.window.SdlVulkanWindow;
@@ -219,9 +221,6 @@ public class SimpleVulkanEngine implements Engine {
     public ImageView createImageView(EngineImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
                                      Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
                                      int baseArrayLayer, int arrayLayers) {
-        if (image.getDevice() != device) {
-            throw new IllegalArgumentException("Image does not belong to this engine's device.");
-        }
         return new VulkanImageView(device, image, type, format, swizzle, aspects,
                 baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
     }
@@ -266,5 +265,7 @@ public class SimpleVulkanEngine implements Engine {
     public Optional<Format> findSupportedFormat(EngineImage.Tiling tiling, Flag<FormatFeature> features, Format... options) {
         return device.getPhysicalDevice().findSupportedFormat(tiling, features, options);
     }
+
+
 
 }

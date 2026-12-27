@@ -4,13 +4,13 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandCycleListener;
 import com.jme3.commands.CommandPool;
 import com.jme3.commands.OpLocation;
+import com.jme3.math.ColorRGBA;
 import com.jme3.mesh.Mesh;
 import com.jme3.pipeline.Access;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
-import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.buffer.BufferCopy;
 import com.jme3.buffer.DataBuffer;
@@ -93,26 +93,12 @@ public class VulkanCommandBuffer implements CommandBuffer {
     | GRAPHICS COMMANDS |
     \*-----------------*/
 
-    public static boolean isPerformHostBufferCopy(GpuBuffer src, GpuBuffer dst, OpLocation location) {
-        boolean hostAble = src.isHostAccessible() && dst.isHostAccessible();
-        boolean hostOp = hostAble && (location.isHostBiased() || (location == OpLocation.DontCare
-                && src.getMemoryProperties().contains(MemoryProp.HostCached)
-                && !dst.getMemoryProperties().contains(MemoryProp.HostCached)));
-        if (hostOp && location == OpLocation.Device) {
-            throw new IllegalArgumentException("Unable to perform copy operation on device.");
-        }
-        if (!hostOp && location == OpLocation.Host) {
-            throw new IllegalArgumentException("Unable to perform copy operation on host.");
-        }
-        return hostOp;
-    }
-
     @Override
     public OpLocation cmdCopy(GpuBuffer src, GpuBuffer dst, BufferCopy copy, OpLocation location) {
         if (location == OpLocation.NoOp) {
             return location;
         }
-        if (isPerformHostBufferCopy(src, dst, location)) {
+        if (CommandBuffer.isPerformHostBufferCopy(src, dst, location)) {
             // regions are absolute: the caches are shared, so their positions may be anywhere; a
             // copy within one cache selects its destination region in a duplicate
             DataBuffer srcCache = src.cache().mark();
@@ -554,7 +540,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
             if (!fb.getColorTargets().isEmpty()) {
                 VkRenderingAttachmentInfo.Buffer colors = VkRenderingAttachmentInfo.calloc(fb.getColorTargets().size(), stack);
                 for (RenderTarget t : fb.getColorTargets()) {
-                    t.populate(colors.get().sType$Default(), loadStore.getColorLoad(), loadStore.getColorStore());
+                    populateFboAttachment(colors.get().sType$Default(), loadStore.getColorLoad(), loadStore.getColorStore(), t);
                     t.transitionLayout(this);
                     w = Math.min(w, t.getView().getImage().getSize().x);
                     h = Math.min(h, t.getView().getImage().getSize().y);
@@ -562,7 +548,8 @@ public class VulkanCommandBuffer implements CommandBuffer {
                 render.pColorAttachments(colors.flip());
             }
             if (fb.getDepthStencilTarget() != null) {
-                VkRenderingAttachmentInfo att = fb.getDepthStencilTarget().populate(VkRenderingAttachmentInfo.calloc(stack).sType$Default(), loadStore.getDepthLoad(), loadStore.getDepthStore());
+                VkRenderingAttachmentInfo att = populateFboAttachment(VkRenderingAttachmentInfo.calloc(stack).sType$Default(),
+                        loadStore.getDepthLoad(), loadStore.getDepthStore(), fb.getDepthStencilTarget());
                 render.pDepthAttachment(att);
                 if (fb.getDepthStencilTarget().getView().getAspects().contains(EngineImage.Aspect.Stencil)) {
                     render.pStencilAttachment(att);
@@ -575,6 +562,19 @@ public class VulkanCommandBuffer implements CommandBuffer {
             render.renderArea().extent().set(w, h);
             vkCmdBeginRendering(buffer, render);
         }
+    }
+
+    private static VkRenderingAttachmentInfo populateFboAttachment(VkRenderingAttachmentInfo attachment, EngineImage.Load load, EngineImage.Store store, RenderTarget target) {
+        attachment.imageView(target.getView().getHandle()).imageLayout(target.getLayout().getEnum(VulkanEnums.instance));
+        attachment.loadOp(load.getEnum(VulkanEnums.instance)).storeOp(store.getEnum(VulkanEnums.instance));
+        if (target.getAspects().containsAny(EngineImage.Aspect.Color)) {
+            ColorRGBA clear = target.getClearColor();
+            attachment.clearValue().color().float32().put(clear.r).put(clear.g).put(clear.b).put(clear.a).flip();
+        }
+        if (target.getAspects().containsAny(EngineImage.Aspect.DepthStencil)) {
+            attachment.clearValue().depthStencil().set(target.getClearDepth(), target.getClearStencil());
+        }
+        return attachment;
     }
 
     /*-------------------------*\

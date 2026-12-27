@@ -47,7 +47,7 @@ import com.jme3.mesh.shape.Grid;
 import com.jme3.mesh.shape.Box;
 import com.jme3.mesh.shape.Cylinder;
 import com.jme3.shadow.ShadowUtil;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.TempVars;
 
 public class TestConeVSFrustum extends SimpleApplication {

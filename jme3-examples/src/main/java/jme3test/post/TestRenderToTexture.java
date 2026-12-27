@@ -44,8 +44,8 @@ import com.jme3.camera.Camera;
 import com.jme3.renderer.ViewPort;
 import com.jme3.mesh.shape.Box;
 import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.GlImage.Format;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlImage.Format;
+import com.jme3.opengl.GlTexture;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.FrameBuffer.FrameBufferTarget;
 

@@ -32,7 +32,7 @@
 
 package jme3test.texture;
 
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.SkyFactory;
 
 public class TestSkyLoading extends SimpleApplication {

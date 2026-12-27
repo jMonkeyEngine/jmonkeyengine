@@ -32,8 +32,8 @@
 package jme3tools.converters;
 
 import com.jme3.math.FastMath;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.GlImage.Format;
+import com.jme3.opengl.GlImage;
+import com.jme3.opengl.GlImage.Format;
 import com.jme3.texture.plugins.AWTLoader;
 import com.jme3.util.BufferUtils;
 import java.awt.Graphics2D;

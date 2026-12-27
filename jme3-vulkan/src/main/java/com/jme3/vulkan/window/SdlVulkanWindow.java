@@ -3,7 +3,7 @@ package com.jme3.vulkan.window;
 import com.jme3.system.AppSettings;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.VulkanInstance;
-import com.jme3.vulkan.surface.Surface;
+import com.jme3.vulkan.window.surface.Surface;
 import com.jme3.vulkan.window.VulkanWindow;
 import com.jme3.window.SdlDisplayWindow;
 import com.jme3.window.WindowListener;

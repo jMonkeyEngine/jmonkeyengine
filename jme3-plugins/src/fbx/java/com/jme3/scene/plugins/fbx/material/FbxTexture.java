@@ -35,12 +35,12 @@ import com.jme3.asset.AssetManager;
 import com.jme3.asset.TextureKey;
 import com.jme3.scene.plugins.fbx.file.FbxElement;
 import com.jme3.scene.plugins.fbx.obj.FbxObject;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.GlTexture.MagFilter;
-import com.jme3.texture.GlTexture.MinFilter;
-import com.jme3.texture.GlTexture.WrapAxis;
-import com.jme3.texture.GlTexture.WrapMode;
+import com.jme3.opengl.GlImage;
+import com.jme3.opengl.GlTexture;
+import com.jme3.opengl.GlTexture.MagFilter;
+import com.jme3.opengl.GlTexture.MinFilter;
+import com.jme3.opengl.GlTexture.WrapAxis;
+import com.jme3.opengl.GlTexture.WrapMode;
 import com.jme3.texture.Texture2D;
 import com.jme3.util.PlaceholderAssets;
 

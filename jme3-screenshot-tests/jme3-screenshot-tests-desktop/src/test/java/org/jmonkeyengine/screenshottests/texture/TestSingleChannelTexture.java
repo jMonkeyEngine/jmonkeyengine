@@ -32,7 +32,7 @@
 package org.jmonkeyengine.screenshottests.texture;
 
 import com.jme3.app.SimpleApplication;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.scene.Picture;
 

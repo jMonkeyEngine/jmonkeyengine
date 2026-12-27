@@ -29,7 +29,7 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.jme3.texture;
+package com.jme3.opengl;
 
 import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
@@ -37,17 +37,15 @@ import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
 import com.jme3.export.Savable;
 import com.jme3.math.FastMath;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.texture.image.LastTextureState;
+import com.jme3.image.raster.ColorSpace;
+import com.jme3.image.raster.LastTextureState;
 import com.jme3.math.IntVector;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.commands.CommandBuffer;
-import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.formats.Format;
 import com.jme3.image.EngineImage;
 import com.jme3.image.QueueOwnership;
 import com.jme3.memory.MemoryProp;
-import com.jme3.opengl.OpenGLEnums;
 import com.jme3.util.Flag;
 
 import java.io.IOException;
@@ -310,16 +308,6 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
 
     /**
-     * Not supported: OpenGL images don't belong to a Vulkan device.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public LogicalDevice<?> getDevice() {
-        throw new UnsupportedOperationException("OpenGL images don't belong to a Vulkan device.");
-    }
-
-    /**
      * @return OpenGL texture id, or 0 if the texture is not created yet
      */
     @Override
@@ -572,14 +560,14 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
 
     /**
-     * @see #GlImage(Format, int, int, int, java.util.ArrayList, int[], com.jme3.texture.image.ColorSpace)
+     * @see #GlImage(Format, int, int, int, java.util.ArrayList, int[], ColorSpace)
      * @param format the desired data format
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)
      * @param depth the desired image depth
      * @param data the image data to use
      * @param mipMapSizes the desired mipmap sizes, or null for no mipmaps
-     * @deprecated use {@link #GlImage(Format, int, int, int, java.util.ArrayList, int[], com.jme3.texture.image.ColorSpace)}
+     * @deprecated use {@link #GlImage(Format, int, int, int, java.util.ArrayList, int[], ColorSpace)}
      */
      @Deprecated
      public GlImage(Format format, int width, int height, int depth, ArrayList<ByteBuffer> data,
@@ -630,13 +618,13 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
     
     /**
-     * @see #GlImage(Format, int, int, java.nio.ByteBuffer, int[], com.jme3.texture.image.ColorSpace)
+     * @see #GlImage(Format, int, int, java.nio.ByteBuffer, int[], ColorSpace)
      * @param format the desired data format
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)
      * @param data the image data to use
      * @param mipMapSizes the desired mipmap sizes, or null for no mipmaps
-     * @deprecated use {@link #GlImage(Format, int, int, java.nio.ByteBuffer, int[], com.jme3.texture.image.ColorSpace)}
+     * @deprecated use {@link #GlImage(Format, int, int, java.nio.ByteBuffer, int[], ColorSpace)}
      */
     @Deprecated
     public GlImage(Format format, int width, int height, ByteBuffer data,
@@ -666,13 +654,13 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
     
     /**
-     * @see #GlImage(Format, int, int, int, java.util.ArrayList, com.jme3.texture.image.ColorSpace)
+     * @see #GlImage(Format, int, int, int, java.util.ArrayList, ColorSpace)
      * @param format the desired data format
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)
      * @param depth the desired image depth
      * @param data the image data to use
-     * @deprecated use {@link #GlImage(Format, int, int, int, java.util.ArrayList, com.jme3.texture.image.ColorSpace)}
+     * @deprecated use {@link #GlImage(Format, int, int, int, java.util.ArrayList, ColorSpace)}
      */
     @Deprecated
     public GlImage(Format format, int width, int height, int depth, ArrayList<ByteBuffer> data) {
@@ -700,12 +688,12 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     
     
     /**
-     * @see #GlImage(Format, int, int, java.nio.ByteBuffer, com.jme3.texture.image.ColorSpace)
+     * @see #GlImage(Format, int, int, java.nio.ByteBuffer, ColorSpace)
      * @param format the desired data format
      * @param width the desired width (in pixels)
      * @param height the desired height (in pixels)
      * @param data the image data
-     * @deprecated use {@link #GlImage(Format, int, int, java.nio.ByteBuffer, com.jme3.texture.image.ColorSpace)}
+     * @deprecated use {@link #GlImage(Format, int, int, java.nio.ByteBuffer, ColorSpace)}
      */
     @Deprecated
     public GlImage(Format format, int width, int height, ByteBuffer data) {

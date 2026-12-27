@@ -38,7 +38,7 @@ import com.jme3.export.*;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector3f;
 import com.jme3.camera.Camera;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.util.TempVars;
 
 import java.io.IOException;

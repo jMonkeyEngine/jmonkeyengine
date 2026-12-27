@@ -1,4 +1,4 @@
-package com.jme3.vulkan.surface;
+package com.jme3.vulkan.window.surface;
 
 public interface SwapchainUpdater {
 

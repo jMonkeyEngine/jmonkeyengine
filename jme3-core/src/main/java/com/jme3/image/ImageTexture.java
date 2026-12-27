@@ -1,7 +1,4 @@
-package com.jme3.texture;
-
-import com.jme3.image.*;
-import com.jme3.vulkan.images.newimage.*;
+package com.jme3.image;
 
 import java.util.Objects;
 

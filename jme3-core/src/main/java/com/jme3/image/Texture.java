@@ -1,9 +1,4 @@
-package com.jme3.texture;
-
-import com.jme3.image.BasicTexture;
-import com.jme3.image.EngineImage;
-import com.jme3.image.ImageView;
-import com.jme3.image.Sampler;
+package com.jme3.image;
 
 /**
  * Combination of a {@link Sampler} with an {@link ImageView}, as read by shaders through a

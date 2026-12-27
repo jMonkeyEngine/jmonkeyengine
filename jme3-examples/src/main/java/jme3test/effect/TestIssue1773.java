@@ -55,7 +55,7 @@ import com.jme3.mesh.shape.CenterQuad;
 import com.jme3.mesh.shape.Torus;
 import com.jme3.shadow.DirectionalLightShadowFilter;
 import com.jme3.system.AppSettings;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import java.util.Arrays;
 
 /**

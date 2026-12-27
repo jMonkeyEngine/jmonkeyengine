@@ -36,7 +36,7 @@ import com.jme3.material.Material;
 import com.jme3.mesh.Mesh;
 import com.jme3.mesh.shape.Box;
 import com.jme3.shader.VarType;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 /**
  * Test a Material with increasing numbers of texture parameters, to see what

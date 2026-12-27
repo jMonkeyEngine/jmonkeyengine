@@ -4,7 +4,6 @@ import com.jme3.shader.Storage;
 import com.jme3.shader.vars.*;
 import com.jme3.util.struct.*;
 import com.jme3.shader.ShaderLogic;
-import com.jme3.vulkan.shadergen.vars.*;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;

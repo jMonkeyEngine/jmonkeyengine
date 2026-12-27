@@ -34,10 +34,9 @@ package com.jme3.scene.plugins.gltf;
 
 import com.jme3.asset.AssetLoadException;
 import com.jme3.asset.AssetManager;
-import com.jme3.material.*;
 import com.jme3.math.*;
 import com.jme3.shader.VarType;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 import java.util.HashMap;
 import java.util.Map;

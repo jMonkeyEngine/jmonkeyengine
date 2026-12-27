@@ -4,7 +4,6 @@ import com.jme3.math.IntVector;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.memory.MemoryProp;
 import com.jme3.commands.CommandBuffer;
-import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
 import com.jme3.image.EngineImage;
@@ -325,16 +324,6 @@ public class GlEngineImage implements EngineImage {
      */
     public GlEnums.TexFormat getTexFormat() {
         return format;
-    }
-
-    /**
-     * Not available: OpenGL images belong to no Vulkan device.
-     *
-     * @return null
-     */
-    @Override
-    public LogicalDevice<?> getDevice() {
-        return null;
     }
 
     @Override

@@ -37,7 +37,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.CartoonEdgeFilter;
 import com.jme3.system.AppSettings;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 /**
  * Test case for JME issue #1798: filtered scenes are squeezed by resizable

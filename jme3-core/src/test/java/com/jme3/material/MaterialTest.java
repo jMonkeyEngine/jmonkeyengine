@@ -36,10 +36,10 @@ import com.jme3.renderer.Caps;
 import com.jme3.mesh.shape.Box;
 import com.jme3.shader.VarType;
 import com.jme3.system.TestUtil;
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.GlImage.Format;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.opengl.GlImage.Format;
+import com.jme3.image.raster.ColorSpace;
 import com.jme3.util.BufferUtils;
 
 import java.util.Arrays;

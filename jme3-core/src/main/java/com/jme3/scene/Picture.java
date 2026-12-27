@@ -35,7 +35,7 @@ import com.jme3.asset.AssetManager;
 import com.jme3.asset.TextureKey;
 import com.jme3.math.ColorRGBA;
 import com.jme3.mesh.shape.Quad;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.scene.properties.BaseColor;
 import com.jme3.scene.properties.ColorMap;

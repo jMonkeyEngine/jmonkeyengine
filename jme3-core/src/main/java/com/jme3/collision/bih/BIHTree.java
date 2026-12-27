@@ -47,6 +47,7 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.mesh.CollisionData;
+import com.jme3.mesh.IdxBuffer;
 import com.jme3.mesh.Mesh;
 import com.jme3.util.TempVars;
 import com.jme3.util.struct.FieldArray;
@@ -70,14 +71,14 @@ public class BIHTree implements CollisionData {
     // private transient CollisionResults boundResults = new CollisionResults();
     private transient float[] bihSwapTmp;
 
-    private void initTriList(FieldArray<? extends ValueField<Vector3f>> vb, IndexBuffer ib) {
+    private void initTriList(FieldArray<? extends ValueField<Vector3f>> vb, IdxBuffer ib) {
         pointData = new float[numTris * 3 * 3];
         int p = 0;
 
         Vector3f pos = new Vector3f();
         for (int i = 0; i < numTris * 3; i++) {
             //pos = vb.get(ib.get(i), pos);
-            vb.index(ib.get(i)).get(pos);
+            vb.index(ib.get(0, i)).get(pos);
             pointData[p++] = pos.x;
             pointData[p++] = pos.y;
             pointData[p++] = pos.z;
@@ -89,10 +90,10 @@ public class BIHTree implements CollisionData {
         }
     }
 
-    public BIHTree(FieldArray<? extends ValueField<Vector3f>> positions, IndexBuffer indices) {
+    public BIHTree(FieldArray<? extends ValueField<Vector3f>> positions, IdxBuffer indices) {
         maxTrisPerNode = MAX_TRIS_PER_NODE;
         bihSwapTmp = new float[9];
-        numTris = indices.size() / 3;
+        numTris = indices.getIndexCount() / 3;
         initTriList(positions, indices);
     }
 

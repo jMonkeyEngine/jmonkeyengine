@@ -38,10 +38,10 @@ import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.ColorOverlayFilter;
 import com.jme3.post.filters.ComposeFilter;
 import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.FrameBuffer.FrameBufferTarget;
-import com.jme3.texture.GlImage.Format;
+import com.jme3.opengl.GlImage.Format;
 import com.jme3.util.SkyFactory;
 
 /**

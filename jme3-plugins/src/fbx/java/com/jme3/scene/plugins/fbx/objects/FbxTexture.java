@@ -1,8 +1,8 @@
 package com.jme3.scene.plugins.fbx.objects;
 
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.GlTexture.WrapMode;
+import com.jme3.opengl.GlTexture.WrapMode;
 import com.jme3.scene.plugins.fbx.SceneLoader;
 import com.jme3.scene.plugins.fbx.file.FbxElement;
 

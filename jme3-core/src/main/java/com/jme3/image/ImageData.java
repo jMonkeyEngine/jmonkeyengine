@@ -1,12 +1,13 @@
 package com.jme3.image;
 
 import com.jme3.formats.Format;
+import com.jme3.image.raster.ImageRaster;
 
 import java.nio.ByteBuffer;
 
 /**
  * Texels of a 2D image in host memory, e.g. decoded by an image loader to be
- * {@link ImageUploader uploaded} or read with an {@link com.jme3.texture.image.ImageRaster}.
+ * {@link ImageUploader uploaded} or read with an {@link ImageRaster}.
  */
 public class ImageData {
 

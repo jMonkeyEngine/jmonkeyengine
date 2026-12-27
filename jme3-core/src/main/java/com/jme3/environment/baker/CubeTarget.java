@@ -32,8 +32,8 @@
 package com.jme3.environment.baker;
 
 import com.jme3.backend.Engine;
-import com.jme3.texture.ImageTexture;
-import com.jme3.texture.Texture;
+import com.jme3.image.ImageTexture;
+import com.jme3.image.Texture;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
 import com.jme3.image.EngineImage;

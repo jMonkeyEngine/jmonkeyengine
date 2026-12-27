@@ -38,7 +38,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.mesh.shape.Box;
 import com.jme3.mesh.shape.Sphere;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 
 /** Sample 6 - how to give an object's surface a material and texture.

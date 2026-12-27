@@ -40,7 +40,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.CartoonEdgeFilter;
 import com.jme3.renderer.Caps;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 public class TestCartoonEdge extends SimpleApplication {
 

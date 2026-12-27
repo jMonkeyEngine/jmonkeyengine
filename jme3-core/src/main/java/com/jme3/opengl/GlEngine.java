@@ -5,10 +5,10 @@ import com.jme3.backend.Engine;
 import com.jme3.backend.FrameScheduler;
 import com.jme3.backend.Presenter;
 import com.jme3.asset.assimp.AssimpSceneLoader;
+import com.jme3.image.*;
 import com.jme3.texture.plugins.VulkanStbImageLoader;
 import com.jme3.texture.plugins.VulkanWebpImageLoader;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.FormatFeature;
 import com.jme3.buffer.BufferType;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.buffer.GpuBuffer;
@@ -19,12 +19,6 @@ import com.jme3.descriptors.DescriptorPool;
 import com.jme3.descriptors.DescriptorSetLayout;
 import com.jme3.descriptors.PoolSize;
 import com.jme3.formats.Format;
-import com.jme3.image.ColorSwizzle;
-import com.jme3.image.EngineImage;
-import com.jme3.image.ImageInfo;
-import com.jme3.image.ImageView;
-import com.jme3.image.Sampler;
-import com.jme3.image.SamplerInfo;
 import com.jme3.shader.ShaderModule;
 import com.jme3.shader.ShaderStage;
 import com.jme3.pipeline.PipelineLayout;
@@ -33,7 +27,6 @@ import com.jme3.sync.BinarySemaphore;
 import com.jme3.sync.Fence;
 import com.jme3.sync.TimelineSemaphore;
 import com.jme3.util.Flag;
-import com.jme3.vulkan.SimpleVulkanEngine;
 import com.jme3.window.Window;
 
 import java.lang.ref.WeakReference;
@@ -117,8 +110,7 @@ public abstract class GlEngine implements Engine {
 
     /**
      * Creates an engine for the OpenGL context current on this thread, as {@link #create(GlWindow)}
-     * does, and registers loaders creating its images and scenes with {@code assetManager}, as
-     * {@link SimpleVulkanEngine} does.
+     * does, and registers loaders creating its images and scenes with {@code assetManager}.
      *
      * @param window window whose context is current
      * @param assetManager asset manager to register the engine's loaders with

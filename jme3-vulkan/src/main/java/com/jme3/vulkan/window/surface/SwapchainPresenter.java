@@ -1,8 +1,8 @@
-package com.jme3.vulkan.surface;
+package com.jme3.vulkan.window.surface;
 
 import com.jme3.backend.PresentTarget;
 import com.jme3.backend.Presenter;
-import com.jme3.vulkan.ColorSpace;
+import com.jme3.vulkan.window.surface.PresentColorSpace;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.devices.GraphicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
@@ -106,7 +106,7 @@ public class SwapchainPresenter implements Presenter, WindowListener {
      * @param s the swapchain builder
      */
     protected void configureSwapchain(Swapchain.Builder s) {
-        s.selectFormat(Swapchain.format(Format.BGRA8_SRGB, ColorSpace.SrgbNonlinear));
+        s.selectFormat(Swapchain.format(Format.BGRA8_SRGB, PresentColorSpace.SrgbNonlinear));
         s.selectMode(Swapchain.PresentMode.Mailbox);
         s.selectExtentByWindow();
         s.selectImageCount(preferredImageCount);

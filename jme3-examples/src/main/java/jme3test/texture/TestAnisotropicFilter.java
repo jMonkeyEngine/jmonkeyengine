@@ -11,11 +11,11 @@ import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Limits;
 import com.jme3.mesh.shape.RectangleMesh;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.GlImage.Format;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlImage;
+import com.jme3.opengl.GlImage.Format;
+import com.jme3.opengl.GlTexture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
 import com.jme3.util.BufferUtils;
 
 public class TestAnisotropicFilter extends SimpleApplication implements ActionListener {

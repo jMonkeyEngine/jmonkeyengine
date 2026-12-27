@@ -46,8 +46,8 @@ import static com.jme3.scene.MPOTestUtils.*;
 
 import com.jme3.shader.DefineList;
 import com.jme3.system.TestUtil;
-import com.jme3.texture.GlImage.Format;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlImage.Format;
+import com.jme3.opengl.GlTexture;
 import com.jme3.texture.Texture2D;
 import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -29,7 +29,7 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.jme3.texture.image;
+package com.jme3.image.raster;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;

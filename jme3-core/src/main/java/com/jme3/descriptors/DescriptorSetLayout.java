@@ -1,9 +1,8 @@
 package com.jme3.descriptors;
 
-import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.descriptors.VulkanDescriptorSetLayout;
 import com.jme3.shader.ShaderStage;
 import com.jme3.util.Flag;
+import com.jme3.util.destruction.Destructable;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -13,8 +12,6 @@ import java.util.Map;
  * Layout of the bindings in a descriptor set, created by a {@link Builder} from
  * {@link com.jme3.backend.Engine#createDescriptorSetLayout()}. The layout lives until it or its
  * engine is destroyed.
- *
- * @see VulkanDescriptorSetLayout
  */
 public interface DescriptorSetLayout extends Destructable {
 

@@ -41,7 +41,7 @@ import com.jme3.math.FastMath;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.ContrastAdjustmentFilter;
 import com.jme3.mesh.shape.Sphere;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 /**
  * A {@link ContrastAdjustmentFilter} with user-controlled exponents, scales, and input range.

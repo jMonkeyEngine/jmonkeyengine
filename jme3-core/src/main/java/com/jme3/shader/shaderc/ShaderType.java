@@ -1,8 +1,6 @@
 package com.jme3.shader.shaderc;
 
 import com.jme3.formats.EnumInterpreter;
-import org.lwjgl.util.shaderc.Shaderc;
-import org.lwjgl.vulkan.VK10;
 
 public enum ShaderType {
 

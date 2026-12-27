@@ -249,7 +249,6 @@ public class GraphicsPipeline implements Pipeline, Destructable {
         ColorBlendAttachment blend = key.getBlend().clone();
         blend.setWriteMask(key.getColorWriteMask());
         for (int i = 0; i < count; i++) {
-            blend.fill(attachments.get());
             attachments.get().colorWriteMask(VulkanEnums.instance.getColorComponentFlag(blend.getWriteMask()))
                     .srcColorBlendFactor(blend.getSrcColorFactor().getEnum(VulkanEnums.instance))
                     .dstColorBlendFactor(blend.getDstColorFactor().getEnum(VulkanEnums.instance))

@@ -6,7 +6,7 @@ import com.jme3.material.TechniqueDef;
 import com.jme3.math.ColorRGBA;
 import com.jme3.mesh.shape.Box;
 import com.jme3.shader.ShaderProgram;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 

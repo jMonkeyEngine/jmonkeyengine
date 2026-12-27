@@ -27,7 +27,6 @@ import com.jme3.formats.Format;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
-import com.jme3.vulkan.descriptors.*;
 import com.jme3.vulkan.devices.DeviceFeature;
 import com.jme3.vulkan.devices.DeviceFilter;
 import com.jme3.vulkan.devices.GeneralPhysicalDevice;

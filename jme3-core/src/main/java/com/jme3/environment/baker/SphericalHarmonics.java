@@ -34,7 +34,7 @@ package com.jme3.environment.baker;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.texture.image.ImageRaster;
+import com.jme3.image.raster.ImageRaster;
 
 /**
  * Order 2 (9 coefficient) spherical harmonics of the irradiance of a cube map, computed on the

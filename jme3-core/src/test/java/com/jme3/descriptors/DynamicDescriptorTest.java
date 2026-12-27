@@ -1,9 +1,8 @@
-package com.jme3.vulkan.descriptors;
+package com.jme3.descriptors;
 
-import com.jme3.descriptors.*;
 import com.jme3.buffer.BufferDescription;
 import com.jme3.buffer.GpuBuffer;
-import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.backend.FrameCycle;
 import com.jme3.util.Flag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

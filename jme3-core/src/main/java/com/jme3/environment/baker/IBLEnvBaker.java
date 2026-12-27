@@ -31,7 +31,7 @@
  */
 package com.jme3.environment.baker;
 
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.commands.CommandBuffer;
 
 /**

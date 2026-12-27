@@ -1,18 +1,7 @@
-package com.jme3.vulkan.descriptors;
+package com.jme3.descriptors;
 
-import com.jme3.descriptors.BindingLogic;
-import com.jme3.descriptors.BufferArtifact;
-import com.jme3.descriptors.DescriptorPlaceholders;
 import com.jme3.buffer.BufferDescription;
 import com.jme3.buffer.GpuBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkDescriptorBufferInfo;
-import org.lwjgl.vulkan.VkWriteDescriptorSet;
-
-import java.util.List;
-
-import static org.lwjgl.vulkan.VK10.VK_NULL_HANDLE;
-import static org.lwjgl.vulkan.VK10.VK_WHOLE_SIZE;
 
 /**
  * Binds the region of a {@link GpuBuffer} a {@link BufferDescription} describes, for
@@ -22,7 +11,8 @@ import static org.lwjgl.vulkan.VK10.VK_WHOLE_SIZE;
  * within the buffer added to the buffer's own offset, so a description that is moved to a
  * different buffer or region (e.g. after its buffer grew) is rewritten on the next update.
  * A null description, or one without a buffer, is written as the whole placeholder buffer if
- * one was given, otherwise as a null buffer, which requires the {@code nullDescriptor} feature.
+ * one was given, otherwise as a null artifact, which backends write as a null buffer (on Vulkan,
+ * this requires the {@code nullDescriptor} feature).
  *
  * @see DescriptorPlaceholders
  */
@@ -46,23 +36,9 @@ public class BufferBindingLogic implements BindingLogic<BufferDescription, Buffe
     }
 
     @Override
-    public BufferArtifact emit(BufferDescription value) {
+    public BufferArtifact apply(BufferDescription value) {
         GpuBuffer b = value != null ? value.getBuffer() : null;
         return b != null ? new BufferArtifact(b.getHandle(), b.offset() + value.offset(), value.size()) : placeholder;
-    }
-
-    @Override
-    public void populate(MemoryStack stack, VkWriteDescriptorSet write, List<BufferArtifact> artifacts) {
-        VkDescriptorBufferInfo.Buffer info = VkDescriptorBufferInfo.calloc(artifacts.size(), stack);
-        for (BufferArtifact a : artifacts) {
-            if (a != null) {
-                info.get().buffer(a.getHandle()).offset(a.getOffset()).range(a.getRange());
-            } else {
-                // a null buffer must cover the whole size
-                info.get().buffer(VK_NULL_HANDLE).offset(0).range(VK_WHOLE_SIZE);
-            }
-        }
-        write.pBufferInfo(info.flip());
     }
 
 }

@@ -1,9 +1,8 @@
 package com.jme3.opengl;
 
-import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.shader.ShaderModule;
 import com.jme3.shader.ShaderStage;
-import com.jme3.vulkan.shader.VulkanShaderModule;
+import com.jme3.util.destruction.ResourceLifecycle;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -28,7 +27,7 @@ public class GlShaderModule implements ShaderModule {
         }
         this.stage = stage;
         this.source = source;
-        this.spirv = VulkanShaderModule.compile(stage, source, stage.name() + " shader");
+        this.spirv = ShaderModule.compile(stage, source, stage.name() + " shader");
         ByteBuffer code = spirv;
         lifecycle = new ResourceLifecycle(this, () -> MemoryUtil.memFree(code));
         engine.getLifecycle().addDependent(lifecycle);

@@ -29,9 +29,9 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.jme3.texture.image;
+package com.jme3.image.raster;
 
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 /**
  * Stores/caches texture-state parameters so the {@link Renderer} doesn't have to

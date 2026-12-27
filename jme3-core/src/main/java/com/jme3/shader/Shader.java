@@ -1,20 +1,19 @@
 package com.jme3.shader;
 
 import com.jme3.backend.Engine;
+import com.jme3.backend.FrameCycle;
 import com.jme3.backend.GraphicsAPI;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.commands.CommandBuffer;
 import com.jme3.descriptors.*;
+import com.jme3.formats.Format;
 import com.jme3.mesh.Mesh;
 import com.jme3.mesh.VertexInput;
+import com.jme3.pipeline.PushConstantRange;
+import com.jme3.pipeline.SpecializationConstants;
 import com.jme3.shader.vars.*;
 import com.jme3.util.struct.RuntimeArrayField;
 import com.jme3.util.struct.Std430Struct;
-import com.jme3.buffer.GpuBuffer;
-import com.jme3.commands.CommandBuffer;
-import com.jme3.formats.Format;
-import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.pipeline.PushConstantRange;
-import com.jme3.pipeline.SpecializationConstants;
-import com.jme3.vulkan.shadergen.vars.*;
 
 import java.lang.invoke.MethodType;
 import java.lang.invoke.SerializedLambda;

@@ -1,4 +1,4 @@
-package com.jme3.vulkan.frames;
+package com.jme3.backend;
 
 import com.jme3.buffer.RapidBuffer;
 

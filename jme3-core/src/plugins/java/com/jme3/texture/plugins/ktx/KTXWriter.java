@@ -31,8 +31,8 @@
  */
 package com.jme3.texture.plugins.ktx;
 
-import com.jme3.texture.GlImage;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlImage;
+import com.jme3.opengl.GlTexture;
 import com.jme3.opengl.OpenGLEnums;
 import com.jme3.formats.Format;
 

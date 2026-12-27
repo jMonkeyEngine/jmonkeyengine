@@ -1,7 +1,7 @@
 package com.jme3.descriptors;
 
 import com.jme3.material.ShadingTechnique;
-import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.backend.FrameCycle;
 
 import java.util.*;
 

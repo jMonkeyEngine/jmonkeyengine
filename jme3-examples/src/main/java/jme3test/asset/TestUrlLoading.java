@@ -37,7 +37,7 @@ import com.jme3.asset.plugins.UrlLocator;
 import com.jme3.material.Material;
 import com.jme3.math.Vector3f;
 import com.jme3.mesh.shape.Quad;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 /**
  * Load an image and display it from the internet using the UrlLocator.

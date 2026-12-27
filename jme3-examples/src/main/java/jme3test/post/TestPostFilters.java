@@ -40,7 +40,7 @@ import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.*;
 import com.jme3.renderer.Caps;
 import com.jme3.mesh.shape.Box;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.SkyFactory;
 import com.jme3.util.SkyFactory.EnvMapType;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;

@@ -1,10 +1,9 @@
 package com.jme3.pipeline;
 
-import com.jme3.util.destruction.Destructable;
 import com.jme3.descriptors.DescriptorSetLayout;
 import com.jme3.material.PipelineKey;
 import com.jme3.shader.ShaderModule;
-import com.jme3.vulkan.pipeline.VulkanPipelineLayout;
+import com.jme3.util.destruction.Destructable;
 
 import java.util.Collection;
 import java.util.List;
@@ -17,8 +16,6 @@ import java.util.List;
  * {@link #createGraphicsPipeline(Collection, PipelineKey)}, so that each graphics backend creates
  * its own kind of pipeline. A pipeline depends on its layout: destroying the layout (or the
  * engine) destroys the pipeline.
- *
- * @see VulkanPipelineLayout
  */
 public interface PipelineLayout extends Destructable {
 

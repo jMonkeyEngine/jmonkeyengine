@@ -31,7 +31,8 @@
  */
 package com.jme3.texture;
 
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
+import com.jme3.opengl.GlImage;
 import com.jme3.util.BufferUtils;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;

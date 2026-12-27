@@ -1,6 +1,5 @@
 package com.jme3.backend;
 
-import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.app.AppRunner;
 
 import java.util.ArrayList;
@@ -12,7 +11,7 @@ import java.util.List;
  *
  * <p>The scheduler owns the {@link FrameCycle}. For each {@link FrameGenerator}
  * added, it creates one frame per slot of the cycle, each with its own
- * primary command buffer. Every call to {@link #runFrame(float)} advances
+ * primary command buffer. Every call to {@link #runFrame(AppRunner)} advances
  * the cycle and runs the current slot's frame of every factory, in the order
  * the factories were added.</p>
  *
@@ -54,7 +53,7 @@ public class FrameScheduler {
 
     /**
      * Creates one frame per slot with the factory, and runs them from the
-     * next call to {@link #runFrame(float)}.
+     * next call to {@link #runFrame(AppRunner)}.
      *
      * @param factory creates the frame for each slot index
      */

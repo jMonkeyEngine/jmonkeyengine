@@ -1,5 +1,7 @@
 package com.jme3.descriptors;
 
+import com.jme3.image.EngineImage;
+
 import java.util.Objects;
 
 /**
@@ -8,9 +10,9 @@ import java.util.Objects;
 public final class ImageArtifact {
 
     private final long view, sampler;
-    private final int layout;
+    private final EngineImage.Layout layout;
 
-    public ImageArtifact(long view, long sampler, int layout) {
+    public ImageArtifact(long view, long sampler, EngineImage.Layout layout) {
         this.view = view;
         this.sampler = sampler;
         this.layout = layout;
@@ -36,7 +38,7 @@ public final class ImageArtifact {
         return sampler;
     }
 
-    public int getLayout() {
+    public EngineImage.Layout getLayout() {
         return layout;
     }
 

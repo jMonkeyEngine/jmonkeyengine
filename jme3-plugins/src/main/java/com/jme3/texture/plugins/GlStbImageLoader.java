@@ -4,8 +4,8 @@ import java.nio.ByteBuffer;
 
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.TextureKey;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.opengl.GlImage;
+import com.jme3.image.raster.ColorSpace;
 import com.jme3.formats.Format;
 
 /**

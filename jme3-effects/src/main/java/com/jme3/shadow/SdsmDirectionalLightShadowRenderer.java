@@ -49,7 +49,7 @@ import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.jme3.shader.VarType;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.util.clone.Cloner;
 
 import javax.swing.*;

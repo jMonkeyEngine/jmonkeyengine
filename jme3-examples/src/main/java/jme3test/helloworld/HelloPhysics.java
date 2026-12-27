@@ -45,8 +45,8 @@ import com.jme3.math.Vector3f;
 import com.jme3.mesh.shape.Box;
 import com.jme3.mesh.shape.Sphere;
 import com.jme3.mesh.shape.Sphere.TextureMode;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.GlTexture.WrapMode;
+import com.jme3.opengl.GlTexture;
+import com.jme3.opengl.GlTexture.WrapMode;
 
 /**
  * Example 12 - how to give objects physical properties, so they bounce and fall.

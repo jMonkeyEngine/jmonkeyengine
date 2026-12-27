@@ -46,7 +46,7 @@ import com.jme3.camera.Camera;
 import com.jme3.terrain.geomipmap.TerrainQuad;
 import com.jme3.terrain.heightmap.AbstractHeightMap;
 import com.jme3.terrain.heightmap.ImageBasedHeightMap;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.SkyFactory;
 import java.util.ArrayList;
 import java.util.List;

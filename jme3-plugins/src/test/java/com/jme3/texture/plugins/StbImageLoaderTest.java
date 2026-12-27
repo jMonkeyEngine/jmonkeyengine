@@ -31,7 +31,7 @@
  */
 package com.jme3.texture.plugins;
 
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 import com.jme3.formats.Format;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;

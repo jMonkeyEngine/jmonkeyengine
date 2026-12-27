@@ -40,7 +40,7 @@ import com.jme3.material.RenderState;
 import com.jme3.renderer.ViewPort;
 import com.jme3.mesh.shape.Sphere;
 import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.GlImage.Format;
+import com.jme3.opengl.GlImage.Format;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.FrameBuffer.FrameBufferTarget;
 import com.jme3.scene.Picture;

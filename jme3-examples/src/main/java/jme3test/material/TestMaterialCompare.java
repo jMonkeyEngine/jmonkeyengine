@@ -37,7 +37,7 @@ import com.jme3.material.Material;
 import com.jme3.material.RenderState.BlendMode;
 import com.jme3.math.ColorRGBA;
 import com.jme3.system.JmeSystem;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 public class TestMaterialCompare {
 

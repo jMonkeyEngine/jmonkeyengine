@@ -37,9 +37,9 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.system.AppSettings;
 import com.jme3.texture.Image;
-import com.jme3.texture.image.ImageRaster;
+import com.jme3.image.raster.ImageRaster;
 
-import com.jme3.texture.image.DefaultImageRaster;
+import com.jme3.image.raster.DefaultImageRaster;
 
 import java.io.File;
 import java.io.IOException;

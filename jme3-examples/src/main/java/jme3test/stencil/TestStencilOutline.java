@@ -10,7 +10,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.queue.OpaqueComparator;
 import com.jme3.mesh.shape.Box;
 import com.jme3.system.AppSettings;
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;

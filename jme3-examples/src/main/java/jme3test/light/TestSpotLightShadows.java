@@ -42,7 +42,7 @@ import com.jme3.mesh.shape.Sphere;
 import com.jme3.shadow.EdgeFilteringMode;
 import com.jme3.shadow.SpotLightShadowFilter;
 import com.jme3.shadow.SpotLightShadowRenderer;
-import com.jme3.texture.GlTexture.WrapMode;
+import com.jme3.opengl.GlTexture.WrapMode;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 
 public class TestSpotLightShadows extends SimpleApplication {

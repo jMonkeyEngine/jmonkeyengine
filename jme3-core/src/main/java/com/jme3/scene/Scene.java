@@ -1244,12 +1244,6 @@ public class Scene implements Collidable, Iterable<Integer> {
             if (technique.getClass() != type) {
                 throw new IllegalStateException("Created technique type must match the queried type.");
             }
-            TriggeredOn triggered = technique.getClass().getAnnotation(TriggeredOn.class);
-            if (triggered != null) {
-                for (String tag : triggered.value()) {
-                    addTagListener(tag, technique);
-                }
-            }
             techniques.put(type, technique);
         }
         return technique;

@@ -1,14 +1,11 @@
 package com.jme3.sync;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.sync.VulkanFence;
 
 /**
  * Lets the host wait for submitted work to complete on the device. A fence is signaled by the
  * submission it is passed to, and stays signaled until it is {@link #reset() reset}. Created by a
  * graphics backend through {@link com.jme3.backend.Engine#createFence(boolean)}.
- *
- * @see VulkanFence
  */
 public interface Fence extends Destructable {
 

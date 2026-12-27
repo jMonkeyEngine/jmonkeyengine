@@ -1,8 +1,5 @@
 package com.jme3.descriptors;
 
-import com.jme3.descriptors.AbstractDescriptorSet;
-import com.jme3.descriptors.BindingLogic;
-
 import java.util.Arrays;
 import java.util.Collection;
 
@@ -27,10 +24,6 @@ public interface DescriptorSet {
         set(binding, firstElement, Arrays.asList(values));
     }
 
-    /**
-     * Has every {@link BindingLogic binding logic} of this set's layout emit its artifacts, and
-     * writes each artifact that differs from the one currently bound to the device.
-     */
     void update();
 
     /**

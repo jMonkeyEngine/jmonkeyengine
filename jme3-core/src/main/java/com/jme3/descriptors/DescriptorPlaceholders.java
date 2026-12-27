@@ -8,13 +8,7 @@ import com.jme3.image.*;
 import com.jme3.buffer.BufferDescription;
 import com.jme3.buffer.BufferType;
 import com.jme3.buffer.GpuBuffer;
-import com.jme3.texture.Texture;
-import com.jme3.vulkan.descriptors.BufferBindingLogic;
-import com.jme3.vulkan.descriptors.TextureBindingLogic;
 import com.jme3.formats.Format;
-import com.jme3.image.ImageData;
-import com.jme3.image.ImageUploader;
-import com.jme3.vulkan.images.newimage.*;
 import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
@@ -30,8 +24,8 @@ import java.nio.ByteBuffer;
  *     <li>combined image samplers sample opaque white from a 1x1 texture.</li>
  * </ul>
  * The placeholders are substituted by the {@link #buffers() buffer} and {@link #textures() texture}
- * binding logic, which descriptor set layouts should use instead of {@link BindingLogic#BUFFER}
- * and {@link BindingLogic#TEXTURE}.
+ * binding logic, which descriptor set layouts should use instead of a {@link BufferBindingLogic} or
+ * {@link TextureBindingLogic} without placeholders.
  * <p>
  * Owned by an {@link Engine}, which creates the placeholders and destroys them with itself.
  */
@@ -47,9 +41,9 @@ public class DescriptorPlaceholders {
     private final ImageView view;
     private final Sampler sampler;
     private final Texture texture;
-    private final BindingLogic<BufferDescription, BufferArtifact> bufferLogic;
+    private final BufferBindingLogic bufferLogic;
     private final DynamicBufferBindingLogic dynamicUniformLogic, dynamicStorageLogic;
-    private final BindingLogic<Texture, ImageArtifact> textureLogic;
+    private final TextureBindingLogic textureLogic;
 
     /**
      * Creates the placeholders, waiting until the placeholder texture is uploaded.

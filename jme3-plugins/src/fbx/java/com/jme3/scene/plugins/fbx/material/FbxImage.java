@@ -37,7 +37,7 @@ import com.jme3.asset.AssetNotFoundException;
 import com.jme3.asset.TextureKey;
 import com.jme3.scene.plugins.fbx.file.FbxElement;
 import com.jme3.scene.plugins.fbx.obj.FbxObject;
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 import com.jme3.util.PlaceholderAssets;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;

@@ -9,7 +9,7 @@ import com.jme3.material.Material;
 import com.jme3.material.MaterialDef;
 import com.jme3.renderer.Caps;
 import com.jme3.shader.VarType;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import java.io.IOException;
 import java.util.EnumSet;
 import org.junit.jupiter.api.BeforeEach;

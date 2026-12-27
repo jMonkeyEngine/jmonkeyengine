@@ -7,6 +7,8 @@ import com.jme3.util.struct.Std140Struct;
 import com.jme3.util.struct.Std430Struct;
 import com.jme3.shader.struct.ShaderStructs;
 
+import static com.jme3.shader.struct.ShaderStructs.*;
+
 /**
  * Base of shaders drawn instanced by an {@link InstancedTechnique}. Everything that differs
  * between the instances of a draw is read from storage buffers in set {@value #INSTANCE_SET} by
@@ -88,7 +90,7 @@ public abstract class InstancedShader extends Shader {
      * @return declared variable of the instance index
      */
     protected Int instance() {
-        return var(getPushConstants().use().firstInstance).add(gl.instanceIndex).declare();
+        return getPushConstants().use().firstInstance.var().add(gl.instanceIndex).declare();
     }
 
     /**

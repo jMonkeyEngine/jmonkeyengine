@@ -62,8 +62,8 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.mesh.shape.WireBox;
 import com.jme3.scene.shape.*;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlImage;
+import com.jme3.opengl.GlTexture;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.plugins.GlStbImageLoader;
 

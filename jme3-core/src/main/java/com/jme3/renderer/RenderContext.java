@@ -32,7 +32,7 @@
 package com.jme3.renderer;
 
 import com.jme3.math.ColorRGBA;
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 import com.jme3.util.collections.IntMap;
 import com.jme3.pipeline.StencilOp;
 import com.jme3.buffer.GpuBuffer;

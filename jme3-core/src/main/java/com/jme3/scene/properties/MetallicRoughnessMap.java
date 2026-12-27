@@ -1,6 +1,6 @@
 package com.jme3.scene.properties;
 
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.util.collections.DynamicObjectArray;
 import com.jme3.scene.Scene;
 

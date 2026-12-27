@@ -37,7 +37,7 @@ import com.jme3.input.event.*;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
 import com.jme3.system.AppSettings;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.texture.Texture2D;
 import com.jme3.scene.Picture;
 

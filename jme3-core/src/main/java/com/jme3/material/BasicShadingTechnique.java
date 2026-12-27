@@ -1,20 +1,20 @@
 package com.jme3.material;
 
 import com.jme3.backend.Engine;
+import com.jme3.backend.FrameCycle;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.mesh.Mesh;
 import com.jme3.pipeline.PipelineLayout;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.renderer.ViewPort;
-import com.jme3.mesh.Mesh;
 import com.jme3.scene.Node;
-import com.jme3.util.struct.ShadeableStruct;
-import com.jme3.memory.MemoryAllocator;
-import com.jme3.commands.CommandBuffer;
-import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.scene.Scene;
 import com.jme3.shader.DescriptorGlobal;
 import com.jme3.shader.PushConstants;
 import com.jme3.shader.Shader;
 import com.jme3.shader.struct.ShaderStructs;
+import com.jme3.util.struct.ShadeableStruct;
 
 import java.util.List;
 

@@ -42,8 +42,8 @@ import com.jme3.math.Vector3f;
 import com.jme3.post.Filter;
 import com.jme3.renderer.ViewPort;
 import com.jme3.shader.VarType;
-import com.jme3.texture.GlImage.Format;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlImage.Format;
+import com.jme3.opengl.GlTexture;
 import java.io.IOException;
 import java.util.ArrayList;
 

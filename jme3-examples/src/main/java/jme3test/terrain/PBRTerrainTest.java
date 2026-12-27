@@ -45,8 +45,8 @@ import com.jme3.terrain.geomipmap.TerrainQuad;
 import com.jme3.terrain.geomipmap.lodcalc.DistanceLodCalculator;
 import com.jme3.terrain.heightmap.AbstractHeightMap;
 import com.jme3.terrain.heightmap.ImageBasedHeightMap;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.GlTexture.WrapMode;
+import com.jme3.opengl.GlTexture;
+import com.jme3.opengl.GlTexture.WrapMode;
 
 /**
  * This test uses 'PBRTerrain.j3md' to create a terrain Material for PBR.

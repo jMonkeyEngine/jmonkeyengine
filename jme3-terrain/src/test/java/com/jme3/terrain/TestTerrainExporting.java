@@ -38,7 +38,7 @@ import com.jme3.terrain.collision.BaseAWTTest;
 import com.jme3.terrain.geomipmap.TerrainQuad;
 import com.jme3.terrain.heightmap.AbstractHeightMap;
 import com.jme3.terrain.heightmap.ImageBasedHeightMap;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021 jMonkeyEngine
+ * Copyright (c) 2009-2020 jMonkeyEngine
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -29,7 +29,35 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-/**
- * textures for applying image data to 3-D geometries
- */
-package com.jme3.texture;
+package com.jme3.image;
+
+import com.jme3.asset.AssetKey;
+import com.jme3.asset.AssetProcessor;
+import com.jme3.asset.TextureKey;
+import com.jme3.opengl.GlImage;
+import com.jme3.opengl.GlTexture;
+
+@Deprecated
+public class TextureProcessor implements AssetProcessor {
+
+    @Override
+    public Object postProcess(AssetKey key, Object obj) {
+        TextureKey texKey = (TextureKey) key;
+        GlImage img = (GlImage) obj;
+        if (img == null) {
+            return null;
+        }
+
+        // the concrete GlTexture types were removed, and an ImageTexture needs GPU objects
+        // this processor has no access to
+        throw new UnsupportedOperationException("Cannot create a texture for " + texKey
+                + ": loading textures as assets is not supported yet.");
+    }
+
+    @Override
+    public Object createClone(Object obj) {
+        GlTexture tex = (GlTexture) obj;
+        return tex.clone();
+    }
+    
+}

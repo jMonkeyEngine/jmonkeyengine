@@ -57,7 +57,7 @@ import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
 import com.jme3.mesh.shape.Sphere;
 import com.jme3.mesh.shape.Sphere.TextureMode;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 /**
  * @author normenhansen

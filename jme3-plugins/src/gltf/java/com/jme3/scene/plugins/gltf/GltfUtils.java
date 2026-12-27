@@ -36,7 +36,7 @@ import com.jme3.asset.AssetLoadException;
 import com.jme3.math.*;
 import com.jme3.plugins.json.*;
 import com.jme3.mesh.Mesh;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.LittleEndien;
 import com.jme3.util.collections.IntMap;

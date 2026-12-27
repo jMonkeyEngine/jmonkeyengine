@@ -31,8 +31,9 @@
  */
 package com.jme3.environment.util;
 
+import com.jme3.image.raster.ImageStaging;
 import com.jme3.math.*;
-import com.jme3.texture.image.ImageRaster;
+import com.jme3.image.raster.ImageRaster;
 import com.jme3.util.TempVars;
 
 import static com.jme3.math.FastMath.*;
@@ -344,7 +345,7 @@ public class EnvMapUtils {
      *
      * @param faces rasters of the six faces of the environment cube map, square and of equal
      *              size, in face order, e.g. read back with
-     *              {@link com.jme3.texture.image.ImageStaging}
+     *              {@link ImageStaging}
      * @param fixSeamsMethod method to fix seams when computing the SH
      * coefficients
      * @return an array of 9 vectors representing the coefficients for each

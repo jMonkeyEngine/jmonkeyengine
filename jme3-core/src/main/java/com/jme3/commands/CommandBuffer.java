@@ -2,6 +2,7 @@ package com.jme3.commands;
 
 import com.jme3.descriptors.DescriptorType;
 import com.jme3.math.Vector4i;
+import com.jme3.memory.MemoryProp;
 import com.jme3.pipeline.Access;
 import com.jme3.pipeline.graphics.DepthTest;
 import com.jme3.renderer.ViewPortArea;
@@ -9,7 +10,6 @@ import com.jme3.mesh.Mesh;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.buffer.BufferCopy;
 import com.jme3.buffer.GpuBuffer;
-import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.memory.MemAccess;
 import com.jme3.descriptors.DescriptorSet;
 import com.jme3.formats.Format;
@@ -50,13 +50,27 @@ import java.util.function.Function;
  */
 public interface CommandBuffer {
 
+    static boolean isPerformHostBufferCopy(GpuBuffer src, GpuBuffer dst, OpLocation location) {
+        boolean hostAble = src.isHostAccessible() && dst.isHostAccessible();
+        boolean hostOp = hostAble && (location.isHostBiased() || (location == OpLocation.DontCare
+                && src.getMemoryProperties().contains(MemoryProp.HostCached)
+                && !dst.getMemoryProperties().contains(MemoryProp.HostCached)));
+        if (hostOp && location == OpLocation.Device) {
+            throw new IllegalArgumentException("Unable to perform copy operation on device.");
+        }
+        if (!hostOp && location == OpLocation.Host) {
+            throw new IllegalArgumentException("Unable to perform copy operation on host.");
+        }
+        return hostOp;
+    }
+
     /**
      * Level at which a command buffer is allocated.
      */
     enum Level {
 
         /**
-         * Submitted directly to a {@link CommandQueue}.
+         * Submitted directly to a queue.
          */
         Primary,
 

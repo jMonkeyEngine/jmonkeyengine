@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jme3.image.Texture;
 import com.jme3.renderer.Caps;
 import com.jme3.renderer.RendererException;
 import com.jme3.texture.FrameBuffer;
@@ -184,7 +185,7 @@ public class GlRendererAttachmentUpdateStateTest extends FrameBufferTestSupport 
     @Test
     void updatingAnotherCleanFramebufferDoesNotSwallowTheNextRenderSwitch() {
         Texture2D texture = texture();
-        texture.setMinFilter(com.jme3.texture.Texture.MinFilter.Trilinear);
+        texture.setMinFilter(Texture.MinFilter.Trilinear);
         FrameBuffer previous = framebuffer(texture);
         final FrameBuffer other = framebuffer(texture());
         renderer.setFrameBuffer(other);

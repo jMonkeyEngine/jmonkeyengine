@@ -1,7 +1,7 @@
 package com.jme3.image;
 
 import com.jme3.formats.EnumInterpreter;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 public enum MipmapMode {
 

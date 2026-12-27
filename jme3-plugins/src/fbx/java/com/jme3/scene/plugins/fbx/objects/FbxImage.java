@@ -3,9 +3,9 @@ package com.jme3.scene.plugins.fbx.objects;
 import java.io.File;
 
 import com.jme3.asset.AssetManager;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.opengl.GlImage;
+import com.jme3.opengl.GlTexture;
+import com.jme3.image.raster.ColorSpace;
 import com.jme3.util.BufferUtils;
 import com.jme3.scene.plugins.fbx.ContentTextureKey;
 import com.jme3.scene.plugins.fbx.ContentTextureLocator;

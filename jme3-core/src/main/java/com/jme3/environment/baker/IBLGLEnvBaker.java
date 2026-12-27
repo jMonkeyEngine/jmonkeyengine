@@ -32,12 +32,12 @@
 package com.jme3.environment.baker;
 
 import com.jme3.backend.Engine;
-import com.jme3.texture.ImageTexture;
-import com.jme3.texture.Texture;
+import com.jme3.backend.FrameCycle;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
-import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.image.EngineImage;
+import com.jme3.image.ImageTexture;
+import com.jme3.image.Texture;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.pipeline.fbo.RenderTarget;
 import com.jme3.util.Flag;

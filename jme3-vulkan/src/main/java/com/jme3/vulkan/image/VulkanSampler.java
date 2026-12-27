@@ -1,7 +1,8 @@
-package com.jme3.image;
+package com.jme3.vulkan.image;
 
-import com.jme3.vulkan.VulkanEnums;
+import com.jme3.image.*;
 import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.pipeline.CompareOp;
 import org.lwjgl.system.MemoryStack;

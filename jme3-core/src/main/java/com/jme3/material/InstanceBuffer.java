@@ -1,14 +1,14 @@
 package com.jme3.material;
 
-import com.jme3.math.FastMath;
-import com.jme3.util.struct.Std430Struct;
-import com.jme3.buffer.BufferType;
-import com.jme3.memory.MemoryAllocator;
+import com.jme3.backend.FrameCycle;
 import com.jme3.buffer.BufferDescription;
+import com.jme3.buffer.BufferType;
 import com.jme3.buffer.DataBuffer;
 import com.jme3.buffer.GpuBuffer;
 import com.jme3.commands.CommandBuffer;
-import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.math.FastMath;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.util.struct.Std430Struct;
 
 import java.util.ArrayList;
 import java.util.List;

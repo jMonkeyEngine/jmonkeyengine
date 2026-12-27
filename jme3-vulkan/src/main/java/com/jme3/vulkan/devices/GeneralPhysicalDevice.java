@@ -2,7 +2,7 @@ package com.jme3.vulkan.devices;
 
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.VulkanInstance;
-import com.jme3.vulkan.surface.Surface;
+import com.jme3.vulkan.window.surface.Surface;
 import com.jme3.vulkan.window.SdlVulkanWindow;
 import org.lwjgl.sdl.SDLVulkan;
 import org.lwjgl.system.MemoryStack;

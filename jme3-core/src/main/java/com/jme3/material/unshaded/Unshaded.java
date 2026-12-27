@@ -8,6 +8,8 @@ import com.jme3.util.struct.Std430Struct;
 import com.jme3.shader.ShaderStage;
 import com.jme3.mesh.CommonAttributes;
 
+import static com.jme3.shader.struct.ShaderStructs.*;
+
 /**
  * Shader implementation for {@link UnshadedTechnique}: a color made from the vertex color,
  * material color and color map, each enabled by its own specialization constant, with optional

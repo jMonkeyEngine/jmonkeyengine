@@ -1,14 +1,12 @@
 package com.jme3.pipeline.fbo;
 
-import com.jme3.math.ColorRGBA;
-import com.jme3.vulkan.VulkanEnums;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
 import com.jme3.image.EngineImage;
 import com.jme3.image.ImageView;
+import com.jme3.math.ColorRGBA;
 import com.jme3.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.util.Flag;
-import org.lwjgl.vulkan.VkRenderingAttachmentInfo;
 
 public class RenderTarget {
 
@@ -36,20 +34,6 @@ public class RenderTarget {
         this.aspects = aspects;
         this.layout = layout;
         setView(view);
-    }
-
-    public VkRenderingAttachmentInfo populate(VkRenderingAttachmentInfo attachment, EngineImage.Load load, EngineImage.Store store) {
-        attachment.imageView(view.getHandle()).imageLayout(layout.getEnum(VulkanEnums.instance));
-        attachment.loadOp(load.getEnum(VulkanEnums.instance)).storeOp(store.getEnum(VulkanEnums.instance));
-        if (aspects.containsAny(EngineImage.Aspect.Color)) {
-            attachment.clearValue().color().float32()
-                    .put(clearColor.r).put(clearColor.g).put(clearColor.b).put(clearColor.a)
-                    .flip();
-        }
-        if (aspects.containsAny(EngineImage.Aspect.DepthStencil)) {
-            attachment.clearValue().depthStencil().set(clearDepth, clearStencil);
-        }
-        return attachment;
     }
 
     public void transitionLayout(CommandBuffer cmd) {

@@ -39,7 +39,7 @@ import com.jme3.renderer.TextureUnitException;
 import com.jme3.renderer.opengl.GL4;
 import com.jme3.renderer.opengl.GLFence;
 import com.jme3.renderer.opengl.ShaderStorageBufferObject;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 
 import javax.swing.*;
 import java.util.ArrayList;

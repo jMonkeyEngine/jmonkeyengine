@@ -33,7 +33,7 @@ package com.jme3.post;
 
 import com.jme3.backend.Engine;
 import com.jme3.renderer.ViewPortArea;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
 import com.jme3.image.BasicTexture;

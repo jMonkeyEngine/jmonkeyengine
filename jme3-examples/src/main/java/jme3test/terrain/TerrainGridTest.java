@@ -21,8 +21,8 @@ import com.jme3.terrain.geomipmap.TerrainQuad;
 import com.jme3.terrain.geomipmap.grid.ImageTileLoader;
 import com.jme3.terrain.geomipmap.lodcalc.DistanceLodCalculator;
 import com.jme3.terrain.heightmap.Namer;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.GlTexture.WrapMode;
+import com.jme3.opengl.GlTexture;
+import com.jme3.opengl.GlTexture.WrapMode;
 
 public class TerrainGridTest extends SimpleApplication {
 

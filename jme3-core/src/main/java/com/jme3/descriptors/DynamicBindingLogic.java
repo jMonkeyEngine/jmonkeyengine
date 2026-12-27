@@ -1,7 +1,5 @@
 package com.jme3.descriptors;
 
-import com.jme3.descriptors.BindingLogic;
-
 /**
  * {@link BindingLogic} of a binding with dynamic offsets, such as a
  * {@link DescriptorType#UniformBufferDynamic dynamic uniform buffer}. Part of where a resource
@@ -13,11 +11,11 @@ import com.jme3.descriptors.BindingLogic;
  * @param <E> resource type
  * @param <T> artifact type
  */
-public interface DynamicBindingLogic<E, T> extends BindingLogic<E, T> {
+public interface DynamicBindingLogic <E, T> extends BindingLogic<E, T> {
 
     /**
      * Gets the dynamic offset to bind {@code value} with: the part of its location that the
-     * artifact {@link #emit emitted} for it leaves out.
+     * artifact emitted for it leaves out.
      *
      * @param value resource assigned to the descriptor, or null
      * @return dynamic offset in bytes, 0 for a resource written whole, e.g. a placeholder

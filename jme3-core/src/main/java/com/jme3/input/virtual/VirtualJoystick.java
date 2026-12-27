@@ -48,7 +48,7 @@ import com.jme3.input.virtual.VirtualJoystickTheme.TextureKey;
 import com.jme3.math.FastMath;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeSystem;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.scene.Picture;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.scene.Node;

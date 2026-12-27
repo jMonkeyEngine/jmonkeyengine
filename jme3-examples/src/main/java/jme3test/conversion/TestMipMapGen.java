@@ -35,8 +35,8 @@ package jme3test.conversion;
 import com.jme3.font.BitmapText;
 import com.jme3.material.Material;
 import com.jme3.mesh.shape.Quad;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlImage;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.MipMapGenerator;
 
 public class TestMipMapGen extends SimpleApplication {

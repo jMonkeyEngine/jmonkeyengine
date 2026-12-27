@@ -1,11 +1,9 @@
 package com.jme3.pipeline.graphics;
 
-import com.jme3.vulkan.VulkanEnums;
 import com.jme3.pipeline.BlendFactor;
 import com.jme3.pipeline.BlendOp;
 import com.jme3.pipeline.ColorComponent;
 import com.jme3.util.Flag;
-import org.lwjgl.vulkan.VkPipelineColorBlendAttachmentState;
 
 import java.util.Objects;
 
@@ -76,17 +74,6 @@ public class ColorBlendAttachment implements Cloneable {
         } catch (CloneNotSupportedException e) {
             throw new RuntimeException(e);
         }
-    }
-
-    public void fill(VkPipelineColorBlendAttachmentState struct) {
-        struct.colorWriteMask(VulkanEnums.instance.getColorComponentFlag(writeMask))
-                .srcColorBlendFactor(srcColorFactor.getEnum(VulkanEnums.instance))
-                .dstColorBlendFactor(dstColorFactor.getEnum(VulkanEnums.instance))
-                .srcAlphaBlendFactor(srcAlphaFactor.getEnum(VulkanEnums.instance))
-                .dstAlphaBlendFactor(dstAlphaFactor.getEnum(VulkanEnums.instance))
-                .colorBlendOp(colorBlend.getEnum(VulkanEnums.instance))
-                .alphaBlendOp(alphaBlend.getEnum(VulkanEnums.instance))
-                .blendEnable(enabled);
     }
 
     public void applyBlendMode(Mode mode) {

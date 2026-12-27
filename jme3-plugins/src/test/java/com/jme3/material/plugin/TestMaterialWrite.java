@@ -40,7 +40,7 @@ import com.jme3.material.RenderState;
 import com.jme3.material.plugin.export.material.J3MExporter;
 import com.jme3.math.ColorRGBA;
 import com.jme3.system.JmeSystem;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

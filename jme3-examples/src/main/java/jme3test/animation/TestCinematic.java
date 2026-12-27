@@ -48,7 +48,7 @@ import com.jme3.post.filters.FadeFilter;
 import com.jme3.renderer.Caps;
 import com.jme3.mesh.shape.Box;
 import com.jme3.shadow.DirectionalLightShadowRenderer;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
 import de.lessvoid.nifty.Nifty;
 
 public class TestCinematic extends SimpleApplication {

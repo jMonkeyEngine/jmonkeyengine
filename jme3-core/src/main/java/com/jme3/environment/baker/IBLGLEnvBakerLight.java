@@ -32,17 +32,17 @@
 package com.jme3.environment.baker;
 
 import com.jme3.backend.Engine;
+import com.jme3.backend.FrameCycle;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.formats.Format;
+import com.jme3.image.EngineImage;
+import com.jme3.image.FormatFeature;
+import com.jme3.image.ImageInfo;
+import com.jme3.image.raster.ImageRaster;
+import com.jme3.image.raster.ImageStaging;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.texture.image.ImageRaster;
-import com.jme3.texture.image.ImageStaging;
-import com.jme3.vulkan.FormatFeature;
-import com.jme3.commands.CommandBuffer;
-import com.jme3.formats.Format;
-import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.image.EngineImage;
-import com.jme3.image.ImageInfo;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.pipeline.fbo.RenderTarget;
 import com.jme3.util.Flag;

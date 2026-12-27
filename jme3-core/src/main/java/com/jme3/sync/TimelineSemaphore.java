@@ -1,7 +1,6 @@
 package com.jme3.sync;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.sync.VulkanTimelineSemaphore;
 import org.lwjgl.system.MemoryStack;
 
 /**
@@ -16,8 +15,6 @@ import org.lwjgl.system.MemoryStack;
  * semaphore may only be destroyed after every submission signaling it has completed. This lets
  * resources whose last access was signaled by a semaphore be destroyed after it, which
  * {@link com.jme3.util.destruction.ResourceLifecycle#flush()} does in no particular order.</p>
- *
- * @see VulkanTimelineSemaphore
  */
 public interface TimelineSemaphore extends Semaphore, Destructable {
 

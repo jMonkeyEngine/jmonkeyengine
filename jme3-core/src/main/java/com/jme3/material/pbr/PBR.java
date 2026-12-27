@@ -10,6 +10,8 @@ import com.jme3.util.struct.Std430Struct;
 import com.jme3.shader.ShaderStage;
 import com.jme3.material.lib.Lighting;
 
+import static com.jme3.shader.struct.ShaderStructs.*;
+
 /**
  * Shader implementation for {@link PBRTechnique}, ported from the PBRLighting material: a
  * metallic/roughness PBR material with an optional base color map, normal map, packed

@@ -1,7 +1,6 @@
 package com.jme3.opengl;
 
 import com.jme3.image.ImageView;
-import com.jme3.texture.GlImage;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
 import com.jme3.image.AbstractImageView;

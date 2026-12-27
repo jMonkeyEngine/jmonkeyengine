@@ -34,7 +34,7 @@ package com.jme3.system;
 import com.jme3.asset.AssetManager;
 import com.jme3.audio.AudioRenderer;
 import com.jme3.input.SoftTextDialogInput;
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 
 import java.io.File;
 import java.io.IOException;

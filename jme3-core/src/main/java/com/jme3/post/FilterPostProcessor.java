@@ -32,28 +32,27 @@
 package com.jme3.post;
 
 import com.jme3.backend.Engine;
+import com.jme3.backend.FrameCycle;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.formats.Format;
 import com.jme3.image.*;
+import com.jme3.pipeline.fbo.FrameBuffer;
+import com.jme3.pipeline.fbo.LoadStorePolicy;
 import com.jme3.profile.AppProfiler;
 import com.jme3.profile.SpStep;
 import com.jme3.renderer.ViewPortArea;
-import com.jme3.texture.Texture;
-import com.jme3.util.collections.SafeArrayList;
-import com.jme3.commands.CommandBuffer;
-import com.jme3.formats.Format;
-import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.image.FilterMode;
-import com.jme3.vulkan.images.newimage.*;
-import com.jme3.shader.ShaderStage;
-import com.jme3.pipeline.fbo.FrameBuffer;
-import com.jme3.pipeline.fbo.LoadStorePolicy;
 import com.jme3.shader.EntryPoint;
 import com.jme3.shader.In;
 import com.jme3.shader.Out;
+import com.jme3.shader.ShaderStage;
 import com.jme3.shader.vars.Vec2;
 import com.jme3.shader.vars.Vec4;
 import com.jme3.util.Flag;
+import com.jme3.util.collections.SafeArrayList;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 
 /**
  * A `FilterPostProcessor` applies several {@link Filter}s to a rendered scene. It manages a

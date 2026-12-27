@@ -34,7 +34,7 @@ package com.jme3.font;
 import com.jme3.math.ColorRGBA8;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.StructList;

@@ -32,15 +32,15 @@
 package com.jme3.environment;
 
 import com.jme3.backend.Engine;
-import com.jme3.environment.baker.IBLGLEnvBakerLight;
-import com.jme3.light.LightProbe;
-import com.jme3.math.Vector3f;
-import com.jme3.texture.Texture;
+import com.jme3.backend.FrameCycle;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
 import com.jme3.commands.Commands;
-import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.environment.baker.IBLGLEnvBakerLight;
+import com.jme3.image.Texture;
+import com.jme3.light.LightProbe;
 import com.jme3.material.ShadingTechnique;
+import com.jme3.math.Vector3f;
 import com.jme3.scene.Scene;
 
 import java.util.Collection;

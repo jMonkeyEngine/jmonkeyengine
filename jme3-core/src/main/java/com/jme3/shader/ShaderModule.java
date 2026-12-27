@@ -1,6 +1,10 @@
 package com.jme3.shader;
 
+import com.jme3.shader.shaderc.ShadercCompiler;
 import com.jme3.util.destruction.Destructable;
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.ByteBuffer;
 
 /**
  * One compiled shader stage, created by a graphics backend from the source of a
@@ -10,6 +14,19 @@ import com.jme3.util.destruction.Destructable;
  * object for OpenGL.
  */
 public interface ShaderModule extends Destructable {
+
+    /**
+     * Compiles Vulkan GLSL {@code source} to SPIR-V with shaderc.
+     *
+     * @param stage stage the source is for
+     * @param source Vulkan GLSL source
+     * @param name name of the source, for messages
+     * @return SPIR-V code, allocated with {@link MemoryUtil#memAlloc(int)}; the caller frees it
+     * @see ShadercCompiler#compile(ShaderStage, String, String)
+     */
+    static ByteBuffer compile(ShaderStage stage, String source, String name) {
+        return ShadercCompiler.compile(stage, source, name);
+    }
 
     /**
      * @return single stage this module runs in

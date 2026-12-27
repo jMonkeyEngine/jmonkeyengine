@@ -39,7 +39,7 @@ import com.jme3.post.filters.ToneMapFilter;
 import com.jme3.renderer.Caps;
 import com.jme3.mesh.shape.Box;
 import com.jme3.shadow.DirectionalLightShadowRenderer;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import com.jme3.util.SkyFactory;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 

@@ -36,7 +36,7 @@ import com.jme3.math.*;
 import static com.jme3.shader.VarType.Vector2;
 import static com.jme3.shader.VarType.Vector3;
 import static com.jme3.shader.VarType.Vector4;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
 import java.io.*;
 
 /**

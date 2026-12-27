@@ -1,27 +1,26 @@
 package com.jme3.material;
 
-import com.jme3.mesh.Mesh;
 import com.jme3.formats.Format;
 import com.jme3.image.EngineImage;
 import com.jme3.mesh.CommonAttributes;
+import com.jme3.mesh.Mesh;
 import com.jme3.mesh.VertexInput;
 import com.jme3.pipeline.*;
-import com.jme3.scene.properties.*;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.pipeline.fbo.RenderTarget;
 import com.jme3.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.pipeline.graphics.DepthTest;
 import com.jme3.pipeline.graphics.StencilTest;
 import com.jme3.scene.Node;
+import com.jme3.scene.properties.*;
 import com.jme3.shader.Shader;
-import com.jme3.vulkan.pipeline.GraphicsPipeline;
 import com.jme3.util.Flag;
 
 import java.util.*;
 import java.util.function.Function;
 
 /**
- * Base identity key for a {@link GraphicsPipeline}, and the
+ * Base identity key for a graphics pipeline, and the
  * fixed-function state it is created from: every render-state parameter that can actually require
  * a distinct pipeline - the
  * Vulkan-native equivalent of what {@code com.jme3.material.RenderState} covers for the

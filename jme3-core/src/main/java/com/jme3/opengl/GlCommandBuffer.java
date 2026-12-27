@@ -6,8 +6,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.IntVector;
 import com.jme3.mesh.Mesh;
 import com.jme3.pipeline.*;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.Destructor;
 import com.jme3.util.destruction.ResourceLifecycle;
@@ -22,7 +21,6 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandCycleListener;
 import com.jme3.image.ImageCopy;
 import com.jme3.commands.OpLocation;
-import com.jme3.vulkan.commands.VulkanCommandBuffer;
 import com.jme3.descriptors.BufferArtifact;
 import com.jme3.descriptors.DescriptorSet;
 import com.jme3.descriptors.ImageArtifact;
@@ -189,7 +187,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         if (location == OpLocation.NoOp) {
             return location;
         }
-        if (VulkanCommandBuffer.isPerformHostBufferCopy(src, dst, location)) {
+        if (CommandBuffer.isPerformHostBufferCopy(src, dst, location)) {
             // regions are absolute: the caches are shared, so their positions may be anywhere; a
             // copy within one cache selects its destination region in a duplicate
             DataBuffer srcCache = src.cache().mark();

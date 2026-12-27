@@ -31,8 +31,8 @@ import com.jme3.terrain.noise.filter.PerturbFilter;
 import com.jme3.terrain.noise.filter.SmoothFilter;
 import com.jme3.terrain.noise.fractal.FractalSum;
 import com.jme3.terrain.noise.modulator.NoiseModulator;
-import com.jme3.texture.GlTexture;
-import com.jme3.texture.GlTexture.WrapMode;
+import com.jme3.opengl.GlTexture;
+import com.jme3.opengl.GlTexture.WrapMode;
 import java.io.File;
 
 public class TerrainGridAlphaMapTest extends SimpleApplication {

@@ -48,7 +48,7 @@ import com.jme3.material.Material;
 import com.jme3.math.*;
 import com.jme3.mesh.shape.Box;
 import com.jme3.mesh.shape.Cylinder;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 
 /**
  * Tests attaching/detaching nodes via joints

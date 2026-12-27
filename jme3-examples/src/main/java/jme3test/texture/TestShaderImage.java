@@ -9,9 +9,8 @@ import com.jme3.math.Vector3f;
 import com.jme3.mesh.shape.Box;
 import com.jme3.mesh.shape.Quad;
 import com.jme3.shader.VarType;
-import com.jme3.texture.GlImage;
+import com.jme3.opengl.GlImage;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.TextureImage;
 
 /**
  *

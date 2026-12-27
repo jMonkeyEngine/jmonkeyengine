@@ -31,24 +31,24 @@
  */
 package com.jme3.light;
 
-import com.jme3.math.ColorRGBA;
-import com.jme3.math.FastMath;
-import com.jme3.math.Vector3f;
-import com.jme3.util.BufferUtils;
-import com.jme3.util.struct.RuntimeArrayField;
-import com.jme3.util.struct.Std430Struct;
-import com.jme3.buffer.BufferType;
-import com.jme3.memory.MemoryAllocator;
+import com.jme3.backend.FrameCycle;
 import com.jme3.buffer.BufferDescription;
+import com.jme3.buffer.BufferType;
 import com.jme3.buffer.DataBuffer;
 import com.jme3.buffer.GpuBuffer;
 import com.jme3.commands.CommandBuffer;
-import com.jme3.vulkan.frames.FrameCycle;
+import com.jme3.math.ColorRGBA;
+import com.jme3.math.FastMath;
+import com.jme3.math.Vector3f;
+import com.jme3.memory.MemoryAllocator;
 import com.jme3.shader.struct.ShaderStructs;
 import com.jme3.shader.vars.Flt;
 import com.jme3.shader.vars.Int;
 import com.jme3.shader.vars.Vec3;
 import com.jme3.shader.vars.Vec4;
+import com.jme3.util.BufferUtils;
+import com.jme3.util.struct.RuntimeArrayField;
+import com.jme3.util.struct.Std430Struct;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;

@@ -1,5 +1,9 @@
-package com.jme3.image;
+package com.jme3.vulkan.image;
 
+import com.jme3.image.AbstractImageView;
+import com.jme3.image.ColorSwizzle;
+import com.jme3.image.EngineImage;
+import com.jme3.image.ImageView;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.formats.Format;

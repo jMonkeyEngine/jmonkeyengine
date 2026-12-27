@@ -31,7 +31,7 @@
  */
 package com.jme3.renderer;
 
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.shader.Shader;
 

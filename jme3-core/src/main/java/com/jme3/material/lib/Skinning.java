@@ -3,6 +3,8 @@ package com.jme3.material.lib;
 import com.jme3.shader.*;
 import com.jme3.shader.vars.*;
 
+import static com.jme3.shader.struct.ShaderStructs.*;
+
 public class Skinning extends Shader {
 
     private final Storage<BoneMatrixBlock> bones = Global.storage(1, new BoneMatrixBlock());

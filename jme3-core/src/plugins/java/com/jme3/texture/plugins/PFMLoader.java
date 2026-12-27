@@ -35,8 +35,8 @@ import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
 import com.jme3.export.binary.ByteUtils;
-import com.jme3.texture.GlImage;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.opengl.GlImage;
+import com.jme3.image.raster.ColorSpace;
 import com.jme3.util.BufferUtils;
 import com.jme3.formats.Format;
 

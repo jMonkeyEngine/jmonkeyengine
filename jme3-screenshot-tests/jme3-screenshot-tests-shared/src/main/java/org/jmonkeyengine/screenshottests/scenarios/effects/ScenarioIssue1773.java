@@ -53,7 +53,7 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.mesh.shape.CenterQuad;
 import com.jme3.mesh.shape.Torus;
 import com.jme3.shadow.DirectionalLightShadowFilter;
-import com.jme3.texture.GlTexture;
+import com.jme3.opengl.GlTexture;
 import org.jmonkeyengine.screenshottests.testframework.ScreenshotTest;
 
 import java.util.Arrays;

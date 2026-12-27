@@ -1,10 +1,5 @@
 package com.jme3.descriptors;
 
-import com.jme3.descriptors.DescriptorPool;
-import com.jme3.descriptors.DescriptorSet;
-import com.jme3.descriptors.DescriptorSetLayout;
-import com.jme3.descriptors.DynamicBindingLogic;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -95,7 +90,7 @@ public abstract class AbstractDescriptorSet implements DescriptorSet {
         for (Map.Entry<Integer, DescriptorSetLayout.Binding> e : layout.getBindings().entrySet()) {
             Object[] bound = getResources(e.getKey());
             for (int i = 0; i < bound.length; i += 2) {
-                Object artifact = e.getValue().getLogic().emit(bound[i]);
+                Object artifact = e.getValue().getLogic().apply(bound[i]);
                 if (!Objects.equals(artifact, bound[i + 1])) {
                     return true;
                 }
@@ -157,7 +152,7 @@ public abstract class AbstractDescriptorSet implements DescriptorSet {
         List<T> artifacts = null;
         List<Object> values = null;
         for (int i = 0; i < bound.length; i += 2) {
-            T artifact = logic.emit(bound[i]);
+            T artifact = logic.apply(bound[i]);
             if (Objects.equals(artifact, bound[i + 1])) {
                 if (artifacts != null) {
                     write(binding, start, logic, artifacts, values);

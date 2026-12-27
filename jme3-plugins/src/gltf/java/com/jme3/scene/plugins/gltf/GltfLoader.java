@@ -106,7 +106,7 @@ import com.jme3.scene.VertexBuffer;
 import com.jme3.scene.VertexBuffer.Usage;
 import com.jme3.scene.controls.CameraControl;
 import com.jme3.mesh.MorphTarget;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.util.BufferInputStream;
 import com.jme3.util.BufferUtils;

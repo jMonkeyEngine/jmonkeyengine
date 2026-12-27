@@ -35,7 +35,7 @@ package jme3test.app.state;
 import com.jme3.niftygui.NiftyJmeDisplay;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
 import jme3test.niftygui.StartScreenController;
 
 public class TestAppStates extends LegacyApplication {

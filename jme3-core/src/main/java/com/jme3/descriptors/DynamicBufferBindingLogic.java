@@ -1,9 +1,8 @@
 package com.jme3.descriptors;
 
-import com.jme3.memory.MemoryAllocator;
 import com.jme3.buffer.BufferDescription;
 import com.jme3.buffer.GpuBuffer;
-import com.jme3.vulkan.descriptors.BufferBindingLogic;
+import com.jme3.memory.MemoryAllocator;
 
 /**
  * Binds the region of a {@link GpuBuffer} a {@link BufferDescription} describes, for dynamic
@@ -36,7 +35,7 @@ public class DynamicBufferBindingLogic extends BufferBindingLogic implements Dyn
     }
 
     @Override
-    public BufferArtifact emit(BufferDescription value) {
+    public BufferArtifact apply(BufferDescription value) {
         GpuBuffer b = value != null ? value.getBuffer() : null;
         return b != null ? new BufferArtifact(b.getHandle(), b.offset(), value.size()) : placeholder;
     }

@@ -41,7 +41,7 @@ import com.jme3.profile.SpStep;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.ViewPortArea;
 import com.jme3.camera.Camera;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.util.struct.Std430Struct;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.commands.CommandBuffer;
