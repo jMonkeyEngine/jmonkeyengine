@@ -35,7 +35,7 @@ package jme3test.helloworld;
 import com.jme3.font.BitmapText;
 import com.jme3.material.Material;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 /** Sample 3 - how to load an OBJ model, and OgreXML model, 
  * a material/texture, or text. */

@@ -1,6 +1,6 @@
 package com.jme3.vulkan.frames;
 
-import com.jme3.vulkan.buffer.RapidBuffer;
+import com.jme3.buffer.RapidBuffer;
 
 /**
  * Tracks which of a fixed number of frame-in-flight slots is currently active, so that

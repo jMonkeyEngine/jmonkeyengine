@@ -34,7 +34,7 @@ package com.jme3.material.plugins;
 import com.jme3.asset.AssetManager;
 import com.jme3.material.*;
 import com.jme3.renderer.*;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.shader.ShaderProgram;
 import com.jme3.system.*;
 import java.util.*;

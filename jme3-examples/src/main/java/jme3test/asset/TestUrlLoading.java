@@ -36,7 +36,7 @@ import com.jme3.asset.TextureKey;
 import com.jme3.asset.plugins.UrlLocator;
 import com.jme3.material.Material;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 import com.jme3.texture.GlTexture;
 
 /**

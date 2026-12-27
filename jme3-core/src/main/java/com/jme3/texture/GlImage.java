@@ -41,12 +41,12 @@ import com.jme3.texture.image.ColorSpace;
 import com.jme3.texture.image.LastTextureState;
 import com.jme3.math.IntVector;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.commands.CommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.QueueOwnership;
-import com.jme3.vulkan.MemoryProp;
+import com.jme3.formats.Format;
+import com.jme3.image.EngineImage;
+import com.jme3.image.QueueOwnership;
+import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.OpenGLEnums;
 import com.jme3.vulkan.util.Flag;
 

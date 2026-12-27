@@ -1,7 +1,7 @@
 package com.jme3.util.struct;
 
 import com.jme3.math.FastMath;
-import com.jme3.vulkan.buffer.BufferDescription;
+import com.jme3.buffer.BufferDescription;
 
 /**
  * Struct member that serializes and deserializes values to native memory like a standard

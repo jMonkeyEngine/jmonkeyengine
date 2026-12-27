@@ -33,13 +33,13 @@ package jme3test.light;
 
 import com.jme3.effect.ParticleEmitter;
 import com.jme3.effect.ParticleMesh;
-import com.jme3.window.input.KeyInput;
+import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.material.Material;
 import com.jme3.math.*;
-import com.jme3.scene.shape.RectangleMesh;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.RectangleMesh;
+import com.jme3.mesh.shape.Sphere;
 import com.jme3.shadow.CompareMode;
 import com.jme3.shadow.DirectionalLightShadowRenderer;
 import com.jme3.shadow.EdgeFilteringMode;

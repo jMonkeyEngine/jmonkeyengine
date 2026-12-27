@@ -1,9 +1,9 @@
 package com.jme3.opengl;
 
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.descriptors.DescriptorPool;
-import com.jme3.vulkan.descriptors.DescriptorSet;
-import com.jme3.vulkan.descriptors.DescriptorSetLayout;
+import com.jme3.descriptors.DescriptorPool;
+import com.jme3.descriptors.DescriptorSet;
+import com.jme3.descriptors.DescriptorSetLayout;
 import com.jme3.vulkan.util.Flag;
 
 import java.util.Collection;

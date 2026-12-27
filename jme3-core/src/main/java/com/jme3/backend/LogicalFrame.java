@@ -1,6 +1,6 @@
 package com.jme3.backend;
 
-import com.jme3.window.AppRunner;
+import com.jme3.app.AppRunner;
 
 /**
  * Objects and per-frame logic for one frame in flight, created by a {@link FrameGenerator}

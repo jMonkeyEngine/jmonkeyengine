@@ -34,7 +34,7 @@ package com.jme3.anim;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.scene.VertexBuffer;
 import com.jme3.util.BufferUtils;
 import java.nio.FloatBuffer;

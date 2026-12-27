@@ -1,6 +1,6 @@
 package com.jme3.util.struct;
 
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.buffer.GpuBuffer;
 
 import java.util.function.Function;
 import java.util.function.IntFunction;

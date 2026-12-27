@@ -37,7 +37,7 @@ import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
 import com.jme3.export.Savable;
 import com.jme3.texture.Texture;
-import com.jme3.vulkan.alloc.MemoryAllocator;
+import com.jme3.memory.MemoryAllocator;
 
 import java.io.IOException;
 

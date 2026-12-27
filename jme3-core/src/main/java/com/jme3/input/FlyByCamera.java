@@ -40,11 +40,9 @@ import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.Matrix3f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.renderer.camera.ParallelCamera;
-import com.jme3.renderer.camera.PerspectiveCamera;
-import com.jme3.window.input.KeyInput;
-import com.jme3.window.input.MouseInput;
+import com.jme3.camera.Camera;
+import com.jme3.camera.ParallelCamera;
+import com.jme3.camera.PerspectiveCamera;
 
 /**
  * A first-person camera controller.

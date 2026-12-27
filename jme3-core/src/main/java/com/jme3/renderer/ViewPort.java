@@ -34,16 +34,16 @@ package com.jme3.renderer;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector4i;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.material.experimental.ShadingTechnique;
+import com.jme3.camera.Camera;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.material.ShadingTechnique;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.render.Bucket;
 import com.jme3.vulkan.render.RenderList;
-import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.properties.BucketHint;
+import com.jme3.scene.Scene;
+import com.jme3.scene.properties.BucketHint;
 
 import java.util.*;
 

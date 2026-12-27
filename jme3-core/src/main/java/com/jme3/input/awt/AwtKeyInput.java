@@ -31,7 +31,7 @@
  */
 package com.jme3.input.awt;
 
-import com.jme3.window.input.KeyInput;
+import com.jme3.input.KeyInput;
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.KeyInputEvent;
 import java.awt.Component;

@@ -31,9 +31,9 @@
  */
 package jme3test.light;
 
-import com.jme3.app.BasicProfilerState;
+import com.jme3.profile.BasicProfilerState;
 import com.jme3.font.BitmapText;
-import com.jme3.window.input.KeyInput;
+import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.light.Light;
@@ -44,7 +44,7 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 public class TestManyLightsSingle extends SimpleApplication {
 

@@ -32,24 +32,25 @@
 package com.jme3.post;
 
 import com.jme3.backend.Engine;
+import com.jme3.image.*;
 import com.jme3.profile.AppProfiler;
 import com.jme3.profile.SpStep;
 import com.jme3.renderer.ViewPortArea;
 import com.jme3.texture.Texture;
 import com.jme3.util.collections.SafeArrayList;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.formats.Format;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.images.FilterMode;
+import com.jme3.image.FilterMode;
 import com.jme3.vulkan.images.newimage.*;
-import com.jme3.vulkan.material.shader.ShaderStage;
+import com.jme3.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
-import com.jme3.vulkan.shadergen.EntryPoint;
-import com.jme3.vulkan.shadergen.In;
-import com.jme3.vulkan.shadergen.Out;
-import com.jme3.vulkan.shadergen.vars.Vec2;
-import com.jme3.vulkan.shadergen.vars.Vec4;
+import com.jme3.shader.EntryPoint;
+import com.jme3.shader.In;
+import com.jme3.shader.Out;
+import com.jme3.shader.vars.Vec2;
+import com.jme3.shader.vars.Vec4;
 import com.jme3.vulkan.util.Flag;
 
 import java.util.*;

@@ -2,12 +2,12 @@ package jme3test.helloworld;
 
 import com.jme3.audio.AudioData.DataType;
 import com.jme3.audio.AudioNode;
-import com.jme3.window.input.MouseInput;
+import com.jme3.input.MouseInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 /** Sample 11 - playing 3D audio. */
 public class HelloAudio extends SimpleApplication {

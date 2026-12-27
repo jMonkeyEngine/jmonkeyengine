@@ -39,7 +39,7 @@ import com.jme3.bullet.collision.shapes.SphereCollisionShape;
 import com.jme3.bullet.control.RigidBodyControl;
 import com.jme3.math.Plane;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.Sphere;
 
 /**
  *

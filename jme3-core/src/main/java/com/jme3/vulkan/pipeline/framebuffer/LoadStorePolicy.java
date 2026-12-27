@@ -1,6 +1,6 @@
 package com.jme3.vulkan.pipeline.framebuffer;
 
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.image.EngineImage;
 
 public class LoadStorePolicy {
 

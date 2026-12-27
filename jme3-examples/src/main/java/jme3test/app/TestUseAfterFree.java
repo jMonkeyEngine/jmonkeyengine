@@ -32,7 +32,7 @@
 package jme3test.app;
 
 import com.jme3.material.Material;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.texture.GlTexture;
 import com.jme3.util.BufferUtils;
 

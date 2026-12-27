@@ -1,8 +1,10 @@
 package com.jme3.opengl;
 
+import com.jme3.commands.CommandPool;
+import com.jme3.descriptors.DescriptorType;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.IntVector;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.Texture;
 import com.jme3.util.destruction.Destructable;
@@ -10,35 +12,35 @@ import com.jme3.util.destruction.Destructor;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
-import com.jme3.vulkan.buffer.BufferCopy;
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.images.BufferImageCopy;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.commands.CommandCycleListener;
-import com.jme3.vulkan.images.ImageCopy;
-import com.jme3.vulkan.commands.OpLocation;
+import com.jme3.buffer.BufferCopy;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.mesh.IdxBuffer;
+import com.jme3.image.BufferImageCopy;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.commands.CommandCycleListener;
+import com.jme3.image.ImageCopy;
+import com.jme3.commands.OpLocation;
 import com.jme3.vulkan.commands.VulkanCommandBuffer;
-import com.jme3.vulkan.descriptors.BufferArtifact;
-import com.jme3.vulkan.descriptors.DescriptorSet;
-import com.jme3.vulkan.descriptors.ImageArtifact;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageView;
-import com.jme3.vulkan.images.newimage.Sampler;
-import com.jme3.vulkan.material.experimental.PipelineKey;
-import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.mesh.InputRate;
+import com.jme3.descriptors.BufferArtifact;
+import com.jme3.descriptors.DescriptorSet;
+import com.jme3.descriptors.ImageArtifact;
+import com.jme3.formats.Format;
+import com.jme3.image.EngineImage;
+import com.jme3.image.ImageView;
+import com.jme3.image.Sampler;
+import com.jme3.material.PipelineKey;
+import com.jme3.shader.ShaderStage;
+import com.jme3.mesh.InputRate;
 import com.jme3.vulkan.pipeline.*;
-import com.jme3.vulkan.concurrent.Access;
+import com.jme3.memory.MemAccess;
 import com.jme3.vulkan.pipeline.graphics.DepthTest;
 import com.jme3.vulkan.pipeline.graphics.StencilTest;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
-import com.jme3.vulkan.mesh.VertexInput;
+import com.jme3.mesh.VertexInput;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;
 import com.jme3.vulkan.sync.TimelineSemaphore;
@@ -106,7 +108,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     private final List<Semaphore> waits = new ArrayList<>();
     private final List<Long> waitPayloads = new ArrayList<>();
     private final List<ResourceLifecycle> pendingLifecycles = new ArrayList<>();
-    private final List<Access> pendingAccesses = new ArrayList<>();
+    private final List<MemAccess> pendingAccesses = new ArrayList<>();
     private final List<CommandCycleListener> listeners = new ArrayList<>();
     private final GlTimelineSemaphore completion;
     private TimelineSemaphore.SignalEvent completionEvent;
@@ -211,8 +213,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
                 copyBuffer(s, so + r.getSrcOffset(), d, dO + r.getDstOffset(), r.getSize());
             }
         });
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
         return OpLocation.Device;
     }
 
@@ -220,8 +222,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     public void cmdCopy(EngineImage src, EngineImage dst, ImageCopy copy) {
         List<ImageCopy.Region> regions = new ArrayList<>(copy.getRegions());
         record(() -> copyImage(src, dst, regions, false));
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
     }
 
     @Override
@@ -231,8 +233,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         }
         List<ImageCopy.Region> regions = new ArrayList<>(copy.getRegions());
         record(() -> copyImage(src, dst, regions, true));
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
     }
 
     @Override
@@ -241,8 +243,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         int base = src.offset();
         List<BufferImageCopy.Region> regions = new ArrayList<>(copy.getRegions());
         record(() -> uploadImage(s, base, dst, regions));
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
     }
 
     @Override
@@ -251,8 +253,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         int base = dst.offset();
         List<BufferImageCopy.Region> regions = new ArrayList<>(copy.getRegions());
         record(() -> downloadImage(src, d, base, regions));
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
     }
 
     /**
@@ -278,7 +280,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         if (caps.imageLoadStore && (srcLayout == EngineImage.Layout.General || dstLayout == EngineImage.Layout.General)) {
             record(() -> glMemoryBarrier(GL_ALL_BARRIER_BITS));
         }
-        useResource(image.getLifecycle(), Access.Write, srcStages.add(dstStages));
+        useResource(image.getLifecycle(), MemAccess.Write, srcStages.add(dstStages));
     }
 
     /**
@@ -302,7 +304,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
             return;
         }
         record(() -> generateMipmaps(image));
-        useResource(image.getLifecycle(), Access.ReadWrite, PipelineStage.Transfer);
+        useResource(image.getLifecycle(), MemAccess.ReadWrite, PipelineStage.Transfer);
     }
 
     private void generateMipmaps(EngineImage image) {
@@ -320,7 +322,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         if (!(pipeline instanceof GlPipeline)) {
             throw new IllegalArgumentException("OpenGL command buffers bind pipelines of an OpenGL engine.");
         }
-        useResource(((Destructable)pipeline).getLifecycle(), Access.Read, PipelineStage.AllCommands);
+        useResource(((Destructable)pipeline).getLifecycle(), MemAccess.Read, PipelineStage.AllCommands);
         GlPipeline p = (GlPipeline)pipeline;
         pipelineBoundWhileRecording = true;
         record(() -> this.pipeline = p);
@@ -391,11 +393,11 @@ public abstract class GlCommandBuffer implements CommandBuffer {
                 if (nullBuffer == null) {
                     throw new IllegalArgumentException("Mesh lacks attributes the shader reads, but no null buffer was given.");
                 }
-                useResource(nullBuffer.getLifecycle(), Access.Read, PipelineStage.VertexInput);
+                useResource(nullBuffer.getLifecycle(), MemAccess.Read, PipelineStage.VertexInput);
                 buffers.add(new VertexBuffer(glBuffer(nullBuffer), nullBuffer.offset(), true));
                 continue;
             }
-            useResource(a.getBuffer().getLifecycle(), Access.Read, PipelineStage.VertexInput);
+            useResource(a.getBuffer().getLifecycle(), MemAccess.Read, PipelineStage.VertexInput);
             buffers.add(new VertexBuffer(glBuffer(a.getBuffer()), a.absoluteOffset(), false));
         }
         if (buffers.isEmpty()) {
@@ -423,7 +425,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         if (idx != null) {
             int count = idx.getIndexCount(lod), first = idx.getFirstIndex(lod);
             GpuBuffer b = idx.getBuffer();
-            useResource(b.getLifecycle(), Access.Read, PipelineStage.VertexInput);
+            useResource(b.getLifecycle(), MemAccess.Read, PipelineStage.VertexInput);
             GlBuffer g = glBuffer(b);
             int type = GlEnums.indexType(idx.getIndexType());
             long offset = b.offset() + (long)first * idx.getIndexType().getBytes();
@@ -1026,7 +1028,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     /**
      * Gets the dynamic offset descriptor {@code element} of {@code slot} was bound with, which
-     * buffer descriptors of a {@link com.jme3.vulkan.descriptors.DescriptorType#isDynamicOffsets()
+     * buffer descriptors of a {@link DescriptorType#isDynamicOffsets()
      * dynamic} type add to the offset of their artifact.
      *
      * @param slot slot of a bound set
@@ -1111,7 +1113,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void useResource(ResourceLifecycle lifecycle, Access access, Flag<PipelineStage> stageMask) {
+    public void useResource(ResourceLifecycle lifecycle, MemAccess access, Flag<PipelineStage> stageMask) {
         lifecycle.awaitPreviousAccesses(this, access, stageMask);
         pendingLifecycles.add(lifecycle);
         pendingAccesses.add(access);
@@ -1278,7 +1280,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         if (recording) {
             throw new IllegalStateException("Buffer is recording.");
         }
-        if (!pool.getFlags().contains(com.jme3.vulkan.commands.CommandPool.Create.ResetCommandBuffer)) {
+        if (!pool.getFlags().contains(CommandPool.Create.ResetCommandBuffer)) {
             throw new UnsupportedOperationException("Reseting is not supported by the allocating pool.");
         }
         resetFromPool();

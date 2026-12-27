@@ -39,7 +39,8 @@ import com.jme3.asset.DesktopAssetManager;
 import com.jme3.material.Material;
 import com.jme3.material.MaterialDef;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.shape.Quad;
 import java.nio.FloatBuffer;
 import org.junit.jupiter.api.Test;
 

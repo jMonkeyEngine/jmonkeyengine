@@ -31,7 +31,7 @@
  */
 package jme3test.post;
 
-import com.jme3.window.input.KeyInput;
+import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.material.Material;
@@ -39,7 +39,7 @@ import com.jme3.math.*;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.*;
 import com.jme3.renderer.Caps;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.texture.GlTexture;
 import com.jme3.util.SkyFactory;
 import com.jme3.util.SkyFactory.EnvMapType;

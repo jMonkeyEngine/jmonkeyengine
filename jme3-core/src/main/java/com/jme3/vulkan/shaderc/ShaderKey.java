@@ -1,7 +1,7 @@
 package com.jme3.vulkan.shaderc;
 
 import com.jme3.asset.AssetKey;
-import com.jme3.vulkan.material.shader.ShaderStage;
+import com.jme3.shader.ShaderStage;
 
 import java.nio.ByteBuffer;
 import java.util.Collections;

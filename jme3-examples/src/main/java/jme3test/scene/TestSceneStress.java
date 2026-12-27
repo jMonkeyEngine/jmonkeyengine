@@ -32,15 +32,15 @@
 
 package jme3test.scene;
 
-import com.jme3.app.BasicProfilerState;
-import com.jme3.app.FlyCamAppState;
-import com.jme3.app.StatsAppState;
+import com.jme3.profile.BasicProfilerState;
+import com.jme3.camera.FlyCamAppState;
+import com.jme3.profile.StatsAppState;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import java.util.Random;
 
 

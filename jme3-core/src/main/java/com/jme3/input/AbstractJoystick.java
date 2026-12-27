@@ -33,7 +33,6 @@ package com.jme3.input;
 
 import com.jme3.input.controls.JoyAxisTrigger;
 import com.jme3.input.controls.JoyButtonTrigger;
-import com.jme3.window.input.JoyInput;
 
 import java.util.*;
 

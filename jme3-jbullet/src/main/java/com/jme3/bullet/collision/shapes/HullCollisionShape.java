@@ -38,7 +38,7 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 
 import java.io.IOException;
 import java.nio.FloatBuffer;

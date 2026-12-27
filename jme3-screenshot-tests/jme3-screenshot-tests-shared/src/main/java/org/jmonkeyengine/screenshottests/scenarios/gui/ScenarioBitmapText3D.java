@@ -33,13 +33,11 @@ package org.jmonkeyengine.screenshottests.scenarios.gui;
 
 import static org.jmonkeyengine.screenshottests.testframework.ScreenshotTestBase.screenshotTest;
 
-import com.jme3.app.Application;
-import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
 import com.jme3.font.Rectangle;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 import org.jmonkeyengine.screenshottests.testframework.ScreenshotTest;
 
 public class ScenarioBitmapText3D {

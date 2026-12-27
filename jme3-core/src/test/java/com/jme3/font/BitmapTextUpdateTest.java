@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jme3.bounding.BoundingVolume;
 import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.scene.VertexBuffer.Type;
 import java.nio.Buffer;
 import java.nio.FloatBuffer;

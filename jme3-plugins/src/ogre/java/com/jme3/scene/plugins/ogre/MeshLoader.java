@@ -35,7 +35,7 @@ import com.jme3.anim.*;
 import com.jme3.asset.*;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.*;
+import com.jme3.mesh.Mesh;
 import com.jme3.scene.plugins.ogre.matext.OgreMaterialKey;
 import com.jme3.util.*;
 import com.jme3.util.collections.IntMap;

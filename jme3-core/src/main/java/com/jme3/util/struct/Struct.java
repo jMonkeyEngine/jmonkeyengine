@@ -1,9 +1,9 @@
 package com.jme3.util.struct;
 
 import com.jme3.math.FastMath;
-import com.jme3.vulkan.buffer.BufferBindingInfo;
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.buffer.BufferBindingInfo;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;

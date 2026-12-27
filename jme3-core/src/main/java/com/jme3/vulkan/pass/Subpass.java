@@ -1,5 +1,6 @@
 package com.jme3.vulkan.pass;
 
+import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.pipeline.PipelineBindPoint;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkAttachmentReference;
@@ -65,7 +66,7 @@ public class Subpass {
     }
 
     public void fillStruct(MemoryStack stack, VkSubpassDescription struct) {
-        struct.pipelineBindPoint(bindPoint.getEnum());
+        struct.pipelineBindPoint(bindPoint.getEnum(VulkanEnums.instance));
         if (!color.isEmpty()) {
             struct.colorAttachmentCount(color.size());
             struct.pColorAttachments(getColorReferences(stack));

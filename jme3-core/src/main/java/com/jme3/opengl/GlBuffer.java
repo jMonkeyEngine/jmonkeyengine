@@ -1,13 +1,13 @@
 package com.jme3.opengl;
 
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.MemoryProp;
-import com.jme3.vulkan.alloc.BufferType;
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffer.tracking.BufferTracker;
-import com.jme3.vulkan.buffer.tracking.RangeBufferTracker;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.memory.MemoryProp;
+import com.jme3.buffer.BufferType;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.memory.MemoryTracker;
+import com.jme3.memory.RangeMemoryTracker;
+import com.jme3.commands.CommandBuffer;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
@@ -40,7 +40,7 @@ public class GlBuffer implements GpuBuffer {
     private final Flag<MemoryProp> memProps;
     private final ByteBuffer shadow;
     private final DataBuffer cache;
-    private final RangeBufferTracker dirty = new RangeBufferTracker();
+    private final RangeMemoryTracker dirty = new RangeMemoryTracker();
     private final ResourceLifecycle lifecycle;
     private boolean deviceNewer = false;
     private long version = 0;
@@ -124,7 +124,7 @@ public class GlBuffer implements GpuBuffer {
         }
         int target = engine.getScratchBufferTarget();
         glBindBuffer(target, name.get());
-        for (BufferTracker.Island i : dirty) {
+        for (MemoryTracker.Island i : dirty) {
             int start = Math.max(0, i.getStart()), end = Math.min(capacity, i.getEnd());
             if (end > start) {
                 nglBufferSubData(target, start, end - start, MemoryUtil.memAddress(shadow) + start);

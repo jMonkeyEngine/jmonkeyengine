@@ -31,8 +31,6 @@
  */
 package org.jmonkeyengine.screenshottests.terrain;
 
-import com.jme3.app.Application;
-import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.TextureKey;
 import com.jme3.light.LightProbe;

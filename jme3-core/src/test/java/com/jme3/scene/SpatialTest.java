@@ -34,7 +34,7 @@ package com.jme3.scene;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.control.UpdateControl;
+import com.jme3.scene.controls.UpdateControl;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

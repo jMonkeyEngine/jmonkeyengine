@@ -32,10 +32,7 @@
 package com.jme3.scene.plugins;
 
 import com.jme3.math.Vector4f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.mesh.IndexBuffer;
-import com.jme3.scene.mesh.IndexIntBuffer;
-import com.jme3.scene.mesh.IndexShortBuffer;
+import com.jme3.mesh.Mesh;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.collections.IntMap;
 import java.nio.ByteBuffer;

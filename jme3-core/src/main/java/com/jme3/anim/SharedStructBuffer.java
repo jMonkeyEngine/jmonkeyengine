@@ -3,12 +3,12 @@ package com.jme3.anim;
 import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructList;
-import com.jme3.vulkan.alloc.BufferType;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffer.tracking.BufferTracker;
-import com.jme3.vulkan.buffer.tracking.ExactBufferTracker;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.buffer.BufferType;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.memory.MemoryTracker;
+import com.jme3.memory.ExactMemoryTracker;
+import com.jme3.commands.CommandBuffer;
 
 /**
  * Growable std430 storage buffer of structs shared by many users, each of which holds a
@@ -25,7 +25,7 @@ public class SharedStructBuffer <T extends Struct> {
      * Ranges of {@link #list} acquired by users, in elements. Everything else within the length
      * of {@link #list} is free.
      */
-    private final BufferTracker used = new ExactBufferTracker();
+    private final MemoryTracker used = new ExactMemoryTracker();
 
     public SharedStructBuffer(T struct, int initialCapacity, MemoryAllocator allocator) {
         list = StructArray.list(struct, initialCapacity,
@@ -42,7 +42,7 @@ public class SharedStructBuffer <T extends Struct> {
     int acquire(int count) {
         // the gap before each used range, or after the last one
         int start = 0;
-        for (BufferTracker.Island i : used) {
+        for (MemoryTracker.Island i : used) {
             if (i.getStart() - start >= count) {
                 break;
             }

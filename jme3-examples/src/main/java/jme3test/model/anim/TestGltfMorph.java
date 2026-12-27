@@ -36,7 +36,7 @@ import com.jme3.material.Material;
 import com.jme3.math.*;
 import com.jme3.renderer.Limits;
 import com.jme3.scene.plugins.gltf.GltfModelKey;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 import com.jme3.shadow.DirectionalLightShadowRenderer;
 import com.jme3.shadow.EdgeFilteringMode;
 

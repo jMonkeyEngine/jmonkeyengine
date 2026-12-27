@@ -2,11 +2,11 @@ package com.jme3.vulkan.devices;
 
 import com.jme3.util.destruction.Destructable;
 import com.jme3.vulkan.FormatFeature;
-import com.jme3.vulkan.MemoryProp;
+import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.commands.CommandQueue;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.formats.Format;
+import com.jme3.image.EngineImage;
 import com.jme3.vulkan.surface.Surface;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryStack;

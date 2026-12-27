@@ -38,11 +38,11 @@ import com.jme3.texture.image.ColorSpace;
 import com.jme3.texture.image.DefaultImageRaster;
 import com.jme3.texture.image.ImageRaster;
 import com.jme3.texture.image.ImageStaging;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.commands.CommandPool;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.commands.CommandPool;
+import com.jme3.formats.Format;
+import com.jme3.image.EngineImage;
 import com.jme3.vulkan.util.Flag;
 
 import java.nio.ByteBuffer;

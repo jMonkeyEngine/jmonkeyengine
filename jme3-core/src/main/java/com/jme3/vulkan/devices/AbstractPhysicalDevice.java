@@ -2,12 +2,12 @@ package com.jme3.vulkan.devices;
 
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.FormatFeature;
-import com.jme3.vulkan.MemoryProp;
+import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.commands.CommandQueue;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.formats.Format;
+import com.jme3.image.EngineImage;
 import com.jme3.vulkan.surface.Surface;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryStack;
@@ -83,7 +83,7 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice {
     public int findSupportedMemoryType(int types, Flag<MemoryProp> flags) {
         VkPhysicalDeviceMemoryProperties mem = getMemoryProperties();
         for (int i = 0; i < mem.memoryTypeCount(); i++) {
-            if ((types & (1 << i)) != 0 && (mem.memoryTypes().get(i).propertyFlags() & flags.bits()) != 0) {
+            if ((types & (1 << i)) != 0 && (mem.memoryTypes().get(i).propertyFlags() & VulkanEnums.instance.getMemoryPropFlag(flags)) != 0) {
                 return i;
             }
         }
@@ -97,7 +97,8 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice {
             vkGetPhysicalDeviceFormatProperties(physicalDevice, f.getEnum(VulkanEnums.instance), props);
             int supported = tiling == EngineImage.Tiling.Linear ? props.linearTilingFeatures() : props.optimalTilingFeatures();
             // every requested feature must be supported by the format
-            if ((supported & features.bits()) == features.bits()) {
+            int required = VulkanEnums.instance.getFormatFeatureFlag(features);
+            if ((supported & required) == required) {
                 return Optional.of(f);
             }
         }

@@ -1,6 +1,6 @@
 package com.jme3.vulkan.shaderc;
 
-import com.jme3.vulkan.formats.EnumInterpreter;
+import com.jme3.formats.EnumInterpreter;
 import org.lwjgl.util.shaderc.Shaderc;
 import org.lwjgl.vulkan.VK10;
 

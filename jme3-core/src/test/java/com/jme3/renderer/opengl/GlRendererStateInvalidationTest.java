@@ -45,7 +45,7 @@ import com.jme3.material.RenderState.FaceCullMode;
 import com.jme3.material.RenderState.StencilOperation;
 import com.jme3.material.RenderState.TestFunction;
 import com.jme3.renderer.Caps;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;

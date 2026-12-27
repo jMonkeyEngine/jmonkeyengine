@@ -1,7 +1,7 @@
 package jme3test.scene;
 
 import com.jme3.material.Material;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 public class TestRefreshFlagBug extends SimpleApplication {
 

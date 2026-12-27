@@ -1,7 +1,7 @@
 package com.jme3.system;
 
 import com.jme3.math.Vector2f;
-import com.jme3.window.input.JoyInput;
+import com.jme3.input.JoyInput;
 
 /**
  * A window backed by an SDL window, as seen by the SDL input implementations.

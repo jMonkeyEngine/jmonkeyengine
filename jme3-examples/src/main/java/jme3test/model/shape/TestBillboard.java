@@ -35,9 +35,9 @@ package jme3test.model.shape;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.control.BillboardControl;
-import com.jme3.scene.shape.Box;
-import com.jme3.scene.shape.Quad;
+import com.jme3.scene.controls.BillboardControl;
+import com.jme3.mesh.shape.Box;
+import com.jme3.mesh.shape.Quad;
 
 /**
  *

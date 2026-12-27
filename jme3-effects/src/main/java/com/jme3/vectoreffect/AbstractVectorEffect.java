@@ -32,7 +32,6 @@
 
 package com.jme3.vectoreffect;
 
-import com.jme3.app.state.AppStateManager;
 import java.util.ArrayList;
 
 /**

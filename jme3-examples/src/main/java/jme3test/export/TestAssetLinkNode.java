@@ -38,7 +38,7 @@ import com.jme3.export.binary.BinaryImporter;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.Sphere;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

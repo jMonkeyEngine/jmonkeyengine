@@ -32,11 +32,8 @@
 
 package jme3test.app;
 
-import com.jme3.app.Application;
-import com.jme3.app.state.AbstractAppState;
-import com.jme3.app.state.AppStateManager;
 import com.jme3.material.Material;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 
 /**

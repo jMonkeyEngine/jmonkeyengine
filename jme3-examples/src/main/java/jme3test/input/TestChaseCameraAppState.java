@@ -31,9 +31,9 @@
  */
 package jme3test.input;
 
-import com.jme3.app.ChaseCameraAppState;
-import com.jme3.app.FlyCamAppState;
-import com.jme3.window.input.KeyInput;
+import com.jme3.camera.ChaseCameraAppState;
+import com.jme3.camera.FlyCamAppState;
+import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
@@ -41,7 +41,7 @@ import com.jme3.material.Material;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 
 /** A 3rd-person chase camera orbits a target (teapot). 
  * Follow the teapot with WASD keys, rotate by dragging the mouse. */

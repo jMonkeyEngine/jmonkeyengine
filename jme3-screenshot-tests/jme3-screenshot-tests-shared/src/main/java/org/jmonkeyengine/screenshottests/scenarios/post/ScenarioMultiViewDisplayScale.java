@@ -31,9 +31,7 @@
  */
 package org.jmonkeyengine.screenshottests.scenarios.post;
 
-import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
-import com.jme3.app.state.BaseAppState;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
@@ -42,7 +40,7 @@ import com.jme3.post.filters.ColorOverlayFilter;
 import com.jme3.renderer.Camera;
 import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import org.jmonkeyengine.screenshottests.testframework.ScreenshotTest;
 import org.jmonkeyengine.screenshottests.testframework.TestResolution;
 

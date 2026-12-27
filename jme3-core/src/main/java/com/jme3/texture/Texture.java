@@ -1,14 +1,15 @@
 package com.jme3.texture;
 
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageView;
-import com.jme3.vulkan.images.newimage.Sampler;
+import com.jme3.image.BasicTexture;
+import com.jme3.image.EngineImage;
+import com.jme3.image.ImageView;
+import com.jme3.image.Sampler;
 
 /**
  * Combination of a {@link Sampler} with an {@link ImageView}, as read by shaders through a
  * combined image sampler descriptor.
  *
- * @see com.jme3.vulkan.images.newimage.BasicTexture
+ * @see BasicTexture
  */
 public interface Texture {
 

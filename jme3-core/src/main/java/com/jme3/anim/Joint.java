@@ -37,10 +37,10 @@ import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
 import com.jme3.util.collections.SafeArrayList;
-import com.jme3.vulkan.scene.InheritMode;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.properties.BoneMatrices;
+import com.jme3.scene.InheritMode;
+import com.jme3.scene.Node;
+import com.jme3.scene.Scene;
+import com.jme3.scene.properties.BoneMatrices;
 
 import java.util.List;
 

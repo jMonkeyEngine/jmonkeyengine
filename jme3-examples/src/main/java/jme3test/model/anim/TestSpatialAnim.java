@@ -6,7 +6,7 @@ import com.jme3.anim.AnimTrack;
 import com.jme3.anim.TransformTrack;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 public class TestSpatialAnim extends SimpleApplication {
 

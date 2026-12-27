@@ -1,8 +1,7 @@
 package com.jme3.vulkan.pipeline;
 
-import com.jme3.vulkan.material.shader.ShaderStage;
+import com.jme3.shader.ShaderStage;
 import com.jme3.vulkan.util.Flag;
-import org.lwjgl.vulkan.VkPushConstantRange;
 
 import java.util.Objects;
 
@@ -34,10 +33,6 @@ public final class PushConstantRange {
         this.stages = stages;
         this.offset = offset;
         this.size = size;
-    }
-
-    public void fill(VkPushConstantRange range) {
-        range.set(stages.bits(), offset, size);
     }
 
     public Flag<ShaderStage> getStages() {

@@ -3,12 +3,13 @@ package com.jme3.texture.plugins;
 import java.nio.ByteBuffer;
 
 import com.jme3.asset.AssetKey;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.ImageKey;
-import com.jme3.vulkan.images.ImageUploader;
-import com.jme3.vulkan.images.ImageData;
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.commands.Commands;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.formats.Format;
+import com.jme3.image.ImageKey;
+import com.jme3.image.ImageUploader;
+import com.jme3.image.ImageData;
+import com.jme3.image.EngineImage;
 
 /**
  * Loads images with stb_image and uploads them to new sampled {@link EngineImage}s on the device,
@@ -19,7 +20,7 @@ import com.jme3.vulkan.images.newimage.EngineImage;
  * three channel formats.
  * <p>
  * Images are uploaded with an {@link ImageUploader}, through the loading thread's
- * {@link com.jme3.vulkan.commands.Commands command session}, or a temporary command buffer if
+ * {@link Commands command session}, or a temporary command buffer if
  * none is open.
  */
 public class VulkanStbImageLoader extends StbImageLoader<EngineImage> {

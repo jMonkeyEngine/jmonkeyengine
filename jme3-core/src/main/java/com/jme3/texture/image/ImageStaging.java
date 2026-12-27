@@ -31,14 +31,15 @@
  */
 package com.jme3.texture.image;
 
+import com.jme3.formats.Format;
 import com.jme3.math.IntVector;
-import com.jme3.vulkan.alloc.BufferType;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.commands.CommandPool;
-import com.jme3.vulkan.images.BufferImageCopy;
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.buffer.BufferType;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.commands.CommandPool;
+import com.jme3.image.BufferImageCopy;
+import com.jme3.image.EngineImage;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
@@ -51,7 +52,7 @@ import java.nio.ByteBuffer;
  * {@link #upload(CommandPool) uploading} them, both with the engine's transfer commands.
  * <p>
  * The copy holds every array layer of each level in the range, and every depth slice of 3D images.
- * Only formats {@link ImageRaster#isSupported(com.jme3.vulkan.formats.Format) rasters support}
+ * Only formats {@link ImageRaster#isSupported(Format) rasters support}
  * may be staged.
  * <p>
  * Downloading and uploading wait for the transfer to finish, and leave the image in the layout it

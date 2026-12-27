@@ -38,8 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.jme3.scene.mesh.MorphTarget;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.MorphTarget;
+import com.jme3.mesh.shape.Box;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.clone.Cloner;
 import org.junit.jupiter.params.ParameterizedTest;

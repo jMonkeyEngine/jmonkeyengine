@@ -35,8 +35,8 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.texture.GlImage;
 import com.jme3.util.collections.IntMap;
 import com.jme3.vulkan.StencilOp;
-import com.jme3.vulkan.buffer.EngineBuffer;
-import com.jme3.vulkan.mesh.InputRate;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.mesh.InputRate;
 import com.jme3.vulkan.pipeline.BlendFactor;
 import com.jme3.vulkan.pipeline.BlendOp;
 import com.jme3.vulkan.pipeline.CompareOp;
@@ -44,7 +44,7 @@ import com.jme3.vulkan.pipeline.CullMode;
 import com.jme3.vulkan.pipeline.Topology;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
-import com.jme3.vulkan.shadergen.Shader;
+import com.jme3.shader.Shader;
 
 import java.lang.ref.WeakReference;
 
@@ -200,7 +200,7 @@ public class RenderContext {
     public final WeakReference<GlImage>[] boundTextures = new WeakReference[maxTextureUnits];
 
     @SuppressWarnings("unchecked")
-    public final WeakReference<EngineBuffer>[] boundBO = new WeakReference[maxBufferObjectUnits];
+    public final WeakReference<GpuBuffer>[] boundBO = new WeakReference[maxBufferObjectUnits];
 
     /**
      * IDList for texture units.
@@ -254,7 +254,7 @@ public class RenderContext {
      * it is disabled.
      */
     @SuppressWarnings("unchecked")
-    public final WeakReference<EngineBuffer>[] boundAttribs = new WeakReference[16];
+    public final WeakReference<GpuBuffer>[] boundAttribs = new WeakReference[16];
 
     /**
      * Stores the input rate of each bound attribute, or null if no attribute

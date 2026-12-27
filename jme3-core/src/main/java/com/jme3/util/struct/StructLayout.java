@@ -1,7 +1,7 @@
 package com.jme3.util.struct;
 
 import com.jme3.math.*;
-import com.jme3.vulkan.buffer.DataBuffer;
+import com.jme3.buffer.DataBuffer;
 
 import java.util.*;
 import java.util.logging.Level;

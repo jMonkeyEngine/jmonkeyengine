@@ -3,22 +3,22 @@ package com.jme3.example;
 import com.jme3.backend.Engine;
 import com.jme3.math.Matrix4f;
 import com.jme3.renderer.ViewPort;
+import com.jme3.shader.*;
 import com.jme3.util.struct.Std430Struct;
 import com.jme3.util.struct.StructList;
-import com.jme3.vulkan.alloc.BufferType;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.buffer.BufferType;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.buffer.GpuBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.material.experimental.BasicShadingTechnique;
-import com.jme3.vulkan.material.experimental.RenderKey;
-import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.pipes.StructPipe;
-import com.jme3.vulkan.scene.properties.BaseColor;
-import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.vars.Mat4;
-import com.jme3.vulkan.shadergen.vars.Vec3;
-import com.jme3.vulkan.shadergen.vars.Vec4;
+import com.jme3.material.BasicShadingTechnique;
+import com.jme3.material.RenderKey;
+import com.jme3.shader.ShaderStage;
+import com.jme3.scene.Scene;
+import com.jme3.scene.pipes.StructPipe;
+import com.jme3.scene.properties.BaseColor;
+import com.jme3.shader.vars.Mat4;
+import com.jme3.shader.vars.Vec3;
+import com.jme3.shader.vars.Vec4;
 
 public class HelloTechnique extends BasicShadingTechnique<HelloTechnique.HelloShader, Shader.Transforms> {
 

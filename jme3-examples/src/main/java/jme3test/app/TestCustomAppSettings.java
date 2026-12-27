@@ -1,6 +1,6 @@
 package jme3test.app;
 
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.system.AppSettings;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;

@@ -1,26 +1,17 @@
 package com.jme3.vulkan.pipeline;
 
-import com.jme3.vulkan.util.IntEnum;
+import com.jme3.formats.EnumInterpreter;
 
-import static org.lwjgl.vulkan.VK10.*;
+public enum BlendOp {
 
-public enum BlendOp implements IntEnum<BlendOp> {
+    Add,
+    Min,
+    Max,
+    Subtract,
+    ReverseSubtract;
 
-    Add(VK_BLEND_OP_ADD),
-    Min(VK_BLEND_OP_MIN),
-    Max(VK_BLEND_OP_MAX),
-    Subtract(VK_BLEND_OP_SUBTRACT),
-    ReverseSubtract(VK_BLEND_OP_REVERSE_SUBTRACT);
-
-    private final int vk;
-
-    BlendOp(int vk) {
-        this.vk = vk;
-    }
-
-    @Override
-    public int getEnum() {
-        return vk;
+    public int getEnum(EnumInterpreter interpreter) {
+        return interpreter.getBlendOpEnum(this);
     }
 
 }

@@ -31,7 +31,7 @@
  */
 package com.jme3.asset;
 
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.scene.Scene;
 
 /**
  * Used to load model files, such as OBJ or Blender models.

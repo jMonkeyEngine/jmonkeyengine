@@ -31,11 +31,10 @@
  */
 package com.jme3.system.ios;
 
-import com.jme3.app.Application;
-import com.jme3.window.input.JoyInput;
-import com.jme3.window.input.KeyInput;
-import com.jme3.window.input.MouseInput;
-import com.jme3.window.input.TouchInput;
+import com.jme3.input.JoyInput;
+import com.jme3.input.KeyInput;
+import com.jme3.input.MouseInput;
+import com.jme3.input.TouchInput;
 import com.jme3.input.dummy.DummyKeyInput;
 import com.jme3.input.dummy.DummyMouseInput;
 import com.jme3.input.ios.IosInputHandler;
@@ -57,7 +56,7 @@ import com.jme3.texture.Image.Format;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.image.ColorSpace;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 import com.jme3.util.LibJGLIOSNativeBufferAllocator;
 import com.jme3.util.BufferAllocatorFactory;
 import org.ngengine.libjglios.core.LibJGLIOSEglBridge;

@@ -37,7 +37,7 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.BloomFilter;
-import com.jme3.scene.control.LodControl;
+import com.jme3.scene.controls.LodControl;
 import jme3test.post.BloomUI;
 
 /**

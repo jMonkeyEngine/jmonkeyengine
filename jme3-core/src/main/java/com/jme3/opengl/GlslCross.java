@@ -1,6 +1,6 @@
 package com.jme3.opengl;
 
-import com.jme3.vulkan.material.shader.ShaderStage;
+import com.jme3.shader.ShaderStage;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;

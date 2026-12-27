@@ -32,7 +32,7 @@
 
 package jme3test.app;
 
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 /**
  * Test a bare-bones application, without SimpleApplication.

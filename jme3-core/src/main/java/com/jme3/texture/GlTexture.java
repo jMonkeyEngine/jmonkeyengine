@@ -38,19 +38,18 @@ import com.jme3.asset.TextureKey;
 import com.jme3.export.*;
 import com.jme3.util.PlaceholderAssets;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.AddressMode;
-import com.jme3.vulkan.images.BorderColor;
-import com.jme3.vulkan.images.ColorSwizzle;
-import com.jme3.vulkan.images.FilterMode;
-import com.jme3.vulkan.images.MipmapMode;
-import com.jme3.vulkan.images.newimage.AbstractImageView;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageView;
-import com.jme3.vulkan.images.newimage.Sampler;
+import com.jme3.formats.Format;
+import com.jme3.image.AddressMode;
+import com.jme3.image.BorderColor;
+import com.jme3.image.ColorSwizzle;
+import com.jme3.image.FilterMode;
+import com.jme3.image.MipmapMode;
+import com.jme3.image.AbstractImageView;
+import com.jme3.image.EngineImage;
+import com.jme3.image.ImageView;
+import com.jme3.image.Sampler;
 import com.jme3.vulkan.pipeline.CompareOp;
 import com.jme3.vulkan.util.Flag;
-import com.jme3.vulkan.util.IntEnum;
 
 import java.io.IOException;
 import java.util.logging.Level;
@@ -73,6 +72,7 @@ import java.util.logging.Logger;
  */
 public abstract class GlTexture extends AbstractImageView implements Texture, CloneableSmartAsset, Savable, Cloneable {
 
+    @Deprecated
     public enum Type {
 
         /**
@@ -97,6 +97,7 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
         CubeMap;
     }
 
+    @Deprecated
     public enum MinFilter {
 
         /**
@@ -167,19 +168,20 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
             return usesMipMapLevels;
         }
 
-        public static MinFilter of(IntEnum<FilterMode> filter, IntEnum<MipmapMode> mipmap) {
-            if (filter.is(FilterMode.Linear)) {
-                if (mipmap.is(MipmapMode.Linear)) return Trilinear;
+        public static MinFilter of(FilterMode filter, MipmapMode mipmap) {
+            if (filter == FilterMode.Linear) {
+                if (mipmap == MipmapMode.Linear) return Trilinear;
                 else return BilinearNearestMipMap;
-            } else if (filter.is(FilterMode.Nearest)) {
-                if (mipmap.is(MipmapMode.Linear)) return Trilinear;
+            } else if (filter == FilterMode.Nearest) {
+                if (mipmap == MipmapMode.Linear) return Trilinear;
                 else return NearestNearestMipMap;
-            } else if (mipmap.is(MipmapMode.Linear)) return NearestLinearMipMap;
+            } else if (mipmap == MipmapMode.Linear) return NearestLinearMipMap;
             else return NearestNearestMipMap;
         }
 
     }
 
+    @Deprecated
     public enum MagFilter {
 
         /**
@@ -200,13 +202,14 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
          */
         Bilinear;
 
-        public static MagFilter of(IntEnum<FilterMode> filter) {
-            if (filter.is(FilterMode.Linear)) return Bilinear;
+        public static MagFilter of(FilterMode filter) {
+            if (filter == FilterMode.Linear) return Bilinear;
             else return Nearest;
         }
 
     }
 
+    @Deprecated
     public enum WrapMode {
         /**
          * Only the fractional portion of the coordinate is considered.
@@ -283,10 +286,10 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
         @Deprecated
         MirrorEdgeClamp;
 
-        public static WrapMode of(IntEnum<AddressMode> address) {
-            if (address.is(AddressMode.Repeat)) return Repeat;
-            else if (address.is(AddressMode.MirroredRepeat)) return MirroredRepeat;
-            else if (address.is(AddressMode.ClampToBorder)) return BorderClamp;
+        public static WrapMode of(AddressMode address) {
+            if (address == AddressMode.Repeat) return Repeat;
+            else if (address == AddressMode.MirroredRepeat) return MirroredRepeat;
+            else if (address == AddressMode.ClampToBorder) return BorderClamp;
             else return EdgeClamp;
         }
 

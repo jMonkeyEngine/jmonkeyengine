@@ -2,9 +2,9 @@ package com.jme3.scene.threadwarden;
 
 import com.jme3.material.Material;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.scene.Node;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

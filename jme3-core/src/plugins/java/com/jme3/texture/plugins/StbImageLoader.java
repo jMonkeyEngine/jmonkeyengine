@@ -6,7 +6,7 @@ import com.jme3.asset.AssetLoader;
 import com.jme3.export.binary.ByteUtils;
 import com.jme3.math.FastMath;
 import com.jme3.util.BufferUtils;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.formats.Format;
 import org.ngengine.stbimage.StbDecoder;
 import org.ngengine.stbimage.StbImage;
 import org.ngengine.stbimage.StbImageInfo;

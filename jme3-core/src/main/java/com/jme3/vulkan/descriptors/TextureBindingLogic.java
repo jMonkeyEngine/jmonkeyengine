@@ -1,5 +1,9 @@
 package com.jme3.vulkan.descriptors;
 
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.descriptors.BindingLogic;
+import com.jme3.descriptors.DescriptorPlaceholders;
+import com.jme3.descriptors.ImageArtifact;
 import com.jme3.texture.Texture;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDescriptorImageInfo;
@@ -41,7 +45,7 @@ public class TextureBindingLogic implements BindingLogic<Texture, ImageArtifact>
             texture = placeholder;
         }
         return texture != null ? new ImageArtifact(texture.getView().getHandle(), texture.getSampler().getHandle(),
-                texture.getImage().getLayout().getEnum()) : null;
+                texture.getImage().getLayout().getEnum(VulkanEnums.instance)) : null;
     }
 
     @Override

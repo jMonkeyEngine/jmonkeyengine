@@ -31,8 +31,8 @@
  */
 package com.jme3.light;
 
-import com.jme3.vulkan.scene.Component;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.scene.Component;
+import com.jme3.scene.Scene;
 
 import java.util.ArrayList;
 import java.util.BitSet;

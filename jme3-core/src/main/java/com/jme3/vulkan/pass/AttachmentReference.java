@@ -1,6 +1,7 @@
 package com.jme3.vulkan.pass;
 
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.image.EngineImage;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkAttachmentReference;
 
@@ -19,7 +20,7 @@ public class AttachmentReference {
 
     public void fillStruct(VkAttachmentReference struct) {
         struct.attachment(getAttachmentPosition())
-                .layout(layout.getEnum());
+                .layout(layout.getEnum(VulkanEnums.instance));
     }
 
     public Attachment getAttachment() {

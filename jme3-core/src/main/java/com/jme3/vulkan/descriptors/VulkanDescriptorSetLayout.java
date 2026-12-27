@@ -1,5 +1,7 @@
 package com.jme3.vulkan.descriptors;
 
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.descriptors.DescriptorSetLayout;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.devices.LogicalDevice;
 import org.lwjgl.system.MemoryStack;
@@ -30,9 +32,9 @@ public class VulkanDescriptorSetLayout implements DescriptorSetLayout {
             for (Map.Entry<Integer, Binding> e : bindings.entrySet()) {
                 layoutBindings.get()
                         .binding(e.getKey())
-                        .descriptorType(e.getValue().getType().getEnum())
+                        .descriptorType(e.getValue().getType().getEnum(VulkanEnums.instance))
                         .descriptorCount(e.getValue().getDescriptors())
-                        .stageFlags(e.getValue().getStages().bits());
+                        .stageFlags(VulkanEnums.instance.getShaderStageFlag(e.getValue().getStages()));
             }
             VkDescriptorSetLayoutCreateInfo create = VkDescriptorSetLayoutCreateInfo.calloc(stack)
                     .sType$Default()

@@ -1,13 +1,11 @@
 package com.jme3.shadow;
 
 import com.jme3.light.Light;
+import com.jme3.shader.*;
+import com.jme3.shader.vars.*;
 import com.jme3.util.struct.RuntimeArrayField;
 import com.jme3.util.struct.Std430Struct;
-import com.jme3.vulkan.shadergen.impl.InstancedShader;
-import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.vars.*;
-
-import static com.jme3.vulkan.shadergen.struct.ShaderStructs.*;
+import com.jme3.material.InstancedShader;
 
 /**
  * Shader library computing the shadows of an {@link AbstractShadowRenderer}: the shadow maps and

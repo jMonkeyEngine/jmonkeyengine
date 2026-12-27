@@ -2,11 +2,11 @@ package com.jme3.example;
 
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.shape.Box;
-import com.jme3.vulkan.material.experimental.UnshadedTechnique;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.properties.BaseColor;
-import com.jme3.window.AppRunner;
+import com.jme3.mesh.shape.Box;
+import com.jme3.material.unshaded.UnshadedTechnique;
+import com.jme3.scene.Node;
+import com.jme3.scene.properties.BaseColor;
+import com.jme3.app.AppRunner;
 
 public class HelloApplication extends SimpleApplication implements AnalogListener {
 

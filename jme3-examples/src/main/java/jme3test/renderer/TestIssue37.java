@@ -31,11 +31,10 @@
  */
 package jme3test.renderer;
 
-import com.jme3.app.Application;
 import com.jme3.material.MatParamOverride;
 import com.jme3.material.Material;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.shape.Box;
 import com.jme3.shader.VarType;
 import com.jme3.texture.GlTexture;
 

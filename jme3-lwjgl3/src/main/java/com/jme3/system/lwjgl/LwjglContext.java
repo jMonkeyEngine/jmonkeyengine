@@ -31,9 +31,9 @@
  */
 package com.jme3.system.lwjgl;
 
-import com.jme3.window.input.JoyInput;
-import com.jme3.window.input.KeyInput;
-import com.jme3.window.input.MouseInput;
+import com.jme3.input.JoyInput;
+import com.jme3.input.KeyInput;
+import com.jme3.input.MouseInput;
 import com.jme3.lwjgl3.utils.APIUtil;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
@@ -45,21 +45,17 @@ import com.jme3.util.LWJGLBufferAllocator;
 import com.jme3.util.LWJGLSaferAllocMemoryAllocator;
 
 import java.nio.IntBuffer;
-import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.lwjgl.Version;
-import org.lwjgl.opengl.ARBDebugOutput;
 import org.lwjgl.opengl.ARBFramebufferObject;
 import org.lwjgl.opengl.EXTFramebufferMultisample;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLCapabilities;
-import org.lwjgl.opengles.GLES;
 import org.lwjgl.opengles.GLES30;
-import org.lwjgl.opengles.GLESCapabilities;
 import org.lwjgl.system.Configuration;
 
 import static org.lwjgl.opengl.GL.createCapabilities;

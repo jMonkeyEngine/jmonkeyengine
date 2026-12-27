@@ -1,7 +1,7 @@
 package com.jme3.backend;
 
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.window.AppRunner;
+import com.jme3.app.AppRunner;
 
 import java.util.ArrayList;
 import java.util.Iterator;

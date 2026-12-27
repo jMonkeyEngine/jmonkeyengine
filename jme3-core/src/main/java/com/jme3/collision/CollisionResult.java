@@ -33,8 +33,8 @@ package com.jme3.collision;
 
 import com.jme3.math.Triangle;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
-import com.jme3.vulkan.scene.Node;
+import com.jme3.mesh.Mesh;
+import com.jme3.scene.Node;
 
 /**
  * A <code>CollisionResult</code> represents a single collision instance

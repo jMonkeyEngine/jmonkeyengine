@@ -37,10 +37,10 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.renderer.camera.ParallelCamera;
+import com.jme3.camera.Camera;
+import com.jme3.camera.ParallelCamera;
 import com.jme3.util.TempVars;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.scene.Scene;
 
 import java.util.List;
 

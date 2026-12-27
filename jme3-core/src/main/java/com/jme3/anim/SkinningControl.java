@@ -33,26 +33,26 @@ package com.jme3.anim;
 
 import com.jme3.math.*;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.util.TempVars;
 import com.jme3.util.collections.IntList;
 import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.Std430Struct;
 import com.jme3.util.struct.StructList;
 import com.jme3.util.struct.ValueArray;
-import com.jme3.vulkan.alloc.BufferType;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.buffer.BufferDescription;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffer.tracking.BufferTracker;
-import com.jme3.vulkan.buffer.tracking.ExactBufferTracker;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.mesh.CommonAttributes;
-import com.jme3.vulkan.scene.Control;
-import com.jme3.vulkan.scene.InheritMode;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.properties.BoneMatrices;
+import com.jme3.buffer.BufferType;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.buffer.BufferDescription;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.memory.MemoryTracker;
+import com.jme3.memory.ExactMemoryTracker;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.mesh.CommonAttributes;
+import com.jme3.scene.controls.Control;
+import com.jme3.scene.InheritMode;
+import com.jme3.scene.Node;
+import com.jme3.scene.Scene;
+import com.jme3.scene.properties.BoneMatrices;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -485,7 +485,7 @@ public class SkinningControl implements Control {
          * Ranges of {@link #matrices} acquired by controls, in matrices. Everything else
          * within the length of {@link #matrices} is free.
          */
-        private final BufferTracker used = new ExactBufferTracker();
+        private final MemoryTracker used = new ExactMemoryTracker();
 
         private BoneMatrixBuffer(MemoryAllocator allocator) {
             matrices = StructArray.listStd430(new BoneMatrix(), INITIAL_CAPACITY,
@@ -501,7 +501,7 @@ public class SkinningControl implements Control {
         private int acquire(int count) {
             // the gap before each used range, or after the last one
             int start = 0;
-            for (BufferTracker.Island i : used) {
+            for (MemoryTracker.Island i : used) {
                 if (i.getStart() - start >= count) {
                     break;
                 }

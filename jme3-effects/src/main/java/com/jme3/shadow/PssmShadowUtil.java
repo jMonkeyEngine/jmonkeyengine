@@ -34,8 +34,8 @@ package com.jme3.shadow;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.math.FastMath;
 import com.jme3.math.Matrix4f;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.camera.Camera;
+import com.jme3.scene.Scene;
 
 import static java.lang.Math.max;
 import static java.lang.Math.min;

@@ -33,9 +33,9 @@ package com.jme3.audio;
 
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.window.App;
-import com.jme3.window.AppRunner;
+import com.jme3.camera.Camera;
+import com.jme3.app.App;
+import com.jme3.app.AppRunner;
 
 /**
  * <code>AudioListenerState</code> updates the audio listener's position,

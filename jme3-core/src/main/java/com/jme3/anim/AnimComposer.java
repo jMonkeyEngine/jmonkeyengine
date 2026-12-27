@@ -34,8 +34,8 @@ package com.jme3.anim;
 import com.jme3.anim.tween.Tween;
 import com.jme3.anim.tween.Tweens;
 import com.jme3.anim.tween.action.*;
-import com.jme3.vulkan.scene.Control;
-import com.jme3.vulkan.scene.Node;
+import com.jme3.scene.controls.Control;
+import com.jme3.scene.Node;
 
 import java.util.*;
 

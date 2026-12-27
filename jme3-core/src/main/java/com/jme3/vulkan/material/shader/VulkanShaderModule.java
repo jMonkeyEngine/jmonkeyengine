@@ -1,5 +1,8 @@
 package com.jme3.vulkan.material.shader;
 
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.shader.ShaderModule;
+import com.jme3.shader.ShaderStage;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.devices.LogicalDevice;
@@ -162,7 +165,7 @@ public class VulkanShaderModule implements ShaderModule {
      */
     public void fill(MemoryStack stack, VkPipelineShaderStageCreateInfo info, VkSpecializationInfo specialization) {
         info.sType$Default()
-                .stage(stage.bits())
+                .stage(VulkanEnums.instance.getShaderStageFlag(stage))
                 .module(handle)
                 .pName(stack.UTF8(ENTRY_POINT))
                 .pSpecializationInfo(specialization);

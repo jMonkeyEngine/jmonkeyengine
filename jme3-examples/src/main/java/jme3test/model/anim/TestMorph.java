@@ -1,18 +1,18 @@
 package jme3test.model.anim;
 
 import com.jme3.anim.MorphControl;
-import com.jme3.app.ChaseCameraAppState;
+import com.jme3.camera.ChaseCameraAppState;
 import com.jme3.export.binary.BinaryExporter;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
-import com.jme3.window.input.KeyInput;
+import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.material.Material;
 import com.jme3.material.RenderState;
-import com.jme3.scene.mesh.MorphTarget;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.MorphTarget;
+import com.jme3.mesh.shape.Box;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.clone.Cloner;
 import java.nio.FloatBuffer;

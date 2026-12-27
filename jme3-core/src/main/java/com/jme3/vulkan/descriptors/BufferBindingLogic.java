@@ -1,7 +1,10 @@
 package com.jme3.vulkan.descriptors;
 
-import com.jme3.vulkan.buffer.BufferDescription;
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.descriptors.BindingLogic;
+import com.jme3.descriptors.BufferArtifact;
+import com.jme3.descriptors.DescriptorPlaceholders;
+import com.jme3.buffer.BufferDescription;
+import com.jme3.buffer.GpuBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDescriptorBufferInfo;
 import org.lwjgl.vulkan.VkWriteDescriptorSet;

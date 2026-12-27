@@ -52,7 +52,7 @@ import java.util.logging.Logger;
 import com.jme3.asset.AssetLoadException;
 import com.jme3.plugins.json.JsonElement;
 import com.jme3.plugins.json.JsonObject;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.scene.VertexBuffer;
 import com.jme3.scene.VertexBuffer.Type;
 import com.jme3.scene.plugins.gltf.GltfLoader.SkinBuffers;

@@ -99,13 +99,13 @@ import com.jme3.renderer.Camera;
 import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.scene.CameraNode;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 import com.jme3.scene.VertexBuffer;
 import com.jme3.scene.VertexBuffer.Usage;
-import com.jme3.scene.control.CameraControl;
-import com.jme3.scene.mesh.MorphTarget;
+import com.jme3.scene.controls.CameraControl;
+import com.jme3.mesh.MorphTarget;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.util.BufferInputStream;
@@ -113,7 +113,7 @@ import com.jme3.util.BufferUtils;
 import com.jme3.util.IntMap;
 import com.jme3.util.SafeArrayList;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
-import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.mesh.CommonAttributes;
 
 /**
  * GLTF 2.0 loader Created by Nehon on 07/08/2017.

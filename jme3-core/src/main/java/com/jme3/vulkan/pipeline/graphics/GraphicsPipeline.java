@@ -1,17 +1,19 @@
 package com.jme3.vulkan.pipeline.graphics;
 
+import com.jme3.formats.Format;
+import com.jme3.material.PipelineKey;
+import com.jme3.mesh.VertexInput;
+import com.jme3.shader.ShaderModule;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.material.experimental.PipelineKey;
-import com.jme3.vulkan.material.shader.ShaderModule;
 import com.jme3.vulkan.material.shader.VulkanShaderModule;
 import com.jme3.vulkan.pipeline.*;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
+import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.util.*;
@@ -56,7 +58,7 @@ public class GraphicsPipeline implements Pipeline, Destructable {
         LogicalDevice<?> device = layout.getDevice();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkPipelineShaderStageCreateInfo.Buffer stages = VkPipelineShaderStageCreateInfo.calloc(shaders.size(), stack);
-            VkSpecializationInfo specialization = key.getSpecialization().create(stack);
+            VkSpecializationInfo specialization = specInfo(stack, key.getSpecialization().getValues());
             for (ShaderModule s : shaders) {
                 if (!(s instanceof VulkanShaderModule)) {
                     throw new IllegalArgumentException("Graphics pipeline requires Vulkan shader modules: " + s);
@@ -88,6 +90,23 @@ public class GraphicsPipeline implements Pipeline, Destructable {
         long h = handle;
         lifecycle = new ResourceLifecycle(this, () -> vkDestroyPipeline(deviceHandle, h, null));
         layout.getLifecycle().addDependent(lifecycle);
+    }
+
+    private static VkSpecializationInfo specInfo(MemoryStack stack, Map<Integer, Integer> constants) {
+        if (constants.isEmpty()) {
+            return null;
+        }
+        VkSpecializationMapEntry.Buffer entries = VkSpecializationMapEntry.calloc(constants.size(), stack);
+        ByteBuffer data = stack.malloc(constants.size() * Integer.BYTES);
+        for (Map.Entry<Integer, Integer> e : constants.entrySet()) {
+            entries.get().set(e.getKey(), data.position(), Integer.BYTES);
+            data.putInt(e.getValue());
+        }
+        // flip() returns Buffer when compiled for Java 8
+        data.flip();
+        return VkSpecializationInfo.calloc(stack)
+                .pMapEntries(entries.flip())
+                .pData(data);
     }
 
     private static Set<DynamicState> collectDynamicStates(PipelineKey key) {
@@ -144,10 +163,19 @@ public class GraphicsPipeline implements Pipeline, Destructable {
     }
 
     private static VkPipelineVertexInputStateCreateInfo createVertexInput(MemoryStack stack, PipelineKey key) {
+        VertexInput input = key.getVertexInput();
+        VkVertexInputBindingDescription.Buffer bindings = VkVertexInputBindingDescription.malloc(input.getNumBindings(), stack);
+        for (VertexInput.BindingEntry b : input.getBindings()) {
+            bindings.get().set(b.getIndex(), b.getStride(), b.getRate().getEnum(VulkanEnums.instance));
+        }
+        VkVertexInputAttributeDescription.Buffer attributes = VkVertexInputAttributeDescription.malloc(input.getNumAttributes(), stack);
+        for (VertexInput.AttributeEntry a : input.getAttributes()) {
+            attributes.get().set(a.getLocation(), a.getBinding(), a.getFormat().getEnum(VulkanEnums.instance), a.getOffset());
+        }
         return VkPipelineVertexInputStateCreateInfo.calloc(stack)
                 .sType$Default()
-                .pVertexBindingDescriptions(key.getVertexInput().getBindings(stack))
-                .pVertexAttributeDescriptions(key.getVertexInput().getAttributes(stack));
+                .pVertexBindingDescriptions(bindings.flip())
+                .pVertexAttributeDescriptions(attributes.flip());
     }
 
     private static VkPipelineInputAssemblyStateCreateInfo createInputAssembly(MemoryStack stack, PipelineKey key) {
@@ -170,9 +198,9 @@ public class GraphicsPipeline implements Pipeline, Destructable {
                 .sType$Default()
                 .depthClampEnable(key.isDepthClamp())
                 .rasterizerDiscardEnable(key.isRasterizerDiscard())
-                .polygonMode(key.getPolygonMode().getEnum())
-                .cullMode(key.getCullMode().bits())
-                .frontFace(key.getWinding().getEnum())
+                .polygonMode(key.getPolygonMode().getEnum(VulkanEnums.instance))
+                .cullMode(VulkanEnums.instance.getCullModeFlag(key.getCullMode()))
+                .frontFace(key.getWinding().getEnum(VulkanEnums.instance))
                 .depthBiasEnable(key.getDepthTest().isBiasEnabled())
                 .lineWidth(1f);
     }
@@ -191,7 +219,7 @@ public class GraphicsPipeline implements Pipeline, Destructable {
                 .sType$Default()
                 .depthTestEnable(depth.isTestEnabled())
                 .depthWriteEnable(depth.isWriteEnabled())
-                .depthCompareOp(depth.getCompareOp().getEnum())
+                .depthCompareOp(depth.getCompareOp().getEnum(VulkanEnums.instance))
                 .depthBoundsTestEnable(key.isDepthBoundsTest())
                 .stencilTestEnable(stencil.isStencilTestEnabled())
                 .minDepthBounds(0f)
@@ -202,12 +230,12 @@ public class GraphicsPipeline implements Pipeline, Destructable {
                 .failOp(e.getStencilOpEnum(stencil.getFrontStencilFailOp()))
                 .passOp(e.getStencilOpEnum(stencil.getFrontStencilPassOp()))
                 .depthFailOp(e.getStencilOpEnum(stencil.getFrontStencilDepthFailOp()))
-                .compareOp(stencil.getFrontStencilCompareOp().getEnum());
+                .compareOp(stencil.getFrontStencilCompareOp().getEnum(VulkanEnums.instance));
         info.back()
                 .failOp(e.getStencilOpEnum(stencil.getBackStencilFailOp()))
                 .passOp(e.getStencilOpEnum(stencil.getBackStencilPassOp()))
                 .depthFailOp(e.getStencilOpEnum(stencil.getBackStencilDepthFailOp()))
-                .compareOp(stencil.getBackStencilCompareOp().getEnum());
+                .compareOp(stencil.getBackStencilCompareOp().getEnum(VulkanEnums.instance));
         return info;
     }
 
@@ -224,7 +252,7 @@ public class GraphicsPipeline implements Pipeline, Destructable {
                 .sType$Default()
                 .pAttachments(attachments.flip());
         if (key.getLogicOp() != null) {
-            info.logicOpEnable(true).logicOp(key.getLogicOp().getEnum());
+            info.logicOpEnable(true).logicOp(key.getLogicOp().getEnum(VulkanEnums.instance));
         }
         return info;
     }
@@ -232,7 +260,7 @@ public class GraphicsPipeline implements Pipeline, Destructable {
     private VkPipelineDynamicStateCreateInfo createDynamic(MemoryStack stack) {
         IntBuffer states = stack.mallocInt(dynamicStates.size());
         for (DynamicState s : dynamicStates) {
-            states.put(s.getEnum());
+            states.put(s.getEnum(VulkanEnums.instance));
         }
         return VkPipelineDynamicStateCreateInfo.calloc(stack)
                 .sType$Default()

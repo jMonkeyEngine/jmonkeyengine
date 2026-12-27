@@ -39,8 +39,8 @@ import com.jme3.math.*;
 import com.jme3.util.TempVars;
 import com.jme3.util.struct.FieldArray;
 import com.jme3.util.struct.ValueField;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.scene.Node;
+import com.jme3.scene.Scene;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 

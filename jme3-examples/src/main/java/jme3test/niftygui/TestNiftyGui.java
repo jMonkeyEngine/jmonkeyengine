@@ -34,7 +34,7 @@ package jme3test.niftygui;
 
 import com.jme3.material.Material;
 import com.jme3.niftygui.NiftyJmeDisplay;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import de.lessvoid.nifty.Nifty;
 
 public class TestNiftyGui extends SimpleApplication {

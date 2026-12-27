@@ -36,7 +36,7 @@ import com.jme3.collision.CollisionResults;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.camera.Camera;
+import com.jme3.camera.Camera;
 
 import java.awt.FlowLayout;
 import java.awt.image.BufferedImage;

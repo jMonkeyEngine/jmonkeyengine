@@ -1,5 +1,6 @@
 package com.jme3.vulkan.pipeline.graphics;
 
+import com.jme3.material.PipelineKey;
 import com.jme3.vulkan.pipeline.CompareOp;
 
 import java.util.Objects;
@@ -8,7 +9,7 @@ import java.util.Objects;
  * Groups the render-state parameters that determine how a draw interacts with the depth
  * buffer: whether depth testing/writing is enabled, which comparison rejects a fragment, and
  * whether a depth bias is applied (not the bias value itself - that's dynamic state, see
- * {@link com.jme3.vulkan.material.experimental.PipelineKey}). Mirrors {@link ColorBlendAttachment}
+ * {@link PipelineKey}). Mirrors {@link ColorBlendAttachment}
  * and {@link StencilTest} in bundling several related pipeline-identity fields into one value.
  */
 public class DepthTest {

@@ -1,7 +1,7 @@
 package com.jme3.util.struct;
 
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
 
 /**
  * A runtime-sized array, such as GLSL's {@code mat4 matrices[]}, which can only be the last member

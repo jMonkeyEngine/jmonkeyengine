@@ -32,8 +32,8 @@
 
 package jme3test.helloworld;
 
-import com.jme3.window.input.KeyInput;
-import com.jme3.window.input.MouseInput;
+import com.jme3.input.KeyInput;
+import com.jme3.input.MouseInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
@@ -41,7 +41,7 @@ import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 /** Sample 5 - how to map keys and mouse buttons to actions */
 public class HelloInput extends SimpleApplication {

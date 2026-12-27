@@ -35,7 +35,7 @@ import com.jme3.asset.TextureKey;
 import com.jme3.math.ColorRGBA;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.plugins.DDSLoader;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 
 /**
  * Test various supported BC* textures in DDS file format

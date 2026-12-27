@@ -31,12 +31,12 @@
  */
 package com.jme3.environment.baker;
 
+import com.jme3.shader.*;
+import com.jme3.shader.vars.*;
 import com.jme3.util.struct.Std140Struct;
-import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.vars.*;
+import com.jme3.shader.ShaderStage;
 
-import static com.jme3.vulkan.shadergen.struct.ShaderStructs.var;
+import static com.jme3.shader.struct.ShaderStructs.var;
 
 /**
  * The kernels baking image based lighting, each drawn as a single triangle covering its target,

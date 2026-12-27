@@ -1,8 +1,10 @@
 package com.jme3.post;
 
-import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.vars.*;
+import com.jme3.shader.ShaderStage;
+import com.jme3.shader.*;
+import com.jme3.shader.vars.Int;
+import com.jme3.shader.vars.Sampler2D;
+import com.jme3.shader.vars.Vec2;
 
 /**
  * Base shader of a {@link Filter.Pass}, which draws a single triangle covering the whole target.

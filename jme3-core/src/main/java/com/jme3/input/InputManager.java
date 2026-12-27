@@ -31,7 +31,6 @@
  */
 package com.jme3.input;
 
-import com.jme3.app.Application;
 import com.jme3.cursors.plugins.JmeCursor;
 import com.jme3.input.controls.*;
 import com.jme3.input.event.*;
@@ -40,13 +39,9 @@ import com.jme3.math.Vector2f;
 import com.jme3.util.collections.IntMap;
 import com.jme3.util.collections.IntMap.Entry;
 import com.jme3.util.collections.SafeArrayList;
-import com.jme3.window.App;
-import com.jme3.window.AppRunner;
+import com.jme3.app.App;
+import com.jme3.app.AppRunner;
 import com.jme3.window.Window;
-import com.jme3.window.input.JoyInput;
-import com.jme3.window.input.KeyInput;
-import com.jme3.window.input.MouseInput;
-import com.jme3.window.input.TouchInput;
 
 import java.util.ArrayList;
 import java.util.HashMap;

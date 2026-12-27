@@ -6,7 +6,7 @@ import com.jme3.asset.AssetKey;
 import com.jme3.asset.TextureKey;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.image.ColorSpace;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.formats.Format;
 
 /**
  * Loads images with stb_image into {@link GlImage OpenGL images}. Images are flipped if loaded

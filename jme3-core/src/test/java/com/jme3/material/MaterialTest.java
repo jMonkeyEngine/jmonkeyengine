@@ -33,7 +33,7 @@ package com.jme3.material;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.renderer.Caps;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.shader.VarType;
 import com.jme3.system.TestUtil;
 import com.jme3.texture.GlImage;

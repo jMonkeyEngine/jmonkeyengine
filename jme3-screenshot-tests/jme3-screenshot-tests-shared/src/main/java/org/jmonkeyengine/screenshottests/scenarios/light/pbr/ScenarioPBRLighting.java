@@ -33,8 +33,6 @@ package org.jmonkeyengine.screenshottests.scenarios.light.pbr;
 
 import static org.jmonkeyengine.screenshottests.testframework.ScreenshotTestBase.screenshotTest;
 
-import com.jme3.app.Application;
-import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.environment.EnvironmentCamera;
 import com.jme3.environment.FastLightProbeFactory;
@@ -44,7 +42,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.ToneMapFilter;
-import com.jme3.renderer.camera.Camera;
+import com.jme3.camera.Camera;
 import com.jme3.texture.plugins.ktx.KTXLoader;
 import com.jme3.util.SkyFactory;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;

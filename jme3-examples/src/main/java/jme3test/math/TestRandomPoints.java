@@ -5,11 +5,11 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.debug.Arrow;
-import com.jme3.scene.debug.Grid;
-import com.jme3.scene.debug.WireSphere;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.shape.Arrow;
+import com.jme3.mesh.shape.Grid;
+import com.jme3.mesh.shape.WireSphere;
+import com.jme3.mesh.shape.Sphere;
 
 /**
  * @author capdevon

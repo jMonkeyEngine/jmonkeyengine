@@ -1,7 +1,7 @@
 package com.jme3.window;
 
-import com.jme3.window.input.JoyInput;
-import com.jme3.window.input.TouchInput;
+import com.jme3.input.JoyInput;
+import com.jme3.input.TouchInput;
 import com.jme3.input.awt.AwtKeyInput;
 import com.jme3.input.awt.AwtMouseInput;
 import com.jme3.system.AppSettings;

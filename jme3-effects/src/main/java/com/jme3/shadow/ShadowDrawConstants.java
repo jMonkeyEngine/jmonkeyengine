@@ -1,6 +1,6 @@
 package com.jme3.shadow;
 
-import com.jme3.vulkan.shadergen.impl.InstancedShader;
+import com.jme3.material.InstancedShader;
 
 /**
  * The values pushed before each draw of an instanced shader rendering shadows: those of every

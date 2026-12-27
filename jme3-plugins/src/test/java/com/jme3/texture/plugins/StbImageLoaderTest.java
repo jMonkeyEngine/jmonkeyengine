@@ -32,7 +32,7 @@
 package com.jme3.texture.plugins;
 
 import com.jme3.texture.GlImage;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.formats.Format;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

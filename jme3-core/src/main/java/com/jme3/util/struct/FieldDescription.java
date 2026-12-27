@@ -1,7 +1,7 @@
 package com.jme3.util.struct;
 
 import com.jme3.math.FastMath;
-import com.jme3.vulkan.buffer.DataBuffer;
+import com.jme3.buffer.DataBuffer;
 
 @Deprecated
 public interface FieldDescription <T> {

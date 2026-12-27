@@ -1,6 +1,6 @@
 package jme3test.vulkan;
 
-import com.jme3.vulkan.formats.Format;
+import com.jme3.formats.Format;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;

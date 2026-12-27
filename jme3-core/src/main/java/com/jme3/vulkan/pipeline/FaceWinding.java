@@ -1,23 +1,14 @@
 package com.jme3.vulkan.pipeline;
 
-import com.jme3.vulkan.util.IntEnum;
+import com.jme3.formats.EnumInterpreter;
 
-import static org.lwjgl.vulkan.VK10.*;
+public enum FaceWinding {
 
-public enum FaceWinding implements IntEnum<FaceWinding> {
+    Clockwise,
+    CounterClockwise;
 
-    Clockwise(VK_FRONT_FACE_CLOCKWISE),
-    CounterClockwise(VK_FRONT_FACE_COUNTER_CLOCKWISE);
-
-    private final int vkEnum;
-
-    FaceWinding(int vkEnum) {
-        this.vkEnum = vkEnum;
-    }
-
-    @Override
-    public int getEnum() {
-        return vkEnum;
+    public int getEnum(EnumInterpreter interpreter) {
+        return interpreter.getFaceWindingEnum(this);
     }
 
 }

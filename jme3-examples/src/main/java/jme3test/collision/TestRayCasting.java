@@ -35,7 +35,7 @@ package jme3test.collision;
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.material.Material;
 import com.jme3.math.FastMath;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 
 public class TestRayCasting extends SimpleApplication {
 

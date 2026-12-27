@@ -39,7 +39,7 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 
 import java.io.IOException;
 import java.nio.Buffer;

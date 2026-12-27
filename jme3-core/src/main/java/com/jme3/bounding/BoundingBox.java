@@ -36,12 +36,12 @@ import com.jme3.collision.CollisionResult;
 import com.jme3.collision.CollisionResults;
 import com.jme3.collision.UnsupportedCollisionException;
 import com.jme3.math.*;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.util.TempVars;
 import com.jme3.util.struct.FieldArray;
 import com.jme3.util.struct.ValueField;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.scene.Node;
+import com.jme3.scene.Scene;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.nio.FloatBuffer;

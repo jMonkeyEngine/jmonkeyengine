@@ -1,6 +1,6 @@
 package com.jme3.vulkan.pipeline;
 
-import com.jme3.vulkan.formats.EnumInterpreter;
+import com.jme3.formats.EnumInterpreter;
 
 public enum Topology {
 

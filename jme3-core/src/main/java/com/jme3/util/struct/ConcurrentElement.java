@@ -1,7 +1,7 @@
 package com.jme3.util.struct;
 
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
 
 import java.util.List;
 import java.util.function.Consumer;

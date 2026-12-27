@@ -33,8 +33,6 @@ package org.jmonkeyengine.screenshottests.scenarios.animation;
 
 import static org.jmonkeyengine.screenshottests.testframework.ScreenshotTestBase.screenshotTest;
 
-import com.jme3.app.Application;
-import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.cinematic.MotionPath;
 import com.jme3.cinematic.MotionPathListener;
@@ -46,7 +44,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import org.jmonkeyengine.screenshottests.testframework.ScreenshotTest;
 
 public class ScenarioMotionPath {

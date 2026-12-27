@@ -34,7 +34,7 @@ package jme3test.material;
 
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 
 public class TestColoredTexture extends SimpleApplication {
 

@@ -1,15 +1,25 @@
 package com.jme3.vulkan.descriptors;
 
-import com.jme3.util.destruction.Destructable;
+import com.jme3.descriptors.DescriptorPool;
+import com.jme3.descriptors.DescriptorSet;
+import com.jme3.descriptors.DescriptorSetLayout;
+import com.jme3.descriptors.PoolSize;
 import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.util.ErrorCodes;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.*;
+import org.lwjgl.vulkan.VkDescriptorPoolCreateInfo;
+import org.lwjgl.vulkan.VkDescriptorPoolSize;
+import org.lwjgl.vulkan.VkDescriptorSetAllocateInfo;
+import org.lwjgl.vulkan.VkDevice;
 
 import java.nio.LongBuffer;
-import java.util.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.ListIterator;
+import java.util.Optional;
 
 import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK14.*;
@@ -36,11 +46,15 @@ public class VulkanDescriptorPool implements DescriptorPool {
         this.device = device;
         this.flags = flags;
         try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkDescriptorPoolSize.Buffer pools = VkDescriptorPoolSize.calloc(sizes.length, stack);
+            for (PoolSize s : sizes) {
+                pools.get().set(s.getType().getEnum(VulkanEnums.instance), s.getSize());
+            }
             VkDescriptorPoolCreateInfo create = VkDescriptorPoolCreateInfo.calloc(stack)
                 .sType(VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO)
-                .pPoolSizes(PoolSize.aggregate(stack, sizes))
+                .pPoolSizes(pools.flip())
                 .maxSets(sets)
-                .flags(this.flags.bits());
+                .flags(VulkanEnums.instance.getDescriptorPoolCreateFlag(this.flags));
             LongBuffer idBuf = stack.mallocLong(1);
             check(vkCreateDescriptorPool(device.getHandle(), create, null, idBuf),
                     "Failed to create descriptor pool.");

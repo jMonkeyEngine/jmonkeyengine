@@ -1,5 +1,8 @@
 package com.jme3.vulkan.commands;
 
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.commands.CommandPool;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.devices.LogicalDevice;
@@ -50,7 +53,7 @@ public class VulkanCommandPool implements CommandPool {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkCommandPoolCreateInfo create = VkCommandPoolCreateInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO)
-                    .flags(this.flags.bits())
+                    .flags(VulkanEnums.instance.getCommandPoolCreateFlag(this.flags))
                     .queueFamilyIndex(queue.getFamilyIndex());
             LongBuffer idBuf = stack.mallocLong(1);
             check(vkCreateCommandPool(queue.getDevice().getHandle(), create, null, idBuf),
@@ -94,7 +97,7 @@ public class VulkanCommandPool implements CommandPool {
             VkCommandBufferAllocateInfo allocate = VkCommandBufferAllocateInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO)
                     .commandPool(object)
-                    .level(level.getEnum())
+                    .level(level.getEnum(VulkanEnums.instance))
                     .commandBufferCount(buffers.length);
             PointerBuffer ptrs = stack.mallocPointer(buffers.length);
             VkDevice device = queue.getDevice().getHandle();
@@ -121,7 +124,7 @@ public class VulkanCommandPool implements CommandPool {
      */
     @Override
     public void reset(boolean releaseResources) {
-        vkResetCommandPool(queue.getDevice().getHandle(), object, Flag.empty().addIf(releaseResources, Reset.ReleaseResources).bits());
+        vkResetCommandPool(queue.getDevice().getHandle(), object, VulkanEnums.instance.getCommandPoolResetFlag(Flag.<Reset>empty().addIf(releaseResources, Reset.ReleaseResources)));
     }
 
     public LogicalDevice<?> getDevice() {

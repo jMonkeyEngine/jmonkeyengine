@@ -2,8 +2,8 @@ package com.jme3.vulkan.pass;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.vulkan.VulkanEnums;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.formats.Format;
+import com.jme3.image.EngineImage;
 import org.lwjgl.vulkan.VkAttachmentDescription;
 
 public class Attachment {
@@ -50,8 +50,8 @@ public class Attachment {
                 .storeOp(store.getEnum(VulkanEnums.instance))
                 .stencilLoadOp(stencilLoad.getEnum(VulkanEnums.instance))
                 .stencilStoreOp(stencilStore.getEnum(VulkanEnums.instance))
-                .initialLayout(initialLayout.getEnum())
-                .finalLayout(finalLayout.getEnum());
+                .initialLayout(initialLayout.getEnum(VulkanEnums.instance))
+                .finalLayout(finalLayout.getEnum(VulkanEnums.instance));
     }
 
     public void setLoad(EngineImage.Load load) {

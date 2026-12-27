@@ -34,14 +34,14 @@ package com.jme3.util;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.math.Vector4f;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.util.struct.*;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.commands.Commands;
-import com.jme3.vulkan.mesh.BasicMesh;
-import com.jme3.vulkan.mesh.CommonAttributes;
-import com.jme3.vulkan.mesh.MeshBuffers;
-import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.commands.Commands;
+import com.jme3.mesh.BasicMesh;
+import com.jme3.mesh.CommonAttributes;
+import com.jme3.mesh.MeshBuffers;
+import com.jme3.mesh.VertexAttr;
 import com.jme3.vulkan.pipeline.Topology;
 
 /**

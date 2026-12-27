@@ -1,23 +1,21 @@
 package com.jme3.opengl;
 
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.AddressMode;
-import com.jme3.vulkan.images.BorderColor;
-import com.jme3.vulkan.images.ColorSwizzle;
-import com.jme3.vulkan.images.FilterMode;
-import com.jme3.vulkan.images.MipmapMode;
-import com.jme3.vulkan.images.newimage.ImageView;
-import com.jme3.vulkan.images.newimage.Sampler;
-import com.jme3.vulkan.mesh.IndexType;
+import com.jme3.formats.Format;
+import com.jme3.image.AddressMode;
+import com.jme3.image.BorderColor;
+import com.jme3.image.ColorSwizzle;
+import com.jme3.image.FilterMode;
+import com.jme3.image.MipmapMode;
+import com.jme3.image.ImageView;
+import com.jme3.image.Sampler;
+import com.jme3.mesh.IndexType;
 import com.jme3.vulkan.pipeline.*;
 import com.jme3.vulkan.StencilOp;
 import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
-import com.jme3.vulkan.util.IntEnum;
 
 import static org.lwjgl.opengl.ARBTextureCompressionBPTC.*;
 import static org.lwjgl.opengl.EXTTextureCompressionS3TC.*;
 import static org.lwjgl.opengl.GL45.*;
-import static org.lwjgl.vulkan.VK10.*;
 
 /**
  * Translations from the engine's (Vulkan valued) enums to OpenGL enums.
@@ -227,15 +225,15 @@ public final class GlEnums {
         }
     }
 
-    public static int compareOp(IntEnum<CompareOp> op) {
-        switch (op.getEnum()) {
-            case VK_COMPARE_OP_NEVER: return GL_NEVER;
-            case VK_COMPARE_OP_LESS: return GL_LESS;
-            case VK_COMPARE_OP_EQUAL: return GL_EQUAL;
-            case VK_COMPARE_OP_LESS_OR_EQUAL: return GL_LEQUAL;
-            case VK_COMPARE_OP_GREATER: return GL_GREATER;
-            case VK_COMPARE_OP_NOT_EQUAL: return GL_NOTEQUAL;
-            case VK_COMPARE_OP_GREATER_OR_EQUAL: return GL_GEQUAL;
+    public static int compareOp(CompareOp op) {
+        switch (op) {
+            case Never: return GL_NEVER;
+            case Less: return GL_LESS;
+            case Equal: return GL_EQUAL;
+            case LessOrEqual: return GL_LEQUAL;
+            case Greater: return GL_GREATER;
+            case NotEqual: return GL_NOTEQUAL;
+            case GreaterOrEqual: return GL_GEQUAL;
             default: return GL_ALWAYS;
         }
     }
@@ -253,58 +251,58 @@ public final class GlEnums {
         }
     }
 
-    public static int blendFactor(IntEnum<BlendFactor> f) {
-        switch (f.getEnum()) {
-            case VK_BLEND_FACTOR_ZERO: return GL_ZERO;
-            case VK_BLEND_FACTOR_ONE: return GL_ONE;
-            case VK_BLEND_FACTOR_SRC_COLOR: return GL_SRC_COLOR;
-            case VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR: return GL_ONE_MINUS_SRC_COLOR;
-            case VK_BLEND_FACTOR_DST_COLOR: return GL_DST_COLOR;
-            case VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR: return GL_ONE_MINUS_DST_COLOR;
-            case VK_BLEND_FACTOR_SRC_ALPHA: return GL_SRC_ALPHA;
-            case VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA: return GL_ONE_MINUS_SRC_ALPHA;
-            case VK_BLEND_FACTOR_DST_ALPHA: return GL_DST_ALPHA;
-            case VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA: return GL_ONE_MINUS_DST_ALPHA;
-            case VK_BLEND_FACTOR_CONSTANT_COLOR: return GL_CONSTANT_COLOR;
-            case VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_COLOR: return GL_ONE_MINUS_CONSTANT_COLOR;
-            case VK_BLEND_FACTOR_CONSTANT_ALPHA: return GL_CONSTANT_ALPHA;
-            case VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA: return GL_ONE_MINUS_CONSTANT_ALPHA;
-            case VK_BLEND_FACTOR_SRC_ALPHA_SATURATE: return GL_SRC_ALPHA_SATURATE;
-            case VK_BLEND_FACTOR_SRC1_COLOR: return GL_SRC1_COLOR;
-            case VK_BLEND_FACTOR_ONE_MINUS_SRC1_COLOR: return GL_ONE_MINUS_SRC1_COLOR;
-            case VK_BLEND_FACTOR_SRC1_ALPHA: return GL_SRC1_ALPHA;
-            case VK_BLEND_FACTOR_ONE_MINUS_SRC1_ALPHA: return GL_ONE_MINUS_SRC1_ALPHA;
-            default: throw new UnsupportedOperationException("Blend factor " + f.getEnum());
+    public static int blendFactor(BlendFactor f) {
+        switch (f) {
+            case Zero: return GL_ZERO;
+            case One: return GL_ONE;
+            case SrcColor: return GL_SRC_COLOR;
+            case OneMinusSrcColor: return GL_ONE_MINUS_SRC_COLOR;
+            case DstColor: return GL_DST_COLOR;
+            case OneMinusDstColor: return GL_ONE_MINUS_DST_COLOR;
+            case SrcAlpha: return GL_SRC_ALPHA;
+            case OneMinusSrcAlpha: return GL_ONE_MINUS_SRC_ALPHA;
+            case DstAlpha: return GL_DST_ALPHA;
+            case OneMinusDstAlpha: return GL_ONE_MINUS_DST_ALPHA;
+            case ConstantColor: return GL_CONSTANT_COLOR;
+            case OneMinusConstantColor: return GL_ONE_MINUS_CONSTANT_COLOR;
+            case ConstantAlpha: return GL_CONSTANT_ALPHA;
+            case OneMinusConstantAlpha: return GL_ONE_MINUS_CONSTANT_ALPHA;
+            case SrcAlphaSaturate: return GL_SRC_ALPHA_SATURATE;
+            case Src1Color: return GL_SRC1_COLOR;
+            case OneMinusSrc1Color: return GL_ONE_MINUS_SRC1_COLOR;
+            case Src1Alpha: return GL_SRC1_ALPHA;
+            case OneMinusSrc1Alpha: return GL_ONE_MINUS_SRC1_ALPHA;
+            default: throw new UnsupportedOperationException("Blend factor " + f);
         }
     }
 
-    public static int blendOp(IntEnum<BlendOp> op) {
-        switch (op.getEnum()) {
-            case VK_BLEND_OP_SUBTRACT: return GL_FUNC_SUBTRACT;
-            case VK_BLEND_OP_REVERSE_SUBTRACT: return GL_FUNC_REVERSE_SUBTRACT;
-            case VK_BLEND_OP_MIN: return GL_MIN;
-            case VK_BLEND_OP_MAX: return GL_MAX;
+    public static int blendOp(BlendOp op) {
+        switch (op) {
+            case Subtract: return GL_FUNC_SUBTRACT;
+            case ReverseSubtract: return GL_FUNC_REVERSE_SUBTRACT;
+            case Min: return GL_MIN;
+            case Max: return GL_MAX;
             default: return GL_FUNC_ADD;
         }
     }
 
-    public static int logicOp(IntEnum<LogicOp> op) {
-        switch (op.getEnum()) {
-            case VK_LOGIC_OP_CLEAR: return GL_CLEAR;
-            case VK_LOGIC_OP_AND: return GL_AND;
-            case VK_LOGIC_OP_AND_REVERSE: return GL_AND_REVERSE;
-            case VK_LOGIC_OP_AND_INVERTED: return GL_AND_INVERTED;
-            case VK_LOGIC_OP_NO_OP: return GL_NOOP;
-            case VK_LOGIC_OP_XOR: return GL_XOR;
-            case VK_LOGIC_OP_OR: return GL_OR;
-            case VK_LOGIC_OP_NOR: return GL_NOR;
-            case VK_LOGIC_OP_EQUIVALENT: return GL_EQUIV;
-            case VK_LOGIC_OP_INVERT: return GL_INVERT;
-            case VK_LOGIC_OP_OR_REVERSE: return GL_OR_REVERSE;
-            case VK_LOGIC_OP_COPY_INVERTED: return GL_COPY_INVERTED;
-            case VK_LOGIC_OP_OR_INVERTED: return GL_OR_INVERTED;
-            case VK_LOGIC_OP_NAND: return GL_NAND;
-            case VK_LOGIC_OP_SET: return GL_SET;
+    public static int logicOp(LogicOp op) {
+        switch (op) {
+            case Clear: return GL_CLEAR;
+            case And: return GL_AND;
+            case AndReverse: return GL_AND_REVERSE;
+            case AndInverted: return GL_AND_INVERTED;
+            case None: return GL_NOOP;
+            case Xor: return GL_XOR;
+            case Or: return GL_OR;
+            case Nor: return GL_NOR;
+            case Equivalent: return GL_EQUIV;
+            case Invert: return GL_INVERT;
+            case OrReverse: return GL_OR_REVERSE;
+            case CopyInverted: return GL_COPY_INVERTED;
+            case OrInverted: return GL_OR_INVERTED;
+            case Nand: return GL_NAND;
+            case Set: return GL_SET;
             default: return GL_COPY;
         }
     }

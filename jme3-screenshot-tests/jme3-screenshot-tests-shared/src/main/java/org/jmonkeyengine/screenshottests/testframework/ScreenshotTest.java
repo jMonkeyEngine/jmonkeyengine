@@ -33,7 +33,6 @@ package org.jmonkeyengine.screenshottests.testframework;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
-import com.jme3.app.state.AppState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.system.AppSettings;

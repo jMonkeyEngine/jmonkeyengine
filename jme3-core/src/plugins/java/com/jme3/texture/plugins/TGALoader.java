@@ -38,7 +38,7 @@ import com.jme3.export.binary.ByteUtils;
 import com.jme3.math.FastMath;
 import com.jme3.texture.GlImage;
 import com.jme3.util.BufferUtils;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.formats.Format;
 
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;

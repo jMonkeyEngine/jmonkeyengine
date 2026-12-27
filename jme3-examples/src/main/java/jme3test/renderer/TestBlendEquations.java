@@ -36,7 +36,7 @@ import com.jme3.material.RenderState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 
 /**
  * This test demonstrates the usage of customized blend equations and factors on a material.<br>

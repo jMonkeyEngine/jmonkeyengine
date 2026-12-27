@@ -4,7 +4,7 @@ import com.jme3.material.Material;
 import com.jme3.math.*;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.CartoonEdgeFilter;
-import com.jme3.scene.shape.RectangleMesh;
+import com.jme3.mesh.shape.RectangleMesh;
 import com.jme3.texture.GlTexture;
 
 public class TestTransparentCartoonEdge extends SimpleApplication {

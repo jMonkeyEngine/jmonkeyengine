@@ -1,7 +1,9 @@
 package com.jme3.vulkan.pipeline;
 
+import com.jme3.commands.CommandBuffer;
+
 /**
- * A pipeline, created from a {@link PipelineLayout} and bound with {@link com.jme3.vulkan.commands.CommandBuffer#cmdBindPipeline}.
+ * A pipeline, created from a {@link PipelineLayout} and bound with {@link CommandBuffer#cmdBindPipeline}.
  */
 public interface Pipeline {
 

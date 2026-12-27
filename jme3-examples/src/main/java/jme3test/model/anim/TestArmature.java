@@ -32,15 +32,15 @@
 package jme3test.model.anim;
 
 import com.jme3.anim.*;
-import com.jme3.app.ChaseCameraAppState;
-import com.jme3.window.input.KeyInput;
+import com.jme3.camera.ChaseCameraAppState;
+import com.jme3.mesh.Mesh;
+import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.material.Material;
 import com.jme3.math.*;
-import com.jme3.scene.*;
 import com.jme3.scene.debug.custom.ArmatureDebugAppState;
-import com.jme3.scene.shape.Cylinder;
+import com.jme3.mesh.shape.Cylinder;
 
 import java.nio.FloatBuffer;
 import java.nio.ShortBuffer;

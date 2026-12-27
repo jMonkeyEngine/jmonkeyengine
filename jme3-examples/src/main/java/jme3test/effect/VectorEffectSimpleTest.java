@@ -43,8 +43,8 @@ import com.jme3.math.FastMath;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.BloomFilter;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Quad;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.Quad;
+import com.jme3.mesh.shape.Sphere;
 import com.jme3.system.AppSettings;
 
 /**

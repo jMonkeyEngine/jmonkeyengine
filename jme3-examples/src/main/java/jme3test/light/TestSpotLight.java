@@ -34,8 +34,8 @@ package jme3test.light;
 
 import com.jme3.material.Material;
 import com.jme3.math.*;
-import com.jme3.scene.shape.Box;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.Box;
+import com.jme3.mesh.shape.Sphere;
 import com.jme3.texture.GlTexture.WrapMode;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 

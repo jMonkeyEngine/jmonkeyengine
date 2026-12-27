@@ -1,7 +1,10 @@
 package com.jme3.vulkan.descriptors;
 
-import com.jme3.vulkan.buffer.tracking.BufferTracker;
-import com.jme3.vulkan.buffer.tracking.ExactBufferTracker;
+import com.jme3.descriptors.DescriptorSet;
+import com.jme3.descriptors.DescriptorType;
+import com.jme3.memory.MemoryTracker;
+import com.jme3.memory.ExactMemoryTracker;
+import com.jme3.vulkan.VulkanEnums;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkWriteDescriptorSet;
 
@@ -9,7 +12,7 @@ public abstract class DescriptorBinding <T> {
 
     protected final T[] resources;
     private final DescriptorType type;
-    private final BufferTracker writesNeeded = new ExactBufferTracker();
+    private final MemoryTracker writesNeeded = new ExactMemoryTracker();
 
     public DescriptorBinding(DescriptorType type, T[] resources) {
         this.type = type;
@@ -18,11 +21,11 @@ public abstract class DescriptorBinding <T> {
     }
 
     public void populateWriteInfo(MemoryStack stack, VkWriteDescriptorSet.Buffer write, DescriptorSet set, int binding) {
-        for (BufferTracker.Island i : writesNeeded) {
+        for (MemoryTracker.Island i : writesNeeded) {
             VkWriteDescriptorSet w = write.get();
             populateElementInfo(stack, w, i.getStart(), i.getSize());
             w.sType$Default()
-                .descriptorType(type.getEnum())
+                .descriptorType(type.getEnum(VulkanEnums.instance))
                 .dstArrayElement(i.getStart())
                 .descriptorCount(i.getSize())
                 .dstSet(set.getHandle())

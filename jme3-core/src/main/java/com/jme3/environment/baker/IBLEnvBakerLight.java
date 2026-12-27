@@ -33,7 +33,7 @@ package com.jme3.environment.baker;
 
 import com.jme3.math.Vector3f;
 import com.jme3.texture.Texture;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.commands.CommandBuffer;
 
 /**
  * An environment baker for IBL, that uses spherical harmonics for irradiance.

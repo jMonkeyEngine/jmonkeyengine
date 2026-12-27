@@ -35,7 +35,7 @@ import com.jme3.collision.CollisionResults;
 import com.jme3.math.FastMath;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Cylinder;
+import com.jme3.mesh.shape.Cylinder;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 

@@ -2,9 +2,9 @@ package com.jme3.opengl;
 
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.material.experimental.PipelineKey;
-import com.jme3.vulkan.material.shader.ShaderModule;
-import com.jme3.vulkan.material.shader.ShaderStage;
+import com.jme3.material.PipelineKey;
+import com.jme3.shader.ShaderModule;
+import com.jme3.shader.ShaderStage;
 import com.jme3.vulkan.pipeline.DynamicState;
 import com.jme3.vulkan.pipeline.Pipeline;
 import com.jme3.vulkan.pipeline.PipelineBindPoint;

@@ -1,8 +1,8 @@
 package com.jme3.opengl;
 
 import com.jme3.texture.GlImage;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageView;
+import com.jme3.image.EngineImage;
+import com.jme3.image.ImageView;
 
 import java.util.*;
 

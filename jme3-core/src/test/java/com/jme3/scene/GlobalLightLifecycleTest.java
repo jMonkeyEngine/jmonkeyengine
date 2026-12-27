@@ -41,7 +41,7 @@ import com.jme3.light.DefaultLightFilter;
 import com.jme3.light.Light;
 import com.jme3.light.LightList;
 import com.jme3.renderer.Camera;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

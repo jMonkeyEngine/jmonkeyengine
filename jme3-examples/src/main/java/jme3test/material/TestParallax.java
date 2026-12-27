@@ -31,13 +31,13 @@
  */
 package jme3test.material;
 
-import com.jme3.window.input.KeyInput;
+import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.material.Material;
 import com.jme3.math.*;
-import com.jme3.scene.shape.RectangleMesh;
+import com.jme3.mesh.shape.RectangleMesh;
 import com.jme3.util.SkyFactory;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 

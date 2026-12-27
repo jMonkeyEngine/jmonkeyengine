@@ -39,7 +39,7 @@ import com.jme3.light.Light;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.control.LightControl;
+import com.jme3.scene.controls.LightControl;
 import java.util.HashMap;
 import java.util.HashSet;
 

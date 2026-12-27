@@ -32,8 +32,6 @@
 
 package jme3test.app.state;
 
-import com.jme3.app.state.AbstractAppState;
-
 public class RootNodeState extends AbstractAppState {
 
     final private Node rootNode = new Node("Root Node");

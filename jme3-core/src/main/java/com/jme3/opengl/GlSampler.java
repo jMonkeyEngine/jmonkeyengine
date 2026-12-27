@@ -1,12 +1,12 @@
 package com.jme3.opengl;
 
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.images.AddressMode;
-import com.jme3.vulkan.images.BorderColor;
-import com.jme3.vulkan.images.FilterMode;
-import com.jme3.vulkan.images.MipmapMode;
-import com.jme3.vulkan.images.newimage.Sampler;
-import com.jme3.vulkan.images.newimage.SamplerInfo;
+import com.jme3.image.AddressMode;
+import com.jme3.image.BorderColor;
+import com.jme3.image.FilterMode;
+import com.jme3.image.MipmapMode;
+import com.jme3.image.Sampler;
+import com.jme3.image.SamplerInfo;
 import com.jme3.vulkan.pipeline.CompareOp;
 
 import java.util.Arrays;

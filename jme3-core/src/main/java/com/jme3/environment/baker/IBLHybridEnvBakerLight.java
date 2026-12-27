@@ -36,8 +36,8 @@ import com.jme3.math.Vector3f;
 import com.jme3.texture.Texture;
 import com.jme3.texture.image.ImageRaster;
 import com.jme3.texture.image.ImageStaging;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.formats.Format;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.vulkan.util.Flag;
 

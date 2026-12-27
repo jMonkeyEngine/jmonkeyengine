@@ -5,7 +5,7 @@ import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.devices.GraphicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.devices.PresentDevice;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.formats.Format;
 import com.jme3.vulkan.surface.Swapchain;
 import com.jme3.vulkan.sync.Fence;
 import com.jme3.vulkan.sync.Semaphore;

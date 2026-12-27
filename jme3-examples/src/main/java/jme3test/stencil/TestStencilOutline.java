@@ -8,7 +8,7 @@ import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.BloomFilter;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.queue.OpaqueComparator;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.system.AppSettings;
 import com.jme3.texture.GlImage;
 

@@ -33,9 +33,9 @@ package com.jme3.environment.baker;
 
 import com.jme3.math.Vector3f;
 import com.jme3.texture.Texture;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.material.experimental.ShadingTechnique;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.material.ShadingTechnique;
+import com.jme3.scene.Scene;
 
 import java.util.Collection;
 

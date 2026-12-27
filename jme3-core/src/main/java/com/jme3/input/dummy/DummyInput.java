@@ -31,7 +31,7 @@
  */
 package com.jme3.input.dummy;
 
-import com.jme3.window.input.InputType;
+import com.jme3.input.InputType;
 import com.jme3.input.RawInputListener;
 
 /**

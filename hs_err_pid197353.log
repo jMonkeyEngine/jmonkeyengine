@@ -1311,7 +1311,7 @@ Compilation: enabled, stopped_count=0, restarted_count=0
 Compilation events (20 events):
 Event: 3.679 Thread 0x00007f9058659b90 2750       4       com.jme3.vulkan.pipeline.graphics.StencilTest::equals (127 bytes)
 Event: 3.679 Thread 0x00007f905865adc0 nmethod 2748 0x00007f907fe0b888 code [0x00007f907fe0b980, 0x00007f907fe0bac8]
-Event: 3.679 Thread 0x00007f905865adc0 2751       4       com.jme3.vulkan.mesh.VertexInput::equals (56 bytes)
+Event: 3.679 Thread 0x00007f905865adc0 2751       4       com.jme3.mesh.VertexInput::equals (56 bytes)
 Event: 3.680 Thread 0x00007f9058659b90 nmethod 2750 0x00007f907fe0bb88 code [0x00007f907fe0bc80, 0x00007f907fe0bea0]
 Event: 3.680 Thread 0x00007f9058659b90 2752       4       com.jme3.vulkan.pipeline.SpecializationConstants::equals (41 bytes)
 Event: 3.680 Thread 0x00007f905865adc0 nmethod 2751 0x00007f907fe0bf08 code [0x00007f907fe0c000, 0x00007f907fe0c178]

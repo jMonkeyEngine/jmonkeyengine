@@ -1,14 +1,15 @@
 package com.jme3.opengl;
 
+import com.jme3.image.ImageView;
 import com.jme3.texture.GlImage;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.ColorSwizzle;
-import com.jme3.vulkan.images.newimage.AbstractImageView;
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.formats.Format;
+import com.jme3.image.ColorSwizzle;
+import com.jme3.image.AbstractImageView;
+import com.jme3.image.EngineImage;
 import com.jme3.vulkan.util.Flag;
 
 /**
- * {@link com.jme3.vulkan.images.newimage.ImageView ImageView} of an OpenGL image, as created by
+ * {@link ImageView ImageView} of an OpenGL image, as created by
  * {@link GlEngine#createImageView(EngineImage, Type, Format, ColorSwizzle, Flag, int, int, int, int)}.
  * <p>
  * The view's handle is an OpenGL texture name: the image's own texture when the view sees all of

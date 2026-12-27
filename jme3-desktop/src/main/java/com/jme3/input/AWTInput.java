@@ -34,10 +34,8 @@ package com.jme3.input;
 import java.awt.Component;
 import java.util.Objects;
 
-import com.jme3.app.Application;
 import com.jme3.system.AWTContext;
 import com.jme3.system.AWTTaskExecutor;
-import com.jme3.window.input.InputType;
 
 /**
  * The implementation of the {@link InputType} dedicated to AWT {@link Component component}.

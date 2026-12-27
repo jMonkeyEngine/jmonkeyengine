@@ -36,7 +36,7 @@ import com.jme3.math.Quaternion;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.debug.Arrow;
+import com.jme3.mesh.shape.Arrow;
 
 /**
  * A physics-debug control used to visualize a PhysicsJoint.

@@ -2,7 +2,7 @@ package com.jme3.shadow;
 
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.ViewPortArea;
-import com.jme3.renderer.camera.Camera;
+import com.jme3.camera.Camera;
 
 /**
  * A viewport an {@link AbstractShadowRenderer} renders a pass of its shadows with: a shadow map

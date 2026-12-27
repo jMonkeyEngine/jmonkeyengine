@@ -32,15 +32,15 @@
 package com.jme3.shadow.debug;
 
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.camera.Camera;
+import com.jme3.camera.Camera;
 import com.jme3.shadow.ShadowUtil;
 import com.jme3.util.struct.OptimalStruct;
 import com.jme3.util.struct.StructList;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.mesh.BasicMesh;
-import com.jme3.vulkan.mesh.CommonAttributes;
-import com.jme3.vulkan.mesh.MeshBuffers;
-import com.jme3.vulkan.mesh.VertexAttr;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.mesh.BasicMesh;
+import com.jme3.mesh.CommonAttributes;
+import com.jme3.mesh.MeshBuffers;
+import com.jme3.mesh.VertexAttr;
 import com.jme3.vulkan.pipeline.Topology;
 
 /**

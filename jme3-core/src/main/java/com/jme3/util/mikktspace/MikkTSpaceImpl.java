@@ -34,10 +34,10 @@ package com.jme3.util.mikktspace;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.math.Vector4f;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.util.struct.ValueArray;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.mesh.CommonAttributes;
+import com.jme3.mesh.IdxBuffer;
+import com.jme3.mesh.CommonAttributes;
 
 /**
  *

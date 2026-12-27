@@ -38,9 +38,9 @@ import com.jme3.font.BitmapText;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.debug.Grid;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.shape.Grid;
+import com.jme3.mesh.shape.Sphere;
 
 import java.util.Locale;
 

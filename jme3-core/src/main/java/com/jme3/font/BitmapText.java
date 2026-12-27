@@ -34,8 +34,9 @@ package com.jme3.font;
 import com.jme3.font.BitmapFont.Align;
 import com.jme3.font.BitmapFont.VAlign;
 import com.jme3.math.ColorRGBA;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.scene.AbstractNodeType;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.scene.AbstractNodeType;
+import com.jme3.scene.Scene;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,9 +44,9 @@ import java.util.regex.Pattern;
 /**
  * Node type that makes a node display text. Each page of the font is drawn by a child node
  * created when this type is assigned, so the text node should be destroyed with
- * {@link com.jme3.vulkan.scene.Scene#destroyTree(int)} to also destroy the pages.
+ * {@link Scene#destroyTree(int)} to also destroy the pages.
  *
- * <p>The page meshes are rebuilt during {@link com.jme3.vulkan.scene.Scene#update(float)}
+ * <p>The page meshes are rebuilt during {@link Scene#update(float)}
  * after the text changes.</p>
  *
  * @author YongHoon

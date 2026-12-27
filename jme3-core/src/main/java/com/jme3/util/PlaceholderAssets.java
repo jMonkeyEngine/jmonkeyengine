@@ -36,15 +36,15 @@ import com.jme3.asset.TextureKey;
 import com.jme3.audio.AudioBuffer;
 import com.jme3.audio.AudioData;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.image.ColorSpace;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.material.experimental.UnshadedTechnique;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.scene.properties.BaseColor;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.formats.Format;
+import com.jme3.material.unshaded.UnshadedTechnique;
+import com.jme3.scene.Node;
+import com.jme3.scene.Scene;
+import com.jme3.scene.properties.BaseColor;
 
 import java.nio.ByteBuffer;
 

@@ -1,8 +1,8 @@
 package com.jme3.opengl;
 
-import com.jme3.vulkan.descriptors.BufferArtifact;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.Sampler;
+import com.jme3.descriptors.BufferArtifact;
+import com.jme3.image.EngineImage;
+import com.jme3.image.Sampler;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.opengl.ARBInstancedArrays;

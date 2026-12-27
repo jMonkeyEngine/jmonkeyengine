@@ -31,12 +31,11 @@
  */
 package com.jme3.system.lwjgl;
 
-import com.jme3.app.Application;
 import com.jme3.asset.AssetManager;
-import com.jme3.window.input.JoyInput;
-import com.jme3.window.input.KeyInput;
-import com.jme3.window.input.MouseInput;
-import com.jme3.window.input.TouchInput;
+import com.jme3.input.JoyInput;
+import com.jme3.input.KeyInput;
+import com.jme3.input.MouseInput;
+import com.jme3.input.TouchInput;
 import com.jme3.input.lwjgl.SdlEventListener;
 import com.jme3.input.lwjgl.SdlJoystickInput;
 import com.jme3.input.lwjgl.SdlKeyInput;
@@ -65,7 +64,7 @@ import com.jme3.texture.Image.Format;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.image.ColorSpace;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.SafeArrayList;
 

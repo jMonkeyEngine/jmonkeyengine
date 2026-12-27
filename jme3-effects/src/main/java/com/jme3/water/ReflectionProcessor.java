@@ -33,7 +33,7 @@ package com.jme3.water;
 
 import com.jme3.math.Plane;
 import com.jme3.profile.AppProfiler;
-import com.jme3.renderer.camera.Camera;
+import com.jme3.camera.Camera;
 import com.jme3.renderer.ViewPort;
 import com.jme3.texture.FrameBuffer;
 

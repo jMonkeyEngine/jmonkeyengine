@@ -1,12 +1,12 @@
 package com.jme3.util.struct;
 
 import com.jme3.math.FastMath;
-import com.jme3.vulkan.buffer.BufferCopy;
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.commands.OpLocation;
-import com.jme3.vulkan.commands.Commands;
+import com.jme3.buffer.BufferCopy;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.commands.OpLocation;
+import com.jme3.commands.Commands;
 
 import java.util.Iterator;
 import java.util.function.IntFunction;

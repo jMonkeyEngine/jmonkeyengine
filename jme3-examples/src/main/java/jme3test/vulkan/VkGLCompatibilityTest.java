@@ -1,6 +1,6 @@
 package jme3test.vulkan;
 
-import com.jme3.app.FlyCamAppState;
+import com.jme3.camera.FlyCamAppState;
 import com.jme3.system.AppSettings;
 import com.jme3.system.vulkan.LwjglVulkanContext;
 

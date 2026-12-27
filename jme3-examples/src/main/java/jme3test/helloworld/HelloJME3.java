@@ -34,11 +34,11 @@ package jme3test.helloworld;
 
 import com.jme3.example.SimpleApplication;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.shape.Box;
-import com.jme3.vulkan.material.experimental.UnshadedTechnique;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.vulkan.scene.properties.BaseColor;
-import com.jme3.window.AppRunner;
+import com.jme3.mesh.shape.Box;
+import com.jme3.material.unshaded.UnshadedTechnique;
+import com.jme3.scene.Node;
+import com.jme3.scene.properties.BaseColor;
+import com.jme3.app.AppRunner;
 
 /** Sample 1 - how to get started with the most simple JME 3 application.
  * Display a blue 3D cube and view from all sides by

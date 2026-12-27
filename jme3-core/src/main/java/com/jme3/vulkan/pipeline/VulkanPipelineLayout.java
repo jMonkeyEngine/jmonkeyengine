@@ -1,20 +1,20 @@
 package com.jme3.vulkan.pipeline;
 
-import com.jme3.vulkan.material.experimental.PipelineKey;
-import com.jme3.vulkan.material.shader.ShaderModule;
-import com.jme3.vulkan.pipeline.graphics.GraphicsPipeline;
+import com.jme3.descriptors.DescriptorSetLayout;
+import com.jme3.material.PipelineKey;
+import com.jme3.shader.Shader;
+import com.jme3.shader.ShaderModule;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.descriptors.DescriptorSetLayout;
+import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
+import com.jme3.vulkan.pipeline.graphics.GraphicsPipeline;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkPipelineLayoutCreateInfo;
 import org.lwjgl.vulkan.VkPushConstantRange;
 
 import java.nio.LongBuffer;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 import static com.jme3.vulkan.VulkanUtils.check;
@@ -35,17 +35,17 @@ public class VulkanPipelineLayout implements PipelineLayout {
     /**
      * @param device device to create the layout on
      * @param setLayouts descriptor set layouts ordered by set number, without gaps, e.g. a
-     *                   shader's {@link com.jme3.vulkan.shadergen.Shader#getSetLayouts() set layouts}
+     *                   shader's {@link Shader#getSetLayouts() set layouts}
      * @param pushConstants push constant ranges, e.g. a shader's
-     *                      {@link com.jme3.vulkan.shadergen.Shader#getPushConstantRanges() ranges}
+     *                      {@link Shader#getPushConstantRanges() ranges}
      * @throws IllegalArgumentException if a set layout is null, there are more set layouts than the
      *                                  device can bind, a push constant range goes past the device's
      *                                  {@code maxPushConstantsSize}, or two ranges share a stage
      */
     public VulkanPipelineLayout(LogicalDevice<?> device, List<DescriptorSetLayout> setLayouts, List<PushConstantRange> pushConstants) {
         this.device = device;
-        this.setLayouts = Collections.unmodifiableList(new ArrayList<>(setLayouts));
-        this.pushConstants = Collections.unmodifiableList(new ArrayList<>(pushConstants));
+        this.setLayouts = List.copyOf(setLayouts);
+        this.pushConstants = List.copyOf(pushConstants);
         validate();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             LongBuffer layoutBuf = stack.mallocLong(this.setLayouts.size());
@@ -58,7 +58,7 @@ public class VulkanPipelineLayout implements PipelineLayout {
             if (!this.pushConstants.isEmpty()) {
                 VkPushConstantRange.Buffer ranges = VkPushConstantRange.malloc(this.pushConstants.size(), stack);
                 for (PushConstantRange r : this.pushConstants) {
-                    r.fill(ranges.get());
+                    ranges.get().set(VulkanEnums.instance.getShaderStageFlag(r.getStages()), r.getOffset(), r.getSize());
                 }
                 create.pPushConstantRanges(ranges.flip());
             }

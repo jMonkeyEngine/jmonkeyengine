@@ -6,18 +6,18 @@ import com.jme3.util.AbstractNativeBuilder;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.ColorSpace;
-import com.jme3.vulkan.MemoryProp;
+import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.buffer.SharingMode;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.commands.CommandBuffer;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.ColorSwizzle;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageView;
-import com.jme3.vulkan.images.newimage.VulkanImageView;
-import com.jme3.vulkan.images.newimage.QueueOwnership;
+import com.jme3.formats.Format;
+import com.jme3.image.ColorSwizzle;
+import com.jme3.image.EngineImage;
+import com.jme3.image.ImageView;
+import com.jme3.image.VulkanImageView;
+import com.jme3.image.QueueOwnership;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.sync.BinarySemaphore;
 import com.jme3.vulkan.sync.VulkanBinarySemaphore;
@@ -471,7 +471,7 @@ public class Swapchain implements Destructable {
                     .imageColorSpace(selectedFormat.colorSpace())
                     .imageExtent(selectedExtent)
                     .imageArrayLayers(imageLayers)
-                    .imageUsage(imageUsage.bits())
+                    .imageUsage(VulkanEnums.instance.getImageRoleFlag(imageUsage))
                     .preTransform(caps.currentTransform())
                     .compositeAlpha(CompositeAlpha.Opaque.bits())
                     .presentMode(selectedMode.getEnum())

@@ -1,7 +1,7 @@
 package com.jme3.util.destruction;
 
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.concurrent.Access;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.memory.MemAccess;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.sync.TimelineSemaphore;
 import com.jme3.vulkan.util.Flag;
@@ -249,7 +249,7 @@ public class ResourceLifecycle {
     /**
      * Inserts a wait on {@code cmd} for every previously recorded access that
      * {@code access} would race with. Must be called while {@code cmd} is being
-     * recorded, before it is submitted, and before {@link #recordDeviceAccess(CommandBuffer, Access)}
+     * recorded, before it is submitted, and before {@link #recordDeviceAccess(CommandBuffer, MemAccess)}
      * is called for this same access.
      * <p>
      * Reads never wait on other reads, so independent command buffers that only read the
@@ -261,7 +261,7 @@ public class ResourceLifecycle {
      * @param access the kind of access {@code cmd} will perform
      * @param stageMask pipeline stage(s) of {@code cmd} that perform the access
      */
-    public void awaitPreviousAccesses(CommandBuffer cmd, Access access, Flag<PipelineStage> stageMask) {
+    public void awaitPreviousAccesses(CommandBuffer cmd, MemAccess access, Flag<PipelineStage> stageMask) {
         pruneCompletedDeviceAccesses();
         if (pendingDeviceWrite != null) {
             cmd.await(pendingDeviceWrite, stageMask);
@@ -279,7 +279,7 @@ public class ResourceLifecycle {
      * @param cmd command buffer that just accessed the resource
      * @param access the kind of access {@code cmd} performed
      */
-    public void recordDeviceAccess(CommandBuffer cmd, Access access) {
+    public void recordDeviceAccess(CommandBuffer cmd, MemAccess access) {
         pruneCompletedDeviceAccesses();
         TimelineSemaphore.SignalEvent signal = cmd.getCompletionSignal().createEvent();
         if (access.isWrite()) {

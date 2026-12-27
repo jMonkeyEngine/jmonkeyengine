@@ -1,8 +1,8 @@
 package com.jme3.opengl;
 
-import com.jme3.vulkan.descriptors.AbstractDescriptorSet;
-import com.jme3.vulkan.descriptors.BindingLogic;
-import com.jme3.vulkan.descriptors.DescriptorSetLayout;
+import com.jme3.descriptors.AbstractDescriptorSet;
+import com.jme3.descriptors.BindingLogic;
+import com.jme3.descriptors.DescriptorSetLayout;
 
 import java.util.HashMap;
 import java.util.List;

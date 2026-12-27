@@ -1,16 +1,17 @@
 package com.jme3.shadow;
 
-import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.shadergen.*;
-import com.jme3.vulkan.shadergen.impl.PBR;
-import com.jme3.vulkan.shadergen.vars.*;
+import com.jme3.material.InstancedShader;
+import com.jme3.shader.ShaderStage;
+import com.jme3.shader.*;
+import com.jme3.shader.vars.*;
+import com.jme3.material.pbr.PBR;
 
-import static com.jme3.vulkan.shadergen.struct.ShaderStructs.var;
+import static com.jme3.shader.struct.ShaderStructs.var;
 
 /**
  * The {@link PBR} shader, with entry points rendering shadows. Nodes cast shadows with the
  * {@value ShadowLibrary#PRE_SHADOW} entry points, which are PBR's own
- * {@link com.jme3.vulkan.shadergen.impl.InstancedShader#DEPTH depth} entry points, and receive them
+ * {@link InstancedShader#DEPTH depth} entry points, and receive them
  * with the {@value ShadowLibrary#POST_SHADOW} entry points, which read instances as the default
  * ones do and compute shadows with the {@link #getShadows() shadow library}.
  * <p>

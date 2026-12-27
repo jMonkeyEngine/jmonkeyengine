@@ -1,10 +1,10 @@
 package com.jme3.vulkan.pipeline.graphics;
 
+import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.pipeline.BlendFactor;
 import com.jme3.vulkan.pipeline.BlendOp;
 import com.jme3.vulkan.pipeline.ColorComponent;
 import com.jme3.vulkan.util.Flag;
-import com.jme3.vulkan.util.IntEnum;
 import org.lwjgl.vulkan.VkPipelineColorBlendAttachmentState;
 
 import java.util.Objects;
@@ -27,12 +27,12 @@ public class ColorBlendAttachment implements Cloneable {
     }
 
     private Flag<ColorComponent> writeMask = ColorComponent.All;
-    private IntEnum<BlendFactor> srcColorFactor = BlendFactor.One;
-    private IntEnum<BlendFactor> dstColorFactor = BlendFactor.Zero;
-    private IntEnum<BlendFactor> srcAlphaFactor = BlendFactor.One;
-    private IntEnum<BlendFactor> dstAlphaFactor = BlendFactor.Zero;
-    private IntEnum<BlendOp> colorBlend = BlendOp.Add;
-    private IntEnum<BlendOp> alphaBlend = BlendOp.Add;
+    private BlendFactor srcColorFactor = BlendFactor.One;
+    private BlendFactor dstColorFactor = BlendFactor.Zero;
+    private BlendFactor srcAlphaFactor = BlendFactor.One;
+    private BlendFactor dstAlphaFactor = BlendFactor.Zero;
+    private BlendOp colorBlend = BlendOp.Add;
+    private BlendOp alphaBlend = BlendOp.Add;
     private boolean enabled = true;
 
     public ColorBlendAttachment() {
@@ -55,12 +55,12 @@ public class ColorBlendAttachment implements Cloneable {
         // factors and blend ops do not matter if blending is not enabled
         return enabled == that.enabled && (!enabled || (
                 Flag.equals(writeMask, that.writeMask)
-                && IntEnum.is(srcColorFactor, that.srcColorFactor)
-                && IntEnum.is(dstColorFactor, that.dstColorFactor)
-                && IntEnum.is(srcAlphaFactor, that.srcAlphaFactor)
-                && IntEnum.is(dstAlphaFactor, that.dstAlphaFactor)
-                && IntEnum.is(colorBlend, that.colorBlend)
-                && IntEnum.is(alphaBlend, that.alphaBlend)));
+                && srcColorFactor == that.srcColorFactor
+                && dstColorFactor == that.dstColorFactor
+                && srcAlphaFactor == that.srcAlphaFactor
+                && dstAlphaFactor == that.dstAlphaFactor
+                && colorBlend == that.colorBlend
+                && alphaBlend == that.alphaBlend));
     }
 
     @Override
@@ -79,13 +79,13 @@ public class ColorBlendAttachment implements Cloneable {
     }
 
     public void fill(VkPipelineColorBlendAttachmentState struct) {
-        struct.colorWriteMask(writeMask.bits())
-                .srcColorBlendFactor(srcColorFactor.getEnum())
-                .dstColorBlendFactor(dstColorFactor.getEnum())
-                .srcAlphaBlendFactor(srcAlphaFactor.getEnum())
-                .dstAlphaBlendFactor(dstAlphaFactor.getEnum())
-                .colorBlendOp(colorBlend.getEnum())
-                .alphaBlendOp(alphaBlend.getEnum())
+        struct.colorWriteMask(VulkanEnums.instance.getColorComponentFlag(writeMask))
+                .srcColorBlendFactor(srcColorFactor.getEnum(VulkanEnums.instance))
+                .dstColorBlendFactor(dstColorFactor.getEnum(VulkanEnums.instance))
+                .srcAlphaBlendFactor(srcAlphaFactor.getEnum(VulkanEnums.instance))
+                .dstAlphaBlendFactor(dstAlphaFactor.getEnum(VulkanEnums.instance))
+                .colorBlendOp(colorBlend.getEnum(VulkanEnums.instance))
+                .alphaBlendOp(alphaBlend.getEnum(VulkanEnums.instance))
                 .blendEnable(enabled);
     }
 
@@ -149,42 +149,42 @@ public class ColorBlendAttachment implements Cloneable {
         this.writeMask = writeMask;
     }
 
-    public void setSrcFactor(IntEnum<BlendFactor> srcFactor) {
+    public void setSrcFactor(BlendFactor srcFactor) {
         setSrcColorFactor(srcFactor);
         setSrcAlphaFactor(srcFactor);
     }
 
-    public void setDstFactor(IntEnum<BlendFactor> dstFactor) {
+    public void setDstFactor(BlendFactor dstFactor) {
         setDstColorFactor(dstFactor);
         setDstAlphaFactor(dstFactor);
     }
 
-    public void setSrcColorFactor(IntEnum<BlendFactor> srcColorFactor) {
+    public void setSrcColorFactor(BlendFactor srcColorFactor) {
         this.srcColorFactor = srcColorFactor;
     }
 
-    public void setDstColorFactor(IntEnum<BlendFactor> dstColorFactor) {
+    public void setDstColorFactor(BlendFactor dstColorFactor) {
         this.dstColorFactor = dstColorFactor;
     }
 
-    public void setSrcAlphaFactor(IntEnum<BlendFactor> srcAlphaFactor) {
+    public void setSrcAlphaFactor(BlendFactor srcAlphaFactor) {
         this.srcAlphaFactor = srcAlphaFactor;
     }
 
-    public void setDstAlphaFactor(IntEnum<BlendFactor> dstAlphaFactor) {
+    public void setDstAlphaFactor(BlendFactor dstAlphaFactor) {
         this.dstAlphaFactor = dstAlphaFactor;
     }
 
-    public void setBlend(IntEnum<BlendOp> blend) {
+    public void setBlend(BlendOp blend) {
         setColorBlend(blend);
         setAlphaBlend(blend);
     }
 
-    public void setColorBlend(IntEnum<BlendOp> colorBlend) {
+    public void setColorBlend(BlendOp colorBlend) {
         this.colorBlend = colorBlend;
     }
 
-    public void setAlphaBlend(IntEnum<BlendOp> alphaBlend) {
+    public void setAlphaBlend(BlendOp alphaBlend) {
         this.alphaBlend = alphaBlend;
     }
 
@@ -196,27 +196,27 @@ public class ColorBlendAttachment implements Cloneable {
         return writeMask;
     }
 
-    public IntEnum<BlendFactor> getSrcColorFactor() {
+    public BlendFactor getSrcColorFactor() {
         return srcColorFactor;
     }
 
-    public IntEnum<BlendFactor> getDstColorFactor() {
+    public BlendFactor getDstColorFactor() {
         return dstColorFactor;
     }
 
-    public IntEnum<BlendFactor> getSrcAlphaFactor() {
+    public BlendFactor getSrcAlphaFactor() {
         return srcAlphaFactor;
     }
 
-    public IntEnum<BlendFactor> getDstAlphaFactor() {
+    public BlendFactor getDstAlphaFactor() {
         return dstAlphaFactor;
     }
 
-    public IntEnum<BlendOp> getColorBlend() {
+    public BlendOp getColorBlend() {
         return colorBlend;
     }
 
-    public IntEnum<BlendOp> getAlphaBlend() {
+    public BlendOp getAlphaBlend() {
         return alphaBlend;
     }
 

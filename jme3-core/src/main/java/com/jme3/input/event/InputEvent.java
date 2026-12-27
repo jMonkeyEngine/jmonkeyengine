@@ -31,7 +31,7 @@
  */
 package com.jme3.input.event;
 
-import com.jme3.window.input.InputType;
+import com.jme3.input.InputType;
 
 /**
  * An abstract input event.

@@ -1,7 +1,7 @@
 package com.jme3.opengl;
 
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.descriptors.DescriptorSetLayout;
+import com.jme3.descriptors.DescriptorSetLayout;
 
 import java.util.Collections;
 import java.util.Map;

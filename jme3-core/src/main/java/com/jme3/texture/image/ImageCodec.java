@@ -33,7 +33,7 @@ package com.jme3.texture.image;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.formats.Format;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

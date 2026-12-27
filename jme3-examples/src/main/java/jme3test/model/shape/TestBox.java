@@ -33,7 +33,7 @@
 package jme3test.model.shape;
 
 import com.jme3.material.Material;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 public class TestBox extends SimpleApplication {
 

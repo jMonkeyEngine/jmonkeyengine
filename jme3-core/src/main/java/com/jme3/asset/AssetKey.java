@@ -32,8 +32,8 @@
 package com.jme3.asset;
 
 import com.jme3.export.*;
-import com.jme3.vulkan.compile.Final;
-import com.jme3.vulkan.compile.FinalWriter;
+import com.jme3.util.compile.Final;
+import com.jme3.util.compile.FinalWriter;
 
 import java.io.IOException;
 import java.net.URI;

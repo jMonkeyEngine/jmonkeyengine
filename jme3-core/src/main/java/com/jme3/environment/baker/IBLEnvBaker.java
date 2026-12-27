@@ -32,7 +32,7 @@
 package com.jme3.environment.baker;
 
 import com.jme3.texture.Texture;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.commands.CommandBuffer;
 
 /**
  * An environment baker, but this one is for Image Based Lighting: it bakes the specular and

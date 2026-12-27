@@ -36,11 +36,11 @@ import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.profile.AppProfiler;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.Texture2D;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 
 /**
  * Demonstrates rendering to multiple texture targets of a single FrameBuffer.

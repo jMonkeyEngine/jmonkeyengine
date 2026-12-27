@@ -33,12 +33,12 @@ package com.jme3.environment.baker;
 
 import com.jme3.backend.Engine;
 import com.jme3.texture.Texture;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.material.experimental.PipelineKey;
-import com.jme3.vulkan.material.shader.ShaderModule;
+import com.jme3.image.EngineImage;
+import com.jme3.material.PipelineKey;
+import com.jme3.shader.ShaderModule;
 import com.jme3.vulkan.pipeline.CompareOp;
 import com.jme3.vulkan.pipeline.CullMode;
 import com.jme3.vulkan.pipeline.Pipeline;

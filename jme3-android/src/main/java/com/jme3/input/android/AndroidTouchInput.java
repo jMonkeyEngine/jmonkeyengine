@@ -37,7 +37,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import com.jme3.input.RawInputListener;
-import com.jme3.window.input.TouchInput;
+import com.jme3.input.TouchInput;
 import com.jme3.input.event.InputEvent;
 import com.jme3.input.event.KeyInputEvent;
 import com.jme3.input.event.MouseButtonEvent;

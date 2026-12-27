@@ -5,13 +5,13 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.shadow.AbstractShadowRenderer;
 import com.jme3.shadow.ShadowLibrary;
 import com.jme3.shadow.ShadowViewPort;
-import com.jme3.vulkan.commands.CommandBuffer;
+import com.jme3.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.material.experimental.PBRTechnique;
-import com.jme3.vulkan.material.experimental.RenderKey;
+import com.jme3.material.pbr.PBRTechnique;
+import com.jme3.material.RenderKey;
 import com.jme3.vulkan.render.RenderList;
-import com.jme3.vulkan.scene.Scene;
-import com.jme3.vulkan.shadergen.impl.PBR;
+import com.jme3.scene.Scene;
+import com.jme3.material.pbr.PBR;
 
 import java.util.List;
 

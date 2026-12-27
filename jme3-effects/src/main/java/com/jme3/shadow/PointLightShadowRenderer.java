@@ -33,9 +33,9 @@ package com.jme3.shadow;
 
 import com.jme3.light.Light;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.renderer.camera.PerspectiveCamera;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.camera.Camera;
+import com.jme3.camera.PerspectiveCamera;
+import com.jme3.scene.Scene;
 
 /**
  * Renders shadows for a point light. This renderer uses six cameras,

@@ -1,14 +1,15 @@
 package com.jme3.shadow;
 
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.descriptors.DescriptorSetKeys;
-import com.jme3.vulkan.material.experimental.PipelineKey;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.descriptors.DescriptorSetKeys;
+import com.jme3.material.AbstractShadingTechnique;
+import com.jme3.material.PipelineKey;
 import com.jme3.vulkan.pipeline.CompareOp;
 import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.vulkan.pipeline.graphics.DepthTest;
-import com.jme3.vulkan.shadergen.Shader;
-import com.jme3.vulkan.shadergen.Specialization;
-import com.jme3.vulkan.shadergen.SpecializationTarget;
+import com.jme3.shader.Shader;
+import com.jme3.shader.Specialization;
+import com.jme3.shader.SpecializationTarget;
 
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -72,7 +73,7 @@ public final class ShadowPass {
     /**
      * Gets the renderer's settings that {@link #setupCasterPipeline} applies, to tell apart the
      * cached render keys of casters (see
-     * {@link com.jme3.vulkan.material.experimental.AbstractShadingTechnique#getKeyContext}).
+     * {@link AbstractShadingTechnique#getKeyContext}).
      *
      * @return comparable caster settings
      */
@@ -83,7 +84,7 @@ public final class ShadowPass {
     /**
      * Gets the renderer's settings that {@link #specializeReceivers} applies, to tell apart the
      * cached render keys of receivers (see
-     * {@link com.jme3.vulkan.material.experimental.AbstractShadingTechnique#getKeyContext}).
+     * {@link AbstractShadingTechnique#getKeyContext}).
      *
      * @return comparable receiver settings
      */

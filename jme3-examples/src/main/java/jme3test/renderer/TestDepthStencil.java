@@ -32,18 +32,18 @@
 
 package jme3test.renderer;
 
-import com.jme3.window.input.KeyInput;
+import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.material.Material;
 import com.jme3.material.RenderState;
 import com.jme3.renderer.ViewPort;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.Sphere;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.FrameBuffer.FrameBufferTarget;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 
 public class TestDepthStencil extends SimpleApplication {
 

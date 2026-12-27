@@ -1,7 +1,7 @@
 package com.jme3.opengl;
 
-import com.jme3.vulkan.alloc.BufferType;
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.buffer.BufferType;
+import com.jme3.buffer.GpuBuffer;
 import com.jme3.vulkan.util.Flag;
 
 import static org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER;

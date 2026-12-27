@@ -1,5 +1,6 @@
 package com.jme3.vulkan.pass;
 
+import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.pipeline.Access;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.util.Flag;
@@ -34,10 +35,10 @@ public class SubpassDependency {
     public void fillStruct(VkSubpassDependency struct) {
         struct.srcSubpass(srcSubpass != null ? srcSubpass.getPosition() : VK10.VK_SUBPASS_EXTERNAL)
                 .dstSubpass(dstSubpass != null ? dstSubpass.getPosition() : VK10.VK_SUBPASS_EXTERNAL)
-                .srcStageMask(srcStageMask.bits())
-                .srcAccessMask(srcAccessMask.bits())
-                .dstStageMask(dstStageMask.bits())
-                .dstAccessMask(dstAccessMask.bits());
+                .srcStageMask(VulkanEnums.instance.getPipelineStageFlag(srcStageMask))
+                .srcAccessMask(VulkanEnums.instance.getAccessFlag(srcAccessMask))
+                .dstStageMask(VulkanEnums.instance.getPipelineStageFlag(dstStageMask))
+                .dstAccessMask(VulkanEnums.instance.getAccessFlag(dstAccessMask));
     }
 
     public void setSrcStageMask(Flag<PipelineStage> srcStageMask) {

@@ -34,10 +34,9 @@ package com.jme3.input;
 import com.jme3.input.controls.*;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.vulkan.scene.Control;
-import com.jme3.vulkan.scene.Node;
-import com.jme3.window.input.MouseInput;
+import com.jme3.camera.Camera;
+import com.jme3.scene.controls.Control;
+import com.jme3.scene.Node;
 
 /**
  * A camera that follows a node and can turn around it by dragging the mouse.

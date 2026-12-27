@@ -34,7 +34,7 @@ package com.jme3.texture.plugins.ktx;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.GlTexture;
 import com.jme3.vulkan.OpenGLEnums;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.formats.Format;
 
 import java.io.*;
 import java.nio.ByteBuffer;

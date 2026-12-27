@@ -1,24 +1,28 @@
 package com.jme3.vulkan.commands;
 
-import com.jme3.scene.Mesh;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.commands.CommandCycleListener;
+import com.jme3.commands.CommandPool;
+import com.jme3.commands.OpLocation;
+import com.jme3.mesh.Mesh;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
-import com.jme3.vulkan.MemoryProp;
+import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanEnums;
-import com.jme3.vulkan.buffer.BufferCopy;
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.concurrent.Access;
-import com.jme3.vulkan.descriptors.DescriptorSet;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.BufferImageCopy;
-import com.jme3.vulkan.images.ImageCopy;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.material.shader.ShaderStage;
-import com.jme3.vulkan.mesh.VertexInput;
+import com.jme3.buffer.BufferCopy;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.mesh.IdxBuffer;
+import com.jme3.memory.MemAccess;
+import com.jme3.descriptors.DescriptorSet;
+import com.jme3.formats.Format;
+import com.jme3.image.BufferImageCopy;
+import com.jme3.image.ImageCopy;
+import com.jme3.image.EngineImage;
+import com.jme3.shader.ShaderStage;
+import com.jme3.mesh.VertexInput;
 import com.jme3.vulkan.pipeline.Pipeline;
 import com.jme3.vulkan.pipeline.PipelineStage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
@@ -128,8 +132,8 @@ public class VulkanCommandBuffer implements CommandBuffer {
                 }
                 vkCmdCopyBuffer(buffer, src.getHandle(), dst.getHandle(), vkCopy.flip());
             }
-            useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-            useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+            useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+            useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
             return OpLocation.Device;
         }
     }
@@ -141,14 +145,14 @@ public class VulkanCommandBuffer implements CommandBuffer {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkBufferMemoryBarrier.Buffer barrier = VkBufferMemoryBarrier.calloc(1, stack)
                     .sType$Default()
-                    .srcAccessMask(srcAccess.bits())
-                    .dstAccessMask(dstAccess.bits())
+                    .srcAccessMask(VulkanEnums.instance.getAccessFlag(srcAccess))
+                    .dstAccessMask(VulkanEnums.instance.getAccessFlag(dstAccess))
                     .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
                     .dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
                     .buffer(buffer.getHandle())
                     .offset(buffer.offset())
                     .size(buffer.capacity());
-            vkCmdPipelineBarrier(this.buffer, srcStages.bits(), dstStages.bits(), 0, null, barrier, null);
+            vkCmdPipelineBarrier(this.buffer, VulkanEnums.instance.getPipelineStageFlag(srcStages), VulkanEnums.instance.getPipelineStageFlag(dstStages), 0, null, barrier, null);
         }
     }
 
@@ -183,22 +187,22 @@ public class VulkanCommandBuffer implements CommandBuffer {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack)
                 .sType$Default()
-                .oldLayout(srcLayout.getEnum())
-                .newLayout(dstLayout.getEnum())
+                .oldLayout(srcLayout.getEnum(VulkanEnums.instance))
+                .newLayout(dstLayout.getEnum(VulkanEnums.instance))
                 .srcQueueFamilyIndex(transfer ? srcFamily : VK_QUEUE_FAMILY_IGNORED)
                 .dstQueueFamilyIndex(transfer ? dstFamily : VK_QUEUE_FAMILY_IGNORED)
                 .image(image.getHandle())
-                .srcAccessMask(acquire ? 0 : srcLayout.getAccessHint().bits())
-                .dstAccessMask(release ? 0 : dstLayout.getAccessHint().bits());
+                .srcAccessMask(acquire ? 0 : VulkanEnums.instance.getAccessFlag(srcLayout.getAccessHint()))
+                .dstAccessMask(release ? 0 : VulkanEnums.instance.getAccessFlag(dstLayout.getAccessHint()));
             barrier.subresourceRange()
                 .baseMipLevel(0)
                 .levelCount(image.getMipLevels())
                 .baseArrayLayer(0)
                 .layerCount(image.getArrayLayers())
-                .aspectMask(image.getFormat().getAspects().getImageAspect().bits());
-            vkCmdPipelineBarrier(buffer, waitStages.bits(), blockStages.bits(), 0, null, null, barrier);
+                .aspectMask(VulkanEnums.instance.getImageAspectFlag(image.getFormat().getAspects().getImageAspect()));
+            vkCmdPipelineBarrier(buffer, VulkanEnums.instance.getPipelineStageFlag(waitStages), VulkanEnums.instance.getPipelineStageFlag(blockStages), 0, null, null, barrier);
         }
-        useResource(image.getLifecycle(), Access.Write, waitStages.add(blockStages));
+        useResource(image.getLifecycle(), MemAccess.Write, waitStages.add(blockStages));
     }
 
     @Override
@@ -214,17 +218,17 @@ public class VulkanCommandBuffer implements CommandBuffer {
                     .mipLevel(r.getSrcMipLevel())
                     .baseArrayLayer(r.getSrcBaseLayer())
                     .layerCount(r.getLayerCount())
-                    .aspectMask(r.getAspects().bits());
+                    .aspectMask(VulkanEnums.instance.getImageAspectFlag(r.getAspects()));
                 c.dstSubresource()
                     .mipLevel(r.getDstMipLevel())
                     .baseArrayLayer(r.getDstBaseLayer())
                     .layerCount(r.getLayerCount())
-                    .aspectMask(r.getAspects().bits());
+                    .aspectMask(VulkanEnums.instance.getImageAspectFlag(r.getAspects()));
             }
-            vkCmdCopyImage(buffer, src.getHandle(), src.getLayout().getEnum(), dst.getHandle(), dst.getLayout().getEnum(), imgCopy.flip());
+            vkCmdCopyImage(buffer, src.getHandle(), src.getLayout().getEnum(VulkanEnums.instance), dst.getHandle(), dst.getLayout().getEnum(VulkanEnums.instance), imgCopy.flip());
         }
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
     }
 
     @Override
@@ -242,16 +246,16 @@ public class VulkanCommandBuffer implements CommandBuffer {
                 .mipLevel(r.getSrcMipLevel())
                 .baseArrayLayer(r.getSrcBaseLayer())
                 .layerCount(r.getLayerCount())
-                .aspectMask(r.getAspects().bits());
+                .aspectMask(VulkanEnums.instance.getImageAspectFlag(r.getAspects()));
             resolve.dstSubresource()
                 .mipLevel(r.getDstMipLevel())
                 .baseArrayLayer(r.getDstBaseLayer())
                 .layerCount(r.getLayerCount())
-                .aspectMask(r.getAspects().bits());
-            vkCmdResolveImage(buffer, src.getHandle(), src.getLayout().getEnum(), dst.getHandle(), dst.getLayout().getEnum(), resolve);
+                .aspectMask(VulkanEnums.instance.getImageAspectFlag(r.getAspects()));
+            vkCmdResolveImage(buffer, src.getHandle(), src.getLayout().getEnum(VulkanEnums.instance), dst.getHandle(), dst.getLayout().getEnum(VulkanEnums.instance), resolve);
         }
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
     }
 
     @Override
@@ -268,14 +272,14 @@ public class VulkanCommandBuffer implements CommandBuffer {
             return;
         }
         int layers = image.getArrayLayers();
-        int aspect = image.getFormat().getAspects().getImageAspect().bits();
+        int aspect = VulkanEnums.instance.getImageAspectFlag(image.getFormat().getAspects().getImageAspect());
         boolean volume = image.getType() == EngineImage.Type.ThreeDimensional;
         int layoutStages = stagesOf(layout), layoutAccess = accessOf(layout);
         int transferRead = VK_ACCESS_TRANSFER_READ_BIT, transferWrite = VK_ACCESS_TRANSFER_WRITE_BIT;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             // level 0 is the source of level 1; the others are overwritten, so their contents
             // need not be kept, but accesses of them in the image's layout must finish first
-            levelBarrier(stack, image, 0, 1, layout.getEnum(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            levelBarrier(stack, image, 0, 1, layout.getEnum(VulkanEnums.instance), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                     layoutAccess, transferRead, layoutStages, VK_PIPELINE_STAGE_TRANSFER_BIT, aspect);
             levelBarrier(stack, image, 1, levels - 1, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                     0, transferWrite, layoutStages, VK_PIPELINE_STAGE_TRANSFER_BIT, aspect);
@@ -299,10 +303,10 @@ public class VulkanCommandBuffer implements CommandBuffer {
                 d = nd;
             }
             // every level returns to the layout the image is tracked in
-            levelBarrier(stack, image, 0, levels, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layout.getEnum(),
+            levelBarrier(stack, image, 0, levels, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layout.getEnum(VulkanEnums.instance),
                     transferRead | transferWrite, layoutAccess, VK_PIPELINE_STAGE_TRANSFER_BIT, layoutStages, aspect);
         }
-        useResource(image.getLifecycle(), Access.ReadWrite, PipelineStage.Transfer);
+        useResource(image.getLifecycle(), MemAccess.ReadWrite, PipelineStage.Transfer);
     }
 
     private void levelBarrier(MemoryStack stack, EngineImage image, int baseLevel, int levelCount, int oldLayout,
@@ -330,7 +334,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
      *         does not say
      */
     private static int stagesOf(EngineImage.Layout layout) {
-        int stages = layout.getStageHint().bits();
+        int stages = VulkanEnums.instance.getPipelineStageFlag(layout.getStageHint());
         return stages != 0 ? stages : VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
     }
 
@@ -339,7 +343,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
      *         not say
      */
     private static int accessOf(EngineImage.Layout layout) {
-        int access = layout.getAccessHint().bits();
+        int access = VulkanEnums.instance.getAccessFlag(layout.getAccessHint());
         return access != 0 ? access : VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
     }
 
@@ -356,7 +360,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
                 .mipLevel(r.getImageMipLevel())
                 .baseArrayLayer(r.getImageBaseLayer())
                 .layerCount(r.getImageLayerCount())
-                .aspectMask(r.getAspects().bits());
+                .aspectMask(VulkanEnums.instance.getImageAspectFlag(r.getAspects()));
         }
         return bufImgCopy.flip();
     }
@@ -364,30 +368,30 @@ public class VulkanCommandBuffer implements CommandBuffer {
     @Override
     public void cmdCopy(GpuBuffer src, EngineImage dst, BufferImageCopy copy) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            vkCmdCopyBufferToImage(buffer, src.getHandle(), dst.getHandle(), dst.getLayout().getEnum(),
+            vkCmdCopyBufferToImage(buffer, src.getHandle(), dst.getHandle(), dst.getLayout().getEnum(VulkanEnums.instance),
                     populateBufferImageCopyInfo(stack, src.offset(), copy));
         }
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
     }
 
     @Override
     public void cmdCopy(EngineImage src, GpuBuffer dst, BufferImageCopy copy) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            vkCmdCopyImageToBuffer(buffer, src.getHandle(), src.getLayout().getEnum(), dst.getHandle(),
+            vkCmdCopyImageToBuffer(buffer, src.getHandle(), src.getLayout().getEnum(VulkanEnums.instance), dst.getHandle(),
                     populateBufferImageCopyInfo(stack, dst.offset(), copy));
         }
-        useResource(src.getLifecycle(), Access.Read, PipelineStage.Transfer);
-        useResource(dst.getLifecycle(), Access.Write, PipelineStage.Transfer);
+        useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
+        useResource(dst.getLifecycle(), MemAccess.Write, PipelineStage.Transfer);
     }
 
     @Override
     public void cmdBindPipeline(Pipeline pipeline) {
         if (pipeline instanceof Destructable) {
             // keeps the pipeline (and its layout) from being destroyed while this command buffer may use it
-            useResource(((Destructable)pipeline).getLifecycle(), Access.Read, PipelineStage.AllCommands);
+            useResource(((Destructable)pipeline).getLifecycle(), MemAccess.Read, PipelineStage.AllCommands);
         }
-        vkCmdBindPipeline(buffer, pipeline.getBindPoint().getEnum(), pipeline.getHandle());
+        vkCmdBindPipeline(buffer, pipeline.getBindPoint().getEnum(VulkanEnums.instance), pipeline.getHandle());
         boundPipeline = pipeline;
     }
 
@@ -427,7 +431,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
                     dynamicOffsets.put(offsets, 0, runOffsets).flip();
                     runBuffer = dynamicOffsets;
                 }
-                vkCmdBindDescriptorSets(buffer, boundPipeline.getBindPoint().getEnum(),
+                vkCmdBindDescriptorSets(buffer, boundPipeline.getBindPoint().getEnum(VulkanEnums.instance),
                         boundPipeline.getLayout().getHandle(), first, handles.flip(), runBuffer);
             }
         }
@@ -448,7 +452,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
         if (!data.isDirect()) {
             throw new IllegalArgumentException("Push constant data must be a direct buffer.");
         }
-        vkCmdPushConstants(buffer, boundPipeline.getLayout().getHandle(), stages.bits(), offset, data);
+        vkCmdPushConstants(buffer, boundPipeline.getLayout().getHandle(), VulkanEnums.instance.getShaderStageFlag(stages), offset, data);
     }
 
     @Override
@@ -464,12 +468,12 @@ public class VulkanCommandBuffer implements CommandBuffer {
                     if (nullBuffer == null) {
                         throw new IllegalArgumentException("Mesh lacks attributes the shader reads, but no null buffer was given.");
                     }
-                    useResource(nullBuffer.getLifecycle(), Access.Read, PipelineStage.VertexInput);
+                    useResource(nullBuffer.getLifecycle(), MemAccess.Read, PipelineStage.VertexInput);
                     handles.put(nullBuffer.getHandle());
                     offsets.put(nullBuffer.offset());
                     continue;
                 }
-                useResource(a.getBuffer().getLifecycle(), Access.Read, PipelineStage.VertexInput);
+                useResource(a.getBuffer().getLifecycle(), MemAccess.Read, PipelineStage.VertexInput);
                 handles.put(a.getBuffer().getHandle());
                 offsets.put(a.absoluteOffset());
             }
@@ -494,7 +498,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
             // checked before recording, since a bad range would only fail on the GPU
             int count = idx.getIndexCount(lod), first = idx.getFirstIndex(lod);
             GpuBuffer b = idx.getBuffer();
-            useResource(b.getLifecycle(), Access.Read, PipelineStage.VertexInput);
+            useResource(b.getLifecycle(), MemAccess.Read, PipelineStage.VertexInput);
             vkCmdBindIndexBuffer(buffer, b.getHandle(), b.offset(), idx.getIndexType().getEnum(VulkanEnums.instance));
             vkCmdDrawIndexed(buffer, count, instances, first, 0, 0);
         } else {
@@ -606,7 +610,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void useResource(ResourceLifecycle lifecycle, Access access, Flag<PipelineStage> stageMask) {
+    public void useResource(ResourceLifecycle lifecycle, MemAccess access, Flag<PipelineStage> stageMask) {
         if (isExecuting()) {
             throw new IllegalStateException("Buffer is executing.");
         }
@@ -685,7 +689,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
             LongBuffer payloadBuf = stack.mallocLong(waits.size());
             for (WaitSync w : waits) {
                 waitBuf.put(w.semaphore.getSemaphoreObject());
-                dstStages.put(w.stageMask.bits());
+                dstStages.put(VulkanEnums.instance.getPipelineStageFlag(w.stageMask));
                 payloadBuf.put(w.payload);
             }
             info.waitSemaphoreCount(waits.size())
@@ -826,9 +830,9 @@ public class VulkanCommandBuffer implements CommandBuffer {
     private static class PendingAccess {
 
         public final ResourceLifecycle lifecycle;
-        public final Access access;
+        public final MemAccess access;
 
-        public PendingAccess(ResourceLifecycle lifecycle, Access access) {
+        public PendingAccess(ResourceLifecycle lifecycle, MemAccess access) {
             this.lifecycle = lifecycle;
             this.access = access;
         }

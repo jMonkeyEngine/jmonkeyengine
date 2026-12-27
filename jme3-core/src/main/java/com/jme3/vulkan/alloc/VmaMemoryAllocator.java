@@ -1,21 +1,23 @@
 package com.jme3.vulkan.alloc;
 
+import com.jme3.buffer.BufferType;
+import com.jme3.memory.MemoryAllocator;
 import com.jme3.math.IntVector;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.FormatFeature;
 import com.jme3.vulkan.VulkanEnums;
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
 import com.jme3.vulkan.buffer.SharingMode;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.commands.CommandCycleListener;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.commands.CommandCycleListener;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.images.newimage.EngineImage;
-import com.jme3.vulkan.images.newimage.ImageInfo;
-import com.jme3.vulkan.images.newimage.QueueOwnership;
-import com.jme3.vulkan.MemoryProp;
+import com.jme3.formats.Format;
+import com.jme3.image.EngineImage;
+import com.jme3.image.ImageInfo;
+import com.jme3.image.QueueOwnership;
+import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.util.Flag;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -100,7 +102,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
             VkBufferCreateInfo bufCreate = VkBufferCreateInfo.calloc(stack)
                     .sType$Default()
                     .size(capacity)
-                    .usage(roles.bits());
+                    .usage(VulkanEnums.instance.getBufferRoleFlag(roles));
             VmaAllocationCreateInfo allocCreate = VmaAllocationCreateInfo.calloc(stack)
                     .usage(allocUsage.getEnum())
                     .flags(allocFlags.bits());
@@ -175,15 +177,15 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkImageCreateInfo imgCreate = VkImageCreateInfo.calloc(stack)
                 .sType$Default()
-                .flags(copy.getCreateFlags().bits())
-                .imageType(copy.getType().getEnum())
+                .flags(VulkanEnums.instance.getImageCreateFlag(copy.getCreateFlags()))
+                .imageType(copy.getType().getEnum(VulkanEnums.instance))
                 .format(copy.getFormat().getEnum(VulkanEnums.instance))
                 .samples(copy.getSamples())
                 .mipLevels(copy.getMipLevels())
                 .arrayLayers(copy.getArrayLayers())
-                .usage(copy.getRoles().bits())
-                .tiling(copy.getTiling().getEnum())
-                .initialLayout(copy.getLayout().getEnum())
+                .usage(VulkanEnums.instance.getImageRoleFlag(copy.getRoles()))
+                .tiling(copy.getTiling().getEnum(VulkanEnums.instance))
+                .initialLayout(copy.getLayout().getEnum(VulkanEnums.instance))
                 .sharingMode(SharingMode.Exclusive.getEnum());
             imgCreate.extent().set(copy.getSize().x, copy.getSize().y, copy.getSize().z);
             VmaAllocationCreateInfo allocCreate = VmaAllocationCreateInfo.calloc(stack)
@@ -219,7 +221,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 IntBuffer memPropBuf = stack.mallocInt(1);
                 vmaGetAllocationMemoryProperties(allocator, alloc, memPropBuf);
-                memProps = Flag.of(memPropBuf.get(0));
+                memProps = VulkanEnums.instance.getMemoryProps(memPropBuf.get(0));
                 // Mapping an AUTO*-usage allocation that wasn't created with one of these
                 // flags is undefined per VMA's contract, even if the memory type VMA chose
                 // happens to also be host-visible.
@@ -309,7 +311,7 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 IntBuffer memPropBuf = stack.mallocInt(1);
                 vmaGetAllocationMemoryProperties(allocator, alloc, memPropBuf);
-                memProps = Flag.of(memPropBuf.get(0));
+                memProps = VulkanEnums.instance.getMemoryProps(memPropBuf.get(0));
             }
             lifecycle = new ResourceLifecycle(this, () -> vmaDestroyImage(allocator, image, alloc));
             VmaMemoryAllocator.this.lifecycle.addDependent(lifecycle);

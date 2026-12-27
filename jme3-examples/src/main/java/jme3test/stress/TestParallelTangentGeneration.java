@@ -34,7 +34,7 @@ package jme3test.stress;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.Sphere;
 
 public class TestParallelTangentGeneration {
 

@@ -1,23 +1,14 @@
 package com.jme3.vulkan.pipeline;
 
-import com.jme3.vulkan.util.IntEnum;
+import com.jme3.formats.EnumInterpreter;
 
-import static org.lwjgl.vulkan.VK10.*;
+public enum PipelineBindPoint {
 
-public enum PipelineBindPoint implements IntEnum<PipelineBindPoint> {
+    Graphics,
+    Compute;
 
-    Graphics(VK_PIPELINE_BIND_POINT_GRAPHICS),
-    Compute(VK_PIPELINE_BIND_POINT_COMPUTE);
-
-    private final int vkEnum;
-
-    PipelineBindPoint(int vkEnum) {
-        this.vkEnum = vkEnum;
-    }
-
-    @Override
-    public int getEnum() {
-        return vkEnum;
+    public int getEnum(EnumInterpreter interpreter) {
+        return interpreter.getPipelineBindPointEnum(this);
     }
 
 }

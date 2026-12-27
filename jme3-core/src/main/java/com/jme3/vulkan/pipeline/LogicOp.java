@@ -1,37 +1,28 @@
 package com.jme3.vulkan.pipeline;
 
-import com.jme3.vulkan.util.IntEnum;
+import com.jme3.formats.EnumInterpreter;
 
-import static org.lwjgl.vulkan.VK10.*;
+public enum LogicOp {
 
-public enum LogicOp implements IntEnum<LogicOp> {
+    Copy,
+    And,
+    Or,
+    None,
+    Clear,
+    AndInverted,
+    AndReverse,
+    CopyInverted,
+    Equivalent,
+    Invert,
+    Nand,
+    Nor,
+    OrInverted,
+    OrReverse,
+    Set,
+    Xor;
 
-    Copy(VK_LOGIC_OP_COPY),
-    And(VK_LOGIC_OP_AND),
-    Or(VK_LOGIC_OP_OR),
-    None(VK_LOGIC_OP_NO_OP),
-    Clear(VK_LOGIC_OP_CLEAR),
-    AndInverted(VK_LOGIC_OP_AND_INVERTED),
-    AndReverse(VK_LOGIC_OP_AND_REVERSE),
-    CopyInverted(VK_LOGIC_OP_COPY_INVERTED),
-    Equivalent(VK_LOGIC_OP_EQUIVALENT),
-    Invert(VK_LOGIC_OP_INVERT),
-    Nand(VK_LOGIC_OP_NAND),
-    Nor(VK_LOGIC_OP_NOR),
-    OrInverted(VK_LOGIC_OP_OR_INVERTED),
-    OrReverse(VK_LOGIC_OP_OR_REVERSE),
-    Set(VK_LOGIC_OP_SET),
-    Xor(VK_LOGIC_OP_XOR);
-
-    private final int vkEnum;
-
-    LogicOp(int vkEnum) {
-        this.vkEnum = vkEnum;
-    }
-
-    @Override
-    public int getEnum() {
-        return vkEnum;
+    public int getEnum(EnumInterpreter interpreter) {
+        return interpreter.getLogicOpEnum(this);
     }
 
 }

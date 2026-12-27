@@ -1,8 +1,8 @@
 package com.jme3.vulkan;
 
-import com.jme3.vulkan.formats.EnumInterpreter;
-import com.jme3.vulkan.formats.Format;
-import com.jme3.vulkan.mesh.IndexType;
+import com.jme3.formats.EnumInterpreter;
+import com.jme3.formats.Format;
+import com.jme3.mesh.IndexType;
 import com.jme3.vulkan.pipeline.Topology;
 
 import static org.lwjgl.opengl.GL45.*;

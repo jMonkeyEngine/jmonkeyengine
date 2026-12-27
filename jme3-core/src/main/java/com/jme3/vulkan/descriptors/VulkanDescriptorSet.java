@@ -1,5 +1,10 @@
 package com.jme3.vulkan.descriptors;
 
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.descriptors.AbstractDescriptorSet;
+import com.jme3.descriptors.BindingLogic;
+import com.jme3.descriptors.DescriptorSet;
+import com.jme3.descriptors.DescriptorSetLayout;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkWriteDescriptorSet;
 
@@ -72,7 +77,7 @@ public class VulkanDescriptorSet extends AbstractDescriptorSet {
         private void populate(MemoryStack stack, VkWriteDescriptorSet write) {
             logic.populate(stack, write, artifacts);
             write.sType$Default()
-                    .descriptorType(getLayout().getBindings().get(binding).getType().getEnum())
+                    .descriptorType(getLayout().getBindings().get(binding).getType().getEnum(VulkanEnums.instance))
                     .dstSet(handle)
                     .dstBinding(binding)
                     .dstArrayElement(start)

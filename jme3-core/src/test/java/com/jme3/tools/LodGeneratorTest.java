@@ -37,8 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import org.junit.jupiter.api.Test;
 
 import com.jme3.asset.AssetManager;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.shape.Sphere;
 import com.jme3.system.TestUtil;
 
 import jme3tools.optimize.LodGenerator;

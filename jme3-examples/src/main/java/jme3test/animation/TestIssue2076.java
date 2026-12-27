@@ -33,7 +33,7 @@ package jme3test.animation;
 
 import com.jme3.anim.SkinningControl;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 
 /**
  * Test for JMonkeyEngine issue #2076: software skinning requires vertex

@@ -1,9 +1,9 @@
 package com.jme3.vulkan.pipeline;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.descriptors.DescriptorSetLayout;
-import com.jme3.vulkan.material.experimental.PipelineKey;
-import com.jme3.vulkan.material.shader.ShaderModule;
+import com.jme3.descriptors.DescriptorSetLayout;
+import com.jme3.material.PipelineKey;
+import com.jme3.shader.ShaderModule;
 
 import java.util.Collection;
 import java.util.List;

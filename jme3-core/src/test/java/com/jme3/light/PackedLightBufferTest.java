@@ -33,13 +33,12 @@ package com.jme3.light;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
-import com.jme3.math.Vector3f;
 import com.jme3.util.BufferUtils;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.buffer.DataBuffer;
-import com.jme3.vulkan.buffer.GpuBuffer;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.scene.Scene;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;

@@ -36,8 +36,8 @@ import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Quad;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.Quad;
+import com.jme3.mesh.shape.Sphere;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 
 // phong cutoff for light to normal angle > 90?

@@ -37,7 +37,7 @@ import com.jme3.font.BitmapText;
 import com.jme3.font.Rectangle;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 
 public class TestBitmapFontAlignment extends SimpleApplication {
 

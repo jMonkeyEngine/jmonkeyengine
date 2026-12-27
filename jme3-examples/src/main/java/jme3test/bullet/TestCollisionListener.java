@@ -36,8 +36,8 @@ import com.jme3.bullet.BulletAppState;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.bullet.collision.PhysicsCollisionEvent;
 import com.jme3.bullet.collision.PhysicsCollisionListener;
-import com.jme3.scene.shape.Sphere;
-import com.jme3.scene.shape.Sphere.TextureMode;
+import com.jme3.mesh.shape.Sphere;
+import com.jme3.mesh.shape.Sphere.TextureMode;
 
 /**
  *

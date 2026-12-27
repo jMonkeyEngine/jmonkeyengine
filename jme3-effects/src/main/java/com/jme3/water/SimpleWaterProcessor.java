@@ -36,13 +36,13 @@ import com.jme3.material.Material;
 import com.jme3.math.*;
 import com.jme3.profile.AppProfiler;
 import com.jme3.renderer.*;
-import com.jme3.renderer.camera.Camera;
-import com.jme3.scene.shape.Quad;
+import com.jme3.camera.Camera;
+import com.jme3.mesh.shape.Quad;
 import com.jme3.texture.*;
 import com.jme3.texture.FrameBuffer.FrameBufferTarget;
 import com.jme3.texture.GlImage.Format;
 import com.jme3.texture.GlTexture.WrapMode;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 
 /**
  *

@@ -1,10 +1,5 @@
 package com.jme3.vulkan.pipeline;
 
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkSpecializationInfo;
-import org.lwjgl.vulkan.VkSpecializationMapEntry;
-
-import java.nio.ByteBuffer;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
@@ -77,29 +72,6 @@ public final class SpecializationConstants {
                 throw new IllegalArgumentException("Type " + type + " cannot be a specialization constant.");
         }
         throw new IllegalArgumentException("Value " + value + " is not valid for a specialization constant of type " + type + ".");
-    }
-
-    /**
-     * Creates the specialization info for these constants on {@code stack}.
-     *
-     * @param stack stack to allocate on
-     * @return specialization info, or null if no values are given
-     */
-    public VkSpecializationInfo create(MemoryStack stack) {
-        if (values.isEmpty()) {
-            return null;
-        }
-        VkSpecializationMapEntry.Buffer entries = VkSpecializationMapEntry.calloc(values.size(), stack);
-        ByteBuffer data = stack.malloc(values.size() * Integer.BYTES);
-        for (Map.Entry<Integer, Integer> e : values.entrySet()) {
-            entries.get().set(e.getKey(), data.position(), Integer.BYTES);
-            data.putInt(e.getValue());
-        }
-        // flip() returns Buffer when compiled for Java 8
-        data.flip();
-        return VkSpecializationInfo.calloc(stack)
-                .pMapEntries(entries.flip())
-                .pData(data);
     }
 
     /**

@@ -31,10 +31,10 @@
  */
 package com.jme3.renderer;
 
-import com.jme3.scene.Mesh;
-import com.jme3.vulkan.images.newimage.EngineImage;
+import com.jme3.mesh.Mesh;
+import com.jme3.image.EngineImage;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.shadergen.Shader;
+import com.jme3.shader.Shader;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;

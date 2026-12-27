@@ -35,7 +35,7 @@ package jme3test.model;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.shape.Sphere;
+import com.jme3.mesh.shape.Sphere;
 
 public class TestMonkeyHead extends SimpleApplication {
 

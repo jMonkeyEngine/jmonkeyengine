@@ -49,13 +49,13 @@ package jme3tools.optimize;
 
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.util.struct.FieldArray;
 import com.jme3.util.struct.ValueField;
-import com.jme3.vulkan.alloc.MemoryAllocator;
-import com.jme3.vulkan.buffer.IdxBuffer;
-import com.jme3.vulkan.mesh.CommonAttributes;
-import com.jme3.vulkan.mesh.MeshBuffers;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.mesh.IdxBuffer;
+import com.jme3.mesh.CommonAttributes;
+import com.jme3.mesh.MeshBuffers;
 import com.jme3.vulkan.pipeline.Topology;
 import java.util.ArrayList;
 import java.util.Collections;

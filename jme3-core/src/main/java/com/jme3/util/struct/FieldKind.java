@@ -1,10 +1,8 @@
 package com.jme3.util.struct;
 
 import com.jme3.math.*;
-import com.jme3.vulkan.shadergen.struct.ShaderStructs;
-import com.jme3.vulkan.shadergen.vars.IVec2;
-import com.jme3.vulkan.shadergen.vars.IVec3;
-import com.jme3.vulkan.shadergen.vars.IVec4;
+import com.jme3.shader.struct.ShaderStructs;
+import com.jme3.shader.vars.*;
 
 /**
  * Names the kind of value a field holds independently of its layout, so code that cares about
@@ -22,21 +20,21 @@ public final class FieldKind {
 
     /** A {@code bool}. */
     public interface Bool extends ValueField<Boolean> {
-        default com.jme3.vulkan.shadergen.vars.Bool var() {
+        default com.jme3.shader.vars.Bool var() {
             return ShaderStructs.var(this);
         }
     }
 
     /** An {@code int}. */
     public interface Int extends ValueField<Integer> {
-        default com.jme3.vulkan.shadergen.vars.Int var() {
+        default com.jme3.shader.vars.Int var() {
             return ShaderStructs.var(this);
         }
     }
 
     /** A {@code float}. */
     public interface Float extends ValueField<java.lang.Float> {
-        default com.jme3.vulkan.shadergen.vars.Flt var() {
+        default Flt var() {
             return ShaderStructs.var(this);
         }
     }
@@ -46,35 +44,35 @@ public final class FieldKind {
 
     /** A {@code vec2}. */
     public interface Vec2 extends ValueField<Vector2f> {
-        default com.jme3.vulkan.shadergen.vars.Vec2 var() {
+        default com.jme3.shader.vars.Vec2 var() {
             return ShaderStructs.var(this);
         }
     }
 
     /** A {@code vec3}. */
     public interface Vec3 extends ValueField<Vector3f> {
-        default com.jme3.vulkan.shadergen.vars.Vec3 var() {
+        default com.jme3.shader.vars.Vec3 var() {
             return ShaderStructs.var(this);
         }
     }
 
     /** A {@code vec4}. */
     public interface Vec4 extends ValueField<Vector4f> {
-        default com.jme3.vulkan.shadergen.vars.Vec4 var() {
+        default com.jme3.shader.vars.Vec4 var() {
             return ShaderStructs.var(this);
         }
     }
 
     /** A {@code vec4} holding a color. */
     public interface Color extends ValueField<ColorRGBA> {
-        default com.jme3.vulkan.shadergen.vars.Vec4 var() {
+        default com.jme3.shader.vars.Vec4 var() {
             return ShaderStructs.var(this);
         }
     }
 
     /** Four unsigned bytes holding a color, red first. */
     public interface Color8 extends ValueField<ColorRGBA8> {
-        default com.jme3.vulkan.shadergen.vars.UInt var() {
+        default UInt var() {
             return ShaderStructs.var(this);
         }
     }
@@ -102,14 +100,14 @@ public final class FieldKind {
 
     /** A {@code mat3}. */
     public interface Mat3 extends ValueField<Matrix3f> {
-        default com.jme3.vulkan.shadergen.vars.Mat3 var() {
+        default com.jme3.shader.vars.Mat3 var() {
             return ShaderStructs.var(this);
         }
     }
 
     /** A {@code mat4}. */
     public interface Mat4 extends ValueField<Matrix4f> {
-        default com.jme3.vulkan.shadergen.vars.Mat4 var() {
+        default com.jme3.shader.vars.Mat4 var() {
             return ShaderStructs.var(this);
         }
     }

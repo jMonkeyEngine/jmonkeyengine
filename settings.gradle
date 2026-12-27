@@ -136,3 +136,5 @@ include 'jme3-screenshot-tests:jme3-screenshot-tests-desktop'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-android'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-proto-report'
 
+
+include 'jme3-vulkan'

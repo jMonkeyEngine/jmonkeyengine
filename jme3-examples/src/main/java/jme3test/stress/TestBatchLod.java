@@ -34,7 +34,7 @@ package jme3test.stress;
 import com.jme3.material.Material;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.control.LodControl;
+import com.jme3.scene.controls.LodControl;
 import jme3tools.optimize.GeometryBatchFactory;
 
 public class TestBatchLod extends SimpleApplication {

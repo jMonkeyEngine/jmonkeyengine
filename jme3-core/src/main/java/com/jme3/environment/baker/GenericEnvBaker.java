@@ -32,25 +32,26 @@
 package com.jme3.environment.baker;
 
 import com.jme3.backend.Engine;
+import com.jme3.image.*;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.ViewPortArea;
-import com.jme3.renderer.camera.PerspectiveCamera;
+import com.jme3.camera.PerspectiveCamera;
 import com.jme3.texture.ImageTexture;
 import com.jme3.texture.Texture;
 import com.jme3.vulkan.FormatFeature;
-import com.jme3.vulkan.commands.CommandBuffer;
-import com.jme3.vulkan.formats.Format;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.formats.Format;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.images.AddressMode;
-import com.jme3.vulkan.images.FilterMode;
-import com.jme3.vulkan.images.MipmapMode;
+import com.jme3.image.AddressMode;
+import com.jme3.image.FilterMode;
+import com.jme3.image.MipmapMode;
 import com.jme3.vulkan.images.newimage.*;
-import com.jme3.vulkan.material.experimental.ShadingTechnique;
+import com.jme3.material.ShadingTechnique;
 import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
 import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
-import com.jme3.vulkan.scene.Scene;
+import com.jme3.scene.Scene;
 import com.jme3.vulkan.util.Flag;
 
 import java.util.Collection;

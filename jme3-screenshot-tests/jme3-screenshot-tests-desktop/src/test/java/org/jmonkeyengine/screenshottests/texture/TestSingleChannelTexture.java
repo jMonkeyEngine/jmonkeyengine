@@ -31,12 +31,10 @@
  */
 package org.jmonkeyengine.screenshottests.texture;
 
-import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
-import com.jme3.app.state.BaseAppState;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 
 import org.jmonkeyengine.screenshottests.testframework.TestResolution;
 import org.jmonkeyengine.screenshottests.testframework.desktop.DesktopRunner;
