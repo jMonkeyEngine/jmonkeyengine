@@ -3,7 +3,7 @@ package com.jme3.image;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.formats.EnumInterpreter;
 import com.jme3.formats.Format;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 /**
  * A view of a range of an {@link EngineImage}'s mip levels, array layers and aspects. A view is

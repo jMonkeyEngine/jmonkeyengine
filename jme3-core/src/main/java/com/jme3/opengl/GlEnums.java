@@ -9,9 +9,9 @@ import com.jme3.image.MipmapMode;
 import com.jme3.image.ImageView;
 import com.jme3.image.Sampler;
 import com.jme3.mesh.IndexType;
-import com.jme3.vulkan.pipeline.*;
-import com.jme3.vulkan.StencilOp;
-import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.pipeline.*;
+import com.jme3.pipeline.StencilOp;
+import com.jme3.pipeline.graphics.ColorBlendAttachment;
 
 import static org.lwjgl.opengl.ARBTextureCompressionBPTC.*;
 import static org.lwjgl.opengl.EXTTextureCompressionS3TC.*;

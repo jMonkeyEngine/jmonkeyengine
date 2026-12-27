@@ -31,7 +31,7 @@
  */
 package jme3test.model.anim;
 
-import com.jme3.system.SystemTimer;
+import com.jme3.app.SystemTimer;
 
 /**
  * @author Nehon

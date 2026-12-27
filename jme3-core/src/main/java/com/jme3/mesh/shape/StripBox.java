@@ -41,7 +41,7 @@ import com.jme3.commands.Commands;
 import com.jme3.mesh.CommonAttributes;
 import com.jme3.mesh.MeshBuffers;
 import com.jme3.mesh.VertexAttr;
-import com.jme3.vulkan.pipeline.Topology;
+import com.jme3.pipeline.Topology;
 
 /**
  * A box with solid (filled) faces, drawn as a single triangle strip over its

@@ -38,7 +38,7 @@ import com.jme3.lwjgl3.utils.APIUtil;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
 import com.jme3.system.SystemListener;
-import com.jme3.system.SystemTimer;
+import com.jme3.app.SystemTimer;
 import com.jme3.util.BufferAllocatorFactory;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.LWJGLBufferAllocator;

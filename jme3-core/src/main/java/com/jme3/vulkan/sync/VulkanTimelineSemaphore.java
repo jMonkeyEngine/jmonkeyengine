@@ -1,5 +1,7 @@
 package com.jme3.vulkan.sync;
 
+import com.jme3.sync.Semaphore;
+import com.jme3.sync.TimelineSemaphore;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.devices.LogicalDevice;
 import org.lwjgl.system.MemoryStack;

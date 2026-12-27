@@ -1,7 +1,7 @@
 package com.jme3.formats;
 
 import com.jme3.image.EngineImage;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import static com.jme3.formats.GlComponent.*;
 

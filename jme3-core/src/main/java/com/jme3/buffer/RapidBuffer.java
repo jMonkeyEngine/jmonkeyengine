@@ -1,14 +1,11 @@
 package com.jme3.buffer;
 
-import com.jme3.buffer.BufferType;
-import com.jme3.buffer.DataBuffer;
-import com.jme3.buffer.GpuBuffer;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.memory.MemoryProp;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 /**
  * A {@link GpuBuffer} for data rewritten every frame, such as per-frame camera or

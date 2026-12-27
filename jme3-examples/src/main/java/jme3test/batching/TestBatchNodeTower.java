@@ -51,7 +51,7 @@ import com.jme3.shadow.CompareMode;
 import com.jme3.shadow.DirectionalLightShadowFilter;
 import com.jme3.shadow.EdgeFilteringMode;
 import com.jme3.system.AppSettings;
-import com.jme3.system.NanoTimer;
+import com.jme3.app.NanoTimer;
 import com.jme3.texture.GlTexture;
 import com.jme3.texture.GlTexture.WrapMode;
 import jme3test.bullet.BombControl;

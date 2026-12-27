@@ -2,12 +2,15 @@ package com.jme3.vulkan.pipeline;
 
 import com.jme3.descriptors.DescriptorSetLayout;
 import com.jme3.material.PipelineKey;
+import com.jme3.pipeline.Pipeline;
+import com.jme3.pipeline.PipelineLayout;
+import com.jme3.pipeline.PushConstantRange;
 import com.jme3.shader.Shader;
 import com.jme3.shader.ShaderModule;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.pipeline.graphics.GraphicsPipeline;
+import com.jme3.vulkan.shader.VulkanShaderModule;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkPipelineLayoutCreateInfo;
@@ -135,7 +138,7 @@ public class VulkanPipelineLayout implements PipelineLayout {
     /**
      * Creates a {@link GraphicsPipeline} against this layout.
      *
-     * @param shaders {@link com.jme3.vulkan.material.shader.VulkanShaderModule Vulkan} shader modules
+     * @param shaders {@link VulkanShaderModule Vulkan} shader modules
      */
     @Override
     public Pipeline createGraphicsPipeline(Collection<? extends ShaderModule> shaders, PipelineKey key) {

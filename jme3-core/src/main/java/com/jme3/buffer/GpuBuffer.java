@@ -3,7 +3,7 @@ package com.jme3.buffer;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.memory.MemoryProp;
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 public interface GpuBuffer extends Destructable {
 

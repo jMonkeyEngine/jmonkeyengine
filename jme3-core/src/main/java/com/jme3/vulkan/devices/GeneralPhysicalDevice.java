@@ -3,6 +3,7 @@ package com.jme3.vulkan.devices;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.surface.Surface;
+import com.jme3.vulkan.window.SdlVulkanWindow;
 import org.lwjgl.sdl.SDLVulkan;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.KHRSurface;
@@ -35,7 +36,7 @@ public class GeneralPhysicalDevice extends AbstractPhysicalDevice implements Gra
      * Creates a device whose present queue can present to SDL windows, so
      * the device can be selected before any window or surface exists. The SDL
      * video subsystem and Vulkan loader must be loaded while queue families are
-     * populated, for example with {@link com.jme3.window.SdlVulkanWindow#withSdl}.
+     * populated, for example with {@link SdlVulkanWindow#withSdl}.
      *
      * @param instance the instance the device belongs to
      * @param id the {@code VkPhysicalDevice} handle

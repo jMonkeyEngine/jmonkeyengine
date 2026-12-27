@@ -33,7 +33,7 @@ package com.jme3.input.sdl;
 
 import com.jme3.input.RawInputListener;
 import com.jme3.input.event.KeyInputEvent;
-import com.jme3.system.SdlWindow;
+import com.jme3.window.SdlWindow;
 import com.jme3.input.KeyInput;
 import org.lwjgl.sdl.SDL_Event;
 import org.lwjgl.sdl.SDL_KeyboardEvent;

@@ -2,6 +2,8 @@ package com.jme3.commands;
 
 import com.jme3.descriptors.DescriptorType;
 import com.jme3.math.Vector4i;
+import com.jme3.pipeline.Access;
+import com.jme3.pipeline.graphics.DepthTest;
 import com.jme3.renderer.ViewPortArea;
 import com.jme3.mesh.Mesh;
 import com.jme3.util.destruction.ResourceLifecycle;
@@ -17,25 +19,22 @@ import com.jme3.image.QueueOwnership;
 import com.jme3.image.EngineImage;
 import com.jme3.shader.ShaderStage;
 import com.jme3.mesh.VertexInput;
-import com.jme3.vulkan.pipeline.Pipeline;
-import com.jme3.vulkan.pipeline.PipelineStage;
-import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
+import com.jme3.pipeline.Pipeline;
+import com.jme3.pipeline.PipelineStage;
+import com.jme3.pipeline.fbo.FrameBuffer;
+import com.jme3.pipeline.fbo.LoadStorePolicy;
 import com.jme3.shader.PushConstants;
 import com.jme3.util.struct.ShadeableStruct;
-import com.jme3.vulkan.sync.Fence;
-import com.jme3.vulkan.sync.Semaphore;
-import com.jme3.vulkan.sync.TimelineSemaphore;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.sync.Fence;
+import com.jme3.sync.Semaphore;
+import com.jme3.sync.TimelineSemaphore;
+import com.jme3.util.Flag;
 import com.jme3.formats.EnumInterpreter;
 
 import java.nio.ByteBuffer;
 import java.util.Collections;
 import java.util.Map;
 import java.util.function.Function;
-
-import static org.lwjgl.vulkan.VK10.VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-import static org.lwjgl.vulkan.VK10.VK_COMMAND_BUFFER_LEVEL_SECONDARY;
 
 /**
  * Records and submits a sequence of GPU commands.
@@ -108,8 +107,8 @@ public interface CommandBuffer {
      * @param dstAccess kinds of the later accesses
      */
     void cmdBufferBarrier(GpuBuffer buffer, Flag<PipelineStage> srcStages,
-                          Flag<com.jme3.vulkan.pipeline.Access> srcAccess,
-                          Flag<PipelineStage> dstStages, Flag<com.jme3.vulkan.pipeline.Access> dstAccess);
+                          Flag<Access> srcAccess,
+                          Flag<PipelineStage> dstStages, Flag<Access> dstAccess);
 
     /**
      * Records a device copy of {@code copy}'s regions from image {@code src} to image
@@ -431,7 +430,7 @@ public interface CommandBuffer {
 
     /**
      * Sets the dynamic depth bias of the bound pipeline, which must have its
-     * {@link com.jme3.vulkan.pipeline.graphics.DepthTest#setBiasEnabled(boolean) bias enabled}.
+     * {@link DepthTest#setBiasEnabled(boolean) bias enabled}.
      * Each fragment's depth is offset by {@code slopeFactor} times the polygon's depth slope plus
      * {@code constantFactor} times the smallest resolvable depth difference.
      *

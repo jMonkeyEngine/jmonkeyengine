@@ -1,6 +1,6 @@
 package com.jme3.shader;
 
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 public enum ShaderStage implements Flag<ShaderStage> {
 

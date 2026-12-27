@@ -27,13 +27,13 @@ import com.jme3.image.Sampler;
 import com.jme3.image.SamplerInfo;
 import com.jme3.shader.ShaderModule;
 import com.jme3.shader.ShaderStage;
-import com.jme3.vulkan.pipeline.PipelineLayout;
-import com.jme3.vulkan.pipeline.PushConstantRange;
-import com.jme3.vulkan.sync.BinarySemaphore;
-import com.jme3.vulkan.sync.Fence;
-import com.jme3.vulkan.sync.TimelineSemaphore;
-import com.jme3.vulkan.util.Flag;
-import com.jme3.window.GlWindow;
+import com.jme3.pipeline.PipelineLayout;
+import com.jme3.pipeline.PushConstantRange;
+import com.jme3.sync.BinarySemaphore;
+import com.jme3.sync.Fence;
+import com.jme3.sync.TimelineSemaphore;
+import com.jme3.util.Flag;
+import com.jme3.vulkan.SimpleVulkanEngine;
 import com.jme3.window.Window;
 
 import java.lang.ref.WeakReference;
@@ -118,7 +118,7 @@ public abstract class GlEngine implements Engine {
     /**
      * Creates an engine for the OpenGL context current on this thread, as {@link #create(GlWindow)}
      * does, and registers loaders creating its images and scenes with {@code assetManager}, as
-     * {@link com.jme3.backend.SimpleVulkanEngine} does.
+     * {@link SimpleVulkanEngine} does.
      *
      * @param window window whose context is current
      * @param assetManager asset manager to register the engine's loaders with

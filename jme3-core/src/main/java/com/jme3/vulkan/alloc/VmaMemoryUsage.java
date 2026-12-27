@@ -1,6 +1,7 @@
 package com.jme3.vulkan.alloc;
 
-import com.jme3.vulkan.util.IntEnum;
+import com.jme3.util.Flag;
+import com.jme3.util.IntEnum;
 
 import static org.lwjgl.util.vma.Vma.*;
 
@@ -10,7 +11,7 @@ import static org.lwjgl.util.vma.Vma.*;
  * <p>
  * Unlike {@code VmaAllocationCreateFlagBits} (see {@link VmaAllocationFlag}), these
  * values are mutually exclusive rather than combinable bits, so this implements
- * {@link IntEnum} rather than {@link com.jme3.vulkan.util.Flag}.
+ * {@link IntEnum} rather than {@link Flag}.
  */
 public enum VmaMemoryUsage implements IntEnum<VmaMemoryUsage> {
 

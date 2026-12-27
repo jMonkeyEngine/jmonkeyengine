@@ -44,14 +44,14 @@ import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.image.FilterMode;
 import com.jme3.vulkan.images.newimage.*;
 import com.jme3.shader.ShaderStage;
-import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
+import com.jme3.pipeline.fbo.FrameBuffer;
+import com.jme3.pipeline.fbo.LoadStorePolicy;
 import com.jme3.shader.EntryPoint;
 import com.jme3.shader.In;
 import com.jme3.shader.Out;
 import com.jme3.shader.vars.Vec2;
 import com.jme3.shader.vars.Vec4;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.util.*;
 

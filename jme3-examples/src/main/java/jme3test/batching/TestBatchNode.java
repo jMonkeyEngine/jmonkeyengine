@@ -38,7 +38,7 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.mesh.shape.Box;
-import com.jme3.system.NanoTimer;
+import com.jme3.app.NanoTimer;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 
 /**

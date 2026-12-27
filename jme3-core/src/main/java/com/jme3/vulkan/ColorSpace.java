@@ -1,6 +1,6 @@
 package com.jme3.vulkan;
 
-import com.jme3.vulkan.util.IntEnum;
+import com.jme3.util.IntEnum;
 import org.lwjgl.vulkan.KHRSurface;
 
 public enum ColorSpace implements IntEnum<ColorSpace> {

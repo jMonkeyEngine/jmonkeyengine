@@ -11,8 +11,8 @@ import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.StructField;
 import com.jme3.util.struct.ValueField;
 import com.jme3.mesh.lod.LodSelector;
-import com.jme3.vulkan.pipeline.FaceWinding;
-import com.jme3.vulkan.pipeline.Topology;
+import com.jme3.pipeline.FaceWinding;
+import com.jme3.pipeline.Topology;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;

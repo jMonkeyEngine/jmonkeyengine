@@ -32,7 +32,6 @@ dependencies {
     api libs.lwjgl3.opengl
     api libs.lwjgl3.vulkan
     api libs.lwjgl3.shaderc
-    api libs.lwjgl3.spvc
     api libs.lwjgl3.vma
     api libs.lwjgl3.sdl
     api libs.lwjgl3.assimp

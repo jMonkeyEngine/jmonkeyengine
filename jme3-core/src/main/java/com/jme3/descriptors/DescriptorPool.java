@@ -2,7 +2,7 @@ package com.jme3.descriptors;
 
 import com.jme3.util.destruction.Destructable;
 import com.jme3.vulkan.descriptors.VulkanDescriptorPool;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.util.Arrays;
 import java.util.Collection;

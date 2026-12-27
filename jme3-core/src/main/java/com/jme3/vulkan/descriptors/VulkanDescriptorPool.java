@@ -8,7 +8,7 @@ import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.vulkan.util.ErrorCodes;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDescriptorPoolCreateInfo;
 import org.lwjgl.vulkan.VkDescriptorPoolSize;

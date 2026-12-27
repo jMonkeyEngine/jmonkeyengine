@@ -3,8 +3,6 @@ package com.jme3.window;
 import com.jme3.math.Vector2f;
 import com.jme3.system.AppSettings;
 import com.jme3.system.Displays;
-import com.jme3.system.SdlWindow;
-import com.jme3.system.WindowSizeListener;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.collections.SafeArrayList;
 import com.jme3.input.TouchInput;

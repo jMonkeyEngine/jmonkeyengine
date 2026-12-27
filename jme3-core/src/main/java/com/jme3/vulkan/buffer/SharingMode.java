@@ -1,6 +1,6 @@
 package com.jme3.vulkan.buffer;
 
-import com.jme3.vulkan.util.IntEnum;
+import com.jme3.util.IntEnum;
 
 import static org.lwjgl.vulkan.VK10.*;
 

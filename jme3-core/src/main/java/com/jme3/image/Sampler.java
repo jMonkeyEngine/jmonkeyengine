@@ -1,7 +1,7 @@
 package com.jme3.image;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.pipeline.CompareOp;
+import com.jme3.pipeline.CompareOp;
 
 /**
  * Describes how shaders read texels from an {@link ImageView}.

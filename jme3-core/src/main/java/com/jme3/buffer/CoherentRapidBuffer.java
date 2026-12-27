@@ -7,7 +7,7 @@ import com.jme3.memory.MemoryTracker;
 import com.jme3.memory.NullMemoryTracker;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;

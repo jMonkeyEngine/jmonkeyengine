@@ -15,7 +15,7 @@ import com.jme3.formats.Format;
 import com.jme3.image.ImageData;
 import com.jme3.image.ImageUploader;
 import com.jme3.vulkan.images.newimage.*;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;

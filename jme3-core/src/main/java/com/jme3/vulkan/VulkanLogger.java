@@ -4,7 +4,7 @@ import com.jme3.util.destruction.Destructable;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDebugUtilsMessengerCallbackDataEXT;
 import org.lwjgl.vulkan.VkDebugUtilsMessengerCallbackEXT;

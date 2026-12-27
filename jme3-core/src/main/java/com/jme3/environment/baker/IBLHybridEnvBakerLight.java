@@ -39,7 +39,7 @@ import com.jme3.texture.image.ImageStaging;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 /**
  * An env baker for IBL that bakes the specular map on the GPU and uses spherical harmonics

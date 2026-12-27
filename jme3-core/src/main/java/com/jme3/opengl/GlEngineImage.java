@@ -11,7 +11,7 @@ import com.jme3.image.EngineImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.ImageView;
 import com.jme3.image.QueueOwnership;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;

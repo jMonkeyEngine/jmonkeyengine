@@ -2,9 +2,9 @@ package com.jme3.util.destruction;
 
 import com.jme3.commands.CommandBuffer;
 import com.jme3.memory.MemAccess;
-import com.jme3.vulkan.pipeline.PipelineStage;
-import com.jme3.vulkan.sync.TimelineSemaphore;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.pipeline.PipelineStage;
+import com.jme3.sync.TimelineSemaphore;
+import com.jme3.util.Flag;
 
 import java.lang.ref.PhantomReference;
 import java.lang.ref.Reference;

@@ -2,9 +2,9 @@ package com.jme3.scene.properties;
 
 import com.jme3.material.PipelineKey;
 import com.jme3.util.collections.DynamicObjectArray;
-import com.jme3.vulkan.pipeline.ColorComponent;
+import com.jme3.pipeline.ColorComponent;
 import com.jme3.scene.Scene;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 /**
  * Per-node override of a {@link PipelineKey}'s

@@ -5,10 +5,10 @@ import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.material.PipelineKey;
 import com.jme3.shader.ShaderModule;
 import com.jme3.shader.ShaderStage;
-import com.jme3.vulkan.pipeline.DynamicState;
-import com.jme3.vulkan.pipeline.Pipeline;
-import com.jme3.vulkan.pipeline.PipelineBindPoint;
-import com.jme3.vulkan.pipeline.PipelineLayout;
+import com.jme3.pipeline.DynamicState;
+import com.jme3.pipeline.Pipeline;
+import com.jme3.pipeline.PipelineBindPoint;
+import com.jme3.pipeline.PipelineLayout;
 
 import java.util.*;
 

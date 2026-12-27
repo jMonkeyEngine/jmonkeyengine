@@ -39,7 +39,7 @@ import com.jme3.input.event.MouseMotionEvent;
 import com.jme3.math.Vector2f;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeSystem;
-import com.jme3.system.SdlWindow;
+import com.jme3.window.SdlWindow;
 import com.jme3.util.BufferUtils;
 import com.jme3.input.JoyInput;
 import com.jme3.input.MouseInput;

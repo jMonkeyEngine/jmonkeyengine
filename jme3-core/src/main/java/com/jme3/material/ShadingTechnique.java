@@ -2,7 +2,7 @@ package com.jme3.material;
 
 import com.jme3.renderer.ViewPort;
 import com.jme3.commands.CommandBuffer;
-import com.jme3.vulkan.render.RenderList;
+import com.jme3.scene.RenderList;
 import com.jme3.scene.TagListener;
 
 public interface ShadingTechnique extends TagListener {

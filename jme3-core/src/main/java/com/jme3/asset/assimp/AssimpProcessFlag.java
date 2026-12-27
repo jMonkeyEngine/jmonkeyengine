@@ -28,7 +28,7 @@
  */
 package com.jme3.asset.assimp;
 
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.assimp.Assimp;
 
 /**

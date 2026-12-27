@@ -5,9 +5,9 @@ import com.jme3.descriptors.DescriptorSetLayout;
 import com.jme3.descriptors.DescriptorType;
 import com.jme3.material.PipelineKey;
 import com.jme3.shader.ShaderModule;
-import com.jme3.vulkan.pipeline.Pipeline;
-import com.jme3.vulkan.pipeline.PipelineLayout;
-import com.jme3.vulkan.pipeline.PushConstantRange;
+import com.jme3.pipeline.Pipeline;
+import com.jme3.pipeline.PipelineLayout;
+import com.jme3.pipeline.PushConstantRange;
 
 import java.util.*;
 

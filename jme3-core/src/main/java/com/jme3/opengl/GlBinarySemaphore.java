@@ -1,7 +1,7 @@
 package com.jme3.opengl;
 
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.sync.BinarySemaphore;
+import com.jme3.sync.BinarySemaphore;
 
 /**
  * Binary semaphore of an OpenGL engine. OpenGL runs commands in submission order on one queue,

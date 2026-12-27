@@ -1,9 +1,6 @@
 package com.jme3.app;
 
-import com.jme3.app.AbstractAppRunner;
-import com.jme3.app.App;
 import com.jme3.system.AppSettings;
-import com.jme3.system.Sync;
 import com.jme3.window.AwtCanvasWindow;
 import com.jme3.window.Window;
 import org.lwjgl.system.Platform;
@@ -82,7 +79,7 @@ public class WindowedAppRunner extends AbstractAppRunner {
             }
         }
 
-        Sync.sync(rendered && autoFlush ? settings.getFrameRate() : IDLE_FRAME_RATE);
+        FpsSync.sync(rendered && autoFlush ? settings.getFrameRate() : IDLE_FRAME_RATE);
     }
 
     @Override

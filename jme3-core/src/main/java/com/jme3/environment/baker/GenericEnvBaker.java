@@ -49,10 +49,10 @@ import com.jme3.image.FilterMode;
 import com.jme3.image.MipmapMode;
 import com.jme3.vulkan.images.newimage.*;
 import com.jme3.material.ShadingTechnique;
-import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
+import com.jme3.pipeline.fbo.FrameBuffer;
+import com.jme3.pipeline.fbo.RenderTarget;
 import com.jme3.scene.Scene;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.util.Collection;
 

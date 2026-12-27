@@ -1,9 +1,13 @@
 package com.jme3.system.vulkan;
 
+import com.jme3.app.FpsSync;
+import com.jme3.app.NanoTimer;
+import com.jme3.app.SystemTimer;
 import com.jme3.input.JoyInput;
 import com.jme3.input.KeyInput;
 import com.jme3.input.MouseInput;
 import com.jme3.input.TouchInput;
+import com.jme3.window.WindowSizeListener;
 import com.jme3.window.input.sdl.GlfwJoystickInput;
 import com.jme3.window.input.sdl.GlfwKeyInput;
 import com.jme3.window.input.sdl.GlfwMouseInput;
@@ -152,9 +156,9 @@ public class LwjglVulkanContext implements JmeContext, GlfwWindow, Runnable {
 
     protected void syncFrames() {
         if (autoFlush) {
-            Sync.sync(getSettings().getFrameRate());
+            FpsSync.sync(getSettings().getFrameRate());
         } else {
-            Sync.sync(20);
+            FpsSync.sync(20);
         }
     }
 

@@ -1,7 +1,7 @@
 package jme3test.vulkan;
 
 import com.jme3.backend.Engine;
-import com.jme3.backend.SimpleVulkanEngine;
+import com.jme3.vulkan.SimpleVulkanEngine;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
@@ -19,11 +19,11 @@ import com.jme3.vulkan.material.NewMaterial;
 import com.jme3.mesh.BasicMesh;
 import com.jme3.mesh.InputRate;
 import com.jme3.vulkan.mesh.attribute.Position;
-import com.jme3.vulkan.pipeline.DynamicState;
-import com.jme3.vulkan.pipeline.PipelineLayout;
-import com.jme3.vulkan.pipeline.PipelineStage;
-import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
-import com.jme3.vulkan.pipeline.graphics.GraphicsPipeline;
+import com.jme3.pipeline.DynamicState;
+import com.jme3.pipeline.PipelineLayout;
+import com.jme3.pipeline.PipelineStage;
+import com.jme3.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.vulkan.pipeline.GraphicsPipeline;
 import com.jme3.shader.ShaderStage;
 import com.jme3.vulkan.render.batching.GeometryBatch;
 import com.jme3.vulkan.render.batching.VulkanGeometryBatch;

@@ -31,6 +31,8 @@
  */
 package com.jme3.system.ios;
 
+import com.jme3.app.NanoTimer;
+import com.jme3.app.SystemTimer;
 import com.jme3.input.JoyInput;
 import com.jme3.input.KeyInput;
 import com.jme3.input.MouseInput;

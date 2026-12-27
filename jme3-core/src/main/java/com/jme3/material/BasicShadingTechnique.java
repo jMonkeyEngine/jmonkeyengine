@@ -1,6 +1,8 @@
 package com.jme3.material;
 
 import com.jme3.backend.Engine;
+import com.jme3.pipeline.PipelineLayout;
+import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.renderer.ViewPort;
 import com.jme3.mesh.Mesh;
 import com.jme3.scene.Node;
@@ -33,7 +35,7 @@ import java.util.List;
  * watched, since that is called for every node drawn.
  * <p>
  * Keys are made with the {@link PipelineKey#create(Node, Shader,
- * com.jme3.vulkan.pipeline.PipelineLayout, com.jme3.vulkan.pipeline.framebuffer.FrameBuffer)
+ * PipelineLayout, FrameBuffer)
  * pipeline key} of the node, its mesh and the LOD {@link #selectLod selected} for it. Nodes with
  * equal keys share a pipeline and descriptor sets, and are drawn one after another.
  *

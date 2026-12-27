@@ -8,7 +8,7 @@ import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.formats.Format;
 import com.jme3.image.EngineImage;
 import com.jme3.vulkan.surface.Surface;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 

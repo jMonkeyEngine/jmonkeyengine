@@ -3,7 +3,7 @@ package com.jme3.image;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.formats.Format;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkImageViewCreateInfo;

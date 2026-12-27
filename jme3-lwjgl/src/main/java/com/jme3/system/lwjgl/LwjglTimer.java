@@ -32,7 +32,7 @@
 
 package com.jme3.system.lwjgl;
 
-import com.jme3.system.SystemTimer;
+import com.jme3.app.SystemTimer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.lwjgl.Sys;

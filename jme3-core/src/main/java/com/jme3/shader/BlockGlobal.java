@@ -1,7 +1,7 @@
 package com.jme3.shader;
 
 import com.jme3.shader.vars.Var;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 /**
  * Base {@link Global} that is declared once per stage, in its own block of generated code.

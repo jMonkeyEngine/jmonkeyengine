@@ -6,7 +6,7 @@ import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.commands.VulkanCommandBuffer;
 import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.formats.Format;
-import com.jme3.vulkan.pipeline.PipelineBindPoint;
+import com.jme3.pipeline.PipelineBindPoint;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 

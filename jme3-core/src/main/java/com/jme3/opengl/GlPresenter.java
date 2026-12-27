@@ -7,10 +7,9 @@ import com.jme3.formats.Format;
 import com.jme3.image.EngineImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.ImageView;
-import com.jme3.vulkan.sync.Fence;
-import com.jme3.vulkan.sync.Semaphore;
-import com.jme3.vulkan.util.Flag;
-import com.jme3.window.GlWindow;
+import com.jme3.sync.Fence;
+import com.jme3.sync.Semaphore;
+import com.jme3.util.Flag;
 
 import java.util.Optional;
 

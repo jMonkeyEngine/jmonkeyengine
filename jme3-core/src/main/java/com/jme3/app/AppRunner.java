@@ -1,7 +1,5 @@
 package com.jme3.app;
 
-import com.jme3.system.SystemTimer;
-
 import java.util.concurrent.Executor;
 
 /**

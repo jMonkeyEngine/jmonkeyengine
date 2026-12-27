@@ -5,6 +5,7 @@ import com.jme3.descriptors.DescriptorType;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.IntVector;
 import com.jme3.mesh.Mesh;
+import com.jme3.pipeline.*;
 import com.jme3.texture.GlImage;
 import com.jme3.texture.Texture;
 import com.jme3.util.destruction.Destructable;
@@ -32,19 +33,18 @@ import com.jme3.image.Sampler;
 import com.jme3.material.PipelineKey;
 import com.jme3.shader.ShaderStage;
 import com.jme3.mesh.InputRate;
-import com.jme3.vulkan.pipeline.*;
 import com.jme3.memory.MemAccess;
-import com.jme3.vulkan.pipeline.graphics.DepthTest;
-import com.jme3.vulkan.pipeline.graphics.StencilTest;
-import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
-import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
-import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.pipeline.graphics.DepthTest;
+import com.jme3.pipeline.graphics.StencilTest;
+import com.jme3.pipeline.fbo.FrameBuffer;
+import com.jme3.pipeline.fbo.LoadStorePolicy;
+import com.jme3.pipeline.fbo.RenderTarget;
+import com.jme3.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.mesh.VertexInput;
-import com.jme3.vulkan.sync.Fence;
-import com.jme3.vulkan.sync.Semaphore;
-import com.jme3.vulkan.sync.TimelineSemaphore;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.sync.Fence;
+import com.jme3.sync.Semaphore;
+import com.jme3.sync.TimelineSemaphore;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -181,8 +181,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
      */
     @Override
     public void cmdBufferBarrier(GpuBuffer buffer, Flag<PipelineStage> srcStages,
-                                 Flag<com.jme3.vulkan.pipeline.Access> srcAccess,
-                                 Flag<PipelineStage> dstStages, Flag<com.jme3.vulkan.pipeline.Access> dstAccess) {}
+                                 Flag<Access> srcAccess,
+                                 Flag<PipelineStage> dstStages, Flag<Access> dstAccess) {}
 
     @Override
     public OpLocation cmdCopy(GpuBuffer src, GpuBuffer dst, BufferCopy copy, OpLocation location) {

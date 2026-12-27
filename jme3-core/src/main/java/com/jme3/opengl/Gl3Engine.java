@@ -3,7 +3,7 @@ package com.jme3.opengl;
 import com.jme3.buffer.BufferType;
 import com.jme3.buffer.GpuBuffer;
 import com.jme3.image.Sampler;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.util.HashMap;
 import java.util.Map;

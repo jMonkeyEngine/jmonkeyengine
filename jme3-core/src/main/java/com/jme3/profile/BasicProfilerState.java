@@ -47,7 +47,7 @@ import com.jme3.mesh.BasicMesh;
 import com.jme3.mesh.CommonAttributes;
 import com.jme3.mesh.MeshBuffers;
 import com.jme3.mesh.VertexAttr;
-import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.scene.CullHint;
 import com.jme3.scene.Node;
 import com.jme3.scene.Scene;

@@ -1,6 +1,6 @@
 package com.jme3.vulkan.alloc;
 
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import static org.lwjgl.util.vma.Vma.*;
 

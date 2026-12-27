@@ -1,7 +1,7 @@
 package com.jme3.backend;
 
-import com.jme3.vulkan.sync.Fence;
-import com.jme3.vulkan.sync.Semaphore;
+import com.jme3.sync.Fence;
+import com.jme3.sync.Semaphore;
 
 import java.util.Optional;
 

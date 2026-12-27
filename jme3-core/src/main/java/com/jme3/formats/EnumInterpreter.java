@@ -9,12 +9,12 @@ import com.jme3.image.*;
 import com.jme3.memory.MemoryProp;
 import com.jme3.mesh.IndexType;
 import com.jme3.mesh.InputRate;
+import com.jme3.pipeline.*;
 import com.jme3.shader.ShaderStage;
 import com.jme3.vulkan.FormatFeature;
-import com.jme3.vulkan.StencilOp;
-import com.jme3.vulkan.pipeline.*;
-import com.jme3.vulkan.shaderc.ShaderType;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.pipeline.StencilOp;
+import com.jme3.shader.shaderc.ShaderType;
+import com.jme3.util.Flag;
 
 public interface EnumInterpreter {
 

@@ -9,7 +9,7 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.material.pbr.PBRTechnique;
 import com.jme3.material.RenderKey;
-import com.jme3.vulkan.render.RenderList;
+import com.jme3.scene.RenderList;
 import com.jme3.scene.Scene;
 import com.jme3.material.pbr.PBR;
 

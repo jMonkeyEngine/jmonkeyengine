@@ -46,7 +46,7 @@ import com.jme3.renderer.ViewPortArea;
 import com.jme3.mesh.shape.Quad;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.material.unshaded.UnshadedTechnique;
-import com.jme3.vulkan.pipeline.graphics.ColorBlendAttachment;
+import com.jme3.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.scene.CullHint;
 import com.jme3.scene.Node;
 import com.jme3.scene.Scene;

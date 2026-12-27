@@ -56,7 +56,7 @@ import com.jme3.memory.MemoryAllocator;
 import com.jme3.mesh.IdxBuffer;
 import com.jme3.mesh.CommonAttributes;
 import com.jme3.mesh.MeshBuffers;
-import com.jme3.vulkan.pipeline.Topology;
+import com.jme3.pipeline.Topology;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;

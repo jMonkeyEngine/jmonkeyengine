@@ -44,7 +44,7 @@ import com.jme3.post.filters.BloomFilter;
 import com.jme3.mesh.shape.Arrow;
 import com.jme3.mesh.shape.Box;
 import com.jme3.system.AppSettings;
-import com.jme3.system.NanoTimer;
+import com.jme3.app.NanoTimer;
 import java.util.ArrayList;
 import java.util.Random;
 

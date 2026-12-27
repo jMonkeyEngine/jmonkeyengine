@@ -31,7 +31,7 @@ package com.jme3.asset.assimp;
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.ModelKey;
 import com.jme3.math.Matrix4f;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.assimp.AIMatrix4x4;
 import org.lwjgl.assimp.AIPropertyStore;
 import org.lwjgl.assimp.Assimp;

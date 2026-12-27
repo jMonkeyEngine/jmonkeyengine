@@ -3,7 +3,7 @@ package com.jme3.opengl;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;

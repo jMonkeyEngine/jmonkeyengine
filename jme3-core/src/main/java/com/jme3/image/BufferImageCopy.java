@@ -1,7 +1,7 @@
 package com.jme3.image;
 
 import com.jme3.math.IntVector;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.util.ArrayList;
 import java.util.Collection;

@@ -3,7 +3,7 @@ package com.jme3.material;
 import com.jme3.mesh.Mesh;
 import com.jme3.descriptors.DescriptorSetKeys;
 import com.jme3.shader.DescriptorGlobal;
-import com.jme3.vulkan.pipeline.SpecializationConstants;
+import com.jme3.pipeline.SpecializationConstants;
 import com.jme3.shader.Shader;
 import com.jme3.shader.Specialization;
 import com.jme3.shader.SpecializationTarget;

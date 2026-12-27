@@ -4,7 +4,7 @@ import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.descriptors.DescriptorPool;
 import com.jme3.descriptors.DescriptorSet;
 import com.jme3.descriptors.DescriptorSetLayout;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.util.Collection;
 import java.util.List;

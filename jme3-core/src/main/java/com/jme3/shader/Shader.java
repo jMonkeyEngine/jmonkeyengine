@@ -12,8 +12,8 @@ import com.jme3.buffer.GpuBuffer;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
 import com.jme3.vulkan.frames.FrameCycle;
-import com.jme3.vulkan.pipeline.PushConstantRange;
-import com.jme3.vulkan.pipeline.SpecializationConstants;
+import com.jme3.pipeline.PushConstantRange;
+import com.jme3.pipeline.SpecializationConstants;
 import com.jme3.vulkan.shadergen.vars.*;
 
 import java.lang.invoke.MethodType;

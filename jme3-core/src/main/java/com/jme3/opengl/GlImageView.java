@@ -6,7 +6,7 @@ import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
 import com.jme3.image.AbstractImageView;
 import com.jme3.image.EngineImage;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 /**
  * {@link ImageView ImageView} of an OpenGL image, as created by

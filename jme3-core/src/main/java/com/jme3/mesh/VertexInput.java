@@ -5,6 +5,7 @@ import com.jme3.shader.Shader;
 import com.jme3.util.struct.Struct;
 import com.jme3.util.struct.StructArray;
 import com.jme3.util.struct.StructField;
+import com.jme3.vulkan.pipeline.GraphicsPipeline;
 
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -30,7 +31,7 @@ public class VertexInput {
     }
 
     /**
-     * Builds the vertex input layout a {@link com.jme3.vulkan.pipeline.graphics.GraphicsPipeline}
+     * Builds the vertex input layout a {@link GraphicsPipeline}
      * needs to render {@code mesh}: one binding per vertex/instance buffer that contributes
      * at least one attribute {@code attributeLocation} resolves, and one attribute entry per
      * format component of each attribute it contributes. Instance buffers are bound after

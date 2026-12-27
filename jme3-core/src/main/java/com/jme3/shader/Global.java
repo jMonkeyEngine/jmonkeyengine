@@ -3,7 +3,7 @@ package com.jme3.shader;
 import com.jme3.descriptors.DescriptorType;
 import com.jme3.util.struct.ShadeableStruct;
 import com.jme3.shader.vars.Var;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 /**
  * A value declared at shader scope, shared by every stage of a {@link Shader} that uses it. Each

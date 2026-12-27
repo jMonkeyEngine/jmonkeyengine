@@ -37,11 +37,11 @@ import com.jme3.math.Vector4i;
 import com.jme3.camera.Camera;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.material.ShadingTechnique;
-import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.pipeline.framebuffer.LoadStorePolicy;
-import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
-import com.jme3.vulkan.render.Bucket;
-import com.jme3.vulkan.render.RenderList;
+import com.jme3.pipeline.fbo.FrameBuffer;
+import com.jme3.pipeline.fbo.LoadStorePolicy;
+import com.jme3.pipeline.fbo.RenderTarget;
+import com.jme3.scene.Bucket;
+import com.jme3.scene.RenderList;
 import com.jme3.scene.Scene;
 import com.jme3.scene.properties.BucketHint;
 

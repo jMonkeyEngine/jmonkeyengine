@@ -5,7 +5,7 @@ import com.jme3.memory.MemoryAllocator;
 import com.jme3.buffer.GpuBuffer;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.Commands;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
 import java.util.Objects;

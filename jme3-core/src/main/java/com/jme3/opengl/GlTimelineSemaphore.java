@@ -1,7 +1,7 @@
 package com.jme3.opengl;
 
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.sync.TimelineSemaphore;
+import com.jme3.sync.TimelineSemaphore;
 
 /**
  * Timeline semaphore of an OpenGL engine, a counter on the host. Command buffers execute their

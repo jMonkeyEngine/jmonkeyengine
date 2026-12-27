@@ -8,9 +8,9 @@ import com.jme3.memory.RangeMemoryTracker;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandCycleListener;
 import com.jme3.commands.OpLocation;
-import com.jme3.vulkan.pipeline.Access;
-import com.jme3.vulkan.pipeline.PipelineStage;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.pipeline.Access;
+import com.jme3.pipeline.PipelineStage;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
 /**

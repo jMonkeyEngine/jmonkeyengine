@@ -1,5 +1,7 @@
 package com.jme3.shader;
 
+import com.jme3.pipeline.SpecializationConstants;
+
 /**
  * Something that takes values for a shader's {@link Specialization specialization constants}, such
  * as a technique's render key, so code that decides the values, e.g. a render pass of an effect,
@@ -11,7 +13,7 @@ public interface SpecializationTarget {
      * Gives {@code constant} the value {@code value}.
      *
      * @param constant specialization constant
-     * @param value value, as {@link com.jme3.vulkan.pipeline.SpecializationConstants#encode(String, Object)
+     * @param value value, as {@link SpecializationConstants#encode(String, Object)
      *              accepted} for the constant's type
      */
     void specialize(Specialization<?> constant, Object value);

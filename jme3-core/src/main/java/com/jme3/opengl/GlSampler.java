@@ -7,7 +7,7 @@ import com.jme3.image.FilterMode;
 import com.jme3.image.MipmapMode;
 import com.jme3.image.Sampler;
 import com.jme3.image.SamplerInfo;
-import com.jme3.vulkan.pipeline.CompareOp;
+import com.jme3.pipeline.CompareOp;
 
 import java.util.Arrays;
 import java.util.Objects;

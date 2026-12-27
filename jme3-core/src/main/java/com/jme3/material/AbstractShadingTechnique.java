@@ -2,6 +2,7 @@ package com.jme3.material;
 
 import com.jme3.backend.Engine;
 import com.jme3.bounding.BoundingBox;
+import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.renderer.ViewPort;
 import com.jme3.mesh.Mesh;
 import com.jme3.buffer.BufferType;
@@ -9,13 +10,14 @@ import com.jme3.buffer.GpuBuffer;
 import com.jme3.mesh.IdxBuffer;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.Commands;
+import com.jme3.scene.Bucket;
 import com.jme3.scene.Node;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.mesh.lod.LodContext;
 import com.jme3.mesh.lod.LodSelector;
-import com.jme3.vulkan.pipeline.Pipeline;
-import com.jme3.vulkan.pipeline.PipelineLayout;
-import com.jme3.vulkan.render.RenderList;
+import com.jme3.pipeline.Pipeline;
+import com.jme3.pipeline.PipelineLayout;
+import com.jme3.scene.RenderList;
 import com.jme3.scene.Scene;
 import com.jme3.scene.properties.LodSelectorType;
 import com.jme3.scene.properties.Property;
@@ -38,7 +40,7 @@ import java.util.*;
  * invalidated: when the node's mesh changes, when a property type {@link #watchProperties watched}
  * by a technique changes for it, or when its LOD changes. Buckets are in the order of their first node, except that
  * buckets with equal pipelines are put next to each other; the nodes of a bucket keep the order
- * given. A {@link com.jme3.vulkan.render.Bucket} that needs its nodes drawn in a strict order hands
+ * given. A {@link Bucket} that needs its nodes drawn in a strict order hands
  * them over one at a time.
  *
  * @param <S> shader type
@@ -230,7 +232,7 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
     /**
      * Creates the key {@code node} is drawn with, from its pipeline key, e.g.
      * {@link PipelineKey#create(Node, Shader, PipelineLayout,
-     * com.jme3.vulkan.pipeline.framebuffer.FrameBuffer) created} for it, its mesh, the LOD
+     * FrameBuffer) created} for it, its mesh, the LOD
      * {@link #selectLod selected} for it and whatever else its draw depends on, such as textures.
      * The key is then {@link #configureKey configured} and sealed. Nodes with equal keys are drawn
      * together.

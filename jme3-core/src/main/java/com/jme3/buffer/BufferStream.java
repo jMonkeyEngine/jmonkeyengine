@@ -8,7 +8,7 @@ import com.jme3.memory.ExactMemoryTracker;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandCycleListener;
 import com.jme3.commands.OpLocation;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.VkBufferCopy;

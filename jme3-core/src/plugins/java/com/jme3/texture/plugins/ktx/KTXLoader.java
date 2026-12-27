@@ -39,7 +39,7 @@ import com.jme3.texture.GlImage;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.LittleEndien;
-import com.jme3.vulkan.OpenGLEnums;
+import com.jme3.opengl.OpenGLEnums;
 import com.jme3.formats.Format;
 
 import java.io.DataInput;

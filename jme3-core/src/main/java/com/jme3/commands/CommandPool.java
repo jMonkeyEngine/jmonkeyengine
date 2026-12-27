@@ -2,7 +2,7 @@ package com.jme3.commands;
 
 import com.jme3.util.destruction.Destructable;
 import com.jme3.vulkan.commands.VulkanCommandPool;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import java.util.function.Consumer;
 

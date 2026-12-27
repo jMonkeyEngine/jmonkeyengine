@@ -1,9 +1,9 @@
 package com.jme3.vulkan.pass;
 
 import com.jme3.vulkan.VulkanEnums;
-import com.jme3.vulkan.pipeline.Access;
-import com.jme3.vulkan.pipeline.PipelineStage;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.pipeline.Access;
+import com.jme3.pipeline.PipelineStage;
+import com.jme3.util.Flag;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkSubpassDependency;
 

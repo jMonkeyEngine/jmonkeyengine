@@ -1,10 +1,5 @@
 package com.jme3.app;
 
-import com.jme3.app.AbstractAppRunner;
-import com.jme3.app.App;
-import com.jme3.app.AppRunner;
-import com.jme3.app.WindowedAppRunner;
-
 import java.util.concurrent.locks.LockSupport;
 
 /**
@@ -22,7 +17,7 @@ import java.util.concurrent.locks.LockSupport;
  * {@link #restart()} only restarts the frame pacing.</p>
  *
  * <p>Unlike {@link WindowedAppRunner}, the frame rate is limited per runner
- * rather than through {@link com.jme3.system.Sync}, whose state is shared by
+ * rather than through {@link FpsSync}, whose state is shared by
  * every thread, so headless runners do not disturb each other's or a
  * windowed runner's frame rate.</p>
  */

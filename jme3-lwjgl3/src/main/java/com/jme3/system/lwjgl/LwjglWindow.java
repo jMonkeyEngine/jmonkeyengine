@@ -53,7 +53,7 @@ import com.jme3.system.Displays;
 import com.jme3.system.DisplayScaleUtils;
 import com.jme3.system.JmeContext;
 import com.jme3.system.JmeSystem;
-import com.jme3.system.NanoTimer;
+import com.jme3.app.NanoTimer;
 import com.jme3.system.NativeLibraries.LibraryInfo;
 import com.jme3.system.NativeLibraryLoader;
 import com.jme3.system.Platform;

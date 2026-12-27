@@ -42,7 +42,7 @@ package com.jme3.environment.util;
  import com.jme3.mesh.CommonAttributes;
  import com.jme3.mesh.MeshBuffers;
  import com.jme3.mesh.VertexAttr;
- import com.jme3.vulkan.pipeline.Topology;
+ import com.jme3.pipeline.Topology;
 
  /**
  * <p>A `Circle` is a 2D mesh representing a circular outline (wireframe).

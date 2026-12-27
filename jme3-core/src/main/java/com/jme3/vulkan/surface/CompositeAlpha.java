@@ -1,6 +1,6 @@
 package com.jme3.vulkan.surface;
 
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 
 import static org.lwjgl.vulkan.KHRSurface.*;
 

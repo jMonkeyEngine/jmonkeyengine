@@ -43,10 +43,9 @@ import com.jme3.formats.Format;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.image.EngineImage;
 import com.jme3.image.ImageInfo;
-import com.jme3.image.ImageView;
-import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.pipeline.fbo.FrameBuffer;
+import com.jme3.pipeline.fbo.RenderTarget;
+import com.jme3.util.Flag;
 
 import java.util.logging.Logger;
 

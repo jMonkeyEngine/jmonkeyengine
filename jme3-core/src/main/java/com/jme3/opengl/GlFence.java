@@ -1,7 +1,7 @@
 package com.jme3.opengl;
 
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.sync.Fence;
+import com.jme3.sync.Fence;
 
 import java.util.concurrent.TimeUnit;
 

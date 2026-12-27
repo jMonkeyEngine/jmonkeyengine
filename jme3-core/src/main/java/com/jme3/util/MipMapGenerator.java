@@ -43,7 +43,6 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
 import com.jme3.formats.Format;
 import com.jme3.image.EngineImage;
-import com.jme3.vulkan.util.Flag;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;

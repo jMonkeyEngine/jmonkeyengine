@@ -48,8 +48,8 @@ import com.jme3.image.AbstractImageView;
 import com.jme3.image.EngineImage;
 import com.jme3.image.ImageView;
 import com.jme3.image.Sampler;
-import com.jme3.vulkan.pipeline.CompareOp;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.pipeline.CompareOp;
+import com.jme3.util.Flag;
 
 import java.io.IOException;
 import java.util.logging.Level;

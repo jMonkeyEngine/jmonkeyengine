@@ -7,7 +7,7 @@ import com.jme3.memory.MemoryTracker;
 import com.jme3.memory.NullMemoryTracker;
 import com.jme3.memory.SliceMemoryTracker;
 import com.jme3.commands.CommandBuffer;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;

@@ -37,8 +37,8 @@ import com.jme3.math.Vector3f;
 import com.jme3.util.struct.*;
 import com.jme3.mesh.lod.LodSelector;
 import com.jme3.scene.properties.LodSelectorType;
-import com.jme3.vulkan.pipeline.FaceWinding;
-import com.jme3.vulkan.pipeline.Topology;
+import com.jme3.pipeline.FaceWinding;
+import com.jme3.pipeline.Topology;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.Collection;

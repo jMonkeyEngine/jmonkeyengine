@@ -3,7 +3,7 @@ package com.jme3.opengl;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.shader.ShaderModule;
 import com.jme3.shader.ShaderStage;
-import com.jme3.vulkan.material.shader.VulkanShaderModule;
+import com.jme3.vulkan.shader.VulkanShaderModule;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;

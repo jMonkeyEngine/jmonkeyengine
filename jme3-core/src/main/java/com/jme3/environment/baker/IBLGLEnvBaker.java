@@ -38,9 +38,9 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
 import com.jme3.vulkan.frames.FrameCycle;
 import com.jme3.image.EngineImage;
-import com.jme3.vulkan.pipeline.framebuffer.FrameBuffer;
-import com.jme3.vulkan.pipeline.framebuffer.RenderTarget;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.pipeline.fbo.FrameBuffer;
+import com.jme3.pipeline.fbo.RenderTarget;
+import com.jme3.util.Flag;
 
 /**
  * Fully accelerated env baker for IBL that runs entirely on the GPU.

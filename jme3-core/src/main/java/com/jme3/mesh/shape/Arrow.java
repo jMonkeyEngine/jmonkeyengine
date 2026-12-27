@@ -41,7 +41,7 @@ import com.jme3.mesh.BasicMesh;
 import com.jme3.mesh.CommonAttributes;
 import com.jme3.mesh.MeshBuffers;
 import com.jme3.mesh.VertexAttr;
-import com.jme3.vulkan.pipeline.Topology;
+import com.jme3.pipeline.Topology;
 
 /**
  * The <code>Arrow</code> debug shape represents an arrow.

@@ -8,9 +8,9 @@ import com.jme3.memory.MemoryAllocator;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.vulkan.pipeline.Access;
-import com.jme3.vulkan.pipeline.PipelineStage;
-import com.jme3.vulkan.util.Flag;
+import com.jme3.pipeline.Access;
+import com.jme3.pipeline.PipelineStage;
+import com.jme3.util.Flag;
 
 /**
  * An image on the device. Every image in the engine, whether allocated from a
