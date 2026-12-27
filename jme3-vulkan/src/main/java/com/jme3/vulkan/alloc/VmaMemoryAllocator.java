@@ -5,7 +5,7 @@ import com.jme3.memory.MemoryAllocator;
 import com.jme3.math.IntVector;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.FormatFeature;
+import com.jme3.image.FormatFeature;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.buffer.DataBuffer;
 import com.jme3.buffer.GpuBuffer;

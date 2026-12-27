@@ -1,7 +1,7 @@
 package com.jme3.vulkan.devices;
 
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.FormatFeature;
+import com.jme3.image.FormatFeature;
 import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.VulkanInstance;

@@ -1,7 +1,7 @@
 package com.jme3.vulkan.devices;
 
 import com.jme3.util.destruction.Destructable;
-import com.jme3.vulkan.FormatFeature;
+import com.jme3.image.FormatFeature;
 import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.commands.CommandQueue;

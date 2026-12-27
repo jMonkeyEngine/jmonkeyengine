@@ -37,7 +37,6 @@ import com.jme3.vulkan.memory.MemorySize;
 import com.jme3.vulkan.pass.Attachment;
 import com.jme3.vulkan.pass.Subpass;
 import com.jme3.vulkan.pass.RenderPass;
-import com.jme3.vulkan.pipeline.*;
 import com.jme3.shader.ShaderStage;
 import com.jme3.vulkan.surface.Surface;
 import com.jme3.vulkan.surface.Swapchain;
