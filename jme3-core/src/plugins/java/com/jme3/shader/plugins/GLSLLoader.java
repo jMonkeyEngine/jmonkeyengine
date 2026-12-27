@@ -38,7 +38,10 @@ import java.util.*;
 
 /**
  * GLSL File parser that supports #import pre-processor statement
+ *
+ * @deprecated use shaderc instead
  */
+@Deprecated
 public class GLSLLoader implements AssetLoader {
 
     private AssetManager assetManager;

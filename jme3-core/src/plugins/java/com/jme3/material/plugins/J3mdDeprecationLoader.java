@@ -10,6 +10,7 @@ import java.io.IOException;
  * not j3md usages are in an incompatible application and potentially
  * messing things up.
  */
+@Deprecated
 public class J3mdDeprecationLoader implements AssetLoader {
 
     @Override

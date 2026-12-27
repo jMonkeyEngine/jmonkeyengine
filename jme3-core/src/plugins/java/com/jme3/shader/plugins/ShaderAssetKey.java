@@ -36,6 +36,7 @@ import com.jme3.asset.AssetKey;
 /**
  * Created by Nehon on 28/10/2017.
  */
+@Deprecated
 public class ShaderAssetKey extends AssetKey {
 
     private boolean injectDependencies = false;

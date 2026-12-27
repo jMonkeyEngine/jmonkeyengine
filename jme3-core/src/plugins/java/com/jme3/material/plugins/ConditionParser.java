@@ -45,6 +45,7 @@ import java.util.regex.Pattern;
  *
  * @author Nehon
  */
+@Deprecated
 public class ConditionParser {
 
     private String formattedExpression = "";
