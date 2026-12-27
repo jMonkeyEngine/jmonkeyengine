@@ -1,18 +1,19 @@
-package com.jme3.texture.plugins;
+package com.jme3.opengl.asset;
 
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.TextureKey;
-import com.jme3.opengl.GlImage;
+import com.jme3.asset.stb.StbImageLoader;
 import com.jme3.image.raster.ColorSpace;
 import com.jme3.formats.Format;
+import com.jme3.opengl.GlImage;
 
 import java.nio.ByteBuffer;
 
 /**
- * Loads WebP images into {@link GlImage OpenGL images}. Images are flipped if loaded with a
- * {@link TextureKey} that {@link TextureKey#isFlipY() flips them}.
+ * Loads images with stb_image into {@link GlImage OpenGL images}. Images are flipped if loaded
+ * with a {@link TextureKey} that {@link TextureKey#isFlipY() flips them}.
  */
-public class GlWebpImageLoader extends WebpImageLoader<GlImage> {
+public class GlStbImageLoader extends StbImageLoader<GlImage> {
 
     @Override
     protected boolean isFlipY(AssetKey<?> key) {

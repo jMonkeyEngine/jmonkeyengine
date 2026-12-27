@@ -1,4 +1,4 @@
-package com.jme3.texture.plugins;
+package com.jme3.asset.stb;
 
 import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetKey;

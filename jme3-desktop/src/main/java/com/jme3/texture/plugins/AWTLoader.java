@@ -35,6 +35,7 @@ import com.jme3.asset.AssetInfo;
 import com.jme3.asset.AssetLoadException;
 import com.jme3.asset.AssetLoader;
 import com.jme3.asset.TextureKey;
+import com.jme3.asset.stb.StbImageLoader;
 import com.jme3.opengl.GlImage;
 import com.jme3.opengl.GlImage.Format;
 import com.jme3.util.BufferUtils;

@@ -1,4 +1,4 @@
-package com.jme3.texture.plugins;
+package com.jme3.opengl.asset;
 
 import com.jme3.formats.Format;
 

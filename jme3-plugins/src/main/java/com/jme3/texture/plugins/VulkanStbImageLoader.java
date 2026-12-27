@@ -3,6 +3,7 @@ package com.jme3.texture.plugins;
 import java.nio.ByteBuffer;
 
 import com.jme3.asset.AssetKey;
+import com.jme3.asset.stb.StbImageLoader;
 import com.jme3.commands.Commands;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.formats.Format;
