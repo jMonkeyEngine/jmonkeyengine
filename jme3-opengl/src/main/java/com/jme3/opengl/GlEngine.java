@@ -8,6 +8,7 @@ import com.jme3.backend.Presenter;
 import com.jme3.asset.assimp.AssimpSceneLoader;
 import com.jme3.image.*;
 import com.jme3.texture.plugins.VulkanStbImageLoader;
+import com.jme3.texture.plugins.ktx.VulkanKTXLoader;
 import com.jme3.texture.plugins.VulkanWebpImageLoader;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.buffer.BufferType;
@@ -124,6 +125,7 @@ public abstract class GlEngine implements Engine {
                 "jpg", "jpeg", "png", "gif", "bmp", "tga", "psd", "hdr");
         assetManager.registerLoader(() -> new VulkanWebpImageLoader(engine), "webp");
         assetManager.registerLoader(() -> new BitmapFontLoader(engine), "fnt");
+        assetManager.registerLoader(() -> new VulkanKTXLoader(engine), "ktx", "ktx2");
         return engine;
     }
 

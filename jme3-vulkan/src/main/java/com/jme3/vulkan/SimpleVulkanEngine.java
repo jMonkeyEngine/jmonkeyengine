@@ -15,6 +15,7 @@ import com.jme3.sync.BinarySemaphore;
 import com.jme3.sync.Fence;
 import com.jme3.sync.TimelineSemaphore;
 import com.jme3.texture.plugins.VulkanStbImageLoader;
+import com.jme3.vulkan.image.VulkanKTXLoader;
 import com.jme3.texture.plugins.VulkanWebpImageLoader;
 import com.jme3.buffer.BufferType;
 import com.jme3.vulkan.alloc.VmaMemoryAllocator;
@@ -99,6 +100,7 @@ public class SimpleVulkanEngine implements Engine {
                 "jpg", "jpeg", "png", "gif", "bmp", "tga", "psd", "hdr");
         assetManager.registerLoader(() -> new VulkanWebpImageLoader(this), "webp");
         assetManager.registerLoader(() -> new BitmapFontLoader(this), "fnt");
+        assetManager.registerLoader(() -> new VulkanKTXLoader(this), "ktx", "ktx2");
     }
 
     /**

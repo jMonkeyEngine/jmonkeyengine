@@ -43,7 +43,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.ToneMapFilter;
 import com.jme3.camera.Camera;
-import com.jme3.texture.plugins.ktx.KTXLoader;
+import com.jme3.asset.ktx.KTXLoader;
 import com.jme3.util.SkyFactory;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 import org.jmonkeyengine.screenshottests.testframework.ScreenshotTest;
