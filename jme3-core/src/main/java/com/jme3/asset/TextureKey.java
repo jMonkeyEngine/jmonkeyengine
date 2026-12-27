@@ -36,21 +36,9 @@ import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
 import com.jme3.image.Texture;
-import com.jme3.image.TextureProcessor;
 
 import java.io.IOException;
 
-/**
- * Used to load textures from image files such as JPG or PNG.
- * Note that texture loaders actually load the asset as an {@link GlImage}
- * object, which is then converted to a {@link GlTexture} in the
- * {@link TextureProcessor#postProcess(com.jme3.asset.AssetKey, java.lang.Object)}
- * method. Since textures are cloneable smart assets, the texture stored
- * in the cache will be collected when all clones of the texture become
- * unreachable.
- *
- * @author Kirill Vainer
- */
 public class TextureKey extends AssetKey<Texture> {
 
     private boolean generateMips;

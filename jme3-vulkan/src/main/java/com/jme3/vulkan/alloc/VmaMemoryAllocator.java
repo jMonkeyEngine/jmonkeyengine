@@ -318,11 +318,6 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
         }
 
         @Override
-        public LogicalDevice<?> getDevice() {
-            return device;
-        }
-
-        @Override
         public long getHandle() {
             return image;
         }

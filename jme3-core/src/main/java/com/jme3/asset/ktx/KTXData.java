@@ -21,8 +21,8 @@ public final class KTXData {
     private final ByteBuffer data;
     private final int[] levelOffsets, imageSizes;
 
-    KTXData(Format format, int dimensions, int width, int height, int depth, int levels, int layers, int faces,
-            boolean array, ByteBuffer data, int[] levelOffsets, int[] imageSizes) {
+    public KTXData(Format format, int dimensions, int width, int height, int depth, int levels, int layers, int faces,
+                   boolean array, ByteBuffer data, int[] levelOffsets, int[] imageSizes) {
         this.format = format;
         this.dimensions = dimensions;
         this.width = width;
