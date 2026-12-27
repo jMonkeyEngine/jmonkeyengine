@@ -1,5 +1,6 @@
 package com.jme3.opengl;
 
+import com.jme3.font.plugins.BitmapFontLoader;
 import com.jme3.asset.AssetManager;
 import com.jme3.backend.Engine;
 import com.jme3.backend.FrameScheduler;
@@ -122,6 +123,7 @@ public abstract class GlEngine implements Engine {
         assetManager.registerLoader(() -> new VulkanStbImageLoader(engine),
                 "jpg", "jpeg", "png", "gif", "bmp", "tga", "psd", "hdr");
         assetManager.registerLoader(() -> new VulkanWebpImageLoader(engine), "webp");
+        assetManager.registerLoader(() -> new BitmapFontLoader(engine), "fnt");
         return engine;
     }
 

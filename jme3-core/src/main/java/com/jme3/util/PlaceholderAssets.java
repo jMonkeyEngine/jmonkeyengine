@@ -37,8 +37,8 @@ import com.jme3.audio.AudioBuffer;
 import com.jme3.audio.AudioData;
 import com.jme3.math.ColorRGBA;
 import com.jme3.mesh.shape.Box;
-import com.jme3.opengl.GlImage;
-import com.jme3.image.raster.ColorSpace;
+import com.jme3.image.EngineImage;
+import com.jme3.image.ImageData;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.formats.Format;
 import com.jme3.material.unshaded.UnshadedTechnique;
@@ -81,15 +81,29 @@ public class PlaceholderAssets {
     private PlaceholderAssets() {
     }
 
+    /**
+     * Creates a 4x4 checkerboard of white and red texels in host memory, which can be uploaded to
+     * any engine with {@link com.jme3.image.ImageUploader}.
+     *
+     * @return placeholder image data
+     * @deprecated prefer {@link #getPlaceholderImage(AssetManager)}
+     */
     @Deprecated
-    public static GlImage getPlaceholderImage(){
+    public static ImageData getPlaceholderImage(){
         ByteBuffer tempData = BufferUtils.createByteBuffer(3 * 4 * 4);
         tempData.put(imageData).flip();
-        return new GlImage(Format.RGBA8_SRGB, 4, 4, tempData, null, ColorSpace.Linear);
+        return new ImageData(tempData, 4, 4, Format.RGB8_SRGB);
     }
-    
-    public static GlImage getPlaceholderImage(AssetManager assetManager){
-        return (GlImage)assetManager.loadImmutable(new TextureKey("Common/Textures/MissingTexture.png")).getImage();
+
+    /**
+     * Loads the "missing texture" image with {@code assetManager}. The image belongs to the engine
+     * whose loaders are registered with {@code assetManager}.
+     *
+     * @param assetManager asset manager to load the image with
+     * @return placeholder image
+     */
+    public static EngineImage getPlaceholderImage(AssetManager assetManager){
+        return assetManager.loadImmutable(new TextureKey("Common/Textures/MissingTexture.png")).getImage();
     }
     
     public static Node getPlaceholderModel(MemoryAllocator allocator, Scene scene) {

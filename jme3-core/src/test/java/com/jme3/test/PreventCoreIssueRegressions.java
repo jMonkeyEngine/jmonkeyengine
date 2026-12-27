@@ -46,7 +46,7 @@ import com.jme3.input.dummy.DummyMouseInput;
 import com.jme3.input.event.KeyInputEvent;
 import com.jme3.math.Vector3f;
 import com.jme3.camera.Camera;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.system.JmeSystem;
 import org.junit.jupiter.api.Test;
 

@@ -42,7 +42,7 @@ import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.ViewPortArea;
+import com.jme3.camera.ViewPortArea;
 import com.jme3.mesh.shape.Quad;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.material.unshaded.UnshadedTechnique;

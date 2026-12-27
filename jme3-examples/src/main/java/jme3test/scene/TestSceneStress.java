@@ -39,7 +39,7 @@ import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.mesh.shape.Box;
 import java.util.Random;
 

@@ -42,8 +42,8 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.pipeline.fbo.RenderTarget;
-import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.ViewPortArea;
+import com.jme3.camera.ViewPort;
+import com.jme3.camera.ViewPortArea;
 import com.jme3.scene.Scene;
 import com.jme3.util.Flag;
 

@@ -33,7 +33,7 @@ package com.jme3.anim;
 
 import com.jme3.math.Vector4f;
 import com.jme3.math.Vector4i;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.mesh.Mesh;
 import com.jme3.mesh.MorphTarget;
 import com.jme3.util.collections.IntList;

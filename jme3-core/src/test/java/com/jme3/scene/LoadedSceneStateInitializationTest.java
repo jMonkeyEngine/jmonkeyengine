@@ -43,7 +43,7 @@ import com.jme3.material.MatParamOverride;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.scene.controls.AbstractControl;
 import com.jme3.mesh.shape.Box;
 import com.jme3.shader.VarType;

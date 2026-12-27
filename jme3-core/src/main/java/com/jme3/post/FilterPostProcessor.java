@@ -40,7 +40,7 @@ import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.pipeline.fbo.LoadStorePolicy;
 import com.jme3.profile.AppProfiler;
 import com.jme3.profile.SpStep;
-import com.jme3.renderer.ViewPortArea;
+import com.jme3.camera.ViewPortArea;
 import com.jme3.shader.EntryPoint;
 import com.jme3.shader.In;
 import com.jme3.shader.Out;

@@ -37,7 +37,7 @@ import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.material.Material;
 import com.jme3.material.RenderState;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.mesh.shape.Sphere;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.opengl.GlImage.Format;

@@ -1,7 +1,7 @@
 package com.jme3.shadow.technique;
 
 import com.jme3.backend.Engine;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.shadow.AbstractShadowRenderer;
 import com.jme3.shadow.ShadowLibrary;
 import com.jme3.shadow.ShadowViewPort;

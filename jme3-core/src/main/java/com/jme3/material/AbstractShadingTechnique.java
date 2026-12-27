@@ -14,7 +14,7 @@ import com.jme3.mesh.lod.LodSelector;
 import com.jme3.pipeline.Pipeline;
 import com.jme3.pipeline.PipelineLayout;
 import com.jme3.pipeline.fbo.FrameBuffer;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.scene.Bucket;
 import com.jme3.scene.Node;
 import com.jme3.scene.RenderList;

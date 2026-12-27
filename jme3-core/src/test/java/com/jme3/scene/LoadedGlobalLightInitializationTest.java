@@ -45,7 +45,7 @@ import com.jme3.light.Light;
 import com.jme3.light.LightList;
 import com.jme3.renderer.Camera;
 import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.scene.controls.AbstractControl;
 import com.jme3.mesh.shape.Box;
 import java.io.IOException;

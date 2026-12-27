@@ -138,3 +138,4 @@ include 'jme3-screenshot-tests:jme3-screenshot-tests-proto-report'
 
 
 include 'jme3-vulkan'
+include 'jme3-opengl'

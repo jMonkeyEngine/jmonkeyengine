@@ -7,7 +7,7 @@ import com.jme3.memory.MemoryAllocator;
 import com.jme3.mesh.Mesh;
 import com.jme3.pipeline.PipelineLayout;
 import com.jme3.pipeline.fbo.FrameBuffer;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.scene.Node;
 import com.jme3.scene.Scene;
 import com.jme3.shader.DescriptorGlobal;

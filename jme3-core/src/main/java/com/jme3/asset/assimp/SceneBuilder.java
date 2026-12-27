@@ -35,7 +35,7 @@ import com.jme3.image.Sampler;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.scene.properties.*;
 import com.jme3.image.ImageTexture;
 import com.jme3.image.Texture;

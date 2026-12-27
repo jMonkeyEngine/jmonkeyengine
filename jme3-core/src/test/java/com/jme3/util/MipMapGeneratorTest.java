@@ -33,8 +33,6 @@ package com.jme3.util;
 
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.IntVector;
-import com.jme3.opengl.GlImage;
-import com.jme3.image.raster.ColorSpace;
 import com.jme3.image.raster.ImageRaster;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.buffer.DataBuffer;
@@ -55,95 +53,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class MipMapGeneratorTest {
 
     private static final float EPSILON = 1e-3f;
-
-    /*---------------------------*\
-    | OPENGL IMAGES ON THE HOST   |
-    \*---------------------------*/
-
-    @Test
-    @SuppressWarnings("deprecation")
-    public void testGenerateMipMapsAfterResizeToPowerOf2() {
-        ByteBuffer data = BufferUtils.createByteBuffer(3 * 5 * 4);
-        for (int i = 0; i < data.capacity(); i++) {
-            data.put((byte) i);
-        }
-        data.flip();
-
-        GlImage image = new GlImage(Format.RGBA8_UNorm, 3, 5, data, ColorSpace.Linear);
-        GlImage resized = MipMapGenerator.resizeToPowerOf2(image);
-
-        MipMapGenerator.generateMipMaps(resized, true, false);
-
-        assertEquals(4, resized.getWidth());
-        assertEquals(8, resized.getHeight());
-        assertTrue(resized.hasMipmaps());
-        assertNotNull(resized.getData(0));
-        assertNotNull(resized.getMipMapSizes());
-        assertEquals(4, resized.getMipMapSizes().length);
-    }
-
-    @Test
-    public void testGenerateMipMapsRejectsNullDataBuffer() {
-        ArrayList<ByteBuffer> data = new ArrayList<>();
-        data.add(null);
-        GlImage image = new GlImage(Format.RGBA8_UNorm, 2, 2, 1, data, null, ColorSpace.Linear);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> MipMapGenerator.generateMipMaps(image, true, false));
-    }
-
-    @Test
-    public void testGenerateMipMapsPreservesDataOrder() {
-        ByteBuffer data = BufferUtils.createByteBuffer(2 * 2 * 4).order(ByteOrder.BIG_ENDIAN);
-        for (int i = 0; i < data.capacity(); i++) {
-            data.put((byte) i);
-        }
-        data.flip();
-
-        GlImage image = new GlImage(Format.RGBA8_UNorm, 2, 2, data, ColorSpace.Linear);
-        MipMapGenerator.generateMipMaps(image, true, false);
-
-        assertEquals(ByteOrder.BIG_ENDIAN, image.getData(0).order());
-    }
-
-    @Test
-    public void testAreaFilterAveragesOddSizes() {
-        // 3x1 -> 1x1 covers all three texels equally
-        GlImage image = new GlImage(Format.R8_UNorm, 3, 1, bytes(0, 90, 255), ColorSpace.Linear);
-        MipMapGenerator.generateMipMaps(image, false, false);
-
-        assertArrayEquals(new int[] {3, 1}, image.getMipMapSizes());
-        assertEquals((0 + 90 + 255) / 3f / 255f, ImageRaster.create(image, 0, 1, false).getPixel(0, 0).r, 0.003f);
-    }
-
-    @Test
-    public void testAlphaWeightingIgnoresTransparentColor() {
-        // transparent red beside opaque blue
-        GlImage image = new GlImage(Format.RGBA8_UNorm, 2, 1, bytes(255, 0, 0, 0, 0, 0, 255, 255), ColorSpace.Linear);
-        MipMapGenerator.generateMipMaps(image, false, true);
-
-        ColorRGBA c = ImageRaster.create(image, 0, 1, false).getPixel(0, 0);
-        assertEquals(0f, c.r, EPSILON);
-        assertEquals(1f, c.b, EPSILON);
-        assertEquals(0.5f, c.a, 0.003f);
-    }
-
-    @Test
-    public void testSrgbIsAveragedInLinearSpace() {
-        GlImage image = new GlImage(Format.RGBA8_SRGB, 2, 1, bytes(0, 0, 0, 255, 255, 255, 255, 255), ColorSpace.Linear);
-        MipMapGenerator.generateMipMaps(image, true, false);
-
-        // half of linear white, encoded with ColorRGBA's gamma of 2.2, is 186 of 255 (128 if averaged as stored)
-        int stored = image.getData(0).get(image.getMipMapSizes()[0]) & 0xFF;
-        assertEquals(186, stored, 1);
-    }
 
     /*-------------*\
     | RASTER CODECS |

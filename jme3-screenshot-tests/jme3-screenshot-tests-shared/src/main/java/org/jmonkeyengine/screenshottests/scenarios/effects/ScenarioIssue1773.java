@@ -49,7 +49,7 @@ import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.BloomFilter;
 import com.jme3.post.filters.FXAAFilter;
 import com.jme3.camera.Camera;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.mesh.shape.CenterQuad;
 import com.jme3.mesh.shape.Torus;
 import com.jme3.shadow.DirectionalLightShadowFilter;

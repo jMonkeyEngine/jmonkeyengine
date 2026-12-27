@@ -37,6 +37,7 @@ import com.jme3.shader.Shader;
 
 import java.util.Collection;
 
+@Deprecated
 public enum Caps {
 
     /**

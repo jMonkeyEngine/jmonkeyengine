@@ -31,7 +31,7 @@
  */
 package com.jme3.profile;
 
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 
 import java.util.*;
 

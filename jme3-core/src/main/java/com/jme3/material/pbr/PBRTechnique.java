@@ -13,7 +13,7 @@ import com.jme3.material.RenderKey;
 import com.jme3.math.ColorRGBA;
 import com.jme3.mesh.CommonAttributes;
 import com.jme3.mesh.Mesh;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.scene.Scene;
 import com.jme3.scene.pipes.StructPipe;
 import com.jme3.scene.properties.*;

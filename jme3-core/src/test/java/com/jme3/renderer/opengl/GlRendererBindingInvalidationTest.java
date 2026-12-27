@@ -40,7 +40,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jme3.renderer.Caps;
 import com.jme3.renderer.Limits;
-import com.jme3.renderer.RenderContext;
 import com.jme3.renderer.RendererException;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.Image;

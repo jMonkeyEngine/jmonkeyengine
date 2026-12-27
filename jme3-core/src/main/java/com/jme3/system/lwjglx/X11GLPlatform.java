@@ -34,7 +34,6 @@ package com.jme3.system.lwjglx;
 import org.lwjgl.opengl.awt.*;
 import org.lwjgl.system.Platform;
 
-import static org.lwjgl.opengl.GLX.*;
 import static org.lwjgl.system.MemoryUtil.*;
 import static org.lwjgl.system.jawt.JAWTFunctions.*;
 

@@ -32,10 +32,18 @@
 package com.jme3.font.plugins;
 
 import com.jme3.asset.*;
+import com.jme3.backend.Engine;
 import com.jme3.font.BitmapCharacter;
 import com.jme3.font.BitmapCharacterSet;
 import com.jme3.font.BitmapFont;
-import com.jme3.opengl.GlTexture;
+import com.jme3.image.AddressMode;
+import com.jme3.image.BasicTexture;
+import com.jme3.image.EngineImage;
+import com.jme3.image.FilterMode;
+import com.jme3.image.ImageKey;
+import com.jme3.image.MipmapMode;
+import com.jme3.image.Sampler;
+import com.jme3.image.SamplerInfo;
 import com.jme3.image.Texture;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -46,11 +54,26 @@ import java.nio.charset.StandardCharsets;
 /**
  * Loads {@link BitmapFont}s from the text format of the AngelCode Bitmap Font Generator.
  * <p>
- * Each page of the font is loaded as a {@link Texture}, from the file the page names, relative
- * to the font's folder. How the pages are drawn (blending, vertex colors) is up to whatever
- * renders the font's text, e.g. {@link com.jme3.font.BitmapText}.
+ * Each page of the font is loaded as an {@link EngineImage} with an {@link ImageKey}, from the file
+ * the page names, relative to the font's folder, and becomes a {@link Texture} of a view of the image
+ * and a bilinear sampler without mipmaps created by the engine. How the pages are drawn (blending,
+ * vertex colors) is up to whatever renders the font's text, e.g. {@link com.jme3.font.BitmapText}.
+ * <p>
+ * Engines register the loader for the {@code fnt} extension, since the views and samplers are their
+ * own. The views and sampler live as long as the engine.
  */
 public class BitmapFontLoader implements AssetLoader {
+
+    private final Engine engine;
+    // shared by the pages of a font, created with the first page
+    private Sampler sampler;
+
+    /**
+     * @param engine engine to create the views and sampler of the font's pages with
+     */
+    public BitmapFontLoader(Engine engine) {
+        this.engine = engine;
+    }
 
     private BitmapFont load(AssetManager assetManager, String folder, InputStream in) throws IOException {
         BitmapCharacterSet charSet = new BitmapCharacterSet();
@@ -186,7 +209,8 @@ public class BitmapFontLoader implements AssetLoader {
     }
 
     /**
-     * Loads one page of the font, without mipmaps, since glyphs are drawn close to their size.
+     * Loads one page of the font, sampled bilinearly without mipmaps, since glyphs are drawn close to
+     * their size.
      *
      * @param folder the font's folder, which the file is relative to
      * @param file the file the page names, which may be quoted
@@ -195,15 +219,17 @@ public class BitmapFontLoader implements AssetLoader {
         if (file.length() >= 2 && file.startsWith("\"") && file.endsWith("\"")) {
             file = file.substring(1, file.length() - 1);
         }
-        TextureKey key = new TextureKey(folder + file, true);
-        Texture tex = assetManager.loadImmutable(key);
-        if (tex instanceof GlTexture) {
-            // filtering of other textures belongs to their samplers
-            GlTexture glTex = (GlTexture) tex;
-            glTex.setMagFilter(GlTexture.MagFilter.Bilinear);
-            glTex.setMinFilter(GlTexture.MinFilter.BilinearNoMipMaps);
+        // shared with other loads of the same image, so the font must not destroy it
+        EngineImage image = assetManager.loadImmutable(new ImageKey(folder + file, true));
+        if (sampler == null) {
+            sampler = engine.createSampler(new SamplerInfo()
+                    .setMinFilter(FilterMode.Linear)
+                    .setMagFilter(FilterMode.Linear)
+                    .setMipmapMode(MipmapMode.Nearest)
+                    .setMaxLod(0f)
+                    .setEdgeMode(AddressMode.ClampToEdge, AddressMode.ClampToEdge));
         }
-        return tex;
+        return new BasicTexture(engine.createImageView(image), sampler);
     }
 
     @Override

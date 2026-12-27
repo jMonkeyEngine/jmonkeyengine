@@ -31,6 +31,7 @@
  */
 package com.jme3.renderer;
 
+import com.jme3.camera.ViewPort;
 import com.jme3.system.NullRenderer;
 import com.jme3.texture.FrameBuffer;
 import org.junit.jupiter.api.Test;

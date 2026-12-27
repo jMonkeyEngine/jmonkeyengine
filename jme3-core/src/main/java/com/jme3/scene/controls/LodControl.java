@@ -33,7 +33,7 @@ package com.jme3.scene.controls;
 
 import com.jme3.bounding.BoundingBox;
 import com.jme3.math.FastMath;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.camera.Camera;
 import com.jme3.mesh.Mesh;
 import com.jme3.util.AreaUtils;

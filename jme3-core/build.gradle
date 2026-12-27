@@ -29,7 +29,6 @@ dependencies {
     api libs.lwjgl3.jawt
     api libs.lwjgl3.jemalloc
     api libs.lwjgl3.openal
-    api libs.lwjgl3.opengl
     api libs.lwjgl3.shaderc
     api libs.lwjgl3.vma
     api libs.lwjgl3.sdl

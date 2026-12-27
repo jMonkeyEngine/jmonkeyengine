@@ -43,7 +43,7 @@ import com.jme3.input.AWTKeyInput;
 import com.jme3.input.AWTMouseInput;
 import com.jme3.profile.AppProfiler;
 import com.jme3.camera.Camera;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.opengl.GlImage;
 

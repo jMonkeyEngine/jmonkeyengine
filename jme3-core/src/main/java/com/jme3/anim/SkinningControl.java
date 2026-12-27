@@ -32,7 +32,7 @@
 package com.jme3.anim;
 
 import com.jme3.math.*;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.mesh.Mesh;
 import com.jme3.util.TempVars;
 import com.jme3.util.collections.IntList;

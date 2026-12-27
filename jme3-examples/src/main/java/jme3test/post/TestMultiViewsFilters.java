@@ -41,7 +41,7 @@ import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.*;
 import com.jme3.post.ssao.SSAOFilter;
 import com.jme3.camera.Camera;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.util.SkyFactory;
 
 public class TestMultiViewsFilters extends SimpleApplication {

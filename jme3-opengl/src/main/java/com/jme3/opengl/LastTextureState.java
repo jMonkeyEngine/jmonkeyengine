@@ -29,12 +29,10 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.jme3.image.raster;
-
-import com.jme3.opengl.GlTexture;
+package com.jme3.opengl;
 
 /**
- * Stores/caches texture-state parameters so the {@link Renderer} doesn't have to
+ * Stores/caches texture-state parameters so the renderer doesn't have to
  * set them each time.
  * 
  * @author Kirill Vainer

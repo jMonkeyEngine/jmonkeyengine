@@ -37,6 +37,7 @@ package com.jme3.renderer;
  *
  * @author Kirill Vainer
  */
+@Deprecated
 public class RendererException extends RuntimeException {
 
     /**

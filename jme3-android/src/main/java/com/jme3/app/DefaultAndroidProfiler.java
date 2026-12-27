@@ -35,7 +35,7 @@ package com.jme3.app;
 import android.os.Build;
 import com.jme3.profile.*;
 
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 
 /**
  *  An AppProfiler implementation that integrates the

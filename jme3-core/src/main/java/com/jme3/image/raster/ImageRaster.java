@@ -32,7 +32,6 @@
 package com.jme3.image.raster;
 
 import com.jme3.math.ColorRGBA;
-import com.jme3.opengl.GlImage;
 import com.jme3.formats.Format;
 import com.jme3.image.ImageData;
 
@@ -48,8 +47,8 @@ import java.nio.ByteBuffer;
  * <p>
  * Rasters work on texels in host memory, for every graphics API:
  * <ul>
- * <li>{@link #create(GlImage) OpenGL images} keep their texels in host memory, which their
- * rasters read and write directly;</li>
+ * <li>OpenGL images keep their texels in host memory, which their rasters, created by
+ * {@code com.jme3.opengl.GlRasters} (jme3-opengl), read and write directly;</li>
  * <li>{@link ImageData images decoded into host memory} are read and written
  * {@link #create(ImageData, boolean) directly too};</li>
  * <li>images on the device, of any engine, are copied to and from host memory by an
@@ -64,8 +63,8 @@ import java.nio.ByteBuffer;
  *
  * Usage example:<br>
  * <code>
- * GlImage myImage = ...
- * ImageRaster raster = ImageRaster.create(myImage);
+ * ImageData myImage = ...
+ * ImageRaster raster = ImageRaster.create(myImage, false);
  * raster.setPixel(1, 5, ColorRGBA.Green);
  * System.out.println(raster.getPixel(1, 5)); // Will print [0.0, 1.0, 0.0, 1.0].
  * </code>
@@ -126,72 +125,6 @@ public interface ImageRaster {
     }
 
     /**
-     * Create new reader / writer of the host data of an OpenGL image. Writing marks the image as
-     * needing an update.
-     *
-     * @param image The image to read / write to.
-     * @param slice Which slice to use. Only applies to 3D images, 2D image
-     * arrays or cubemaps.
-     * @param mipMapLevel The mipmap level to read / write to. To access levels
-     * other than 0, the image must have
-     * {@link GlImage#setMipMapSizes(int[]) mipmap sizes} set.
-     * @param convertToLinear If true, the application expects read or written
-     * colors to be in linear color space (<code>ImageRaster</code> will
-     * automatically perform a conversion as needed). If false, the application expects
-     * colors to be in the image's native {@link GlImage#getColorSpace() color space}.
-     * @return An ImageRaster to read / write to the image.
-     */
-    static ImageRaster create(GlImage image, int slice, int mipMapLevel, boolean convertToLinear) {
-        int[] mipMapSizes = image.getMipMapSizes();
-        int availableMips = mipMapSizes != null ? mipMapSizes.length : 1;
-        if (mipMapLevel < 0 || mipMapLevel >= availableMips) {
-            throw new IllegalStateException("Cannot create image raster for mipmap level #" + mipMapLevel + ". "
-                    + "Image only has " + availableMips + " mipmap levels.");
-        }
-        int width = Math.max(1, image.getWidth() >> mipMapLevel);
-        int height = Math.max(1, image.getHeight() >> mipMapLevel);
-        int offset = 0;
-        for (int i = 0; i < mipMapLevel; i++) {
-            offset += mipMapSizes[i];
-        }
-        ByteBuffer data;
-        if (image.getDepth() > 1 && image.getData().size() == 1) {
-            // a 3D image keeps every slice of a level in one buffer
-            data = image.getData(0);
-            offset += width * height * ImageCodec.lookup(image.getFormat()).getBytes() * slice;
-        } else {
-            data = image.getData(slice);
-        }
-        return new DefaultImageRaster(data, offset, image.getFormat(), width, height, convertToLinear,
-                image.getColorSpace() == ColorSpace.sRGB, image::setUpdateNeeded);
-    }
-
-    /**
-     * Create new reader / writer of mip level 0 of the host data of an OpenGL image.
-     *
-     * @param image The image to read / write to.
-     * @param slice Which slice to use. Only applies to 3D images, 2D image
-     * arrays or cubemaps.
-     * @return An ImageRaster to read / write to the image.
-     */
-    static ImageRaster create(GlImage image, int slice) {
-        return create(image, slice, 0, false);
-    }
-
-    /**
-     * Create new reader / writer of the host data of a 2D OpenGL image.
-     *
-     * @param image The image to read / write to.
-     * @return An ImageRaster to read / write to the image.
-     */
-    static ImageRaster create(GlImage image) {
-        if (image.getData().size() > 1) {
-            throw new IllegalStateException("Use constructor that takes slices argument to read from multislice image");
-        }
-        return create(image, 0, 0, false);
-    }
-
-    /**
      * @return the format of the underlying texels
      */
     Format getFormat();
@@ -233,7 +166,7 @@ public interface ImageRaster {
      * as alpha, or any of the color components), then these components
      * will be ignored.
      * <p>
-     * Rasters of {@link GlImage OpenGL images} mark the image as requiring an
+     * Rasters of OpenGL images mark the image as requiring an
      * update after writing, so the next time it is used for rendering, all pixel
      * changes are reflected. Rasters of {@link ImageStaging staged device images}
      * take effect when the staging is uploaded.

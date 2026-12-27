@@ -29,12 +29,11 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.jme3.renderer;
+package com.jme3.camera;
 
 import com.jme3.bounding.BoundingBox;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector4i;
-import com.jme3.camera.Camera;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.material.ShadingTechnique;
 import com.jme3.pipeline.fbo.FrameBuffer;

@@ -5,7 +5,7 @@ import com.jme3.math.Vector4i;
 import com.jme3.memory.MemoryProp;
 import com.jme3.pipeline.Access;
 import com.jme3.pipeline.graphics.DepthTest;
-import com.jme3.renderer.ViewPortArea;
+import com.jme3.camera.ViewPortArea;
 import com.jme3.mesh.Mesh;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.buffer.BufferCopy;

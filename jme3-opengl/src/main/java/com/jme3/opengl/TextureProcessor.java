@@ -29,13 +29,11 @@
  * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
  * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-package com.jme3.image;
+package com.jme3.opengl;
 
 import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetProcessor;
 import com.jme3.asset.TextureKey;
-import com.jme3.opengl.GlImage;
-import com.jme3.opengl.GlTexture;
 
 @Deprecated
 public class TextureProcessor implements AssetProcessor {
@@ -43,8 +41,7 @@ public class TextureProcessor implements AssetProcessor {
     @Override
     public Object postProcess(AssetKey key, Object obj) {
         TextureKey texKey = (TextureKey) key;
-        GlImage img = (GlImage) obj;
-        if (img == null) {
+        if (obj == null) {
             return null;
         }
 

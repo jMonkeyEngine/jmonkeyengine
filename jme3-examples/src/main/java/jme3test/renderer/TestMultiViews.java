@@ -35,7 +35,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.camera.Camera;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 
 public class TestMultiViews extends SimpleApplication {
 

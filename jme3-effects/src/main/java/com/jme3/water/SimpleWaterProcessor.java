@@ -32,11 +32,11 @@
 package com.jme3.water;
 
 import com.jme3.asset.AssetManager;
+import com.jme3.camera.ViewPort;
 import com.jme3.material.Material;
 import com.jme3.math.*;
 import com.jme3.opengl.GlTexture;
 import com.jme3.profile.AppProfiler;
-import com.jme3.renderer.*;
 import com.jme3.camera.Camera;
 import com.jme3.mesh.shape.Quad;
 import com.jme3.texture.FrameBuffer.FrameBufferTarget;

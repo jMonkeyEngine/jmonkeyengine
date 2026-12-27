@@ -38,7 +38,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.ColorOverlayFilter;
 import com.jme3.renderer.Camera;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.scene.Geometry;
 import com.jme3.mesh.shape.Box;
 import org.jmonkeyengine.screenshottests.testframework.ScreenshotTest;

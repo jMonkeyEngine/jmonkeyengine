@@ -38,7 +38,6 @@ import com.jme3.export.OutputCapsule;
 import com.jme3.export.Savable;
 import com.jme3.math.FastMath;
 import com.jme3.image.raster.ColorSpace;
-import com.jme3.image.raster.LastTextureState;
 import com.jme3.math.IntVector;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.commands.CommandBuffer;

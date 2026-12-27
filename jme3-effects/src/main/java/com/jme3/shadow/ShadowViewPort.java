@@ -1,7 +1,7 @@
 package com.jme3.shadow;
 
-import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.ViewPortArea;
+import com.jme3.camera.ViewPort;
+import com.jme3.camera.ViewPortArea;
 import com.jme3.camera.Camera;
 
 /**

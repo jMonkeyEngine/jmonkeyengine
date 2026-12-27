@@ -36,7 +36,7 @@ import com.jme3.asset.DesktopAssetManager;
 import com.jme3.renderer.Camera;
 import com.jme3.renderer.Caps;
 import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.system.NullRenderer;
 import com.jme3.image.Texture.ShadowCompareMode;
 import java.util.EnumSet;

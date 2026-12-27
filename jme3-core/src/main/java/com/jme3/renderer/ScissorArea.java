@@ -2,6 +2,10 @@ package com.jme3.renderer;
 
 import java.util.Objects;
 
+/**
+ * @deprecated use {@link com.jme3.math.Vector4i} instead.
+ */
+@Deprecated
 public class ScissorArea implements Cloneable {
 
     private int x, y, width, height;

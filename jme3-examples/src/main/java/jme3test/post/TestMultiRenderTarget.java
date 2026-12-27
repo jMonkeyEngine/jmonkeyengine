@@ -35,7 +35,7 @@ package jme3test.post;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.profile.AppProfiler;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.mesh.shape.Box;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.opengl.GlImage.Format;

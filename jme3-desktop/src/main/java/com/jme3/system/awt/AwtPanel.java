@@ -32,7 +32,7 @@
 package com.jme3.system.awt;
 
 import com.jme3.profile.AppProfiler;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.opengl.GlImage;
 import com.jme3.util.BufferUtils;

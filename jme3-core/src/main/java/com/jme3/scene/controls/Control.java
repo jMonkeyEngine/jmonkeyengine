@@ -1,6 +1,6 @@
 package com.jme3.scene.controls;
 
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.scene.Node;
 import com.jme3.scene.NodeType;

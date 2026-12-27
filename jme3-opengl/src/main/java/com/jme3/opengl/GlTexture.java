@@ -714,7 +714,7 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
                 image = loadedTex.getImage();
             } catch (AssetNotFoundException ex){
                 Logger.getLogger(GlTexture.class.getName()).log(Level.SEVERE, "Cannot locate texture {0}", key);
-                image = PlaceholderAssets.getPlaceholderImage(importer.getAssetManager());
+                image = (GlImage)PlaceholderAssets.getPlaceholderImage(importer.getAssetManager());
             }
         }else{
             // no key is set on the texture. Attempt to load an embedded image

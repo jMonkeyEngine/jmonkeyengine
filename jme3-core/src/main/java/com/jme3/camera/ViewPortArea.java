@@ -1,6 +1,7 @@
-package com.jme3.renderer;
+package com.jme3.camera;
 
 import com.jme3.export.*;
+import com.jme3.renderer.ScissorArea;
 
 import java.io.IOException;
 import java.util.Objects;

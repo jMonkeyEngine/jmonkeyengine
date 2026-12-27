@@ -10,7 +10,7 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector2i;
 import com.jme3.memory.MemoryAllocator;
 import com.jme3.mesh.Mesh;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.scene.Scene;
 import com.jme3.scene.pipes.StructPipe;
 import com.jme3.scene.properties.BoneMatrices;

@@ -36,7 +36,7 @@ import com.jme3.effect.ParticleEmitter;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.post.Filter;
-import com.jme3.renderer.ViewPort;
+import com.jme3.camera.ViewPort;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.opengl.GlTexture;
 import com.jme3.texture.Texture2D;

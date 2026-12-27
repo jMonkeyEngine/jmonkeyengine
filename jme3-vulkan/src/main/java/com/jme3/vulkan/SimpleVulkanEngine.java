@@ -1,5 +1,6 @@
 package com.jme3.vulkan;
 
+import com.jme3.font.plugins.BitmapFontLoader;
 import com.jme3.asset.AssetManager;
 import com.jme3.backend.Engine;
 import com.jme3.backend.FrameScheduler;
@@ -97,6 +98,7 @@ public class SimpleVulkanEngine implements Engine {
         assetManager.registerLoader(() -> new VulkanStbImageLoader(this),
                 "jpg", "jpeg", "png", "gif", "bmp", "tga", "psd", "hdr");
         assetManager.registerLoader(() -> new VulkanWebpImageLoader(this), "webp");
+        assetManager.registerLoader(() -> new BitmapFontLoader(this), "fnt");
     }
 
     /**
