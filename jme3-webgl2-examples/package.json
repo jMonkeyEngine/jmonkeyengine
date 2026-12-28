@@ -1,0 +1,6 @@
+{
+  "name": "jme3-webgl2-examples",
+  "private": true,
+  "scripts": { "test": "node browser-smoke.mjs" },
+  "devDependencies": { "playwright-core": "1.66.1" }
+}

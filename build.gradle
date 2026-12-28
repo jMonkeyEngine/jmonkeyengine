@@ -123,6 +123,12 @@ tasks.register('run') {
     description = 'Run the jME3 examples'
 }
 
+tasks.register('runWebGL2Examples') {
+    group = 'application'
+    description = 'Build the WebGL2 examples selector and serve it on localhost'
+    dependsOn ':jme3-webgl2-examples:serveExamples'
+}
+
 tasks.register('runAndroidExamples') {
     description = 'Run the Android examples selector'
     def androidExamplesProject = findProject(':jme3-android-examples')

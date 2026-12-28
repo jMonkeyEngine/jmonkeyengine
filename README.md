@@ -140,6 +140,20 @@ You can optionally use the `-Pexample` property to specify an example to start w
 ./gradlew runExamples -Pexample=jme3test.light.pbr.TestPBRSimple
 ```
 
+### WebGL2 examples
+
+
+```bash
+./gradlew runWebGL2Examples
+```
+
+You can optionally use the `-Pexample` property to specify an example to start without the need to navigate the test chooser, and `-PwebPort` to specify the port for the local web server, e.g.:
+
+```bash
+./gradlew runWebGL2Examples -Pexample=jme3test.helloworld.HelloLoop -PwebPort=8081
+```
+
+
 ### Android examples
 
 You can run the Android examples on a local android emulator with:

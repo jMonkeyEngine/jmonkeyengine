@@ -36,6 +36,12 @@ def isIosExamplesTaskRequested = {
             || taskName.startsWith('jme3-ios-examples:')
     }
 }
+Closure<Boolean> isWebGL2ExamplesTaskRequested = {
+    gradle.startParameter.taskNames.any { String taskName ->
+        String path = taskName.replaceFirst('^:', '')
+        path == 'runWebGL2Examples' || path == 'jme3-webgl2-examples' || path.startsWith('jme3-webgl2-examples:')
+    }
+}
 def isJmhTaskRequested = {
     gradle.startParameter.taskNames.any { taskName ->
         taskName == 'jmh'
@@ -122,6 +128,9 @@ include 'jme3-ios'
 include 'jme3-examples'
 include 'jme3-awt-dialogs'
 
+if (isWebGL2ExamplesTaskRequested()) {
+    include 'jme3-webgl2-examples'
+}
 if (isAndroidExamplesTaskRequested()) {
     def androidSdk = findAndroidSdk()
     if (androidSdk != null) {

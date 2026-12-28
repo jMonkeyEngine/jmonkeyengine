@@ -1,0 +1,86 @@
+import groovy.json.JsonSlurper
+import org.gradle.jvm.toolchain.JavaLauncher
+
+plugins {
+    id 'org.jmonkeyengine.webimage'
+}
+
+// One catalog drives source selection, reflection registration and the browser menu.
+File catalog = file('src/main/resources/META-INF/jme-web/examples.json')
+Map<String, String> descriptions = new JsonSlurper().parse(catalog, 'UTF-8') as Map<String, String>
+List<String> examples = descriptions.keySet().toList()
+sourceSets.main.java {
+    srcDir project(':jme3-examples').file('src/main/java')
+    include 'com/jme3/web/examples/**', 'jme3test/post/BloomUI.java', 'jme3test/post/SSAOUI.java'
+    include examples.collect { String name -> name.replace('.', '/') + '.java' }
+}
+
+configurations {
+    exampleData {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    implementation project(':jme3-webgl2')
+    implementation project(':jme3-plugins')
+    implementation project(':jme3-effects')
+    implementation project(':jme3-jogg')
+    implementation project(':jme3-terrain')
+    implementation project(':jme3-jbullet')
+    exampleData libs.jme3.testdata
+}
+
+// Keep the full test-data archive off the application's runtime classpath.
+tasks.named('processResources') {
+    from(project(':jme3-examples').file('src/main/resources')) {
+        include 'jme3test/scenes/unlit.gltf', 'jme3test/scenes/unlit.bin', 'jme3test/texture/UnshadedArray.*'
+    }
+    from({ zipTree(configurations.exampleData.singleFile) }) {
+        include 'Models/Teapot/Teapot.j3o', 'Interface/Logo/Logo.j3m', 'Textures/Terrain/Rock2/rock.jpg'
+        include 'Sound/Effects/Gun.wav', 'Sound/Effects/Bang.wav'
+        include 'Sound/Environment/Ocean Waves.ogg', 'Sound/Environment/Nature.ogg'
+        include 'Models/Jaime/**', 'Models/Tank/**', 'Models/Teapot/Teapot.obj', 'Models/Teapot/Teapot.mtl'
+        include 'Models/Ninja/Ninja.j3o', 'Models/Ninja/Ninja.jpg', 'Models/Oto/Oto.j3o', 'Models/Oto/Oto.jpg'
+        include 'Interface/Logo/Monkey.jpg', 'Textures/ColoredTex/Monkey.png', 'Effects/Explosion/*.png'
+        include 'Textures/Terrain/BrickWall/BrickWall.jpg', 'Textures/Terrain/Rock/Rock.PNG'
+        include 'Textures/Terrain/Pond/Pond.jpg', 'Textures/Terrain/Pond/Pond_normal.png'
+        include 'Textures/Terrain/splat/alphamap.png', 'Textures/Terrain/splat/mountains512.png'
+        include 'Textures/Terrain/splat/grass.jpg', 'Textures/Terrain/splat/dirt.jpg',
+                'Textures/Terrain/splat/road.jpg'
+        include 'Textures/Sky/Path.hdr', 'Textures/Sky/Bright/FullskiesBlueClear03.dds'
+    }
+}
+
+jmeWebImage {
+    mainClass = 'com.jme3.web.examples.WebTestChooser'
+    title = 'jMonkeyEngine Examples'
+    reflectionClasses.addAll(examples)
+    debug = providers.gradleProperty('webDebug').map { String value -> value.toBoolean() }.orElse(false)
+}
+
+tasks.register('serveExamples', Exec) {
+    group = 'application'
+    description = 'Serve the WebGL2 examples on the loopback interface'
+    dependsOn tasks.named('webImage')
+    String port = providers.gradleProperty('webPort').getOrElse('8080')
+    if (!port.isInteger() || !(port.toInteger() in 1..65535)) {
+        throw new GradleException('webPort must be a port number between 1 and 65535')
+    }
+    String example = providers.gradleProperty('example').orNull
+    if (example && !examples.contains(example)) {
+        throw new GradleException("Unknown WebGL2 example '${example}'. Choose one of ${examples.join(', ')}")
+    }
+    String executableName = File.separator == '\\' ? 'jwebserver.exe' : 'jwebserver'
+    // The JDK running Gradle may not include jwebserver. Use the engine toolchain.
+    Provider<JavaLauncher> launcher = javaToolchains.launcherFor(java.toolchain)
+    Provider<Directory> output = jmeWebImage.outputDirectory
+    args '-b', '127.0.0.1', '-p', port, '-o', 'none'
+    doFirst {
+        args '-d', output.get().asFile
+        executable = launcher.get().metadata.installationPath.file("bin/$executableName").asFile
+        String query = example ? "?example=${example}" : ''
+        logger.lifecycle("Open http://localhost:${port}/${query} (Ctrl+C to stop)")
+    }
+}
