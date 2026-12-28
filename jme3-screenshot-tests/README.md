@@ -72,6 +72,11 @@ backends never overwrite each other's reference images.
 ## Browser screenshots
 
 The web suite runs shared scenes in headless Chrome with WebGL2 and SwiftShader.
+The build discovers public static `test*` factories returning `ScreenshotTest` under
+`scenarios` and expands the desktop JUnit parameters on the build JVM. The browser
+runs the generated calls, including all frames and alternative scenarios. For the
+Ogre test, the build imports the XML model and the browser tests its binary round trip.
+
 Install Chrome and Node.js 24, then install the test dependencies in each checkout.
 Run both passes on the same machine, using one reference directory.
 

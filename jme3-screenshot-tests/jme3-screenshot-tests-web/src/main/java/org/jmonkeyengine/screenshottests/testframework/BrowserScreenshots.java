@@ -1,17 +1,8 @@
 package org.jmonkeyengine.screenshottests.testframework;
 
 import com.jme3.math.FastMath;
-import com.jme3.math.Vector3f;
 import com.jme3.system.AppSettings;
 import java.util.List;
-import org.jmonkeyengine.screenshottests.scenarios.animation.ScenarioMotionPath;
-import org.jmonkeyengine.screenshottests.scenarios.effects.ScenarioExplosionEffect;
-import org.jmonkeyengine.screenshottests.scenarios.gui.ScenarioBitmapText3D;
-import org.jmonkeyengine.screenshottests.scenarios.light.pbr.ScenarioPBRSunlight;
-import org.jmonkeyengine.screenshottests.scenarios.material.ScenarioSimpleBumps;
-import org.jmonkeyengine.screenshottests.scenarios.model.shape.ScenarioBillboard;
-import org.jmonkeyengine.screenshottests.scenarios.post.ScenarioFog;
-import org.jmonkeyengine.screenshottests.scenarios.scene.instancing.ScenarioInstanceNodeWithPbr;
 import org.teavm.jso.JSBody;
 
 /**
@@ -25,6 +16,7 @@ public final class BrowserScreenshots extends TestContainingApp {
         super(test.scenarios.get(scenario).states);
         frames = test.framesToTakeScreenshotsOn;
         AppSettings settings = new AppSettings(true);
+        settings.setResizable(false);
         settings.setResolution(test.resolution.getWidth(), test.resolution.getHeight());
         settings.setDisplayScaleMode(test.displayScaleMode);
         settings.setAudioRenderer(null);
@@ -37,34 +29,9 @@ public final class BrowserScreenshots extends TestContainingApp {
         String name = query("test");
         int scenario = Integer.parseInt(query("scenario"));
         FastMath.rand.setSeed(0);
-        ScreenshotTest test = createTest(name);
+        ScreenshotTest test = ScreenshotCatalog.create(name);
         prepare(test.scenarios.size(), test.framesToTakeScreenshotsOn.size());
         new BrowserScreenshots(test, scenario).start();
-    }
-
-    private static ScreenshotTest createTest(String name) {
-        switch (name) {
-            case "bitmapText":
-                return ScenarioBitmapText3D.testBitmapText3D();
-            case "billboard":
-                return ScenarioBillboard.testBillboard(new Vector3f(5, 6, 14));
-            case "sunlight":
-                return ScenarioPBRSunlight.testSunlightInputs();
-            case "parallax":
-                return ScenarioPBRSunlight.testSunlightParallax();
-            case "instancing":
-                return ScenarioInstanceNodeWithPbr.testInstanceNodeWithPbr();
-            case "bumps":
-                return ScenarioSimpleBumps.testSimpleBumps();
-            case "motionPath":
-                return ScenarioMotionPath.testMotionPath();
-            case "explosion":
-                return ScenarioExplosionEffect.testExplosionEffect();
-            case "fog":
-                return ScenarioFog.testFog();
-            default:
-                throw new IllegalArgumentException("Unknown screenshot test " + name);
-        }
     }
 
     @Override

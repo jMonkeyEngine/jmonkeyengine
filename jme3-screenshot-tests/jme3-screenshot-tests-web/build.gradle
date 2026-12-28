@@ -7,6 +7,29 @@ tasks.named('compileJava', JavaCompile) {
     options.compilerArgs.add('-proc:none')
 }
 
+// JUnit and desktop asset import are build-time dependencies only.
+Project desktop = evaluationDependsOn(':jme3-screenshot-tests:jme3-screenshot-tests-desktop')
+Project shared = evaluationDependsOn(':jme3-screenshot-tests:jme3-screenshot-tests-shared')
+SourceSet catalog = sourceSets.create('catalog')
+catalog.compileClasspath = desktop.sourceSets.test.compileClasspath
+catalog.runtimeClasspath = catalog.output + desktop.sourceSets.test.runtimeClasspath
+Provider<Directory> generated = layout.buildDirectory.dir('generated/screenshots')
+TaskProvider<JavaExec> generate = tasks.register('generateScreenshotCatalog', JavaExec) {
+    classpath = catalog.runtimeClasspath
+    mainClass = 'org.jmonkeyengine.screenshottests.GenerateScreenshotCatalog'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    FileCollection classes = shared.sourceSets.main.output.classesDirs
+    inputs.files(classes)
+    outputs.dir(generated)
+    args generated.get().asFile
+    args classes.files
+}
+
+sourceSets.main.java.srcDir(generated.map { Directory dir -> dir.dir('java') })
+sourceSets.main.resources.srcDir(generated.map { Directory dir -> dir.dir('resources') })
+tasks.named('compileJava') { dependsOn generate }
+tasks.named('processResources') { dependsOn generate }
+
 configurations {
     screenshotData {
         canBeConsumed = false
@@ -27,19 +50,20 @@ dependencies {
     screenshotData libs.jme3.testdata
 }
 
-tasks.named('processResources') {
-    from({ zipTree(configurations.screenshotData.singleFile) }) {
-        include 'Models/Teapot/Teapot.obj', 'Models/Teapot/Teapot.mtl', 'Textures/BumpMapTest/**'
-        include 'Effects/Explosion/*.png', 'Textures/Sky/Bright/BrightSky.dds'
-        include 'Textures/Terrain/splat/alphamap.png', 'Textures/Terrain/splat/mountains512.png'
-        include 'Textures/Terrain/splat/grass*.jpg', 'Textures/Terrain/splat/dirt.jpg',
-                'Textures/Terrain/splat/road.jpg', 'Textures/Terrain/splat/*_normal.png'
-    }
-}
-
 jmeWebImage {
     mainClass = 'org.jmonkeyengine.screenshottests.testframework.BrowserScreenshots'
     title = 'jMonkeyEngine screenshot tests'
+    assets.from(providers.provider {
+        zipTree(configurations.screenshotData.singleFile).matching {
+            include 'Models/Teapot/**', 'Models/Jaime/**', 'Models/MonkeyHead/**', 'Models/Tank/**'
+            include 'Models/Oto/Oto.jpg', 'Models/Oto/Oto.j3m', 'Models/Terrain/**'
+            include 'Textures/BumpMapTest/**', 'Textures/ColorRamp/**', 'Textures/singleChannel/**'
+            include 'Textures/Terrain/splat/**', 'Textures/Terrain/PBR/**', 'Textures/Terrain/Rocky/**'
+            include 'Textures/Sky/Bright/**', 'Textures/Sky/Path.hdr', 'Scenes/Beach/FullskiesSunset0068.dds'
+            include 'Scenes/LightProbes/quarry_Probe.j3o', 'Interface/Logo/Monkey.jpg'
+            include 'Effects/Explosion/*.png', 'Effects/Smoke/Smoke.png'
+        }
+    })
 }
 
 tasks.register('screenshotTest', Exec) {

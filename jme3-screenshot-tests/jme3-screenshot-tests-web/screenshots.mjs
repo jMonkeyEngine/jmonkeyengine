@@ -11,17 +11,9 @@ const generating = mode === "generate";
 const complete = join(reference, "reference-run-complete.txt");
 const changed = join(output, "changed-images");
 const report = join(output, "report");
-const tests = [
-    "bitmapText",
-    "billboard",
-    "sunlight",
-    "parallax",
-    "instancing",
-    "bumps",
-    "motionPath",
-    "explosion",
-    "fog",
-];
+const tests = (await readFile(join(web, "screenshots.txt"), "utf8")).trim().split(/\r?\n/);
+assert.ok(tests[0] && tests.every(name => /^[a-zA-Z0-9_]+$/.test(name)), "Invalid screenshot catalog");
+assert.equal(new Set(tests).size, tests.length, "Duplicate screenshot case");
 
 // Serve the actual distribution on a fresh origin, including its service worker.
 const types = {
