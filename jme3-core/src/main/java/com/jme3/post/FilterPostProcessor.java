@@ -72,10 +72,10 @@ public class FilterPostProcessor {
 
     // filters cover their whole target, so intermediate targets need not be loaded
     private static final LoadStorePolicy PASS_LOAD_STORE = new LoadStorePolicy(
-            EngineImage.Load.DontCare, EngineImage.Load.DontCare, EngineImage.Store.Store, EngineImage.Store.DontCare);
+            GpuImage.Load.DontCare, GpuImage.Load.DontCare, GpuImage.Store.Store, GpuImage.Store.DontCare);
     // the output may hold more than the filtered area, so it is loaded
     private static final LoadStorePolicy OUTPUT_LOAD_STORE = new LoadStorePolicy(
-            EngineImage.Load.Load, EngineImage.Load.Load, EngineImage.Store.Store, EngineImage.Store.Store);
+            GpuImage.Load.Load, GpuImage.Load.Load, GpuImage.Store.Store, GpuImage.Store.Store);
 
     private Engine engine;
     private FrameCycle frames;
@@ -215,12 +215,12 @@ public class FilterPostProcessor {
         filter.init(engine, width, height);
     }
 
-    static EngineImage createTargetImage(Engine engine, int width, int height, Format format, int samples, Flag<EngineImage.Role> roles) {
-        return engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+    static GpuImage createTargetImage(Engine engine, int width, int height, Format format, int samples, Flag<GpuImage.Role> roles) {
+        return engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setSize(width, height, 1)
                 .setFormat(format)
                 .setSamples(samples)
-                .setTiling(EngineImage.Tiling.Optimal)
+                .setTiling(GpuImage.Tiling.Optimal)
                 .setRoles(roles));
     }
 
@@ -296,7 +296,7 @@ public class FilterPostProcessor {
      * unchanged.
      * <p>
      * Must be recorded with no frame buffer being rendered to. The scene textures' images are
-     * transitioned to {@link EngineImage.Layout#ShaderReadOnlyOptimal} here, so the scene must
+     * transitioned to {@link GpuImage.Layout#ShaderReadOnlyOptimal} here, so the scene must
      * have been rendered to them, and rendering to them ended, before this is recorded. Filters
      * sample {@code color}'s view with the processor's own {@link #getSampler(boolean) samplers},
      * and {@code depth} with its own sampler.
@@ -327,12 +327,12 @@ public class FilterPostProcessor {
             }
         }
         setSceneView(color.getView());
-        color.getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+        color.getImage().transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
         if (lastFilterIndex == -1) {
             copyPass.render(cmd, output, area, OUTPUT_LOAD_STORE, sceneTexture, null);
         } else {
             if (depth != null) {
-                depth.getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+                depth.getImage().transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
             }
             renderFilterChain(cmd, depth, output, area);
         }

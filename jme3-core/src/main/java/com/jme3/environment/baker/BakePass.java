@@ -34,7 +34,7 @@ package com.jme3.environment.baker;
 import com.jme3.backend.Engine;
 import com.jme3.backend.FrameCycle;
 import com.jme3.commands.CommandBuffer;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.Texture;
 import com.jme3.material.PipelineKey;
 import com.jme3.memory.MemoryAllocator;
@@ -63,7 +63,7 @@ final class BakePass {
 
     // every texel of the target is written, so nothing is loaded
     private static final LoadStorePolicy LOAD_STORE = new LoadStorePolicy(
-            EngineImage.Load.DontCare, EngineImage.Load.DontCare, EngineImage.Store.Store, EngineImage.Store.DontCare);
+            GpuImage.Load.DontCare, GpuImage.Load.DontCare, GpuImage.Store.Store, GpuImage.Store.DontCare);
 
     private final IBLKernels shader;
     private final IBLKernels.Constants constants = MemoryAllocator.malloc(new IBLKernels.Constants());

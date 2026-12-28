@@ -7,7 +7,7 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.Commands;
 import com.jme3.formats.Format;
 import com.jme3.image.BufferImageCopy;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.ImageKey;
 import com.jme3.math.IntVector;
@@ -22,19 +22,19 @@ import java.nio.ByteBuffer;
 import java.util.Objects;
 
 /**
- * Loads KTX and KTX2 textures with libktx and uploads them to new sampled {@link EngineImage}s on
- * the device, in {@link EngineImage.Layout#ShaderReadOnlyOptimal}, owned by the caller. Assets must
+ * Loads KTX and KTX2 textures with libktx and uploads them to new sampled {@link GpuImage}s on
+ * the device, in {@link GpuImage.Layout#ShaderReadOnlyOptimal}, owned by the caller. Assets must
  * be loaded with an {@link ImageKey}.
  * <p>
  * Every mip level and array layer of the file is uploaded. Cube maps become cube compatible images
- * of six layers per cube, so {@link com.jme3.image.ImageView.Type#of(EngineImage)} views them as
+ * of six layers per cube, so {@link com.jme3.image.ImageView.Type#of(GpuImage)} views them as
  * cubes. Three channel 8 bit images are widened to four channels with opaque alpha, as few devices
  * can sample three channel formats.
  * <p>
  * Images are uploaded through the loading thread's {@link Commands command session}, or a
  * temporary command buffer if none is open.
  */
-public class VulkanKTXLoader extends KTXLoader<EngineImage> {
+public class VulkanKTXLoader extends KTXLoader<GpuImage> {
 
     private final MemoryAllocator allocator;
 
@@ -54,7 +54,7 @@ public class VulkanKTXLoader extends KTXLoader<EngineImage> {
     }
 
     @Override
-    protected EngineImage createImage(KTXData data) throws IOException {
+    protected GpuImage createImage(KTXData data) throws IOException {
         data = widen(data);
         if (data.getFormat().getAspects().isStencil()) {
             throw new IOException("Depth/stencil images cannot be uploaded from one buffer: " + data.getFormat() + ".");
@@ -64,38 +64,38 @@ public class VulkanKTXLoader extends KTXLoader<EngineImage> {
         }
     }
 
-    private EngineImage recordUpload(CommandBuffer cmd, KTXData data) {
+    private GpuImage recordUpload(CommandBuffer cmd, KTXData data) {
         ByteBuffer texels = data.getData();
         int size = texels.limit();
         GpuBuffer staging = allocator.allocateStaging(cmd, size);
         MemoryUtil.memCopy(MemoryUtil.memAddress(texels, 0), staging.cache().getAddress(), size);
         staging.flushCache(cmd);
 
-        EngineImage.Type type = data.getDimensions() == 3 ? EngineImage.Type.ThreeDimensional
-                : data.getDimensions() == 1 ? EngineImage.Type.OneDemensional : EngineImage.Type.TwoDimensional;
+        GpuImage.Type type = data.getDimensions() == 3 ? GpuImage.Type.ThreeDimensional
+                : data.getDimensions() == 1 ? GpuImage.Type.OneDemensional : GpuImage.Type.TwoDimensional;
         ImageInfo info = new ImageInfo(type)
                 .setSize(data.getWidth(), data.getHeight(), data.getDepth())
                 .setFormat(data.getFormat())
                 .setMipLevels(data.getMipLevels())
                 .setArrayLayers(data.getImageCount())
-                .setTiling(EngineImage.Tiling.Optimal)
-                .setRoles(Flag.of(EngineImage.Role.TransferDst, EngineImage.Role.Sampled));
+                .setTiling(GpuImage.Tiling.Optimal)
+                .setRoles(Flag.of(GpuImage.Role.TransferDst, GpuImage.Role.Sampled));
         if (data.isCube()) {
             info.setCubeCompatible();
         }
-        EngineImage image = allocator.createImage(info);
+        GpuImage image = allocator.createImage(info);
         try {
             // the images of a level are consecutive and tightly packed, as Vulkan reads layers
             BufferImageCopy copy = new BufferImageCopy();
-            Flag<EngineImage.Aspect> aspect = data.getFormat().getAspects().getImageAspect();
+            Flag<GpuImage.Aspect> aspect = data.getFormat().getAspects().getImageAspect();
             for (int level = 0; level < data.getMipLevels(); level++) {
                 copy.add(data.getLevelOffset(level), IntVector.ZERO,
                         new IntVector(data.getWidth(level), data.getHeight(level), data.getDepth(level)),
                         level, 0, data.getImageCount(), aspect);
             }
-            image.transitionLayout(cmd, EngineImage.Layout.TransferDstOptimal);
+            image.transitionLayout(cmd, GpuImage.Layout.TransferDstOptimal);
             cmd.cmdCopy(staging, image, copy);
-            image.transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+            image.transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
         } catch (RuntimeException e) {
             image.destroy();
             throw e;

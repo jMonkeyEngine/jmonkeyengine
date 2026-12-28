@@ -46,7 +46,7 @@ import com.jme3.image.ColorSwizzle;
 import com.jme3.image.FilterMode;
 import com.jme3.image.MipmapMode;
 import com.jme3.image.AbstractImageView;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageView;
 import com.jme3.image.Sampler;
 import com.jme3.pipeline.CompareOp;
@@ -559,12 +559,12 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
         this(image, type, image.getFormat().getAspects().getImageAspect(), name);
     }
 
-    public GlTexture(GlImage image, ImageView.Type type, Flag<EngineImage.Aspect> aspects, String name) {
+    public GlTexture(GlImage image, ImageView.Type type, Flag<GpuImage.Aspect> aspects, String name) {
         this(image, type, image.getFormat(), ColorSwizzle.NORMAL, aspects,
                 0, image.getMipLevels(), 0, image.getArrayLayers(), name);
     }
 
-    public GlTexture(GlImage image, ImageView.Type type, Format format, ColorSwizzle swizzle, Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels, int baseArrayLayer, int arrayLayers, String name) {
+    public GlTexture(GlImage image, ImageView.Type type, Format format, ColorSwizzle swizzle, Flag<GpuImage.Aspect> aspects, int baseMipLevel, int mipLevels, int baseArrayLayer, int arrayLayers, String name) {
         super(image, type, format, swizzle, aspects, baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
         this.name = name;
         // the texture belongs to the image, and the view refers to it directly

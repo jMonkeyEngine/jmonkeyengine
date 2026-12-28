@@ -218,7 +218,7 @@ public abstract class AbstractShadowRenderer {
             throw new IllegalStateException("Shadow renderer is already initialized.");
         }
         this.engine = engine;
-        linearDepthFiltering = engine.findSupportedFormat(EngineImage.Tiling.Optimal,
+        linearDepthFiltering = engine.findSupportedFormat(GpuImage.Tiling.Optimal,
                 Flag.of(FormatFeature.SampledImage, FormatFeature.SampledImageFilterLinear),
                 SHADOW_MAP_FORMAT).isPresent();
         resolveShadowCompareMode();
@@ -230,12 +230,12 @@ public abstract class AbstractShadowRenderer {
         int size = (int) shadowMapSize;
         shadowMaps = new ShadowMap[nbShadowMaps];
         for (int i = 0; i < nbShadowMaps; i++) {
-            shadowMaps[i] = new ShadowMap(engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+            shadowMaps[i] = new ShadowMap(engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                     .setSize(size, size, 1)
                     .setFormat(SHADOW_MAP_FORMAT)
                     .setSamples(1)
-                    .setTiling(EngineImage.Tiling.Optimal)
-                    .setRoles(Flag.of(EngineImage.Role.DepthStencilAttachment, EngineImage.Role.Sampled))));
+                    .setTiling(GpuImage.Tiling.Optimal)
+                    .setRoles(Flag.of(GpuImage.Role.DepthStencilAttachment, GpuImage.Role.Sampled))));
         }
         passData = new InstanceBuffer<>(engine, frames, new PassData(), 1);
         skipPostPass = true;
@@ -397,13 +397,13 @@ public abstract class AbstractShadowRenderer {
             vp.setOutputFrameBuffer(map.frameBuffer);
             // shadow maps are cleared, and only their depth kept
             vp.getLoadStorePolicy()
-                    .setColorLoad(EngineImage.Load.DontCare).setColorStore(EngineImage.Store.DontCare)
-                    .setDepthLoad(EngineImage.Load.Clear).setDepthStore(EngineImage.Store.Store);
+                    .setColorLoad(GpuImage.Load.DontCare).setColorStore(GpuImage.Store.DontCare)
+                    .setDepthLoad(GpuImage.Load.Clear).setDepthStore(GpuImage.Store.Store);
             mapViewPorts[shadowMapIndex] = vp;
         }
         vp.setScene(scene);
         vp.render(cmd, preShadowTechniques);
-        map.image.transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+        map.image.transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
     }
 
     /**
@@ -433,8 +433,8 @@ public abstract class AbstractShadowRenderer {
             vp = new ShadowViewPort(viewPort.getCamera(), viewPort.getArea(), pass);
             // shadows are drawn over the scene, which is kept
             vp.getLoadStorePolicy()
-                    .setColorLoad(EngineImage.Load.Load).setColorStore(EngineImage.Store.Store)
-                    .setDepthLoad(EngineImage.Load.Load).setDepthStore(EngineImage.Store.Store);
+                    .setColorLoad(GpuImage.Load.Load).setColorStore(GpuImage.Store.Store)
+                    .setDepthLoad(GpuImage.Load.Load).setDepthStore(GpuImage.Store.Store);
             postViewPort = vp;
         }
         vp.setScene(viewPort.getScene());
@@ -882,11 +882,11 @@ public abstract class AbstractShadowRenderer {
      */
     final class ShadowMap {
 
-        private final EngineImage image;
+        private final GpuImage image;
         private final FrameBuffer frameBuffer = new FrameBuffer();
         final Texture compareLinearTexture, compareNearestTexture, depthTexture;
 
-        private ShadowMap(EngineImage image) {
+        private ShadowMap(GpuImage image) {
             this.image = image;
             ImageView view = engine.createImageView(image);
             frameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(view));

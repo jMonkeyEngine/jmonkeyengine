@@ -1,7 +1,7 @@
 package com.jme3.material;
 
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.mesh.CommonAttributes;
 import com.jme3.mesh.Mesh;
 import com.jme3.mesh.VertexInput;
@@ -480,8 +480,8 @@ public class PipelineKey {
         setColorFormats(colors);
         RenderTarget ds = frameBuffer.getDepthStencilTarget();
         if (ds != null) {
-            depthFormat = ds.getAspects().contains(EngineImage.Aspect.Depth) ? ds.getFormat() : null;
-            stencilFormat = ds.getAspects().contains(EngineImage.Aspect.Stencil) ? ds.getFormat() : null;
+            depthFormat = ds.getAspects().contains(GpuImage.Aspect.Depth) ? ds.getFormat() : null;
+            stencilFormat = ds.getAspects().contains(GpuImage.Aspect.Stencil) ? ds.getFormat() : null;
             fboSamples = checkSamples(fboSamples, ds);
         } else {
             depthFormat = null;

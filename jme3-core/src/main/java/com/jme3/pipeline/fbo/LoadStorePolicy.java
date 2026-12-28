@@ -1,55 +1,55 @@
 package com.jme3.pipeline.fbo;
 
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 
 public class LoadStorePolicy {
 
-    private EngineImage.Load colorLoad, depthLoad;
-    private EngineImage.Store colorStore, depthStore;
+    private GpuImage.Load colorLoad, depthLoad;
+    private GpuImage.Store colorStore, depthStore;
 
     public LoadStorePolicy() {
-        this(EngineImage.Load.Clear, EngineImage.Load.Clear, EngineImage.Store.Store, EngineImage.Store.Store);
+        this(GpuImage.Load.Clear, GpuImage.Load.Clear, GpuImage.Store.Store, GpuImage.Store.Store);
     }
 
-    public LoadStorePolicy(EngineImage.Load colorLoad, EngineImage.Load depthLoad, EngineImage.Store colorStore, EngineImage.Store depthStore) {
+    public LoadStorePolicy(GpuImage.Load colorLoad, GpuImage.Load depthLoad, GpuImage.Store colorStore, GpuImage.Store depthStore) {
         this.colorLoad = colorLoad;
         this.depthLoad = depthLoad;
         this.colorStore = colorStore;
         this.depthStore = depthStore;
     }
 
-    public EngineImage.Load getColorLoad() {
+    public GpuImage.Load getColorLoad() {
         return colorLoad;
     }
 
-    public LoadStorePolicy setColorLoad(EngineImage.Load colorLoad) {
+    public LoadStorePolicy setColorLoad(GpuImage.Load colorLoad) {
         this.colorLoad = colorLoad;
         return this;
     }
 
-    public EngineImage.Load getDepthLoad() {
+    public GpuImage.Load getDepthLoad() {
         return depthLoad;
     }
 
-    public LoadStorePolicy setDepthLoad(EngineImage.Load depthLoad) {
+    public LoadStorePolicy setDepthLoad(GpuImage.Load depthLoad) {
         this.depthLoad = depthLoad;
         return this;
     }
 
-    public EngineImage.Store getColorStore() {
+    public GpuImage.Store getColorStore() {
         return colorStore;
     }
 
-    public LoadStorePolicy setColorStore(EngineImage.Store colorStore) {
+    public LoadStorePolicy setColorStore(GpuImage.Store colorStore) {
         this.colorStore = colorStore;
         return this;
     }
 
-    public EngineImage.Store getDepthStore() {
+    public GpuImage.Store getDepthStore() {
         return depthStore;
     }
 
-    public LoadStorePolicy setDepthStore(EngineImage.Store depthStore) {
+    public LoadStorePolicy setDepthStore(GpuImage.Store depthStore) {
         this.depthStore = depthStore;
         return this;
     }

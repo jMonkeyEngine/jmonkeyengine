@@ -4,7 +4,7 @@ import com.jme3.backend.PresentTarget;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageView;
 import com.jme3.image.QueueOwnership;
 import com.jme3.math.IntVector;
@@ -77,7 +77,7 @@ public class Swapchain implements Destructable {
     private Extent2 extent;
     private Format format;
     private int imageLayers = 1;
-    private Flag<EngineImage.Role> imageUsage = EngineImage.Role.ColorAttachment;
+    private Flag<GpuImage.Role> imageUsage = GpuImage.Role.ColorAttachment;
     private Consumer<Swapchain> updater;
     private boolean updateNeeded = false;
 
@@ -236,7 +236,7 @@ public class Swapchain implements Destructable {
         return imageLayers;
     }
 
-    public Flag<EngineImage.Role> getImageUsage() {
+    public Flag<GpuImage.Role> getImageUsage() {
         return imageUsage;
     }
 
@@ -257,13 +257,13 @@ public class Swapchain implements Destructable {
      * the same image is acquired again; a semaphore per frame in flight would be signaled
      * again too early whenever frames and images do not cycle in step.</p>
      */
-    public class PresentImage implements EngineImage, PresentTarget {
+    public class PresentImage implements GpuImage, PresentTarget {
         private final long id;
         private final IntVector size;
         private final ResourceLifecycle lifecycle;
         private final ImageView colorView;
         private final BinarySemaphore renderComplete;
-        private EngineImage.Layout layout = EngineImage.Layout.Undefined;
+        private GpuImage.Layout layout = GpuImage.Layout.Undefined;
         private final QueueOwnership ownership;
 
         /**
@@ -296,8 +296,8 @@ public class Swapchain implements Destructable {
         }
 
         @Override
-        public EngineImage.Type getType() {
-            return EngineImage.Type.TwoDimensional;
+        public GpuImage.Type getType() {
+            return GpuImage.Type.TwoDimensional;
         }
 
         @Override
@@ -306,7 +306,7 @@ public class Swapchain implements Destructable {
         }
 
         @Override
-        public EngineImage.Layout getLayout() {
+        public GpuImage.Layout getLayout() {
             return layout;
         }
 
@@ -331,17 +331,17 @@ public class Swapchain implements Destructable {
         }
 
         @Override
-        public EngineImage.Tiling getTiling() {
-            return EngineImage.Tiling.Optimal;
+        public GpuImage.Tiling getTiling() {
+            return GpuImage.Tiling.Optimal;
         }
 
         @Override
-        public Flag<EngineImage.Role> getRoles() {
+        public Flag<GpuImage.Role> getRoles() {
             return imageUsage;
         }
 
         @Override
-        public Flag<EngineImage.Create> getCreateFlags() {
+        public Flag<GpuImage.Create> getCreateFlags() {
             return Flag.empty();
         }
 
@@ -364,9 +364,9 @@ public class Swapchain implements Destructable {
         }
 
         @Override
-        public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
+        public void transitionLayout(CommandBuffer cmd, GpuImage.Layout layout) {
             ownership.acquire(cmd, this, this.layout);
-            if (this.layout == EngineImage.Layout.Undefined) {
+            if (this.layout == GpuImage.Layout.Undefined) {
                 // the image may still be read by the presentation engine until the acquire semaphore,
                 // which frames wait on at ColorAttachmentOutput, so the transition must chain with that wait
                 cmd.cmdTransitionLayout(this, this.layout, layout,
@@ -566,7 +566,7 @@ public class Swapchain implements Destructable {
             Swapchain.this.imageLayers = layers;
         }
 
-        public void setImageUsage(Flag<EngineImage.Role> usage) {
+        public void setImageUsage(Flag<GpuImage.Role> usage) {
             Swapchain.this.imageUsage = usage;
         }
 

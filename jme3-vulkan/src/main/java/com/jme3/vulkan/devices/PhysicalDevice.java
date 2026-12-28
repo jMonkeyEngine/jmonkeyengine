@@ -6,7 +6,7 @@ import com.jme3.memory.MemoryProp;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.vulkan.window.surface.Surface;
 import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryStack;
@@ -43,7 +43,7 @@ public interface PhysicalDevice extends Destructable {
 
     int findSupportedMemoryType(int types, Flag<MemoryProp> flags);
 
-    Optional<Format> findSupportedFormat(EngineImage.Tiling tiling, Flag<FormatFeature> features, Format... candidates);
+    Optional<Format> findSupportedFormat(GpuImage.Tiling tiling, Flag<FormatFeature> features, Format... candidates);
 
     boolean querySwapchainSupport(Surface surface);
 

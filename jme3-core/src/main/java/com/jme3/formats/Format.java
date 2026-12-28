@@ -1,6 +1,6 @@
 package com.jme3.formats;
 
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.util.Flag;
 
 import static com.jme3.formats.GlComponent.*;
@@ -91,14 +91,14 @@ public enum Format {
 
     public enum Aspects {
 
-        Color(true, false, false, EngineImage.Aspect.Color),
-        Depth(false, true, false, EngineImage.Aspect.Depth),
-        DepthStencil(false, true, true, EngineImage.Aspect.DepthStencil);
+        Color(true, false, false, GpuImage.Aspect.Color),
+        Depth(false, true, false, GpuImage.Aspect.Depth),
+        DepthStencil(false, true, true, GpuImage.Aspect.DepthStencil);
 
         private final boolean color, depth, stencil;
-        private final Flag<EngineImage.Aspect> imageAspect;
+        private final Flag<GpuImage.Aspect> imageAspect;
 
-        Aspects(boolean color, boolean depth, boolean stencil, Flag<EngineImage.Aspect> imageAspect) {
+        Aspects(boolean color, boolean depth, boolean stencil, Flag<GpuImage.Aspect> imageAspect) {
             this.color = color;
             this.depth = depth;
             this.stencil = stencil;
@@ -117,7 +117,7 @@ public enum Format {
             return stencil;
         }
 
-        public Flag<EngineImage.Aspect> getImageAspect() {
+        public Flag<GpuImage.Aspect> getImageAspect() {
             return imageAspect;
         }
     }

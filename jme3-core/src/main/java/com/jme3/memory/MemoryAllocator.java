@@ -9,7 +9,7 @@ import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.Destructor;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandCycleListener;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryUtil;
@@ -29,12 +29,12 @@ public interface MemoryAllocator {
      */
     GpuBuffer createBuffer(BufferType type, int capacity, Flag<GpuBuffer.Role> roles);
 
-    EngineImage createImage(ImageInfo info);
+    GpuImage createImage(ImageInfo info);
 
     /**
      * Allocates temporary host memory to upload data to the device through, by transfers
      * recorded into {@code cmd}, e.g. texels copied to an image with
-     * {@link CommandBuffer#cmdCopy(GpuBuffer, EngineImage, BufferImageCopy)}.
+     * {@link CommandBuffer#cmdCopy(GpuBuffer, GpuImage, BufferImageCopy)}.
      * <p>
      * The returned buffer is a {@link GpuBuffer.Role#TransferSrc transfer source} of at least
      * {@code capacity} bytes, written through its {@link GpuBuffer#cache() cache}, which must be

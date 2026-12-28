@@ -299,8 +299,8 @@ public abstract class GlEngine implements Engine {
     protected abstract boolean hasHostShadow(BufferType type, Flag<GpuBuffer.Role> roles);
 
     @Override
-    public EngineImage createImage(ImageInfo info) {
-        return new GlEngineImage(this, info);
+    public GpuImage createImage(ImageInfo info) {
+        return new GlGpuImage(this, info);
     }
 
     /**
@@ -403,15 +403,15 @@ public abstract class GlEngine implements Engine {
     }
 
     @Override
-    public ImageView createImageView(EngineImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
-                                     Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
+    public ImageView createImageView(GpuImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
+                                     Flag<GpuImage.Aspect> aspects, int baseMipLevel, int mipLevels,
                                      int baseArrayLayer, int arrayLayers) {
         return new GlImageView(this, image, type, format, swizzle, aspects,
                 baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
     }
 
     @Override
-    public Optional<Format> findSupportedFormat(EngineImage.Tiling tiling, Flag<FormatFeature> features, Format... options) {
+    public Optional<Format> findSupportedFormat(GpuImage.Tiling tiling, Flag<FormatFeature> features, Format... options) {
         for (Format f : options) {
             if (GlEnums.isTexFormatSupported(f, caps)) {
                 return Optional.of(f);

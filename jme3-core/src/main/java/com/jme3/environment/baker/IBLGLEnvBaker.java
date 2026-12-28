@@ -35,7 +35,7 @@ import com.jme3.backend.Engine;
 import com.jme3.backend.FrameCycle;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageTexture;
 import com.jme3.image.Texture;
 import com.jme3.pipeline.fbo.FrameBuffer;
@@ -100,7 +100,7 @@ public class IBLGLEnvBaker extends GenericEnvBaker implements IBLEnvBaker {
             brdfPass = new BakePass(engine, frames, IBLKernels.BRDF);
         }
         brdfPass.render(cmd, brdfFrameBuffer);
-        brdf.getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+        brdf.getImage().transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
         return brdf;
     }
 
@@ -112,7 +112,7 @@ public class IBLGLEnvBaker extends GenericEnvBaker implements IBLEnvBaker {
             irradiancePass.setEnvMap(getEnvMap());
         }
         renderCube(cmd, irradiancePass, irradiance, 0);
-        irradiance.getTexture().getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+        irradiance.getTexture().getImage().transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
     }
 
     @Override

@@ -35,7 +35,7 @@ import com.jme3.backend.Engine;
 import com.jme3.backend.FrameCycle;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.FormatFeature;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.raster.ImageRaster;
@@ -79,7 +79,7 @@ public class IBLGLEnvBakerLight extends IBLHybridEnvBakerLight {
 
     private SphericalHarmonicsMode sphericalHarmonicsMode = SphericalHarmonicsMode.FAST;
     private int sphericalHarmonicsFastPathSampleCount = DEFAULT_FAST_SH_SAMPLE_COUNT;
-    private EngineImage shImage;
+    private GpuImage shImage;
     private FrameBuffer shFrameBuffer;
     private ImageStaging shStaging;
     private BakePass shPass;
@@ -164,17 +164,17 @@ public class IBLGLEnvBakerLight extends IBLHybridEnvBakerLight {
     }
 
     private void createShTarget() {
-        Format format = engine.findSupportedFormat(EngineImage.Tiling.Optimal, Flag.of(FormatFeature.ColorAttachment),
+        Format format = engine.findSupportedFormat(GpuImage.Tiling.Optimal, Flag.of(FormatFeature.ColorAttachment),
                 Format.RGBA32_SFloat, Format.RGBA16_SFloat).orElse(null);
         if (format == null) {
             LOG.warning("Float render targets not supported, using RGBA8 instead. This may cause accuracy issues.");
             format = Format.RGBA8_UNorm;
             remapMaxValue = REMAP_MAX_VALUE;
         }
-        shImage = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        shImage = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setFormat(format)
                 .setSize(SphericalHarmonics.COEFFICIENT_COUNT, 1, 1)
-                .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.TransferSrc)));
+                .setRoles(Flag.of(GpuImage.Role.ColorAttachment, GpuImage.Role.TransferSrc)));
         shFrameBuffer = new FrameBuffer();
         shFrameBuffer.addColorTarget(RenderTarget.createColorTarget(engine.createImageView(shImage)));
         shStaging = new ImageStaging(engine, shImage, 0, 1);

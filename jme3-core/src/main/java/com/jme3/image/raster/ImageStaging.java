@@ -39,7 +39,7 @@ import com.jme3.buffer.GpuBuffer;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
 import com.jme3.image.BufferImageCopy;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryUtil;
 
@@ -60,7 +60,7 @@ import java.nio.ByteBuffer;
  */
 public class ImageStaging {
 
-    private final EngineImage image;
+    private final GpuImage image;
     private final int baseLevel, levelCount;
     private final int slices;
     private final int texelBytes;
@@ -83,7 +83,7 @@ public class ImageStaging {
      * @throws IllegalArgumentException if the levels are out of the image's range, or the image is
      *                                  multisampled
      */
-    public ImageStaging(MemoryAllocator allocator, EngineImage image, int baseLevel, int levelCount) {
+    public ImageStaging(MemoryAllocator allocator, GpuImage image, int baseLevel, int levelCount) {
         if (!ImageRaster.isSupported(image.getFormat())) {
             throw new UnsupportedOperationException("Images of format " + image.getFormat() + " cannot be staged.");
         }
@@ -122,7 +122,7 @@ public class ImageStaging {
     public IntVector getLevelSize(int level) {
         IntVector size = image.getSize();
         return new IntVector(Math.max(1, size.x >> level), Math.max(1, size.y >> level),
-                image.getType() == EngineImage.Type.ThreeDimensional ? Math.max(1, size.z >> level) : 1);
+                image.getType() == GpuImage.Type.ThreeDimensional ? Math.max(1, size.z >> level) : 1);
     }
 
     /**
@@ -164,8 +164,8 @@ public class ImageStaging {
      * @param pool pool to allocate the transfer commands from
      * @return this staging
      * @throws IllegalStateException if the image has no defined contents, being in the
-     *                               {@link EngineImage.Layout#Undefined undefined} layout
-     * @throws IllegalArgumentException if the image cannot be a {@link EngineImage.Role#TransferSrc
+     *                               {@link GpuImage.Layout#Undefined undefined} layout
+     * @throws IllegalArgumentException if the image cannot be a {@link GpuImage.Role#TransferSrc
      *                                  transfer source}
      */
     public ImageStaging download(CommandPool pool) {
@@ -187,19 +187,19 @@ public class ImageStaging {
      * @param cmd command buffer to record into, with no frame buffer being rendered to
      * @return this staging
      * @throws IllegalStateException if the image has no defined contents, being in the
-     *                               {@link EngineImage.Layout#Undefined undefined} layout
-     * @throws IllegalArgumentException if the image cannot be a {@link EngineImage.Role#TransferSrc
+     *                               {@link GpuImage.Layout#Undefined undefined} layout
+     * @throws IllegalArgumentException if the image cannot be a {@link GpuImage.Role#TransferSrc
      *                                  transfer source}
      */
     public ImageStaging recordDownload(CommandBuffer cmd) {
-        EngineImage.Layout layout = image.getLayout();
-        if (layout == EngineImage.Layout.Undefined) {
+        GpuImage.Layout layout = image.getLayout();
+        if (layout == GpuImage.Layout.Undefined) {
             throw new IllegalStateException("The image has no contents to download.");
         }
-        if (!image.getRoles().contains(EngineImage.Role.TransferSrc)) {
+        if (!image.getRoles().contains(GpuImage.Role.TransferSrc)) {
             throw new IllegalArgumentException("The image cannot be downloaded without the TransferSrc role.");
         }
-        image.transitionLayout(cmd, EngineImage.Layout.TransferSrcOptimal);
+        image.transitionLayout(cmd, GpuImage.Layout.TransferSrcOptimal);
         cmd.cmdCopy(image, buffer, regions());
         image.transitionLayout(cmd, layout);
         downloadCmd = cmd;
@@ -225,25 +225,25 @@ public class ImageStaging {
     /**
      * Copies the staged levels from host memory into the image, and waits for the copy to finish.
      * The image is left in the layout it was in, or in
-     * {@link EngineImage.Layout#TransferDstOptimal} if that was
-     * {@link EngineImage.Layout#Undefined undefined}.
+     * {@link GpuImage.Layout#TransferDstOptimal} if that was
+     * {@link GpuImage.Layout#Undefined undefined}.
      *
      * @param pool pool to allocate the transfer commands from
      * @return this staging
-     * @throws IllegalArgumentException if the image cannot be a {@link EngineImage.Role#TransferDst
+     * @throws IllegalArgumentException if the image cannot be a {@link GpuImage.Role#TransferDst
      *                                  transfer destination}
      */
     public ImageStaging upload(CommandPool pool) {
-        if (!image.getRoles().contains(EngineImage.Role.TransferDst)) {
+        if (!image.getRoles().contains(GpuImage.Role.TransferDst)) {
             throw new IllegalArgumentException("The image cannot be uploaded to without the TransferDst role.");
         }
-        EngineImage.Layout layout = image.getLayout();
+        GpuImage.Layout layout = image.getLayout();
         CommandBuffer cmd = pool.allocate(CommandBuffer.Level.Primary);
         cmd.beginRecording();
         buffer.flushCache(cmd);
-        image.transitionLayout(cmd, EngineImage.Layout.TransferDstOptimal);
+        image.transitionLayout(cmd, GpuImage.Layout.TransferDstOptimal);
         cmd.cmdCopy(buffer, image, regions());
-        if (layout != EngineImage.Layout.Undefined && layout != EngineImage.Layout.PreInitialized) {
+        if (layout != GpuImage.Layout.Undefined && layout != GpuImage.Layout.PreInitialized) {
             image.transitionLayout(cmd, layout);
         }
         cmd.endRecording();
@@ -264,7 +264,7 @@ public class ImageStaging {
     /**
      * @return the staged image
      */
-    public EngineImage getImage() {
+    public GpuImage getImage() {
         return image;
     }
 

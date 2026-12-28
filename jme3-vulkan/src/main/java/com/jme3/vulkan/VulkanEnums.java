@@ -119,7 +119,7 @@ public class VulkanEnums implements EnumInterpreter {
     }
 
     @Override
-    public int getImageLoadEnum(EngineImage.Load load) {
+    public int getImageLoadEnum(GpuImage.Load load) {
         switch (load) {
             case Clear: return VK_ATTACHMENT_LOAD_OP_CLEAR;
             case Load: return VK_ATTACHMENT_LOAD_OP_LOAD;
@@ -129,7 +129,7 @@ public class VulkanEnums implements EnumInterpreter {
     }
 
     @Override
-    public int getImageStoreEnum(EngineImage.Store store) {
+    public int getImageStoreEnum(GpuImage.Store store) {
         switch (store) {
             case Store: return VK_ATTACHMENT_STORE_OP_STORE;
             case DontCare: return VK_ATTACHMENT_STORE_OP_DONT_CARE;
@@ -235,7 +235,7 @@ public class VulkanEnums implements EnumInterpreter {
     }
 
     @Override
-    public int getImageTypeEnum(EngineImage.Type type) {
+    public int getImageTypeEnum(GpuImage.Type type) {
         switch (type) {
             case OneDemensional: return VK_IMAGE_TYPE_1D;
             case TwoDimensional: return VK_IMAGE_TYPE_2D;
@@ -245,7 +245,7 @@ public class VulkanEnums implements EnumInterpreter {
     }
 
     @Override
-    public int getImageLayoutEnum(EngineImage.Layout layout) {
+    public int getImageLayoutEnum(GpuImage.Layout layout) {
         switch (layout) {
             case Undefined: return VK_IMAGE_LAYOUT_UNDEFINED;
             case General: return VK_IMAGE_LAYOUT_GENERAL;
@@ -264,7 +264,7 @@ public class VulkanEnums implements EnumInterpreter {
     }
 
     @Override
-    public int getImageTilingEnum(EngineImage.Tiling tiling) {
+    public int getImageTilingEnum(GpuImage.Tiling tiling) {
         switch (tiling) {
             case Optimal: return VK_IMAGE_TILING_OPTIMAL;
             case Linear: return VK_IMAGE_TILING_LINEAR;
@@ -565,7 +565,7 @@ public class VulkanEnums implements EnumInterpreter {
             VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT};
 
     @Override
-    public int getImageRoleFlag(Flag<EngineImage.Role> flag) {
+    public int getImageRoleFlag(Flag<GpuImage.Role> flag) {
         return EnumInterpreter.convert(flag.bits(), imageRole);
     }
 
@@ -577,7 +577,7 @@ public class VulkanEnums implements EnumInterpreter {
             VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT};
 
     @Override
-    public int getImageCreateFlag(Flag<EngineImage.Create> flag) {
+    public int getImageCreateFlag(Flag<GpuImage.Create> flag) {
         return EnumInterpreter.convert(flag.bits(), imageCreate);
     }
 
@@ -588,7 +588,7 @@ public class VulkanEnums implements EnumInterpreter {
             VK_IMAGE_ASPECT_METADATA_BIT};
 
     @Override
-    public int getImageAspectFlag(Flag<EngineImage.Aspect> flag) {
+    public int getImageAspectFlag(Flag<GpuImage.Aspect> flag) {
         return EnumInterpreter.convert(flag.bits(), imageAspect);
     }
 

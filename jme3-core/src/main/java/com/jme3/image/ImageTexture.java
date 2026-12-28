@@ -8,7 +8,7 @@ import java.util.Objects;
  * <p>
  * One class covers every kind of texture: the image's {@link ImageInfo} decides whether it is 1D,
  * 2D or 3D, and how many array layers it has, and the view sees all of it as the matching
- * {@link ImageView.Type#of(EngineImage) view type}, e.g. a 2D image with several layers is
+ * {@link ImageView.Type#of(GpuImage) view type}, e.g. a 2D image with several layers is
  * viewed as a 2D array, and a {@link ImageInfo#setCubeCompatible() cube compatible} one with 6
  * layers as a cube map. This replaces OpenGL's {@code Texture2D}, {@code Texture3D} and
  * {@code TextureArray}, whose wrap and filter settings are now the sampler's.

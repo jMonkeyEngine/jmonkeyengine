@@ -1,7 +1,7 @@
 package com.jme3.vulkan.pass;
 
 import com.jme3.vulkan.VulkanEnums;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkAttachmentReference;
 
@@ -11,9 +11,9 @@ import org.lwjgl.vulkan.VkAttachmentReference;
 public class AttachmentReference {
 
     private final Attachment attachment;
-    private final EngineImage.Layout layout;
+    private final GpuImage.Layout layout;
 
-    protected AttachmentReference(Attachment attachment, EngineImage.Layout layout) {
+    protected AttachmentReference(Attachment attachment, GpuImage.Layout layout) {
         this.attachment = attachment;
         this.layout = layout;
     }
@@ -27,7 +27,7 @@ public class AttachmentReference {
         return attachment;
     }
 
-    public EngineImage.Layout getLayout() {
+    public GpuImage.Layout getLayout() {
         return layout;
     }
 
@@ -43,7 +43,7 @@ public class AttachmentReference {
         return isUnused() == ref.isUnused() && (isUnused() || attachment.isCompatible(ref.attachment)) && layout == ref.layout;
     }
 
-    public static AttachmentReference unused(EngineImage.Layout layout) {
+    public static AttachmentReference unused(GpuImage.Layout layout) {
         return new AttachmentReference(null, layout);
     }
 

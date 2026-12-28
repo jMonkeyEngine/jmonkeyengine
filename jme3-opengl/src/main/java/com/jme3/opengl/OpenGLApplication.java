@@ -19,7 +19,7 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
 import com.jme3.commands.Commands;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.FormatFeature;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.ImageView;
@@ -156,7 +156,7 @@ public abstract class OpenGLApplication implements App {
         // commands recorded outside a command session go to temporary buffers, from a pool per thread
         Commands.setTemporaryPools(() -> engine.createCommandPool(Engine.Queue.Graphics,
                 Flag.of(CommandPool.Create.Transient, CommandPool.Create.ResetCommandBuffer)));
-        depthFormat = engine.findSupportedFormat(EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
+        depthFormat = engine.findSupportedFormat(GpuImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();
         scheduler = new FrameScheduler(engine, FRAMES_IN_FLIGHT);
         presenter = engine.createPresenter(scheduler, window);
@@ -172,7 +172,7 @@ public abstract class OpenGLApplication implements App {
         cam.setLocation(0f, 0f, -5f);
 
         viewPort = new ViewPort(cam, scene, new ViewPortArea(1, 1));
-        viewPort.getLoadStorePolicy().setDepthStore(EngineImage.Store.DontCare);
+        viewPort.getLoadStorePolicy().setDepthStore(GpuImage.Store.DontCare);
         viewPort.setBackgroundColor(ColorRGBA.Black);
 
         runner.addApp(new FlyCamAppState(cam, inputManager));
@@ -222,12 +222,12 @@ public abstract class OpenGLApplication implements App {
     }
 
     private RenderTarget createDepthTarget(int width, int height) {
-        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        GpuImage image = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setSize(width, height, 1)
                 .setFormat(depthFormat)
-                .setTiling(EngineImage.Tiling.Optimal)
-                .setRoles(EngineImage.Role.DepthStencilAttachment));
-        return RenderTarget.createDepthTarget(engine.createImageView(image, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth));
+                .setTiling(GpuImage.Tiling.Optimal)
+                .setRoles(GpuImage.Role.DepthStencilAttachment));
+        return RenderTarget.createDepthTarget(engine.createImageView(image, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth));
     }
 
     private class Frame implements LogicalFrame {
@@ -259,14 +259,14 @@ public abstract class OpenGLApplication implements App {
             fbo.getColorTargets().get(0).setView(target.getView());
             updateDepthTarget();
             updateViewport();
-            EngineImage present = target.getView().getImage();
+            GpuImage present = target.getView().getImage();
             cmd.reset();
             cmd.beginRecording();
             try (Commands.Session s = Commands.start(cmd)) {
                 // the viewport begins and ends rendering to the frame buffer
                 viewPort.setOutputFrameBuffer(fbo);
                 appRender(cmd);
-                present.transitionLayout(cmd, EngineImage.Layout.PresentSrc);
+                present.transitionLayout(cmd, GpuImage.Layout.PresentSrc);
                 cmd.await(imageAcquired, PipelineStage.ColorAttachmentOutput);
                 cmd.signal(target.getRenderCompleteSync());
             }

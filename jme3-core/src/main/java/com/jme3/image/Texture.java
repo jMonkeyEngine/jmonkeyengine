@@ -12,7 +12,7 @@ public interface Texture {
 
     ImageView getView();
 
-    default EngineImage getImage() {
+    default GpuImage getImage() {
         return getView().getImage();
     }
 

@@ -6,7 +6,7 @@ import com.jme3.memory.MemoryProp;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.ImageView;
 import com.jme3.image.QueueOwnership;
@@ -18,7 +18,7 @@ import java.util.logging.Logger;
 import static org.lwjgl.opengl.GL45.*;
 
 /**
- * {@link EngineImage} backed by an OpenGL texture, created by {@link GlEngine#createImage}.
+ * {@link GpuImage} backed by an OpenGL texture, created by {@link GlEngine#createImage}.
  * <p>
  * Views that see the whole image as its own type and format share the image's texture. Other
  * views are OpenGL texture views where the context supports them (OpenGL 4.3 or
@@ -28,9 +28,9 @@ import static org.lwjgl.opengl.GL45.*;
  * Images can be created off the engine's thread, for example by asset loaders: the texture is
  * then created on the engine's thread before it is first used there.
  */
-public class GlEngineImage implements EngineImage {
+public class GlGpuImage implements GpuImage {
 
-    private static final Logger LOGGER = Logger.getLogger(GlEngineImage.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(GlGpuImage.class.getName());
     private static boolean warnedViews = false;
 
     private final GlEngine engine;
@@ -44,7 +44,7 @@ public class GlEngineImage implements EngineImage {
     // owned by OpenGL's single emulated queue family once used
     private final QueueOwnership ownership = new QueueOwnership(false);
 
-    GlEngineImage(GlEngine engine, ImageInfo info) {
+    GlGpuImage(GlEngine engine, ImageInfo info) {
         this.engine = engine;
         this.info = new ImageInfo(info);
         this.layout = info.getLayout();
@@ -257,7 +257,7 @@ public class GlEngineImage implements EngineImage {
         private int name = 0;
         private boolean destroyed = false;
 
-        TextureView(GlEngine engine, GlEngineImage image, ImageView view) {
+        TextureView(GlEngine engine, GlGpuImage image, ImageView view) {
             this.engine = engine;
             this.imageName = image.name;
             this.target = GlEnums.viewTarget(view.getType(), image.getSamples());

@@ -36,9 +36,9 @@ public class ImageUploader {
      * Uploads {@code data} to a new image with {@link #upload(MemoryAllocator, ImageData)}.
      *
      * @param data texels to upload, read from the buffer's position
-     * @return new image, owned by the caller, in {@link EngineImage.Layout#ShaderReadOnlyOptimal}
+     * @return new image, owned by the caller, in {@link GpuImage.Layout#ShaderReadOnlyOptimal}
      */
-    public EngineImage upload(ImageData data) {
+    public GpuImage upload(ImageData data) {
         return upload(allocator, data);
     }
 
@@ -48,13 +48,13 @@ public class ImageUploader {
      *
      * @param allocator allocates the image and the staging memory
      * @param data texels to upload, read from the buffer's position
-     * @return new image, owned by the caller, in {@link EngineImage.Layout#ShaderReadOnlyOptimal}
+     * @return new image, owned by the caller, in {@link GpuImage.Layout#ShaderReadOnlyOptimal}
      *         once the session's command buffer completes
      * @throws IllegalStateException if no session is open and Commands has no temporary pool
      *                               factory
      * @see #recordUpload(MemoryAllocator, CommandBuffer, ImageData)
      */
-    public static EngineImage upload(MemoryAllocator allocator, ImageData data) {
+    public static GpuImage upload(MemoryAllocator allocator, ImageData data) {
         try (Commands.Session s = Commands.acquire()) {
             return recordUpload(allocator, s.get(), data);
         }
@@ -69,11 +69,11 @@ public class ImageUploader {
      * @param cmd command buffer being recorded, whose queue supports transfers and the
      *            transition to shader reads
      * @param data texels to upload, read from the buffer's position
-     * @return new image, owned by the caller, in {@link EngineImage.Layout#ShaderReadOnlyOptimal}
+     * @return new image, owned by the caller, in {@link GpuImage.Layout#ShaderReadOnlyOptimal}
      *         once {@code cmd} completes
      * @throws IllegalArgumentException if {@code data}'s buffer holds too few texels
      */
-    public static EngineImage recordUpload(MemoryAllocator allocator, CommandBuffer cmd, ImageData data) {
+    public static GpuImage recordUpload(MemoryAllocator allocator, CommandBuffer cmd, ImageData data) {
         int size = data.getWidth() * data.getHeight() * data.getFormat().getBytes();
         if (data.getBuffer().remaining() < size) {
             throw new IllegalArgumentException("Got " + data.getBuffer().remaining() + " bytes of data for an image of "
@@ -82,16 +82,16 @@ public class ImageUploader {
         GpuBuffer staging = allocator.allocateStaging(cmd, size);
         MemoryUtil.memCopy(MemoryUtil.memAddress(data.getBuffer()), staging.cache().getAddress(), size);
         staging.flushCache(cmd);
-        EngineImage image = allocator.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        GpuImage image = allocator.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setSize(data.getWidth(), data.getHeight(), 1)
                 .setFormat(data.getFormat())
-                .setTiling(EngineImage.Tiling.Optimal)
-                .setRoles(Flag.of(EngineImage.Role.TransferDst, EngineImage.Role.Sampled)));
+                .setTiling(GpuImage.Tiling.Optimal)
+                .setRoles(Flag.of(GpuImage.Role.TransferDst, GpuImage.Role.Sampled)));
         try {
-            image.transitionLayout(cmd, EngineImage.Layout.TransferDstOptimal);
+            image.transitionLayout(cmd, GpuImage.Layout.TransferDstOptimal);
             cmd.cmdCopy(staging, image, new BufferImageCopy().add(0,
-                    new IntVector(data.getWidth(), data.getHeight(), 1), EngineImage.Aspect.Color));
-            image.transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+                    new IntVector(data.getWidth(), data.getHeight(), 1), GpuImage.Aspect.Color));
+            image.transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
         } catch (RuntimeException e) {
             image.destroy();
             throw e;

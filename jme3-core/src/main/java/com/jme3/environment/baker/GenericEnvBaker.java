@@ -57,7 +57,7 @@ import java.util.Collection;
  * camera sees the world from outside its image.
  * <p>
  * Every texture a baker creates is in linear color space, and is left in the
- * {@link EngineImage.Layout#ShaderReadOnlyOptimal shader read only} layout once baked.
+ * {@link GpuImage.Layout#ShaderReadOnlyOptimal shader read only} layout once baked.
  *
  * @author Riccardo Balbo
  */
@@ -92,7 +92,7 @@ public abstract class GenericEnvBaker implements EnvBaker {
     private final ColorRGBA backgroundColor = new ColorRGBA(0f, 0f, 0f, 1f);
 
     private ImageTexture captureColor;
-    private EngineImage captureDepth;
+    private GpuImage captureDepth;
     private FrameBuffer captureFrameBuffer;
     private final PerspectiveCamera[] cameras = new PerspectiveCamera[6];
     private final ViewPort[] viewPorts = new ViewPort[6];
@@ -124,7 +124,7 @@ public abstract class GenericEnvBaker implements EnvBaker {
                 .setMipmapMode(MipmapMode.Nearest)
                 .setEdgeMode(AddressMode.ClampToEdge, AddressMode.ClampToEdge, AddressMode.ClampToEdge));
         // the spherical harmonics of the environment may be computed on the host
-        envMap = new CubeTarget(engine, this.colorFormat, envSize, 1, Flag.of(EngineImage.Role.TransferSrc),
+        envMap = new CubeTarget(engine, this.colorFormat, envSize, 1, Flag.of(GpuImage.Role.TransferSrc),
                 linearSampler);
     }
 
@@ -137,7 +137,7 @@ public abstract class GenericEnvBaker implements EnvBaker {
      * @throws UnsupportedOperationException if the device supports none
      */
     public static Format getBestColorFormat(Engine engine) {
-        return engine.findSupportedFormat(EngineImage.Tiling.Optimal,
+        return engine.findSupportedFormat(GpuImage.Tiling.Optimal,
                 Flag.of(FormatFeature.ColorAttachment, FormatFeature.SampledImage, FormatFeature.SampledImageFilterLinear),
                 Format.RGBA16_SFloat, Format.RGBA32_SFloat, Format.RGBA8_UNorm)
                 .orElseThrow(() -> new UnsupportedOperationException("No color format can be rendered to and filtered."));
@@ -151,7 +151,7 @@ public abstract class GenericEnvBaker implements EnvBaker {
      * @throws UnsupportedOperationException if the device supports none
      */
     public static Format getBestDepthFormat(Engine engine) {
-        return engine.findSupportedFormat(EngineImage.Tiling.Optimal, Flag.of(FormatFeature.DepthStencilAttachment),
+        return engine.findSupportedFormat(GpuImage.Tiling.Optimal, Flag.of(FormatFeature.DepthStencilAttachment),
                 Format.Depth32_SFloat, Format.Depth24_UNorm_Stencil8_UInt, Format.Depth16_UNorm)
                 .orElseThrow(() -> new UnsupportedOperationException("No depth format can be rendered to."));
     }
@@ -232,10 +232,10 @@ public abstract class GenericEnvBaker implements EnvBaker {
      * @return new texture, which owns its image
      */
     protected ImageTexture createColorTarget(Format format, int width, int height, Sampler sampler) {
-        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        GpuImage image = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setFormat(format)
                 .setSize(width, height, 1)
-                .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.Sampled)));
+                .setRoles(Flag.of(GpuImage.Role.ColorAttachment, GpuImage.Role.Sampled)));
         return new ImageTexture(engine.createImageView(image), sampler);
     }
 
@@ -245,14 +245,14 @@ public abstract class GenericEnvBaker implements EnvBaker {
         int size = envMap.getSize(0);
         if (captureFrameBuffer == null) {
             captureColor = createColorTarget(colorFormat, size, size, nearestSampler);
-            captureDepth = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+            captureDepth = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                     .setFormat(depthFormat)
                     .setSize(size, size, 1)
-                    .setRoles(Flag.of(EngineImage.Role.DepthStencilAttachment)));
+                    .setRoles(Flag.of(GpuImage.Role.DepthStencilAttachment)));
             captureFrameBuffer = new FrameBuffer();
             captureFrameBuffer.addColorTarget(RenderTarget.createColorTarget(captureColor.getView()));
             captureFrameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(
-                    engine.createImageView(captureDepth, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth)));
+                    engine.createImageView(captureDepth, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth)));
             resolvePass = new BakePass(engine, frames, IBLKernels.RESOLVE);
             resolvePass.setSource(new BasicTexture(captureColor.getView(), nearestSampler));
         }
@@ -264,10 +264,10 @@ public abstract class GenericEnvBaker implements EnvBaker {
             Vector3f dir = FACE_DIRECTIONS[face], up = FACE_UPS[face];
             cam.setAxes(up.cross(dir), up, dir);
             vp.render(cmd, techniques);
-            captureColor.getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+            captureColor.getImage().transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
             resolvePass.render(cmd, envMap.frameBuffer(0, face));
         }
-        envMap.getTexture().getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+        envMap.getTexture().getImage().transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
     }
 
     private ViewPort getViewPort(int face, int size, Scene scene) {
@@ -279,8 +279,8 @@ public abstract class GenericEnvBaker implements EnvBaker {
             vp.setBackgroundColor(backgroundColor);
             // the depth buffer is only needed while the face is rendered
             vp.getLoadStorePolicy()
-                    .setColorLoad(EngineImage.Load.Clear).setColorStore(EngineImage.Store.Store)
-                    .setDepthLoad(EngineImage.Load.Clear).setDepthStore(EngineImage.Store.DontCare);
+                    .setColorLoad(GpuImage.Load.Clear).setColorStore(GpuImage.Store.Store)
+                    .setDepthLoad(GpuImage.Load.Clear).setDepthStore(GpuImage.Store.DontCare);
             viewPorts[face] = vp;
         }
         vp.setScene(scene);
@@ -312,14 +312,14 @@ public abstract class GenericEnvBaker implements EnvBaker {
             specularPass.getConstants().roughness.set(getRoughness(mip, mips));
             renderCube(cmd, specularPass, specular, mip);
         }
-        specular.getTexture().getImage().transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+        specular.getTexture().getImage().transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
     }
 
     /**
      * @throws IllegalStateException if the environment map was never baked
      */
     protected void checkEnvironmentBaked() {
-        if (getEnvMap().getImage().getLayout() == EngineImage.Layout.Undefined) {
+        if (getEnvMap().getImage().getLayout() == GpuImage.Layout.Undefined) {
             throw new IllegalStateException("The environment must be baked first.");
         }
     }

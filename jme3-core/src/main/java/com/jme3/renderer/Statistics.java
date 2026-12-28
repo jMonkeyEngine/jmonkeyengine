@@ -32,7 +32,7 @@
 package com.jme3.renderer;
 
 import com.jme3.mesh.Mesh;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.shader.Shader;
 
@@ -105,7 +105,7 @@ public class Statistics {
     /**
      * All textures used during the current frame.
      */
-    protected final Set<EngineImage> texturesUsed = Collections.newSetFromMap(new IdentityHashMap<>());
+    protected final Set<GpuImage> texturesUsed = Collections.newSetFromMap(new IdentityHashMap<>());
     /**
      * All frame buffers used during the current frame.
      */
@@ -239,7 +239,7 @@ public class Statistics {
      * @param image The image that was set
      * @param wasSwitched If true, the texture has required a state switch
      */
-    public void onTextureUse(EngineImage image, boolean wasSwitched) {
+    public void onTextureUse(GpuImage image, boolean wasSwitched) {
         assert image != null;
 
         if (!enabled) {

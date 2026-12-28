@@ -8,20 +8,20 @@ import com.jme3.formats.Format;
 import com.jme3.image.ImageData;
 import com.jme3.image.ImageKey;
 import com.jme3.image.ImageUploader;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 
 import java.nio.ByteBuffer;
 
 /**
- * Loads WebP images and uploads them to new sampled {@link EngineImage}s on the device, in
- * {@link EngineImage.Layout#ShaderReadOnlyOptimal}, owned by the caller. Assets must be loaded
+ * Loads WebP images and uploads them to new sampled {@link GpuImage}s on the device, in
+ * {@link GpuImage.Layout#ShaderReadOnlyOptimal}, owned by the caller. Assets must be loaded
  * with an {@link ImageKey}.
  * <p>
  * Images are uploaded with an {@link ImageUploader}, through the loading thread's
  * {@link Commands command session}, or a temporary command buffer if
  * none is open.
  */
-public class VulkanWebpImageLoader extends WebpImageLoader<EngineImage> {
+public class VulkanWebpImageLoader extends WebpImageLoader<GpuImage> {
 
     private final ImageUploader uploader;
 
@@ -46,7 +46,7 @@ public class VulkanWebpImageLoader extends WebpImageLoader<EngineImage> {
     }
 
     @Override
-    protected EngineImage createImage(ByteBuffer data, int width, int height, Format format) {
+    protected GpuImage createImage(ByteBuffer data, int width, int height, Format format) {
         return uploader.upload(new ImageData(data, width, height, format));
     }
 

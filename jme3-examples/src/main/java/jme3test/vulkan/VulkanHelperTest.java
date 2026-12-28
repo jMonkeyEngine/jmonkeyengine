@@ -69,7 +69,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
     private boolean applicationStopped = false;
 
     // framebuffer
-    private ImageView<EngineImage> depthView;
+    private ImageView<GpuImage> depthView;
 
     // commands
     private CommandBatch graphics, perFrameData, sharedData;
@@ -164,26 +164,26 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         renderPass = new RenderPass(device);
         try (RenderPass.Builder p = renderPass.build()) {
             Attachment color = p.createAttachment(swapchain.getFormat(), VK_SAMPLE_COUNT_1_BIT, a -> {
-                a.setLoad(EngineImage.Load.Clear);
-                a.setStore(EngineImage.Store.Store);
-                a.setStencilLoad(EngineImage.Load.DontCare);
-                a.setStencilStore(EngineImage.Store.DontCare);
-                a.setInitialLayout(EngineImage.Layout.Undefined);
-                a.setFinalLayout(EngineImage.Layout.PresentSrc);
+                a.setLoad(GpuImage.Load.Clear);
+                a.setStore(GpuImage.Store.Store);
+                a.setStencilLoad(GpuImage.Load.DontCare);
+                a.setStencilStore(GpuImage.Store.DontCare);
+                a.setInitialLayout(GpuImage.Layout.Undefined);
+                a.setFinalLayout(GpuImage.Layout.PresentSrc);
                 a.setClearColor(ColorRGBA.Black);
             });
             Attachment depth = p.createAttachment(depthView.getImage().getFormat(), VK_SAMPLE_COUNT_1_BIT, a -> {
-                a.setLoad(EngineImage.Load.Clear);
-                a.setStore(EngineImage.Store.DontCare);
-                a.setStencilLoad(EngineImage.Load.DontCare);
-                a.setStencilStore(EngineImage.Store.DontCare);
-                a.setInitialLayout(EngineImage.Layout.Undefined);
-                a.setFinalLayout(EngineImage.Layout.DepthStencilAttachmentOptimal);
+                a.setLoad(GpuImage.Load.Clear);
+                a.setStore(GpuImage.Store.DontCare);
+                a.setStencilLoad(GpuImage.Load.DontCare);
+                a.setStencilStore(GpuImage.Store.DontCare);
+                a.setInitialLayout(GpuImage.Layout.Undefined);
+                a.setFinalLayout(GpuImage.Layout.DepthStencilAttachmentOptimal);
                 a.setClearDepth(1f);
             });
             Subpass subpass = p.createSubpass(PipelineBindPoint.Graphics, s -> {
-                s.addColorAttachment(color.createReference(EngineImage.Layout.ColorAttachmentOptimal));
-                s.setDepthStencilAttachment(depth.createReference(EngineImage.Layout.DepthStencilAttachmentOptimal));
+                s.addColorAttachment(color.createReference(GpuImage.Layout.ColorAttachmentOptimal));
+                s.setDepthStencilAttachment(depth.createReference(GpuImage.Layout.DepthStencilAttachmentOptimal));
             });
             p.createDependency(null, subpass, d -> {
                 d.setSrcStageMask(Flag.of(PipelineStage.ColorAttachmentOutput, PipelineStage.EarlyFragmentTests));
@@ -226,7 +226,7 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         frames = new UpdateFrameManager<>(2, Frame::new);
 
         // material color texture
-        EngineImage image = assetManager.loadAsset(VulkanImageLoader.key(allocator, initPool, "Common/Textures/MissingTexture.png"));
+        GpuImage image = assetManager.loadAsset(VulkanImageLoader.key(allocator, initPool, "Common/Textures/MissingTexture.png"));
         BasicTexture texture = new BasicTexture(image.createView(), new VulkanSampler(device, new SamplerInfo()
                 .setMinFilter(FilterMode.Linear)
                 .setMagFilter(FilterMode.Linear)
@@ -299,17 +299,17 @@ public class VulkanHelperTest extends SimpleApplication implements SwapchainUpda
         frames.update(tpf);
     }
 
-    private ImageView<EngineImage> createDepthAttachment(CommandBuffer cmd) {
+    private ImageView<GpuImage> createDepthAttachment(CommandBuffer cmd) {
         Format depthFormat = device.getPhysicalDevice().findSupportedFormat(
-                EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
+                GpuImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt);
-        EngineImage image = allocator.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        GpuImage image = allocator.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setSize(swapchain.getExtent().x, swapchain.getExtent().y, 1)
                 .setFormat(depthFormat)
-                .setTiling(EngineImage.Tiling.Optimal)
-                .setRoles(EngineImage.Role.DepthStencilAttachment));
-        ImageView<EngineImage> view = new ImageView<>(image, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth);
-        image.transitionLayout(cmd, EngineImage.Layout.DepthStencilAttachmentOptimal);
+                .setTiling(GpuImage.Tiling.Optimal)
+                .setRoles(GpuImage.Role.DepthStencilAttachment));
+        ImageView<GpuImage> view = new ImageView<>(image, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth);
+        image.transitionLayout(cmd, GpuImage.Layout.DepthStencilAttachmentOptimal);
         return view;
     }
 

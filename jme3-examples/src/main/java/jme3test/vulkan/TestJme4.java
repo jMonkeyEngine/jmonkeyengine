@@ -19,7 +19,7 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
 import com.jme3.commands.Commands;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.ImageView;
 import com.jme3.material.unshaded.UnshadedTechnique;
@@ -88,7 +88,7 @@ public class TestJme4 implements App, WindowListener, FrameGenerator<TestJme4.Fr
         engine = new SimpleVulkanEngine(instance);
         graphicsPool = engine.createCommandPool(Engine.Queue.Graphics, CommandPool.Create.ResetCommandBuffer);
         depthFormat = engine.getDevice().getPhysicalDevice().findSupportedFormat(
-                EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
+                GpuImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt);
         frames = new FrameScheduler(engine, FRAMES_IN_FLIGHT);
         frames.add(this);
@@ -148,12 +148,12 @@ public class TestJme4 implements App, WindowListener, FrameGenerator<TestJme4.Fr
     }
 
     private RenderTarget<ImageView<?>> createDepthTarget(int width, int height) {
-        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        GpuImage image = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setSize(width, height, 1)
                 .setFormat(depthFormat)
-                .setTiling(EngineImage.Tiling.Optimal)
-                .setRoles(EngineImage.Role.DepthStencilAttachment));
-        return RenderTarget.createDepthTarget(new ImageView<>(image, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth));
+                .setTiling(GpuImage.Tiling.Optimal)
+                .setRoles(GpuImage.Role.DepthStencilAttachment));
+        return RenderTarget.createDepthTarget(new ImageView<>(image, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth));
     }
 
     @Override
@@ -207,13 +207,13 @@ public class TestJme4 implements App, WindowListener, FrameGenerator<TestJme4.Fr
             inFlight.reset();
             colorTarget.setView(acquired.get());
             updateDepthTarget();
-            EngineImage present = acquired.get().getImage();
+            GpuImage present = acquired.get().getImage();
             viewport.setOutputFrameBuffer(fbo);
             graphics.reset();
             graphics.beginRecording();
             try (Commands.Session s = Commands.start(graphics)) {
                 viewport.render(graphics, UnshadedTechnique.class);
-                present.transitionLayout(graphics, EngineImage.Layout.PresentSrc);
+                present.transitionLayout(graphics, GpuImage.Layout.PresentSrc);
                 graphics.await(imageAcquired, PipelineStage.ColorAttachmentOutput);
                 graphics.signal(renderComplete);
             }

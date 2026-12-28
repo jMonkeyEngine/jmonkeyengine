@@ -49,7 +49,7 @@ import com.jme3.image.ImageKey;
 import com.jme3.buffer.GpuBuffer;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.util.Flag;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.SamplerInfo;
 import com.jme3.material.pbr.PBRTechnique;
@@ -114,7 +114,7 @@ class SceneBuilder {
     private final Engine engine;
     private final boolean flipImages;
     private final Scene scene = new Scene();
-    private final Map<String, EngineImage> images = new HashMap<>();
+    private final Map<String, GpuImage> images = new HashMap<>();
     private final Map<TextureKey, Texture> textures = new HashMap<>();
     private final Map<SamplerKey, Sampler> samplers = new HashMap<>();
     private AssimpMesh[] meshes;
@@ -387,7 +387,7 @@ class SceneBuilder {
                     logger.log(Level.WARNING, "Texture \"{0}\" uses texture coordinate set {1}, but only the first set is used.",
                             new Object[] {path.dataString(), uvIndex.get(0)});
                 }
-                EngineImage image = loadImage(path.dataString(), srgb);
+                GpuImage image = loadImage(path.dataString(), srgb);
                 if (image == null) {
                     return null;
                 }
@@ -422,9 +422,9 @@ class SceneBuilder {
      *
      * @return image, or null if it cannot be loaded, which is logged as a warning
      */
-    private EngineImage loadImage(String path, boolean srgb) {
+    private GpuImage loadImage(String path, boolean srgb) {
         String cacheKey = path + (srgb ? "|srgb" : "|linear");
-        EngineImage image = images.get(cacheKey);
+        GpuImage image = images.get(cacheKey);
         if (image != null || images.containsKey(cacheKey)) {
             return image;
         }
@@ -456,7 +456,7 @@ class SceneBuilder {
     /**
      * Loads an image file embedded in the scene, such as a png in a glb file.
      */
-    private EngineImage loadEmbeddedFile(AITexture texture, boolean srgb) throws IOException {
+    private GpuImage loadEmbeddedFile(AITexture texture, boolean srgb) throws IOException {
         // mWidth is the size in bytes of the file, and the hint its extension
         byte[] bytes = new byte[texture.mWidth()];
         MemoryUtil.memByteBuffer(texture.pcData().address(), bytes.length).get(bytes);
@@ -467,7 +467,7 @@ class SceneBuilder {
     /**
      * Uploads an uncompressed image embedded in the scene, whose texels are b, g, r, a bytes.
      */
-    private EngineImage uploadTexels(AITexture texture, boolean srgb) {
+    private GpuImage uploadTexels(AITexture texture, boolean srgb) {
         int width = texture.mWidth();
         int height = texture.mHeight();
         int size = width * height * 4;
@@ -480,14 +480,14 @@ class SceneBuilder {
             MemoryUtil.memCopy(MemoryUtil.memAddress(texels, row), dst + (long)y * width * 4, width * 4L);
         }
         staging.flushCache(cmd);
-        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        GpuImage image = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setSize(width, height, 1)
                 .setFormat(srgb ? Format.BGRA8_SRGB : Format.BGRA8_UNorm)
-                .setTiling(EngineImage.Tiling.Optimal)
-                .setRoles(Flag.of(EngineImage.Role.TransferDst, EngineImage.Role.Sampled)));
-        image.transitionLayout(cmd, EngineImage.Layout.TransferDstOptimal);
-        cmd.cmdCopy(staging, image, new BufferImageCopy().add(0, new IntVector(width, height, 1), EngineImage.Aspect.Color));
-        image.transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+                .setTiling(GpuImage.Tiling.Optimal)
+                .setRoles(Flag.of(GpuImage.Role.TransferDst, GpuImage.Role.Sampled)));
+        image.transitionLayout(cmd, GpuImage.Layout.TransferDstOptimal);
+        cmd.cmdCopy(staging, image, new BufferImageCopy().add(0, new IntVector(width, height, 1), GpuImage.Aspect.Color));
+        image.transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
         return image;
     }
 
@@ -646,10 +646,10 @@ class SceneBuilder {
 
     private static class TextureKey {
 
-        private final EngineImage image;
+        private final GpuImage image;
         private final SamplerKey sampler;
 
-        private TextureKey(EngineImage image, SamplerKey sampler) {
+        private TextureKey(GpuImage image, SamplerKey sampler) {
             this.image = image;
             this.sampler = sampler;
         }

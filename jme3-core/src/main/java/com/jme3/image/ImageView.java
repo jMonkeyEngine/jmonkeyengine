@@ -6,11 +6,11 @@ import com.jme3.formats.Format;
 import com.jme3.util.Flag;
 
 /**
- * A view of a range of an {@link EngineImage}'s mip levels, array layers and aspects. A view is
+ * A view of a range of an {@link GpuImage}'s mip levels, array layers and aspects. A view is
  * a dependent of its image, so destroying the image also destroys the view.
  * <p>
  * Views are created by the {@link com.jme3.backend.Engine Engine} of the image's graphics API,
- * through {@link com.jme3.backend.Engine#createImageView(EngineImage, Type, Format, ColorSwizzle,
+ * through {@link com.jme3.backend.Engine#createImageView(GpuImage, Type, Format, ColorSwizzle,
  * Flag, int, int, int, int) Engine.createImageView}, which returns that API's implementation.
  *
  * @see AbstractImageView
@@ -39,13 +39,13 @@ public interface ImageView extends Destructable {
          * @param image image to view
          * @return view type
          */
-        public static Type of(EngineImage image) {
+        public static Type of(GpuImage image) {
             int layers = image.getArrayLayers();
             switch (image.getType()) {
                 case OneDemensional:
                     return layers > 1 ? OneDimensionalArray : OneDimensional;
                 case TwoDimensional:
-                    if (image.getCreateFlags().contains(EngineImage.Create.CubeCompatible) && layers % 6 == 0) {
+                    if (image.getCreateFlags().contains(GpuImage.Create.CubeCompatible) && layers % 6 == 0) {
                         return layers == 6 ? Cube : CubeArray;
                     }
                     return layers > 1 ? TwoDimensionalArray : TwoDimensional;
@@ -61,7 +61,7 @@ public interface ImageView extends Destructable {
     /**
      * @return image this view sees
      */
-    EngineImage getImage();
+    GpuImage getImage();
 
     /**
      * @return how the viewed range is interpreted
@@ -87,7 +87,7 @@ public interface ImageView extends Destructable {
     /**
      * @return aspects viewed
      */
-    Flag<EngineImage.Aspect> getAspects();
+    Flag<GpuImage.Aspect> getAspects();
 
     /**
      * @return first mip level viewed

@@ -1,7 +1,7 @@
 package com.jme3.pipeline.fbo;
 
 import com.jme3.commands.CommandBuffer;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -35,18 +35,18 @@ public class FrameBuffer {
      * @return index of the target
      */
     public int addColorTarget(RenderTarget colorTarget) {
-        assert colorTarget.getView() == null || colorTarget.getRoles().contains(EngineImage.Role.ColorAttachment)
+        assert colorTarget.getView() == null || colorTarget.getRoles().contains(GpuImage.Role.ColorAttachment)
                 : "Color target must be a color attachment.";
-        assert colorTarget.getAspects().contains(EngineImage.Aspect.Color)
+        assert colorTarget.getAspects().contains(GpuImage.Aspect.Color)
                 : "Color target must have a color aspect.";
         colorTargets.add(colorTarget);
         return colorTargets.size() - 1;
     }
 
     public void setDepthStencilTarget(RenderTarget depthStencilTarget) {
-        assert depthStencilTarget == null || depthStencilTarget.getRoles().contains(EngineImage.Role.DepthStencilAttachment)
+        assert depthStencilTarget == null || depthStencilTarget.getRoles().contains(GpuImage.Role.DepthStencilAttachment)
                 : "Depth target must be a depth-stencil attachment.";
-        assert depthStencilTarget == null || depthStencilTarget.getAspects().contains(EngineImage.Aspect.Depth)
+        assert depthStencilTarget == null || depthStencilTarget.getAspects().contains(GpuImage.Aspect.Depth)
                 : "Depth target must have a depth aspect.";
         this.depthStencilTarget = depthStencilTarget;
     }
@@ -64,7 +64,7 @@ public class FrameBuffer {
     }
 
     public boolean isUsingStencil() {
-        return isUsingDepth() && depthStencilTarget.getAspects().containsAny(EngineImage.Aspect.Stencil);
+        return isUsingDepth() && depthStencilTarget.getAspects().containsAny(GpuImage.Aspect.Stencil);
     }
 
     public Point getArea() {

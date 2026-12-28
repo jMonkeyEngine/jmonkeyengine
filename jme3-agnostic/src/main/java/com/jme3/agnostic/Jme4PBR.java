@@ -107,7 +107,7 @@ public class Jme4PBR implements App {
 
         engine = instance != null ? new VulkanEngine(instance, assetManager)
                 : GlEngine.create((GlWindow)window, assetManager);
-        depthFormat = engine.findSupportedFormat(EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
+        depthFormat = engine.findSupportedFormat(GpuImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();
 
         graphicsPool = engine.createCommandPool(Engine.Queue.Graphics, CommandPool.Create.ResetCommandBuffer);
@@ -136,7 +136,7 @@ public class Jme4PBR implements App {
         scene.getOrCreateTechnique(PBRTechnique.class, s -> new PBRTechnique(s, engine, scheduler.getCycle(), 32));
         scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 20 * 20 * 20));
 
-        EngineImage image = assetManager.loadImmutable(new ImageKey("Common/Textures/MissingTexture.png", true));
+        GpuImage image = assetManager.loadImmutable(new ImageKey("Common/Textures/MissingTexture.png", true));
         texture = new ImageTexture(engine.createImageView(image), engine.createSampler(new SamplerInfo()
                 .setMagFilter(FilterMode.Linear)
                 .setMinFilter(FilterMode.Linear)));
@@ -199,7 +199,7 @@ public class Jme4PBR implements App {
         cam.setNearDistance(99f);
         // sized to each acquired image when rendering, which can differ from the window size
         viewport = new ViewPort(cam, scene, new ViewPortArea(1, 1));
-        viewport.getLoadStorePolicy().setDepthStore(EngineImage.Store.DontCare);
+        viewport.getLoadStorePolicy().setDepthStore(GpuImage.Store.DontCare);
         viewport.setBackgroundColor(ColorRGBA.Black);
 
         var flyCam = new FlyCamAppState(cam, inputManager);
@@ -265,12 +265,12 @@ public class Jme4PBR implements App {
      * @return new depth target, owned by the caller
      */
     private RenderTarget createDepthTarget(int width, int height) {
-        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        GpuImage image = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setSize(width, height, 1)
                 .setFormat(depthFormat)
-                .setTiling(EngineImage.Tiling.Optimal)
-                .setRoles(EngineImage.Role.DepthStencilAttachment));
-        return RenderTarget.createDepthTarget(engine.createImageView(image, ImageView.Type.TwoDimensional, EngineImage.Aspect.Depth));
+                .setTiling(GpuImage.Tiling.Optimal)
+                .setRoles(GpuImage.Role.DepthStencilAttachment));
+        return RenderTarget.createDepthTarget(engine.createImageView(image, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth));
     }
 
     private class Frame implements LogicalFrame {
@@ -301,14 +301,14 @@ public class Jme4PBR implements App {
             fbo.getColorTargets().get(0).setView(target.getView());
             updateDepthTarget();
             updateViewport();
-            EngineImage present = target.getView().getImage();
+            GpuImage present = target.getView().getImage();
             cmd.reset();
             cmd.beginRecording();
             try (Commands.Session s = Commands.start(cmd)) {
                 // the viewport begins and ends rendering to the frame buffer
                 viewport.setOutputFrameBuffer(fbo);
                 viewport.render(cmd, PBRTechnique.class);
-                present.transitionLayout(cmd, EngineImage.Layout.PresentSrc);
+                present.transitionLayout(cmd, GpuImage.Layout.PresentSrc);
                 cmd.await(imageAcquired, PipelineStage.ColorAttachmentOutput);
                 // one semaphore per swapchain image: the presentation engine may still be
                 // waiting on a semaphore of an earlier frame using a different image

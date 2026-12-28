@@ -2,7 +2,7 @@ package com.jme3.image;
 
 import com.jme3.asset.AssetKey;
 
-public class ImageKey extends AssetKey<EngineImage> {
+public class ImageKey extends AssetKey<GpuImage> {
 
     private boolean flip;
     private boolean srgb = true;

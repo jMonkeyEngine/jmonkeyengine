@@ -38,7 +38,7 @@ import com.jme3.font.BitmapCharacterSet;
 import com.jme3.font.BitmapFont;
 import com.jme3.image.AddressMode;
 import com.jme3.image.BasicTexture;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.FilterMode;
 import com.jme3.image.ImageKey;
 import com.jme3.image.MipmapMode;
@@ -54,7 +54,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Loads {@link BitmapFont}s from the text format of the AngelCode Bitmap Font Generator.
  * <p>
- * Each page of the font is loaded as an {@link EngineImage} with an {@link ImageKey}, from the file
+ * Each page of the font is loaded as an {@link GpuImage} with an {@link ImageKey}, from the file
  * the page names, relative to the font's folder, and becomes a {@link Texture} of a view of the image
  * and a bilinear sampler without mipmaps created by the engine. How the pages are drawn (blending,
  * vertex colors) is up to whatever renders the font's text, e.g. {@link com.jme3.font.BitmapText}.
@@ -220,7 +220,7 @@ public class BitmapFontLoader implements AssetLoader {
             file = file.substring(1, file.length() - 1);
         }
         // shared with other loads of the same image, so the font must not destroy it
-        EngineImage image = assetManager.loadImmutable(new ImageKey(folder + file, true));
+        GpuImage image = assetManager.loadImmutable(new ImageKey(folder + file, true));
         if (sampler == null) {
             sampler = engine.createSampler(new SamplerInfo()
                     .setMinFilter(FilterMode.Linear)

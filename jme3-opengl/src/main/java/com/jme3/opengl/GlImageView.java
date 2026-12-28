@@ -4,12 +4,12 @@ import com.jme3.image.ImageView;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
 import com.jme3.image.AbstractImageView;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.util.Flag;
 
 /**
  * {@link ImageView ImageView} of an OpenGL image, as created by
- * {@link GlEngine#createImageView(EngineImage, Type, Format, ColorSwizzle, Flag, int, int, int, int)}.
+ * {@link GlEngine#createImageView(GpuImage, Type, Format, ColorSwizzle, Flag, int, int, int, int)}.
  * <p>
  * The view's handle is an OpenGL texture name: the image's own texture when the view sees all of
  * it as it is, otherwise a texture view of it, which is created on the engine's thread when the
@@ -22,7 +22,7 @@ public class GlImageView extends AbstractImageView {
 
     /**
      * @param engine engine that created {@code image}
-     * @param image image to view, a {@link GlEngineImage} of {@code engine} or a {@link GlImage}
+     * @param image image to view, a {@link GlGpuImage} of {@code engine} or a {@link GlImage}
      * @param type view type
      * @param format format to interpret the image as
      * @param swizzle remapping of color components
@@ -33,12 +33,12 @@ public class GlImageView extends AbstractImageView {
      * @param arrayLayers number of array layers viewed
      * @throws IllegalArgumentException if {@code image} is not an OpenGL image of {@code engine}
      */
-    public GlImageView(GlEngine engine, EngineImage image, Type type, Format format, ColorSwizzle swizzle,
-                       Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
+    public GlImageView(GlEngine engine, GpuImage image, Type type, Format format, ColorSwizzle swizzle,
+                       Flag<GpuImage.Aspect> aspects, int baseMipLevel, int mipLevels,
                        int baseArrayLayer, int arrayLayers) {
         super(image, type, format, swizzle, aspects, baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
-        if (image instanceof GlEngineImage) {
-            GlEngineImage glImage = (GlEngineImage) image;
+        if (image instanceof GlGpuImage) {
+            GlGpuImage glImage = (GlGpuImage) image;
             if (glImage.getEngine() != engine) {
                 throw new IllegalArgumentException("Image was created by a different engine.");
             }

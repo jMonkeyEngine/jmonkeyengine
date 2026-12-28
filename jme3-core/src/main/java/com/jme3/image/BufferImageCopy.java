@@ -10,13 +10,13 @@ public class BufferImageCopy {
 
     private final Collection<Region> regions = new ArrayList<>();
 
-    public BufferImageCopy add(int bufferOffset, IntVector imageOffset, IntVector imageSize, int imageMipLevel, int imageBaseLayer, int imageLayerCount, Flag<EngineImage.Aspect> aspects) {
+    public BufferImageCopy add(int bufferOffset, IntVector imageOffset, IntVector imageSize, int imageMipLevel, int imageBaseLayer, int imageLayerCount, Flag<GpuImage.Aspect> aspects) {
         // imageOffset = zero = tightly packed buffer
         regions.add(new Region(bufferOffset, IntVector.ZERO, imageOffset, imageSize, imageMipLevel, imageBaseLayer, imageLayerCount, aspects));
         return this;
     }
 
-    public BufferImageCopy add(int bufferOffset, IntVector imageSize, Flag<EngineImage.Aspect> aspects) {
+    public BufferImageCopy add(int bufferOffset, IntVector imageSize, Flag<GpuImage.Aspect> aspects) {
         regions.add(new Region(bufferOffset, IntVector.ZERO, IntVector.ZERO, imageSize, 0, 0, 1, aspects));
         return this;
     }
@@ -31,9 +31,9 @@ public class BufferImageCopy {
         private final IntVector bufferTexels;
         private final IntVector imageOffset, imageSize;
         private final int imageMipLevel, imageBaseLayer, imageLayerCount;
-        private final Flag<EngineImage.Aspect> aspects;
+        private final Flag<GpuImage.Aspect> aspects;
 
-        public Region(int bufferOffset, IntVector bufferTexels, IntVector imageOffset, IntVector imageSize, int imageMipLevel, int imageBaseLayer, int imageLayerCount, Flag<EngineImage.Aspect> aspects) {
+        public Region(int bufferOffset, IntVector bufferTexels, IntVector imageOffset, IntVector imageSize, int imageMipLevel, int imageBaseLayer, int imageLayerCount, Flag<GpuImage.Aspect> aspects) {
             this.bufferOffset = bufferOffset;
             this.bufferTexels = bufferTexels;
             this.imageOffset = imageOffset;
@@ -72,7 +72,7 @@ public class BufferImageCopy {
             return imageLayerCount;
         }
 
-        public Flag<EngineImage.Aspect> getAspects() {
+        public Flag<GpuImage.Aspect> getAspects() {
             return aspects;
         }
 

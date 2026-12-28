@@ -165,7 +165,7 @@ public class VulkanEngine implements Engine {
     }
 
     @Override
-    public EngineImage createImage(ImageInfo info) {
+    public GpuImage createImage(ImageInfo info) {
         return allocator.createImage(info);
     }
 
@@ -219,8 +219,8 @@ public class VulkanEngine implements Engine {
     }
 
     @Override
-    public ImageView createImageView(EngineImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
-                                     Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
+    public ImageView createImageView(GpuImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
+                                     Flag<GpuImage.Aspect> aspects, int baseMipLevel, int mipLevels,
                                      int baseArrayLayer, int arrayLayers) {
         return new VulkanImageView(device, image, type, format, swizzle, aspects,
                 baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
@@ -263,7 +263,7 @@ public class VulkanEngine implements Engine {
     }
 
     @Override
-    public Optional<Format> findSupportedFormat(EngineImage.Tiling tiling, Flag<FormatFeature> features, Format... options) {
+    public Optional<Format> findSupportedFormat(GpuImage.Tiling tiling, Flag<FormatFeature> features, Format... options) {
         return device.getPhysicalDevice().findSupportedFormat(tiling, features, options);
     }
 

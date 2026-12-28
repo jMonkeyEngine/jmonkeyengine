@@ -16,7 +16,7 @@ import com.jme3.formats.Format;
 import com.jme3.image.BufferImageCopy;
 import com.jme3.image.ImageCopy;
 import com.jme3.image.QueueOwnership;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.shader.ShaderStage;
 import com.jme3.mesh.VertexInput;
 import com.jme3.pipeline.Pipeline;
@@ -45,7 +45,7 @@ import java.util.function.Function;
  * it becomes eligible to be {@link #reset()} and recorded again. {@link #isRecording()}
  * and {@link #isExecuting()} reflect where in this lifecycle the buffer currently is.
  * <p>
- * {@code cmd*} methods that take a {@link GpuBuffer} or {@link EngineImage} register it with
+ * {@code cmd*} methods that take a {@link GpuBuffer} or {@link GpuImage} register it with
  * {@link #useResource} so that its use by this command buffer is ordered against its other uses.
  */
 public interface CommandBuffer {
@@ -132,7 +132,7 @@ public interface CommandBuffer {
      * @param dst image to copy to
      * @param copy regions to copy
      */
-    void cmdCopy(EngineImage src, EngineImage dst, ImageCopy copy);
+    void cmdCopy(GpuImage src, GpuImage dst, ImageCopy copy);
 
     /**
      * Records a device copy of {@code copy}'s regions from buffer {@code src} into image
@@ -143,7 +143,7 @@ public interface CommandBuffer {
      * @param dst image to copy to
      * @param copy regions to copy
      */
-    void cmdCopy(GpuBuffer src, EngineImage dst, BufferImageCopy copy);
+    void cmdCopy(GpuBuffer src, GpuImage dst, BufferImageCopy copy);
 
     /**
      * Records a device copy of {@code copy}'s regions from image {@code src} into buffer
@@ -154,7 +154,7 @@ public interface CommandBuffer {
      * @param dst buffer to copy to
      * @param copy regions to copy
      */
-    void cmdCopy(EngineImage src, GpuBuffer dst, BufferImageCopy copy);
+    void cmdCopy(GpuImage src, GpuBuffer dst, BufferImageCopy copy);
 
     /**
      * Records a device command that resolves multisampled image {@code src} into
@@ -165,18 +165,18 @@ public interface CommandBuffer {
      * @param copy the single region to resolve; must contain exactly one region
      * @throws IllegalArgumentException if {@code copy} does not contain exactly one region
      */
-    void cmdResolveMultisampled(EngineImage src, EngineImage dst, ImageCopy copy);
+    void cmdResolveMultisampled(GpuImage src, GpuImage dst, ImageCopy copy);
 
     /**
      * Records a pipeline barrier that transitions {@code image} from {@code srcLayout} to
-     * {@code dstLayout}, synchronized with the {@link EngineImage.Layout#getStageHint() stage hints}
+     * {@code dstLayout}, synchronized with the {@link GpuImage.Layout#getStageHint() stage hints}
      * of the two layouts. Does nothing if the two layouts are the same.
      *
      * @param image image to transition
      * @param srcLayout layout {@code image} is currently in
      * @param dstLayout layout to transition {@code image} into
      */
-    default void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout) {
+    default void cmdTransitionLayout(GpuImage image, GpuImage.Layout srcLayout, GpuImage.Layout dstLayout) {
         cmdTransitionLayout(image, srcLayout, dstLayout, srcLayout.getStageHint(), dstLayout.getStageHint());
     }
 
@@ -191,7 +191,7 @@ public interface CommandBuffer {
      * @param srcStages stages that must complete before the transition; must not be empty
      * @param dstStages stages that wait for the transition; must not be empty
      */
-    default void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+    default void cmdTransitionLayout(GpuImage image, GpuImage.Layout srcLayout, GpuImage.Layout dstLayout,
                                      Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages) {
         cmdTransitionLayout(image, srcLayout, dstLayout, srcStages, dstStages, QueueOwnership.NONE, QueueOwnership.NONE);
     }
@@ -199,7 +199,7 @@ public interface CommandBuffer {
     /**
      * Records a pipeline barrier that transitions {@code image} from {@code srcLayout} to
      * {@code dstLayout} and/or transfers its ownership from queue family {@code srcFamily} to
-     * {@code dstFamily}, synchronized with the {@link EngineImage.Layout#getStageHint() stage hints}
+     * {@code dstFamily}, synchronized with the {@link GpuImage.Layout#getStageHint() stage hints}
      * of the two layouts.
      *
      * @param image image to transition
@@ -207,9 +207,9 @@ public interface CommandBuffer {
      * @param dstLayout layout to transition {@code image} into
      * @param srcFamily family owning the image, or {@link QueueOwnership#NONE}
      * @param dstFamily family to transfer the image to, or {@link QueueOwnership#NONE}
-     * @see #cmdTransitionLayout(EngineImage, EngineImage.Layout, EngineImage.Layout, Flag, Flag, int, int)
+     * @see #cmdTransitionLayout(GpuImage, GpuImage.Layout, GpuImage.Layout, Flag, Flag, int, int)
      */
-    default void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+    default void cmdTransitionLayout(GpuImage image, GpuImage.Layout srcLayout, GpuImage.Layout dstLayout,
                                      int srcFamily, int dstFamily) {
         cmdTransitionLayout(image, srcLayout, dstLayout, srcLayout.getStageHint(), dstLayout.getStageHint(),
                 srcFamily, dstFamily);
@@ -242,7 +242,7 @@ public interface CommandBuffer {
      * @throws IllegalArgumentException if ownership is transferred, and this command buffer
      *                                  belongs to neither family
      */
-    void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+    void cmdTransitionLayout(GpuImage image, GpuImage.Layout srcLayout, GpuImage.Layout dstLayout,
                              Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages,
                              int srcFamily, int dstFamily);
 
@@ -271,16 +271,16 @@ public interface CommandBuffer {
      * the level before it, starting from level 0, which must hold the image's contents. Filtering
      * is linear, and done in linear color space for sRGB formats where the graphics API decodes
      * them, as Vulkan blits do. The image is left in its current
-     * {@link EngineImage#getLayout() layout}, which must not be
-     * {@link EngineImage.Layout#Undefined}. Does nothing if the image has a single level.
+     * {@link GpuImage#getLayout() layout}, which must not be
+     * {@link GpuImage.Layout#Undefined}. Does nothing if the image has a single level.
      *
      * @param image image to generate the levels of
      * @throws IllegalArgumentException if the device cannot
-     *                                  {@link EngineImage#isMipmapGenerationSupported() generate}
+     *                                  {@link GpuImage#isMipmapGenerationSupported() generate}
      *                                  the image's levels
      * @throws IllegalStateException if the image is in the undefined layout
      */
-    void cmdGenerateMipmaps(EngineImage image);
+    void cmdGenerateMipmaps(GpuImage image);
 
     void cmdBindPipeline(Pipeline pipeline);
 

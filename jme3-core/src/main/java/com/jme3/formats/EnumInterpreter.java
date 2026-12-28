@@ -57,11 +57,11 @@ public interface EnumInterpreter {
         throw new UnsupportedOperationException(type.name());
     }
 
-    default int getImageLoadEnum(EngineImage.Load load) {
+    default int getImageLoadEnum(GpuImage.Load load) {
         throw new UnsupportedOperationException(load.name());
     }
 
-    default int getImageStoreEnum(EngineImage.Store store) {
+    default int getImageStoreEnum(GpuImage.Store store) {
         throw new UnsupportedOperationException(store.name());
     }
 
@@ -101,15 +101,15 @@ public interface EnumInterpreter {
         throw new UnsupportedOperationException(mode.name());
     }
 
-    default int getImageTypeEnum(EngineImage.Type type) {
+    default int getImageTypeEnum(GpuImage.Type type) {
         throw new UnsupportedOperationException(type.name());
     }
 
-    default int getImageLayoutEnum(EngineImage.Layout layout) {
+    default int getImageLayoutEnum(GpuImage.Layout layout) {
         throw new UnsupportedOperationException(layout.name());
     }
 
-    default int getImageTilingEnum(EngineImage.Tiling tiling) {
+    default int getImageTilingEnum(GpuImage.Tiling tiling) {
         throw new UnsupportedOperationException(tiling.name());
     }
 
@@ -181,15 +181,15 @@ public interface EnumInterpreter {
         throw new UnsupportedOperationException("Unrecognized flag: " + roles.bits());
     }
 
-    default int getImageRoleFlag(Flag<EngineImage.Role> roles) {
+    default int getImageRoleFlag(Flag<GpuImage.Role> roles) {
         throw new UnsupportedOperationException("Unrecognized flag: " + roles.bits());
     }
 
-    default int getImageCreateFlag(Flag<EngineImage.Create> create) {
+    default int getImageCreateFlag(Flag<GpuImage.Create> create) {
         throw new UnsupportedOperationException("Unrecognized flag: " + create.bits());
     }
 
-    default int getImageAspectFlag(Flag<EngineImage.Aspect> aspects) {
+    default int getImageAspectFlag(Flag<GpuImage.Aspect> aspects) {
         throw new UnsupportedOperationException("Unrecognized flag: " + aspects.bits());
     }
 

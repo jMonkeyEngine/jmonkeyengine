@@ -25,7 +25,7 @@ import com.jme3.descriptors.BufferArtifact;
 import com.jme3.descriptors.DescriptorSet;
 import com.jme3.descriptors.ImageArtifact;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageView;
 import com.jme3.image.Sampler;
 import com.jme3.material.PipelineKey;
@@ -217,7 +217,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdCopy(EngineImage src, EngineImage dst, ImageCopy copy) {
+    public void cmdCopy(GpuImage src, GpuImage dst, ImageCopy copy) {
         List<ImageCopy.Region> regions = new ArrayList<>(copy.getRegions());
         record(() -> copyImage(src, dst, regions, false));
         useResource(src.getLifecycle(), MemAccess.Read, PipelineStage.Transfer);
@@ -225,7 +225,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdResolveMultisampled(EngineImage src, EngineImage dst, ImageCopy copy) {
+    public void cmdResolveMultisampled(GpuImage src, GpuImage dst, ImageCopy copy) {
         if (copy.getRegions().size() != 1) {
             throw new IllegalArgumentException("Copy structure must contain only one copy region.");
         }
@@ -236,7 +236,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdCopy(GpuBuffer src, EngineImage dst, BufferImageCopy copy) {
+    public void cmdCopy(GpuBuffer src, GpuImage dst, BufferImageCopy copy) {
         GlBuffer s = glBuffer(src);
         int base = src.offset();
         List<BufferImageCopy.Region> regions = new ArrayList<>(copy.getRegions());
@@ -246,7 +246,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdCopy(EngineImage src, GpuBuffer dst, BufferImageCopy copy) {
+    public void cmdCopy(GpuImage src, GpuBuffer dst, BufferImageCopy copy) {
         GlBuffer d = glBuffer(dst);
         int base = dst.offset();
         List<BufferImageCopy.Region> regions = new ArrayList<>(copy.getRegions());
@@ -263,7 +263,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
      *                                  other than OpenGL's
      */
     @Override
-    public void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+    public void cmdTransitionLayout(GpuImage image, GpuImage.Layout srcLayout, GpuImage.Layout dstLayout,
                                     Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages,
                                     int srcFamily, int dstFamily) {
         if (CommandBuffer.isOwnershipTransfer(srcFamily, dstFamily)) {
@@ -275,7 +275,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         }
         // OpenGL orders texture and framebuffer accesses itself; only shader image and storage
         // accesses, which images in the general layout take part in, need an explicit barrier
-        if (caps.imageLoadStore && (srcLayout == EngineImage.Layout.General || dstLayout == EngineImage.Layout.General)) {
+        if (caps.imageLoadStore && (srcLayout == GpuImage.Layout.General || dstLayout == GpuImage.Layout.General)) {
             record(() -> glMemoryBarrier(GL_ALL_BARRIER_BITS));
         }
         useResource(image.getLifecycle(), MemAccess.Write, srcStages.add(dstStages));
@@ -290,12 +290,12 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdGenerateMipmaps(EngineImage image) {
+    public void cmdGenerateMipmaps(GpuImage image) {
         if (!image.isMipmapGenerationSupported()) {
             throw new IllegalArgumentException("OpenGL cannot generate the mip levels of " + image + ".");
         }
-        EngineImage.Layout layout = image.getLayout();
-        if (layout == EngineImage.Layout.Undefined || layout == EngineImage.Layout.PreInitialized) {
+        GpuImage.Layout layout = image.getLayout();
+        if (layout == GpuImage.Layout.Undefined || layout == GpuImage.Layout.PreInitialized) {
             throw new IllegalStateException("Mip levels can only be generated from defined contents.");
         }
         if (image.getMipLevels() <= 1) {
@@ -305,7 +305,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         useResource(image.getLifecycle(), MemAccess.ReadWrite, PipelineStage.Transfer);
     }
 
-    private void generateMipmaps(EngineImage image) {
+    private void generateMipmaps(GpuImage image) {
         GlFramebuffers.Tex t = engine.getFramebuffers().resolve(image);
         if (caps.atLeast(450)) {
             glGenerateTextureMipmap(t.name);
@@ -494,8 +494,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         GlFramebuffers.Tex depthTex = depth != null ? fbs.resolve(depth.getView()) : null;
         int depthPoint = 0;
         if (depth != null) {
-            Flag<EngineImage.Aspect> a = depth.getAspects();
-            boolean d = a.contains(EngineImage.Aspect.Depth), s = a.contains(EngineImage.Aspect.Stencil);
+            Flag<GpuImage.Aspect> a = depth.getAspects();
+            boolean d = a.contains(GpuImage.Aspect.Depth), s = a.contains(GpuImage.Aspect.Stencil);
             depthPoint = d && s ? GL_DEPTH_STENCIL_ATTACHMENT : s ? GL_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT;
         }
         int fbo = fbs.get(colorTex, depthTex, depthPoint);
@@ -504,8 +504,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         currentDepth = depthTex;
         currentDepthPoint = depthPoint;
         currentPolicy = policy;
-        boolean clearColor = policy.getColorLoad() == EngineImage.Load.Clear && !colors.isEmpty();
-        boolean clearDepth = policy.getDepthLoad() == EngineImage.Load.Clear && depth != null;
+        boolean clearColor = policy.getColorLoad() == GpuImage.Load.Clear && !colors.isEmpty();
+        boolean clearDepth = policy.getDepthLoad() == GpuImage.Load.Clear && depth != null;
         if (clearColor || clearDepth) {
             // clears cover the whole attachments and are subject to write masks and scissors
             state.enable(GL_SCISSOR_TEST, false);
@@ -516,10 +516,10 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         }
         if (caps.gl.OpenGL43) {
             List<Integer> discard = new ArrayList<>();
-            if (policy.getColorLoad() == EngineImage.Load.DontCare) {
+            if (policy.getColorLoad() == GpuImage.Load.DontCare) {
                 for (int i = 0; i < colors.size(); i++) discard.add(GL_COLOR_ATTACHMENT0 + i);
             }
-            if (policy.getDepthLoad() == EngineImage.Load.DontCare && depth != null) discard.add(depthPoint);
+            if (policy.getDepthLoad() == GpuImage.Load.DontCare && depth != null) discard.add(depthPoint);
             invalidate(discard);
         }
         engine.checkError("beginning framebuffer");
@@ -528,10 +528,10 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     private void endFramebuffer() {
         if (currentPolicy != null && caps.gl.OpenGL43) {
             List<Integer> discard = new ArrayList<>();
-            if (currentPolicy.getColorStore() == EngineImage.Store.DontCare) {
+            if (currentPolicy.getColorStore() == GpuImage.Store.DontCare) {
                 for (int i = 0; i < currentColors.size(); i++) discard.add(GL_COLOR_ATTACHMENT0 + i);
             }
-            if (currentPolicy.getDepthStore() == EngineImage.Store.DontCare && currentDepth != null) {
+            if (currentPolicy.getDepthStore() == GpuImage.Store.DontCare && currentDepth != null) {
                 discard.add(currentDepthPoint);
             }
             invalidate(discard);
@@ -767,7 +767,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
             name = tex.name;
             target = tex.target;
             sampler = t.getSampler();
-            EngineImage img = view.getImage();
+            GpuImage img = view.getImage();
             if (img instanceof GlImage) {
                 GlImage gi = (GlImage)img;
                 mipmapped = gi.hasMipmaps() || gi.isMipmapsGenerated();
@@ -844,7 +844,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         storageBuffers.add(b);
     }
 
-    private void uploadImage(GlBuffer src, int base, EngineImage dst, List<BufferImageCopy.Region> regions) {
+    private void uploadImage(GlBuffer src, int base, GpuImage dst, List<BufferImageCopy.Region> regions) {
         src.sync();
         GlFramebuffers.Tex t = engine.getFramebuffers().resolve(dst);
         state.bindTexture(0, t.target, t.name);
@@ -900,7 +900,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         engine.checkError("uploading image");
     }
 
-    private void downloadImage(EngineImage src, GlBuffer dst, int base, List<BufferImageCopy.Region> regions) {
+    private void downloadImage(GpuImage src, GlBuffer dst, int base, List<BufferImageCopy.Region> regions) {
         dst.sync();
         GlFramebuffers.Tex t = engine.getFramebuffers().resolve(src);
         Format format = src.getFormat();
@@ -941,7 +941,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         engine.checkError("downloading image");
     }
 
-    private void copyImage(EngineImage src, EngineImage dst, List<ImageCopy.Region> regions, boolean resolve) {
+    private void copyImage(GpuImage src, GpuImage dst, List<ImageCopy.Region> regions, boolean resolve) {
         GlFramebuffers fbs = engine.getFramebuffers();
         GlFramebuffers.Tex s = fbs.resolve(src), d = fbs.resolve(dst);
         for (ImageCopy.Region r : regions) {
@@ -973,18 +973,18 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         engine.checkError(resolve ? "resolving image" : "copying image");
     }
 
-    private static int attachmentPoint(Flag<EngineImage.Aspect> aspects) {
-        boolean d = aspects.contains(EngineImage.Aspect.Depth), s = aspects.contains(EngineImage.Aspect.Stencil);
+    private static int attachmentPoint(Flag<GpuImage.Aspect> aspects) {
+        boolean d = aspects.contains(GpuImage.Aspect.Depth), s = aspects.contains(GpuImage.Aspect.Stencil);
         if (d && s) return GL_DEPTH_STENCIL_ATTACHMENT;
         if (d) return GL_DEPTH_ATTACHMENT;
         if (s) return GL_STENCIL_ATTACHMENT;
         return GL_COLOR_ATTACHMENT0;
     }
 
-    private static int blitMask(Flag<EngineImage.Aspect> aspects) {
+    private static int blitMask(Flag<GpuImage.Aspect> aspects) {
         int mask = 0;
-        if (aspects.contains(EngineImage.Aspect.Depth)) mask |= GL_DEPTH_BUFFER_BIT;
-        if (aspects.contains(EngineImage.Aspect.Stencil)) mask |= GL_STENCIL_BUFFER_BIT;
+        if (aspects.contains(GpuImage.Aspect.Depth)) mask |= GL_DEPTH_BUFFER_BIT;
+        if (aspects.contains(GpuImage.Aspect.Stencil)) mask |= GL_STENCIL_BUFFER_BIT;
         return mask != 0 ? mask : GL_COLOR_BUFFER_BIT;
     }
 
@@ -994,11 +994,11 @@ public abstract class GlCommandBuffer implements CommandBuffer {
      *
      * @return format, type and bytes per texel
      */
-    private static int[] transfer(Format format, GlEnums.TexFormat tf, Flag<EngineImage.Aspect> aspects) {
-        if (format.getAspects().isStencil() && !aspects.contains(EngineImage.Aspect.Depth)) {
+    private static int[] transfer(Format format, GlEnums.TexFormat tf, Flag<GpuImage.Aspect> aspects) {
+        if (format.getAspects().isStencil() && !aspects.contains(GpuImage.Aspect.Depth)) {
             return new int[] {GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, 1};
         }
-        if (format.getAspects().isStencil() && !aspects.contains(EngineImage.Aspect.Stencil)) {
+        if (format.getAspects().isStencil() && !aspects.contains(GpuImage.Aspect.Stencil)) {
             switch (format) {
                 case Depth32_SFloat_Stencil8_UInt: return new int[] {GL_DEPTH_COMPONENT, GL_FLOAT, 4};
                 case Depth16_UNorm_Stencil8_UInt: return new int[] {GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, 2};
@@ -1010,7 +1010,7 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     private static int layerBytes(Format format, GlEnums.TexFormat tf, int rowTexels, int rows, int[] transfer) {
         if (tf.compressed) {
-            return GlEngineImage.compressedSize(format, rowTexels, rows, 1);
+            return GlGpuImage.compressedSize(format, rowTexels, rows, 1);
         }
         return rowTexels * rows * transfer[2];
     }

@@ -10,11 +10,11 @@ import com.jme3.formats.Format;
 import com.jme3.image.ImageKey;
 import com.jme3.image.ImageUploader;
 import com.jme3.image.ImageData;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 
 /**
- * Loads images with stb_image and uploads them to new sampled {@link EngineImage}s on the device,
- * in {@link EngineImage.Layout#ShaderReadOnlyOptimal}, owned by the caller. Assets must be loaded
+ * Loads images with stb_image and uploads them to new sampled {@link GpuImage}s on the device,
+ * in {@link GpuImage.Layout#ShaderReadOnlyOptimal}, owned by the caller. Assets must be loaded
  * with an {@link ImageKey}.
  * <p>
  * Three channel images are widened to four channels with opaque alpha, as few devices can sample
@@ -24,7 +24,7 @@ import com.jme3.image.EngineImage;
  * {@link Commands command session}, or a temporary command buffer if
  * none is open.
  */
-public class VulkanStbImageLoader extends StbImageLoader<EngineImage> {
+public class VulkanStbImageLoader extends StbImageLoader<GpuImage> {
 
     private final ImageUploader uploader;
 
@@ -54,7 +54,7 @@ public class VulkanStbImageLoader extends StbImageLoader<EngineImage> {
     }
 
     @Override
-    protected EngineImage createImage(ByteBuffer data, int width, int height, Format format) {
+    protected GpuImage createImage(ByteBuffer data, int width, int height, Format format) {
         return uploader.upload(new ImageData(data, width, height, format));
     }
 

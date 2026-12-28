@@ -37,7 +37,7 @@ public class DescriptorPlaceholders {
     public static final int BUFFER_SIZE = 1024;
 
     private final GpuBuffer buffer;
-    private final EngineImage image;
+    private final GpuImage image;
     private final ImageView view;
     private final Sampler sampler;
     private final Texture texture;
@@ -92,7 +92,7 @@ public class DescriptorPlaceholders {
     }
 
     /**
-     * @return 1x1 opaque white texture in {@link EngineImage.Layout#ShaderReadOnlyOptimal}
+     * @return 1x1 opaque white texture in {@link GpuImage.Layout#ShaderReadOnlyOptimal}
      */
     public Texture getTexture() {
         return texture;

@@ -7,7 +7,7 @@ import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.commands.CommandQueue;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.vulkan.window.surface.Surface;
 import com.jme3.util.Flag;
 import org.lwjgl.system.MemoryStack;
@@ -91,11 +91,11 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice {
     }
 
     @Override
-    public Optional<Format> findSupportedFormat(EngineImage.Tiling tiling, Flag<FormatFeature> features, Format... candidates) {
+    public Optional<Format> findSupportedFormat(GpuImage.Tiling tiling, Flag<FormatFeature> features, Format... candidates) {
         VkFormatProperties props = VkFormatProperties.create();
         for (Format f : candidates) {
             vkGetPhysicalDeviceFormatProperties(physicalDevice, f.getEnum(VulkanEnums.instance), props);
-            int supported = tiling == EngineImage.Tiling.Linear ? props.linearTilingFeatures() : props.optimalTilingFeatures();
+            int supported = tiling == GpuImage.Tiling.Linear ? props.linearTilingFeatures() : props.optimalTilingFeatures();
             // every requested feature must be supported by the format
             int required = VulkanEnums.instance.getFormatFeatureFlag(features);
             if ((supported & required) == required) {

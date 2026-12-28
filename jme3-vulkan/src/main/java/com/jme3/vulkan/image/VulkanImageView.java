@@ -2,7 +2,7 @@ package com.jme3.vulkan.image;
 
 import com.jme3.image.AbstractImageView;
 import com.jme3.image.ColorSwizzle;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageView;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
@@ -32,7 +32,7 @@ public class VulkanImageView extends AbstractImageView {
      * @param image image to view
      * @param type view type
      * @param format format to interpret the image as, which must be compatible with the image's
-     *               format; differing formats require {@link EngineImage.Create#MutableFormat}
+     *               format; differing formats require {@link GpuImage.Create#MutableFormat}
      * @param swizzle remapping of color components
      * @param aspects aspects to view
      * @param baseMipLevel first mip level viewed
@@ -40,8 +40,8 @@ public class VulkanImageView extends AbstractImageView {
      * @param baseArrayLayer first array layer viewed
      * @param arrayLayers number of array layers viewed
      */
-    public VulkanImageView(LogicalDevice<?> device, EngineImage image, Type type, Format format, ColorSwizzle swizzle,
-                           Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
+    public VulkanImageView(LogicalDevice<?> device, GpuImage image, Type type, Format format, ColorSwizzle swizzle,
+                           Flag<GpuImage.Aspect> aspects, int baseMipLevel, int mipLevels,
                            int baseArrayLayer, int arrayLayers) {
         super(image, type, format, swizzle, aspects, baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
         VkDevice vk = device.getHandle();

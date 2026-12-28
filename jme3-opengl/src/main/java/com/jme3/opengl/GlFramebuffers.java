@@ -1,6 +1,6 @@
 package com.jme3.opengl;
 
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageView;
 
 import java.util.*;
@@ -56,9 +56,9 @@ public class GlFramebuffers {
      * @param img an image of the engine, or a {@code GlImage}
      * @return texture target of the image's texture
      */
-    public static int targetOf(EngineImage img) {
-        if (img instanceof GlEngineImage) {
-            return ((GlEngineImage)img).getTarget();
+    public static int targetOf(GpuImage img) {
+        if (img instanceof GlGpuImage) {
+            return ((GlGpuImage)img).getTarget();
         }
         int layers = img.getArrayLayers();
         boolean ms = img.getSamples() > 1;
@@ -66,7 +66,7 @@ public class GlFramebuffers {
             case OneDemensional: return layers > 1 ? GL_TEXTURE_1D_ARRAY : GL_TEXTURE_1D;
             case ThreeDimensional: return GL_TEXTURE_3D;
             default:
-                if (img.getCreateFlags().contains(EngineImage.Create.CubeCompatible) && layers % 6 == 0 && !ms) {
+                if (img.getCreateFlags().contains(GpuImage.Create.CubeCompatible) && layers % 6 == 0 && !ms) {
                     return layers == 6 ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_CUBE_MAP_ARRAY;
                 }
                 if (layers > 1) return ms ? GL_TEXTURE_2D_MULTISAMPLE_ARRAY : GL_TEXTURE_2D_ARRAY;
@@ -80,7 +80,7 @@ public class GlFramebuffers {
      * @param img image of the engine, or a {@code GlImage}
      * @return the image's texture
      */
-    public Tex resolve(EngineImage img) {
+    public Tex resolve(GpuImage img) {
         int target = targetOf(img);
         int name = prepare(img, target);
         return new Tex(name, target, 0, 0, img.getArrayLayers(), GlEnums.texFormat(img.getFormat()));
@@ -93,7 +93,7 @@ public class GlFramebuffers {
      * @return the viewed texture and range
      */
     public Tex resolve(ImageView view) {
-        EngineImage img = view.getImage();
+        GpuImage img = view.getImage();
         // a GlImage's texture takes the target it is first used with, which its views decide
         int imageTarget = img instanceof GlImage
                 ? GlEnums.viewTarget(view.getType(), img.getSamples()) : targetOf(img);
@@ -114,7 +114,7 @@ public class GlFramebuffers {
      *
      * @return the texture's name
      */
-    private int prepare(EngineImage img, int target) {
+    private int prepare(GpuImage img, int target) {
         if (img instanceof GlImage) {
             GlImage gi = (GlImage)img;
             if (gi.getHandle() == 0 || gi.isUpdateNeeded()) {

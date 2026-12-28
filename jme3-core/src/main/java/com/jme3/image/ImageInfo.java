@@ -12,21 +12,21 @@ public class ImageInfo {
 
     private static final int COMPUTE_OPTIMAL_MIPS = -1;
 
-    private EngineImage.Type type = EngineImage.Type.TwoDimensional;
+    private GpuImage.Type type = GpuImage.Type.TwoDimensional;
     private Format format = Format.RGBA8_SRGB;
-    private EngineImage.Layout layout = EngineImage.Layout.Undefined;
+    private GpuImage.Layout layout = GpuImage.Layout.Undefined;
     private final IntVector size = new IntVector(1, 1, 1);
     private int samples = 1;
     private int mipLevels = 1;
     private int arrayLayers = 1;
-    private EngineImage.Tiling tiling = EngineImage.Tiling.Optimal;
-    private Flag<EngineImage.Role> roles = Flag.empty();
-    private Flag<EngineImage.Create> createFlags = Flag.empty();
+    private GpuImage.Tiling tiling = GpuImage.Tiling.Optimal;
+    private Flag<GpuImage.Role> roles = Flag.empty();
+    private Flag<GpuImage.Create> createFlags = Flag.empty();
 
     public ImageInfo() {
     }
 
-    public ImageInfo(EngineImage.Type type) {
+    public ImageInfo(GpuImage.Type type) {
         this.type = type;
     }
 
@@ -43,12 +43,12 @@ public class ImageInfo {
         createFlags = info.createFlags;
     }
 
-    public ImageInfo addRoles(Flag<EngineImage.Role> roles) {
+    public ImageInfo addRoles(Flag<GpuImage.Role> roles) {
         this.roles = this.roles.add(roles);
         return this;
     }
 
-    public ImageInfo addCreateFlags(Flag<EngineImage.Create> createFlags) {
+    public ImageInfo addCreateFlags(Flag<GpuImage.Create> createFlags) {
         this.createFlags = this.createFlags.add(createFlags);
         return this;
     }
@@ -59,11 +59,11 @@ public class ImageInfo {
     }
 
     public ImageInfo setCubeCompatible() {
-        addCreateFlags(EngineImage.Create.CubeCompatible);
+        addCreateFlags(GpuImage.Create.CubeCompatible);
         return this;
     }
 
-    public ImageInfo setType(EngineImage.Type type) {
+    public ImageInfo setType(GpuImage.Type type) {
         this.type = type;
         return this;
     }
@@ -73,7 +73,7 @@ public class ImageInfo {
         return this;
     }
 
-    public ImageInfo setLayout(EngineImage.Layout layout) {
+    public ImageInfo setLayout(GpuImage.Layout layout) {
         this.layout = layout;
         return this;
     }
@@ -133,22 +133,22 @@ public class ImageInfo {
         return this;
     }
 
-    public ImageInfo setTiling(EngineImage.Tiling tiling) {
+    public ImageInfo setTiling(GpuImage.Tiling tiling) {
         this.tiling = tiling;
         return this;
     }
 
-    public ImageInfo setRoles(Flag<EngineImage.Role> roles) {
+    public ImageInfo setRoles(Flag<GpuImage.Role> roles) {
         this.roles = roles;
         return this;
     }
 
-    public ImageInfo setCreateFlags(Flag<EngineImage.Create> createFlags) {
+    public ImageInfo setCreateFlags(Flag<GpuImage.Create> createFlags) {
         this.createFlags = createFlags;
         return this;
     }
 
-    public EngineImage.Type getType() {
+    public GpuImage.Type getType() {
         return type;
     }
 
@@ -156,7 +156,7 @@ public class ImageInfo {
         return format;
     }
 
-    public EngineImage.Layout getLayout() {
+    public GpuImage.Layout getLayout() {
         return layout;
     }
 
@@ -180,15 +180,15 @@ public class ImageInfo {
         return arrayLayers;
     }
 
-    public EngineImage.Tiling getTiling() {
+    public GpuImage.Tiling getTiling() {
         return tiling;
     }
 
-    public Flag<EngineImage.Role> getRoles() {
+    public Flag<GpuImage.Role> getRoles() {
         return roles;
     }
 
-    public Flag<EngineImage.Create> getCreateFlags() {
+    public Flag<GpuImage.Create> getCreateFlags() {
         return createFlags;
     }
 

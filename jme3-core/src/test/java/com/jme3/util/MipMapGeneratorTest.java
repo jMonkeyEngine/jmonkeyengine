@@ -41,7 +41,7 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
 import com.jme3.formats.Format;
 import com.jme3.image.BufferImageCopy;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 
 import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
@@ -152,7 +152,7 @@ public class MipMapGeneratorTest {
         assertEquals(200, image.levels[2][0] & 0xFF);
         assertEquals(100, image.levels[2][4 + 1] & 0xFF);
         // the image is left in the layout it was in
-        assertEquals(EngineImage.Layout.ShaderReadOnlyOptimal, image.layout);
+        assertEquals(GpuImage.Layout.ShaderReadOnlyOptimal, image.layout);
         assertEquals(2, engine.buffers);
         assertEquals(2, engine.destroyed);
     }
@@ -165,7 +165,7 @@ public class MipMapGeneratorTest {
                 () -> MipMapGenerator.generateMipMaps(engine.allocator, engine.pool, integer.proxy));
 
         FakeImage undefined = new FakeImage(Format.RGBA8_UNorm, 2, 2, 1, 2, false);
-        undefined.layout = EngineImage.Layout.Undefined;
+        undefined.layout = GpuImage.Layout.Undefined;
         assertThrows(IllegalStateException.class,
                 () -> MipMapGenerator.generateMipMaps(engine.allocator, engine.pool, undefined.proxy, true, false));
 
@@ -192,8 +192,8 @@ public class MipMapGeneratorTest {
         final int width, height, layers;
         final byte[][] levels;
         final boolean deviceGeneration;
-        EngineImage.Layout layout = EngineImage.Layout.ShaderReadOnlyOptimal;
-        final EngineImage proxy;
+        GpuImage.Layout layout = GpuImage.Layout.ShaderReadOnlyOptimal;
+        final GpuImage proxy;
 
         FakeImage(Format format, int width, int height, int layers, int levelCount, boolean deviceGeneration) {
             this.format = format;
@@ -205,21 +205,21 @@ public class MipMapGeneratorTest {
             for (int l = 0; l < levelCount; l++) {
                 levels[l] = new byte[Math.max(1, width >> l) * Math.max(1, height >> l) * layers * format.getBytes()];
             }
-            proxy = (EngineImage) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {EngineImage.class},
+            proxy = (GpuImage) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {GpuImage.class},
                     (p, m, a) -> {
                         switch (m.getName()) {
                             case "getFormat": return format;
-                            case "getType": return EngineImage.Type.TwoDimensional;
+                            case "getType": return GpuImage.Type.TwoDimensional;
                             case "getSize": return new IntVector(width, height, 1);
                             case "getMipLevels": return levels.length;
                             case "getArrayLayers": return layers;
                             case "getSamples": return 1;
                             case "getLayout": return layout;
-                            case "getRoles": return Flag.of(EngineImage.Role.TransferSrc, EngineImage.Role.TransferDst,
-                                    EngineImage.Role.Sampled);
+                            case "getRoles": return Flag.of(GpuImage.Role.TransferSrc, GpuImage.Role.TransferDst,
+                                    GpuImage.Role.Sampled);
                             case "isMipmapGenerationSupported": return deviceGeneration;
-                            case "transitionLayout": layout = (EngineImage.Layout) a[1]; return null;
-                            case "generateMipmaps": ((CommandBuffer) a[0]).cmdGenerateMipmaps((EngineImage) p); return null;
+                            case "transitionLayout": layout = (GpuImage.Layout) a[1]; return null;
+                            case "generateMipmaps": ((CommandBuffer) a[0]).cmdGenerateMipmaps((GpuImage) p); return null;
                             case "getLifecycle": return null;
                             case "toString": return "FakeImage(" + format + ")";
                             case "hashCode": return System.identityHashCode(p);
@@ -240,13 +240,13 @@ public class MipMapGeneratorTest {
             }
         }
 
-        static FakeImage of(EngineImage image) {
+        static FakeImage of(GpuImage image) {
             return IMAGES.get(image);
         }
 
     }
 
-    private static final java.util.Map<EngineImage, FakeImage> IMAGES = new java.util.IdentityHashMap<>();
+    private static final java.util.Map<GpuImage, FakeImage> IMAGES = new java.util.IdentityHashMap<>();
 
     /**
      * An engine whose commands run when recorded, copying between fake images and host buffers.
@@ -299,10 +299,10 @@ public class MipMapGeneratorTest {
                                 return null;
                             case "cmdGenerateMipmaps": log.add("generate"); return null;
                             case "cmdCopy":
-                                if (a[0] instanceof EngineImage) {
-                                    copy((EngineImage) a[0], (GpuBuffer) a[1], (BufferImageCopy) a[2], true);
+                                if (a[0] instanceof GpuImage) {
+                                    copy((GpuImage) a[0], (GpuBuffer) a[1], (BufferImageCopy) a[2], true);
                                 } else {
-                                    copy((EngineImage) a[1], (GpuBuffer) a[0], (BufferImageCopy) a[2], false);
+                                    copy((GpuImage) a[1], (GpuBuffer) a[0], (BufferImageCopy) a[2], false);
                                 }
                                 return null;
                             case "hashCode": return System.identityHashCode(p);
@@ -313,7 +313,7 @@ public class MipMapGeneratorTest {
                     });
         }
 
-        private void copy(EngineImage image, GpuBuffer buffer, BufferImageCopy copy, boolean download) {
+        private void copy(GpuImage image, GpuBuffer buffer, BufferImageCopy copy, boolean download) {
             FakeImage img = FakeImage.of(image);
             ByteBuffer mem = buffer.cache().getBytes();
             for (BufferImageCopy.Region r : copy.getRegions()) {

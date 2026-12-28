@@ -4,7 +4,7 @@ import com.jme3.backend.FrameScheduler;
 import com.jme3.backend.PresentTarget;
 import com.jme3.backend.Presenter;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.ImageView;
 import com.jme3.sync.Fence;
@@ -34,16 +34,16 @@ public class GlPresenter implements Presenter {
 
     private final class Target implements PresentTarget {
 
-        final EngineImage image;
+        final GpuImage image;
         final ImageView view;
         final GlBinarySemaphore renderComplete;
 
         Target(int w, int h) {
-            image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+            image = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                     .setSize(w, h, 1)
                     .setFormat(format)
-                    .setTiling(EngineImage.Tiling.Optimal)
-                    .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.TransferSrc)));
+                    .setTiling(GpuImage.Tiling.Optimal)
+                    .setRoles(Flag.of(GpuImage.Role.ColorAttachment, GpuImage.Role.TransferSrc)));
             view = engine.createImageView(image);
             renderComplete = new GlBinarySemaphore(engine);
         }

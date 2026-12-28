@@ -1,7 +1,7 @@
 package com.jme3.opengl;
 
 import com.jme3.descriptors.BufferArtifact;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.Sampler;
 import com.jme3.pipeline.fbo.RenderTarget;
 import com.jme3.util.Flag;
@@ -124,13 +124,13 @@ public class Gl2CommandBuffer extends GlCommandBuffer {
             glDrawBuffers(buffers);
         }
         if (depth != null) {
-            Flag<EngineImage.Aspect> a = depth.getAspects();
+            Flag<GpuImage.Aspect> a = depth.getAspects();
             int bits = 0;
-            if (a.contains(EngineImage.Aspect.Depth)) {
+            if (a.contains(GpuImage.Aspect.Depth)) {
                 glClearDepth(depth.getClearDepth());
                 bits |= GL_DEPTH_BUFFER_BIT;
             }
-            if (a.contains(EngineImage.Aspect.Stencil)) {
+            if (a.contains(GpuImage.Aspect.Stencil)) {
                 glClearStencil(depth.getClearStencil());
                 bits |= GL_STENCIL_BUFFER_BIT;
             }

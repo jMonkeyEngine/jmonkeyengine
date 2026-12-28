@@ -13,11 +13,11 @@ import java.util.Objects;
  */
 public abstract class AbstractImageView implements ImageView {
 
-    private final EngineImage image;
+    private final GpuImage image;
     private final Type type;
     private final Format format;
     private final ColorSwizzle swizzle;
-    private final Flag<EngineImage.Aspect> aspects;
+    private final Flag<GpuImage.Aspect> aspects;
     private final int baseMipLevel, mipLevels;
     private final int baseArrayLayer, arrayLayers;
     private ResourceLifecycle lifecycle;
@@ -26,7 +26,7 @@ public abstract class AbstractImageView implements ImageView {
      * @param image image to view
      * @param type view type
      * @param format format to interpret the image as, which must be compatible with the image's
-     *               format; differing formats require {@link EngineImage.Create#MutableFormat}
+     *               format; differing formats require {@link GpuImage.Create#MutableFormat}
      * @param swizzle remapping of color components
      * @param aspects aspects to view
      * @param baseMipLevel first mip level viewed
@@ -34,8 +34,8 @@ public abstract class AbstractImageView implements ImageView {
      * @param baseArrayLayer first array layer viewed
      * @param arrayLayers number of array layers viewed
      */
-    protected AbstractImageView(EngineImage image, Type type, Format format, ColorSwizzle swizzle,
-                                Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
+    protected AbstractImageView(GpuImage image, Type type, Format format, ColorSwizzle swizzle,
+                                Flag<GpuImage.Aspect> aspects, int baseMipLevel, int mipLevels,
                                 int baseArrayLayer, int arrayLayers) {
         this.image = Objects.requireNonNull(image, "Image cannot be null.");
         this.type = Objects.requireNonNull(type, "Type cannot be null.");
@@ -72,7 +72,7 @@ public abstract class AbstractImageView implements ImageView {
     }
 
     @Override
-    public EngineImage getImage() {
+    public GpuImage getImage() {
         return image;
     }
 
@@ -92,7 +92,7 @@ public abstract class AbstractImageView implements ImageView {
     }
 
     @Override
-    public Flag<EngineImage.Aspect> getAspects() {
+    public Flag<GpuImage.Aspect> getAspects() {
         return aspects;
     }
 

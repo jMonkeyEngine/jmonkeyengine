@@ -37,7 +37,7 @@ import com.jme3.image.Texture;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
 import com.jme3.image.BasicTexture;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageView;
 import com.jme3.material.PipelineKey;
 import com.jme3.shader.ShaderModule;
@@ -108,7 +108,7 @@ public abstract class Filter {
         // unless the shader's specialization changed since the target's pipeline was made
         private final Map<FrameBuffer, TargetPipeline> targetPipelines = new IdentityHashMap<>();
         private PipelineLayout layout;
-        private EngineImage renderedImage;
+        private GpuImage renderedImage;
         private FrameBuffer renderFrameBuffer;
         private Texture renderedTexture, renderedTextureBilinear;
 
@@ -135,7 +135,7 @@ public abstract class Filter {
             compile(engine);
             cleanup();
             renderedImage = FilterPostProcessor.createTargetImage(engine, width, height, textureFormat, 1,
-                    Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.Sampled));
+                    Flag.of(GpuImage.Role.ColorAttachment, GpuImage.Role.Sampled));
             ImageView view = engine.createImageView(renderedImage);
             renderFrameBuffer = new FrameBuffer();
             renderFrameBuffer.addColorTarget(RenderTarget.createColorTarget(view));
@@ -235,7 +235,7 @@ public abstract class Filter {
             cmd.cmdDraw(3, 1);
             cmd.cmdEndFrameBuffer();
             if (target == renderFrameBuffer) {
-                renderedImage.transitionLayout(cmd, EngineImage.Layout.ShaderReadOnlyOptimal);
+                renderedImage.transitionLayout(cmd, GpuImage.Layout.ShaderReadOnlyOptimal);
             }
         }
 

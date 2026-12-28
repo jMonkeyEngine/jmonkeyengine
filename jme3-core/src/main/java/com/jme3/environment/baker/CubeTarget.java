@@ -36,7 +36,7 @@ import com.jme3.image.ImageTexture;
 import com.jme3.image.Texture;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageInfo;
 import com.jme3.image.ImageView;
 import com.jme3.image.Sampler;
@@ -62,16 +62,16 @@ final class CubeTarget {
      * @param roles roles the image has besides color attachment and sampled
      * @param sampler sampler of the texture, not owned
      */
-    CubeTarget(Engine engine, Format format, int size, int mipLevels, Flag<EngineImage.Role> roles,
+    CubeTarget(Engine engine, Format format, int size, int mipLevels, Flag<GpuImage.Role> roles,
                Sampler sampler) {
         this.engine = engine;
-        EngineImage image = engine.createImage(new ImageInfo(EngineImage.Type.TwoDimensional)
+        GpuImage image = engine.createImage(new ImageInfo(GpuImage.Type.TwoDimensional)
                 .setFormat(format)
                 .setSize(size, size, 1)
                 .setArrayLayers(6)
                 .setCubeCompatible()
                 .setMipLevels(mipLevels)
-                .setRoles(Flag.of(EngineImage.Role.ColorAttachment, EngineImage.Role.Sampled))
+                .setRoles(Flag.of(GpuImage.Role.ColorAttachment, GpuImage.Role.Sampled))
                 .addRoles(roles));
         texture = new ImageTexture(engine.createImageView(image, ImageView.Type.Cube), sampler);
         frameBuffers = new FrameBuffer[mipLevels][6];
@@ -87,7 +87,7 @@ final class CubeTarget {
     FrameBuffer frameBuffer(int mip, int face) {
         FrameBuffer fb = frameBuffers[mip][face];
         if (fb == null) {
-            EngineImage image = texture.getImage();
+            GpuImage image = texture.getImage();
             ImageView view = engine.createImageView(image, ImageView.Type.TwoDimensional, image.getFormat(), ColorSwizzle.NORMAL,
                     image.getFormat().getAspects().getImageAspect(), mip, 1, face, 1);
             fb = new FrameBuffer();

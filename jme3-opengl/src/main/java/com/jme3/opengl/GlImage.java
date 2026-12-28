@@ -42,7 +42,7 @@ import com.jme3.math.IntVector;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.QueueOwnership;
 import com.jme3.memory.MemoryProp;
 import com.jme3.util.Flag;
@@ -71,7 +71,7 @@ import static org.lwjgl.opengl.GL45.*;
  * @author Joshua Slack
  * @version $Id: Image.java 4131 2009-03-19 20:15:28Z blaine.dev $
  */
-public class GlImage implements EngineImage, Savable, Cloneable {
+public class GlImage implements GpuImage, Savable, Cloneable {
 
     // image attributes
     protected Format format;
@@ -88,7 +88,7 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     protected LastTextureState lastTextureState = new LastTextureState();
     private boolean updateNeeded = true;
     private Handle handle;
-    private EngineImage.Layout layout = EngineImage.Layout.Undefined;
+    private GpuImage.Layout layout = GpuImage.Layout.Undefined;
     // owned by OpenGL's single emulated queue family once used
     private QueueOwnership ownership = new QueueOwnership(false);
     private ResourceLifecycle lifecycle;
@@ -315,8 +315,8 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
 
     @Override
-    public EngineImage.Type getType() {
-        return depth > 1 ? EngineImage.Type.ThreeDimensional : EngineImage.Type.TwoDimensional;
+    public GpuImage.Type getType() {
+        return depth > 1 ? GpuImage.Type.ThreeDimensional : GpuImage.Type.TwoDimensional;
     }
 
     /**
@@ -326,7 +326,7 @@ public class GlImage implements EngineImage, Savable, Cloneable {
      * @return layout last transitioned to
      */
     @Override
-    public EngineImage.Layout getLayout() {
+    public GpuImage.Layout getLayout() {
         return layout;
     }
 
@@ -355,17 +355,17 @@ public class GlImage implements EngineImage, Savable, Cloneable {
     }
 
     @Override
-    public EngineImage.Tiling getTiling() {
-        return EngineImage.Tiling.Optimal;
+    public GpuImage.Tiling getTiling() {
+        return GpuImage.Tiling.Optimal;
     }
 
     @Override
-    public Flag<EngineImage.Role> getRoles() {
-        return Flag.of(EngineImage.Role.Sampled, EngineImage.Role.TransferDst);
+    public Flag<GpuImage.Role> getRoles() {
+        return Flag.of(GpuImage.Role.Sampled, GpuImage.Role.TransferDst);
     }
 
     @Override
-    public Flag<EngineImage.Create> getCreateFlags() {
+    public Flag<GpuImage.Create> getCreateFlags() {
         return Flag.empty();
     }
 
@@ -382,7 +382,7 @@ public class GlImage implements EngineImage, Savable, Cloneable {
      * @param layout layout to transition to
      */
     @Override
-    public void transitionLayout(CommandBuffer cmd, EngineImage.Layout layout) {
+    public void transitionLayout(CommandBuffer cmd, GpuImage.Layout layout) {
         ownership.acquire(cmd, this, this.layout);
         cmd.cmdTransitionLayout(this, this.layout, layout);
         this.layout = layout;
@@ -497,7 +497,7 @@ public class GlImage implements EngineImage, Savable, Cloneable {
             throw new AssertionError(e);
         }
         clone.initHandle();
-        clone.layout = EngineImage.Layout.Undefined;
+        clone.layout = GpuImage.Layout.Undefined;
         clone.ownership = new QueueOwnership(false);
         clone.mipMapSizes = mipMapSizes != null ? mipMapSizes.clone() : null;
         clone.data = data != null ? new ArrayList<>(data) : null;

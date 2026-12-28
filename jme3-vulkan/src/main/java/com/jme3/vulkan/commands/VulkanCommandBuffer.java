@@ -10,7 +10,7 @@ import com.jme3.commands.OpLocation;
 import com.jme3.descriptors.DescriptorSet;
 import com.jme3.formats.Format;
 import com.jme3.image.BufferImageCopy;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import com.jme3.image.ImageCopy;
 import com.jme3.math.ColorRGBA;
 import com.jme3.memory.MemAccess;
@@ -150,7 +150,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdTransitionLayout(EngineImage image, EngineImage.Layout srcLayout, EngineImage.Layout dstLayout,
+    public void cmdTransitionLayout(GpuImage image, GpuImage.Layout srcLayout, GpuImage.Layout dstLayout,
                                     Flag<PipelineStage> srcStages, Flag<PipelineStage> dstStages,
                                     int srcFamily, int dstFamily) {
         boolean transfer = CommandBuffer.isOwnershipTransfer(srcFamily, dstFamily);
@@ -194,7 +194,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdCopy(EngineImage src, EngineImage dst, ImageCopy copy) {
+    public void cmdCopy(GpuImage src, GpuImage dst, ImageCopy copy) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkImageCopy.Buffer imgCopy = VkImageCopy.calloc(copy.getRegions().size(), stack);
             for (ImageCopy.Region r : copy.getRegions()) {
@@ -220,7 +220,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdResolveMultisampled(EngineImage src, EngineImage dst, ImageCopy copy) {
+    public void cmdResolveMultisampled(GpuImage src, GpuImage dst, ImageCopy copy) {
         if (copy.getRegions().size() != 1) {
             throw new IllegalArgumentException("Copy structure must contain only one copy region.");
         }
@@ -247,12 +247,12 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdGenerateMipmaps(EngineImage image) {
+    public void cmdGenerateMipmaps(GpuImage image) {
         if (!image.isMipmapGenerationSupported()) {
             throw new IllegalArgumentException("The device cannot generate the mip levels of " + image + ".");
         }
-        EngineImage.Layout layout = image.getLayout();
-        if (layout == EngineImage.Layout.Undefined || layout == EngineImage.Layout.PreInitialized) {
+        GpuImage.Layout layout = image.getLayout();
+        if (layout == GpuImage.Layout.Undefined || layout == GpuImage.Layout.PreInitialized) {
             throw new IllegalStateException("Mip levels can only be generated from defined contents.");
         }
         int levels = image.getMipLevels();
@@ -261,7 +261,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
         }
         int layers = image.getArrayLayers();
         int aspect = VulkanEnums.instance.getImageAspectFlag(image.getFormat().getAspects().getImageAspect());
-        boolean volume = image.getType() == EngineImage.Type.ThreeDimensional;
+        boolean volume = image.getType() == GpuImage.Type.ThreeDimensional;
         int layoutStages = stagesOf(layout), layoutAccess = accessOf(layout);
         int transferRead = VK_ACCESS_TRANSFER_READ_BIT, transferWrite = VK_ACCESS_TRANSFER_WRITE_BIT;
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -297,7 +297,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
         useResource(image.getLifecycle(), MemAccess.ReadWrite, PipelineStage.Transfer);
     }
 
-    private void levelBarrier(MemoryStack stack, EngineImage image, int baseLevel, int levelCount, int oldLayout,
+    private void levelBarrier(MemoryStack stack, GpuImage image, int baseLevel, int levelCount, int oldLayout,
                               int newLayout, int srcAccess, int dstAccess, int srcStages, int dstStages, int aspect) {
         VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack)
                 .sType$Default()
@@ -321,7 +321,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
      * @return the stages images in {@code layout} are accessed in, or every stage if the layout
      *         does not say
      */
-    private static int stagesOf(EngineImage.Layout layout) {
+    private static int stagesOf(GpuImage.Layout layout) {
         int stages = VulkanEnums.instance.getPipelineStageFlag(layout.getStageHint());
         return stages != 0 ? stages : VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
     }
@@ -330,7 +330,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
      * @return the accesses of images in {@code layout}, or any memory access if the layout does
      *         not say
      */
-    private static int accessOf(EngineImage.Layout layout) {
+    private static int accessOf(GpuImage.Layout layout) {
         int access = VulkanEnums.instance.getAccessFlag(layout.getAccessHint());
         return access != 0 ? access : VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
     }
@@ -354,7 +354,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdCopy(GpuBuffer src, EngineImage dst, BufferImageCopy copy) {
+    public void cmdCopy(GpuBuffer src, GpuImage dst, BufferImageCopy copy) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             vkCmdCopyBufferToImage(buffer, src.getHandle(), dst.getHandle(), dst.getLayout().getEnum(VulkanEnums.instance),
                     populateBufferImageCopyInfo(stack, src.offset(), copy));
@@ -364,7 +364,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
     }
 
     @Override
-    public void cmdCopy(EngineImage src, GpuBuffer dst, BufferImageCopy copy) {
+    public void cmdCopy(GpuImage src, GpuBuffer dst, BufferImageCopy copy) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             vkCmdCopyImageToBuffer(buffer, src.getHandle(), src.getLayout().getEnum(VulkanEnums.instance), dst.getHandle(),
                     populateBufferImageCopyInfo(stack, dst.offset(), copy));
@@ -555,7 +555,7 @@ public class VulkanCommandBuffer implements CommandBuffer {
                 VkRenderingAttachmentInfo att = populateFboAttachment(VkRenderingAttachmentInfo.calloc(stack).sType$Default(),
                         loadStore.getDepthLoad(), loadStore.getDepthStore(), fb.getDepthStencilTarget());
                 render.pDepthAttachment(att);
-                if (fb.getDepthStencilTarget().getView().getAspects().contains(EngineImage.Aspect.Stencil)) {
+                if (fb.getDepthStencilTarget().getView().getAspects().contains(GpuImage.Aspect.Stencil)) {
                     render.pStencilAttachment(att);
                 }
                 fb.getDepthStencilTarget().transitionLayout(this);
@@ -568,14 +568,14 @@ public class VulkanCommandBuffer implements CommandBuffer {
         }
     }
 
-    private static VkRenderingAttachmentInfo populateFboAttachment(VkRenderingAttachmentInfo attachment, EngineImage.Load load, EngineImage.Store store, RenderTarget target) {
+    private static VkRenderingAttachmentInfo populateFboAttachment(VkRenderingAttachmentInfo attachment, GpuImage.Load load, GpuImage.Store store, RenderTarget target) {
         attachment.imageView(target.getView().getHandle()).imageLayout(target.getLayout().getEnum(VulkanEnums.instance));
         attachment.loadOp(load.getEnum(VulkanEnums.instance)).storeOp(store.getEnum(VulkanEnums.instance));
-        if (target.getAspects().containsAny(EngineImage.Aspect.Color)) {
+        if (target.getAspects().containsAny(GpuImage.Aspect.Color)) {
             ColorRGBA clear = target.getClearColor();
             attachment.clearValue().color().float32().put(clear.r).put(clear.g).put(clear.b).put(clear.a).flip();
         }
-        if (target.getAspects().containsAny(EngineImage.Aspect.DepthStencil)) {
+        if (target.getAspects().containsAny(GpuImage.Aspect.DepthStencil)) {
             attachment.clearValue().depthStencil().set(target.getClearDepth(), target.getClearStencil());
         }
         return attachment;

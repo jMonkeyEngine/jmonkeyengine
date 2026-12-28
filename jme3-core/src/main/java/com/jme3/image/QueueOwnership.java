@@ -3,17 +3,17 @@ package com.jme3.image;
 import com.jme3.commands.CommandBuffer;
 
 /**
- * Tracks which queue family owns an {@link EngineImage}, and transfers the ownership between
- * families, for the image to delegate {@link EngineImage#getQueueFamily()},
- * {@link EngineImage#releaseOwnership(CommandBuffer, int)} and the ownership check of
- * {@link EngineImage#transitionLayout(CommandBuffer, EngineImage.Layout)} to.
+ * Tracks which queue family owns an {@link GpuImage}, and transfers the ownership between
+ * families, for the image to delegate {@link GpuImage#getQueueFamily()},
+ * {@link GpuImage#releaseOwnership(CommandBuffer, int)} and the ownership check of
+ * {@link GpuImage#transitionLayout(CommandBuffer, GpuImage.Layout)} to.
  * <p>
  * An image created with exclusive sharing belongs to one queue family at a time. It is owned by
  * no family until a command buffer first {@link #acquire acquires} it, which takes it for the
  * command buffer's family. Moving it to another family while keeping its contents takes two
  * barriers that must match: a release recorded on a queue of the owning family, then an acquire
  * recorded on a queue of the new family. Contents that are discarded anyway, i.e. images in
- * {@link EngineImage.Layout#Undefined}, are taken by the new family without a transfer.
+ * {@link GpuImage.Layout#Undefined}, are taken by the new family without a transfer.
  * <p>
  * Images shared concurrently between families are never transferred, and report no owner.
  * <p>
@@ -75,7 +75,7 @@ public final class QueueOwnership {
      *                               the family of {@code cmd}, or the owning family released it
      *                               to another family
      */
-    public void acquire(CommandBuffer cmd, EngineImage image, EngineImage.Layout layout) {
+    public void acquire(CommandBuffer cmd, GpuImage image, GpuImage.Layout layout) {
         if (concurrent) {
             return;
         }
@@ -88,7 +88,7 @@ public final class QueueOwnership {
             if (family == cmdFamily) {
                 return;
             }
-            if (layout == EngineImage.Layout.Undefined) {
+            if (layout == GpuImage.Layout.Undefined) {
                 // the contents are discarded, so they need not be transferred
                 family = cmdFamily;
                 return;
@@ -119,7 +119,7 @@ public final class QueueOwnership {
      * @throws IllegalArgumentException if {@code cmd} does not belong to the owning family
      * @throws IllegalStateException if the image was already released to another family
      */
-    public void release(CommandBuffer cmd, EngineImage image, EngineImage.Layout layout, int dstFamily) {
+    public void release(CommandBuffer cmd, GpuImage image, GpuImage.Layout layout, int dstFamily) {
         if (concurrent || dstFamily == family) {
             return;
         }

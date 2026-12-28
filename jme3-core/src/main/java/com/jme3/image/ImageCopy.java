@@ -11,31 +11,31 @@ public class ImageCopy {
 
     private final Collection<Region> regions = new ArrayList<>();
 
-    public ImageCopy add(Vector2i srcOffset, Vector2i dstOffset, Vector2i size, int srcMipLevel, int dstMipLevel, int srcBaseLayer, int dstBaseLayer, int layerCount, Flag<EngineImage.Aspect> aspects) {
+    public ImageCopy add(Vector2i srcOffset, Vector2i dstOffset, Vector2i size, int srcMipLevel, int dstMipLevel, int srcBaseLayer, int dstBaseLayer, int layerCount, Flag<GpuImage.Aspect> aspects) {
         regions.add(new Region(srcOffset.toVector3(0), dstOffset.toVector3(0), size.toVector3(1), srcMipLevel, dstMipLevel, srcBaseLayer, dstBaseLayer, layerCount, aspects));
         return this;
     }
 
-    public ImageCopy add(int width, int height, Flag<EngineImage.Aspect> aspects) {
+    public ImageCopy add(int width, int height, Flag<GpuImage.Aspect> aspects) {
         regions.add(new Region(IntVector.ZERO, IntVector.ZERO, new IntVector(width, height, 1), 0, 0, 0, 0, 1, aspects));
         return this;
     }
 
-    public ImageCopy add(Vector2i size, Flag<EngineImage.Aspect> aspects) {
+    public ImageCopy add(Vector2i size, Flag<GpuImage.Aspect> aspects) {
         return add(size.x, size.y, aspects);
     }
 
-    public ImageCopy add(IntVector srcOffset, IntVector dstOffset, IntVector size, int srcMipLevel, int dstMipLevel, int srcBaseLayer, int dstBaseLayer, int layerCount, Flag<EngineImage.Aspect> aspects) {
+    public ImageCopy add(IntVector srcOffset, IntVector dstOffset, IntVector size, int srcMipLevel, int dstMipLevel, int srcBaseLayer, int dstBaseLayer, int layerCount, Flag<GpuImage.Aspect> aspects) {
         regions.add(new Region(srcOffset, dstOffset, size, srcMipLevel, dstMipLevel, srcBaseLayer, dstBaseLayer, layerCount, aspects));
         return this;
     }
 
-    public ImageCopy add(IntVector size, Flag<EngineImage.Aspect> aspects) {
+    public ImageCopy add(IntVector size, Flag<GpuImage.Aspect> aspects) {
         regions.add(new Region(IntVector.ZERO, IntVector.ZERO, size, 0, 0, 0, 0, 1, aspects));
         return this;
     }
 
-    public ImageCopy add(int width, int height, int depth, Flag<EngineImage.Aspect> aspects) {
+    public ImageCopy add(int width, int height, int depth, Flag<GpuImage.Aspect> aspects) {
         return add(new IntVector(width, height, depth), aspects);
     }
 
@@ -47,9 +47,9 @@ public class ImageCopy {
 
         private final IntVector srcOffset, dstOffset, size;
         private final int srcMipLevel, dstMipLevel, srcBaseLayer, dstBaseLayer, layerCount;
-        private final Flag<EngineImage.Aspect> aspects;
+        private final Flag<GpuImage.Aspect> aspects;
 
-        public Region(IntVector srcOffset, IntVector dstOffset, IntVector size, int srcMipLevel, int dstMipLevel, int srcBaseLayer, int dstBaseLayer, int layerCount, Flag<EngineImage.Aspect> aspects) {
+        public Region(IntVector srcOffset, IntVector dstOffset, IntVector size, int srcMipLevel, int dstMipLevel, int srcBaseLayer, int dstBaseLayer, int layerCount, Flag<GpuImage.Aspect> aspects) {
             this.srcOffset = srcOffset;
             this.dstOffset = dstOffset;
             this.size = size;
@@ -93,7 +93,7 @@ public class ImageCopy {
             return layerCount;
         }
 
-        public Flag<EngineImage.Aspect> getAspects() {
+        public Flag<GpuImage.Aspect> getAspects() {
             return aspects;
         }
 

@@ -129,7 +129,7 @@ public interface Engine extends MemoryAllocator {
      * @param image image to view, created by this engine
      * @param type view type
      * @param format format to interpret the image as, which must be compatible with the image's
-     *               format; differing formats require {@link EngineImage.Create#MutableFormat}
+     *               format; differing formats require {@link GpuImage.Create#MutableFormat}
      * @param swizzle remapping of color components
      * @param aspects aspects to view
      * @param baseMipLevel first mip level viewed
@@ -139,18 +139,18 @@ public interface Engine extends MemoryAllocator {
      * @return new view
      * @throws IllegalArgumentException if {@code image} is not of this engine's graphics API
      */
-    ImageView createImageView(EngineImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
-                              Flag<EngineImage.Aspect> aspects, int baseMipLevel, int mipLevels,
+    ImageView createImageView(GpuImage image, ImageView.Type type, Format format, ColorSwizzle swizzle,
+                              Flag<GpuImage.Aspect> aspects, int baseMipLevel, int mipLevels,
                               int baseArrayLayer, int arrayLayers);
 
     /**
      * Creates a view that sees every mip level, array layer and aspect of {@code image}, with
-     * the {@link ImageView.Type#of(EngineImage) detected} view type.
+     * the {@link ImageView.Type#of(GpuImage) detected} view type.
      *
      * @param image image to view, created by this engine
      * @return new view, destroyed along with the image
      */
-    default ImageView createImageView(EngineImage image) {
+    default ImageView createImageView(GpuImage image) {
         return createImageView(image, ImageView.Type.of(image));
     }
 
@@ -162,7 +162,7 @@ public interface Engine extends MemoryAllocator {
      * @param type view type
      * @return new view, destroyed along with the image
      */
-    default ImageView createImageView(EngineImage image, ImageView.Type type) {
+    default ImageView createImageView(GpuImage image, ImageView.Type type) {
         return createImageView(image, type, image.getFormat().getAspects().getImageAspect());
     }
 
@@ -175,12 +175,12 @@ public interface Engine extends MemoryAllocator {
      * @param aspects aspects to view
      * @return new view, destroyed along with the image
      */
-    default ImageView createImageView(EngineImage image, ImageView.Type type, Flag<EngineImage.Aspect> aspects) {
+    default ImageView createImageView(GpuImage image, ImageView.Type type, Flag<GpuImage.Aspect> aspects) {
         return createImageView(image, type, image.getFormat(), ColorSwizzle.NORMAL, aspects,
                 0, image.getMipLevels(), 0, image.getArrayLayers());
     }
 
-    Optional<Format> findSupportedFormat(EngineImage.Tiling tiling, Flag<FormatFeature> features, Format... options);
+    Optional<Format> findSupportedFormat(GpuImage.Tiling tiling, Flag<FormatFeature> features, Format... options);
 
     /**
      * Blocks until the device has finished all submitted work.
