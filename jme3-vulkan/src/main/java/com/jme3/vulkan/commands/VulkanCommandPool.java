@@ -1,11 +1,11 @@
 package com.jme3.vulkan.commands;
 
-import com.jme3.vulkan.VulkanEnums;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandPool;
-import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.util.Flag;
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.vulkan.devices.LogicalDevice;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkCommandBuffer;
@@ -16,9 +16,8 @@ import org.lwjgl.vulkan.VkDevice;
 import java.nio.LongBuffer;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.BiFunction;
 
-import static com.jme3.vulkan.VulkanUtils.*;
+import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK14.*;
 
 /**
@@ -30,15 +29,7 @@ public class VulkanCommandPool implements CommandPool {
     private final CommandQueue queue;
     private final Flag<Create> flags;
     private final Lock allocLock = new ReentrantLock();
-    /**
-     * Wraps each allocated {@code VkCommandBuffer} handle. Owned by the pool so that
-     * callers cannot dictate which {@link CommandBuffer} implementation they receive.
-     */
-    private final BiFunction<VulkanCommandPool, VkCommandBuffer, ? extends CommandBuffer> factory = VulkanCommandBuffer::new;
-    /**
-     * {@code VkCommandPool} handle.
-     */
-    private final long object;
+    private final long handle;
     private final ResourceLifecycle lifecycle;
 
     public VulkanCommandPool(CommandQueue queue) {
@@ -56,11 +47,11 @@ public class VulkanCommandPool implements CommandPool {
             LongBuffer idBuf = stack.mallocLong(1);
             check(vkCreateCommandPool(queue.getDevice().getHandle(), create, null, idBuf),
                     "Failed to create command pool.");
-            object = idBuf.get(0);
+            handle = idBuf.get(0);
         }
         // the destroyer must not reference this, or the leak backstop could never see it
         VkDevice device = queue.getDevice().getHandle();
-        long handle = object;
+        long handle = this.handle;
         lifecycle = new ResourceLifecycle(this, () -> vkDestroyCommandPool(device, handle, null));
         queue.getDevice().getLifecycle().addDependent(lifecycle);
     }
@@ -75,7 +66,7 @@ public class VulkanCommandPool implements CommandPool {
      */
     @Override
     public long getHandle() {
-        return object;
+        return handle;
     }
 
     /**
@@ -94,7 +85,7 @@ public class VulkanCommandPool implements CommandPool {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkCommandBufferAllocateInfo allocate = VkCommandBufferAllocateInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO)
-                    .commandPool(object)
+                    .commandPool(handle)
                     .level(level.getEnum(VulkanEnums.instance))
                     .commandBufferCount(buffers.length);
             PointerBuffer ptrs = stack.mallocPointer(buffers.length);
@@ -107,7 +98,7 @@ public class VulkanCommandPool implements CommandPool {
                 allocLock.unlock();
             }
             for (int i = 0; i < buffers.length; i++) {
-                buffers[i] = factory.apply(this, new VkCommandBuffer(ptrs.get(), device));
+                buffers[i] = new VulkanCommandBuffer(this, new VkCommandBuffer(ptrs.get(), device));
             }
         }
         return buffers;
@@ -122,7 +113,7 @@ public class VulkanCommandPool implements CommandPool {
      */
     @Override
     public void reset(boolean releaseResources) {
-        vkResetCommandPool(queue.getDevice().getHandle(), object, VulkanEnums.instance.getCommandPoolResetFlag(Flag.<Reset>empty().addIf(releaseResources, Reset.ReleaseResources)));
+        vkResetCommandPool(queue.getDevice().getHandle(), handle, VulkanEnums.instance.getCommandPoolResetFlag(Flag.<Reset>empty().addIf(releaseResources, Reset.ReleaseResources)));
     }
 
     public LogicalDevice<?> getDevice() {

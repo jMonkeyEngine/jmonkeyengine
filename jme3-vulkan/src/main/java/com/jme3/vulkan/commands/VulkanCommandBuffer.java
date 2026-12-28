@@ -1,39 +1,38 @@
 package com.jme3.vulkan.commands;
 
+import com.jme3.buffer.BufferCopy;
+import com.jme3.buffer.DataBuffer;
+import com.jme3.buffer.GpuBuffer;
 import com.jme3.commands.CommandBuffer;
 import com.jme3.commands.CommandCycleListener;
 import com.jme3.commands.CommandPool;
 import com.jme3.commands.OpLocation;
-import com.jme3.math.ColorRGBA;
-import com.jme3.mesh.Mesh;
-import com.jme3.pipeline.Access;
-import com.jme3.util.destruction.Destructable;
-import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.util.struct.Struct;
-import com.jme3.util.struct.StructArray;
-import com.jme3.vulkan.VulkanEnums;
-import com.jme3.buffer.BufferCopy;
-import com.jme3.buffer.DataBuffer;
-import com.jme3.buffer.GpuBuffer;
-import com.jme3.mesh.IdxBuffer;
-import com.jme3.memory.MemAccess;
 import com.jme3.descriptors.DescriptorSet;
 import com.jme3.formats.Format;
 import com.jme3.image.BufferImageCopy;
-import com.jme3.image.ImageCopy;
 import com.jme3.image.EngineImage;
-import com.jme3.shader.ShaderStage;
+import com.jme3.image.ImageCopy;
+import com.jme3.math.ColorRGBA;
+import com.jme3.memory.MemAccess;
+import com.jme3.mesh.IdxBuffer;
+import com.jme3.mesh.Mesh;
 import com.jme3.mesh.VertexInput;
+import com.jme3.pipeline.Access;
 import com.jme3.pipeline.Pipeline;
 import com.jme3.pipeline.PipelineStage;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.pipeline.fbo.LoadStorePolicy;
 import com.jme3.pipeline.fbo.RenderTarget;
+import com.jme3.shader.ShaderStage;
 import com.jme3.sync.Fence;
 import com.jme3.sync.Semaphore;
 import com.jme3.sync.TimelineSemaphore;
-import com.jme3.vulkan.sync.VulkanTimelineSemaphore;
 import com.jme3.util.Flag;
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.util.struct.Struct;
+import com.jme3.util.struct.StructArray;
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.vulkan.sync.VulkanTimelineSemaphore;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
@@ -139,7 +138,9 @@ public class VulkanCommandBuffer implements CommandBuffer {
                     .buffer(buffer.getHandle())
                     .offset(buffer.offset())
                     .size(buffer.capacity());
-            vkCmdPipelineBarrier(this.buffer, VulkanEnums.instance.getPipelineStageFlag(srcStages), VulkanEnums.instance.getPipelineStageFlag(dstStages), 0, null, barrier, null);
+            vkCmdPipelineBarrier(this.buffer, VulkanEnums.instance.getPipelineStageFlag(srcStages),
+                    VulkanEnums.instance.getPipelineStageFlag(dstStages), 0, null,
+                    barrier, null);
         }
     }
 
@@ -374,12 +375,12 @@ public class VulkanCommandBuffer implements CommandBuffer {
 
     @Override
     public void cmdBindPipeline(Pipeline pipeline) {
-        if (pipeline instanceof Destructable) {
-            // keeps the pipeline (and its layout) from being destroyed while this command buffer may use it
-            useResource(((Destructable)pipeline).getLifecycle(), MemAccess.Read, PipelineStage.AllCommands);
+        // keeps the pipeline (and its layout) from being destroyed while this command buffer may use it
+        if (boundPipeline != pipeline) {
+            useResource(pipeline.getLifecycle(), MemAccess.Read, PipelineStage.AllCommands);
+            vkCmdBindPipeline(buffer, pipeline.getBindPoint().getEnum(VulkanEnums.instance), pipeline.getHandle());
+            boundPipeline = pipeline;
         }
-        vkCmdBindPipeline(buffer, pipeline.getBindPoint().getEnum(VulkanEnums.instance), pipeline.getHandle());
-        boundPipeline = pipeline;
     }
 
     @Override
@@ -483,18 +484,21 @@ public class VulkanCommandBuffer implements CommandBuffer {
         IdxBuffer idx = mesh.getIndexBuffer();
         if (idx != null) {
             // checked before recording, since a bad range would only fail on the GPU
-            int count = idx.getIndexCount(lod), first = idx.getFirstIndex(lod);
+            int count = idx.getIndexCount(lod);
+            int first = idx.getFirstIndex(lod);
             GpuBuffer b = idx.getBuffer();
             useResource(b.getLifecycle(), MemAccess.Read, PipelineStage.VertexInput);
             vkCmdBindIndexBuffer(buffer, b.getHandle(), b.offset(), idx.getIndexType().getEnum(VulkanEnums.instance));
             vkCmdDrawIndexed(buffer, count, instances, first, 0, 0);
         } else {
-            vkCmdDraw(buffer, mesh.getVertexCount(), instances, 0, 0);
+            int vertCount = mesh.getVertexCount() * instances;
+            vkCmdDraw(buffer, vertCount, instances, 0, 0);
         }
     }
 
     @Override
     public void cmdDraw(int vertexCount, int instanceCount) {
+        pool.getStats().logMeshRender((long)vertexCount * instanceCount, 0);
         vkCmdDraw(buffer, vertexCount, instanceCount, 0, 0);
     }
 
@@ -803,6 +807,11 @@ public class VulkanCommandBuffer implements CommandBuffer {
             executing = false;
         }
         return executing;
+    }
+
+    @Override
+    public long getHandle() {
+        return buffer.address();
     }
 
     private static class Sync {

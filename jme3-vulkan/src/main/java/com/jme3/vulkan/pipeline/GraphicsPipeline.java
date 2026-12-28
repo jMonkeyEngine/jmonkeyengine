@@ -8,7 +8,6 @@ import com.jme3.pipeline.graphics.ColorBlendAttachment;
 import com.jme3.pipeline.graphics.DepthTest;
 import com.jme3.pipeline.graphics.StencilTest;
 import com.jme3.shader.ShaderModule;
-import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.vulkan.devices.LogicalDevice;
@@ -35,7 +34,7 @@ import static org.lwjgl.vulkan.VK13.*;
  * <p>
  * The pipeline depends on its layout: destroying the layout (or the device) destroys the pipeline.
  */
-public class GraphicsPipeline implements Pipeline, Destructable {
+public class GraphicsPipeline implements Pipeline {
 
     private final VulkanPipelineLayout layout;
     private final Set<DynamicState> dynamicStates;

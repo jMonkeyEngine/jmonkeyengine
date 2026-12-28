@@ -1,14 +1,13 @@
 package com.jme3.opengl;
 
-import com.jme3.util.destruction.Destructable;
-import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.material.PipelineKey;
-import com.jme3.shader.ShaderModule;
-import com.jme3.shader.ShaderStage;
 import com.jme3.pipeline.DynamicState;
 import com.jme3.pipeline.Pipeline;
 import com.jme3.pipeline.PipelineBindPoint;
 import com.jme3.pipeline.PipelineLayout;
+import com.jme3.shader.ShaderModule;
+import com.jme3.shader.ShaderStage;
+import com.jme3.util.destruction.ResourceLifecycle;
 
 import java.util.*;
 
@@ -20,7 +19,7 @@ import java.util.*;
  * the clip space convention of the viewport is compiled into the program, so a pipeline has a
  * variant for flipped (negative height) viewports and one for unflipped viewports.
  */
-public class GlPipeline implements Pipeline, Destructable {
+public class GlPipeline implements Pipeline {
 
     private final GlEngine engine;
     private final GlPipelineLayout layout;

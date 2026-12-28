@@ -1,31 +1,30 @@
 package com.jme3.vulkan.window.surface;
 
 import com.jme3.backend.PresentTarget;
-import com.jme3.math.IntVector;
-import com.jme3.util.AbstractNativeBuilder;
-import com.jme3.util.destruction.Destructable;
-import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.window.surface.PresentColorSpace;
-import com.jme3.memory.MemoryProp;
-import com.jme3.vulkan.VulkanEnums;
-import com.jme3.vulkan.buffer.SharingMode;
 import com.jme3.commands.CommandBuffer;
-import com.jme3.vulkan.commands.CommandQueue;
-import com.jme3.vulkan.devices.LogicalDevice;
 import com.jme3.formats.Format;
 import com.jme3.image.ColorSwizzle;
 import com.jme3.image.EngineImage;
 import com.jme3.image.ImageView;
-import com.jme3.vulkan.image.VulkanImageView;
 import com.jme3.image.QueueOwnership;
+import com.jme3.math.IntVector;
+import com.jme3.memory.MemoryProp;
 import com.jme3.pipeline.PipelineStage;
 import com.jme3.sync.BinarySemaphore;
-import com.jme3.vulkan.sync.VulkanBinarySemaphore;
 import com.jme3.sync.Fence;
 import com.jme3.sync.Semaphore;
-import com.jme3.vulkan.util.Extent2;
+import com.jme3.util.AbstractNativeBuilder;
 import com.jme3.util.Flag;
 import com.jme3.util.IntEnum;
+import com.jme3.util.destruction.Destructable;
+import com.jme3.util.destruction.ResourceLifecycle;
+import com.jme3.vulkan.VulkanEnums;
+import com.jme3.vulkan.buffer.SharingMode;
+import com.jme3.vulkan.commands.CommandQueue;
+import com.jme3.vulkan.devices.LogicalDevice;
+import com.jme3.vulkan.image.VulkanImageView;
+import com.jme3.vulkan.sync.VulkanBinarySemaphore;
+import com.jme3.vulkan.util.Extent2;
 import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
@@ -259,8 +258,6 @@ public class Swapchain implements Destructable {
      * again too early whenever frames and images do not cycle in step.</p>
      */
     public class PresentImage implements EngineImage, PresentTarget {
-
-        private final LogicalDevice<?> device;
         private final long id;
         private final IntVector size;
         private final ResourceLifecycle lifecycle;
@@ -274,7 +271,6 @@ public class Swapchain implements Destructable {
          *                   queue families using it, which is when there is more than one
          */
         private PresentImage(LogicalDevice<?> device, long id, boolean concurrent) {
-            this.device = device;
             this.id = id;
             this.ownership = new QueueOwnership(concurrent);
             this.size = new IntVector(extent.x, extent.y, 1);
@@ -292,11 +288,6 @@ public class Swapchain implements Destructable {
         @Override
         public ResourceLifecycle getLifecycle() {
             return lifecycle;
-        }
-
-        @Override
-        public LogicalDevice<?> getDevice() {
-            return device;
         }
 
         @Override

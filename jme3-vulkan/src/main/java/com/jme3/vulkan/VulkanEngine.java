@@ -1,49 +1,46 @@
 package com.jme3.vulkan;
 
-import com.jme3.font.plugins.BitmapFontLoader;
 import com.jme3.asset.AssetManager;
+import com.jme3.asset.assimp.AssimpSceneLoader;
 import com.jme3.backend.Engine;
 import com.jme3.backend.FrameScheduler;
 import com.jme3.backend.Presenter;
+import com.jme3.buffer.BufferType;
+import com.jme3.buffer.GpuBuffer;
+import com.jme3.commands.CommandBuffer;
+import com.jme3.commands.CommandPool;
 import com.jme3.descriptors.DescriptorPlaceholders;
 import com.jme3.descriptors.DescriptorPool;
 import com.jme3.descriptors.DescriptorSetLayout;
 import com.jme3.descriptors.PoolSize;
+import com.jme3.font.plugins.BitmapFontLoader;
+import com.jme3.formats.Format;
 import com.jme3.image.*;
-import com.jme3.asset.assimp.AssimpSceneLoader;
+import com.jme3.pipeline.PipelineLayout;
+import com.jme3.pipeline.PushConstantRange;
+import com.jme3.shader.ShaderModule;
+import com.jme3.shader.ShaderStage;
 import com.jme3.sync.BinarySemaphore;
 import com.jme3.sync.Fence;
 import com.jme3.sync.TimelineSemaphore;
-import com.jme3.vulkan.image.VulkanStbImageLoader;
-import com.jme3.vulkan.image.VulkanKTXLoader;
-import com.jme3.vulkan.image.VulkanWebpImageLoader;
-import com.jme3.buffer.BufferType;
+import com.jme3.util.Flag;
 import com.jme3.vulkan.alloc.VmaMemoryAllocator;
-import com.jme3.buffer.GpuBuffer;
-import com.jme3.commands.CommandBuffer;
-import com.jme3.commands.CommandPool;
 import com.jme3.vulkan.commands.VulkanCommandPool;
-import com.jme3.vulkan.descriptors.*;
+import com.jme3.vulkan.descriptors.VulkanDescriptorPool;
+import com.jme3.vulkan.descriptors.VulkanDescriptorSetLayout;
 import com.jme3.vulkan.devices.DeviceFeature;
 import com.jme3.vulkan.devices.GeneralPhysicalDevice;
 import com.jme3.vulkan.devices.LogicalDevice;
-import com.jme3.formats.Format;
-import com.jme3.image.ColorSwizzle;
-import com.jme3.vulkan.image.VulkanImageView;
-import com.jme3.vulkan.image.VulkanSampler;
-import com.jme3.vulkan.images.newimage.*;
-import com.jme3.shader.ShaderModule;
-import com.jme3.shader.ShaderStage;
-import com.jme3.vulkan.shader.VulkanShaderModule;
-import com.jme3.pipeline.PipelineLayout;
-import com.jme3.pipeline.PushConstantRange;
+import com.jme3.vulkan.image.*;
 import com.jme3.vulkan.pipeline.VulkanPipelineLayout;
-import com.jme3.vulkan.window.surface.Swapchain;
-import com.jme3.vulkan.window.surface.SwapchainPresenter;
-import com.jme3.vulkan.sync.*;
-import com.jme3.util.Flag;
+import com.jme3.vulkan.shader.VulkanShaderModule;
+import com.jme3.vulkan.sync.VulkanBinarySemaphore;
+import com.jme3.vulkan.sync.VulkanFence;
+import com.jme3.vulkan.sync.VulkanTimelineSemaphore;
 import com.jme3.vulkan.window.SdlVulkanWindow;
 import com.jme3.vulkan.window.VulkanWindow;
+import com.jme3.vulkan.window.surface.Swapchain;
+import com.jme3.vulkan.window.surface.SwapchainPresenter;
 import com.jme3.window.Window;
 import org.lwjgl.vulkan.*;
 
@@ -67,9 +64,9 @@ import java.util.logging.Logger;
  *
  * <p>The engine does not own the {@link VulkanInstance}, which must outlive it.</p>
  */
-public class SimpleVulkanEngine implements Engine {
+public class VulkanEngine implements Engine {
 
-    private static final Logger LOGGER = Logger.getLogger(SimpleVulkanEngine.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(VulkanEngine.class.getName());
 
     private final LogicalDevice<GeneralPhysicalDevice> device;
     private final VmaMemoryAllocator allocator;
@@ -86,7 +83,7 @@ public class SimpleVulkanEngine implements Engine {
      *                 SDL extensions enabled
      * @param assetManager asset manager to register the engine's loaders with
      */
-    public SimpleVulkanEngine(VulkanInstance instance, AssetManager assetManager) {
+    public VulkanEngine(VulkanInstance instance, AssetManager assetManager) {
         device = createDevice(instance);
         if (device == null) {
             allocator = null;

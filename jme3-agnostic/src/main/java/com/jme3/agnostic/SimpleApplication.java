@@ -35,7 +35,7 @@ import com.jme3.sync.Fence;
 import com.jme3.sync.Semaphore;
 import com.jme3.util.Flag;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.SimpleVulkanEngine;
+import com.jme3.vulkan.VulkanEngine;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.VulkanLogger;
 import com.jme3.vulkan.window.SdlVulkanWindow;
@@ -133,7 +133,7 @@ public abstract class SimpleApplication implements App {
             return null;
         }
         instance.createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
-        Engine e = new SimpleVulkanEngine(instance, assetManager);
+        Engine e = new VulkanEngine(instance, assetManager);
         if (e.isSupported()) {
             return e;
         }

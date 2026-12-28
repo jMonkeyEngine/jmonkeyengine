@@ -1,11 +1,12 @@
 package com.jme3.pipeline;
 
 import com.jme3.commands.CommandBuffer;
+import com.jme3.util.destruction.Destructable;
 
 /**
  * A pipeline, created from a {@link PipelineLayout} and bound with {@link CommandBuffer#cmdBindPipeline}.
  */
-public interface Pipeline {
+public interface Pipeline extends Destructable {
 
     long getHandle();
 

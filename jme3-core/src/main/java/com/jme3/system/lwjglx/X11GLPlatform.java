@@ -81,8 +81,9 @@ final class X11GLPlatform extends PlatformLinuxGLCanvas implements LwjglxGLPlatf
             return false;
         }
 
-        glXDestroyContext(display, context);
-        return true;
+//        glXDestroyContext(display, context);
+//        return true;
+        throw new UnsupportedOperationException("Implementation missing.");
     }
     
     /**

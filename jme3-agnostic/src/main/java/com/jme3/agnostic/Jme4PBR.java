@@ -40,7 +40,7 @@ import com.jme3.sync.Fence;
 import com.jme3.sync.Semaphore;
 import com.jme3.util.Flag;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.vulkan.SimpleVulkanEngine;
+import com.jme3.vulkan.VulkanEngine;
 import com.jme3.vulkan.VulkanInstance;
 import com.jme3.vulkan.VulkanLogger;
 import com.jme3.vulkan.window.SdlVulkanWindow;
@@ -105,7 +105,7 @@ public class Jme4PBR implements App {
 
         runner.addApp(inputManager);
 
-        engine = instance != null ? new SimpleVulkanEngine(instance, assetManager)
+        engine = instance != null ? new VulkanEngine(instance, assetManager)
                 : GlEngine.create((GlWindow)window, assetManager);
         depthFormat = engine.findSupportedFormat(EngineImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();

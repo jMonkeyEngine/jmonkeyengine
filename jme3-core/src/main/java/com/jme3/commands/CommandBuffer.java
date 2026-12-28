@@ -7,6 +7,7 @@ import com.jme3.pipeline.Access;
 import com.jme3.pipeline.graphics.DepthTest;
 import com.jme3.camera.ViewPortArea;
 import com.jme3.mesh.Mesh;
+import com.jme3.renderer.EngineStats;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.buffer.BufferCopy;
 import com.jme3.buffer.GpuBuffer;
@@ -39,7 +40,7 @@ import java.util.function.Function;
 /**
  * Records and submits a sequence of GPU commands.
  * <p>
- * A command buffer moves through a simple lifecycle: {@link #beginRecording()} opens it
+ * A command buffer moves through a simple lifecycle: {@link #beginRecording(EngineStats)} opens it
  * for recording {@code cmd*} commands, {@link #endRecording()} closes it,
  * {@link #submit()} sends it to the device, and once the device finishes executing it,
  * it becomes eligible to be {@link #reset()} and recorded again. {@link #isRecording()}
@@ -620,5 +621,7 @@ public interface CommandBuffer {
      * @return true if executing
      */
     boolean isExecuting();
+
+    long getHandle();
 
 }

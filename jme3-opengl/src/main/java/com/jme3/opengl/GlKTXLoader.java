@@ -52,7 +52,8 @@ public class GlKTXLoader extends KTXLoader<GlImage> {
                 }
                 ByteBuffer image = BufferUtils.createByteBuffer(size);
                 for (int level = 0; level < levels; level++) {
-                    image.put(texels.slice(data.getLevelOffset(level) + i * mipSizes[level], mipSizes[level]));
+                    int pos = data.getLevelOffset(level) + i * mipSizes[level];
+                    image.put(texels.position(pos).limit(pos + mipSizes[level]));
                 }
                 buffers.add(image.flip());
             }

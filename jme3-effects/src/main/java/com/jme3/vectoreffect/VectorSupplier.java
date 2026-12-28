@@ -41,7 +41,7 @@ public interface VectorSupplier extends Cloneable {
     void set(Vector4f newVal);
     VectorSupplier clone();
 
-    static class Vector4fSupplier implements VectorSupplier {
+    class Vector4fSupplier implements VectorSupplier {
         private final Vector4f vector;
 
         Vector4fSupplier(Vector4f vector) {
@@ -64,7 +64,7 @@ public interface VectorSupplier extends Cloneable {
         }      
     }
 
-    static class Vector3fSupplier implements VectorSupplier {
+    class Vector3fSupplier implements VectorSupplier {
         private final Vector3f vector;
         private final Vector4f store = new Vector4f();
         Vector3fSupplier(Vector3f vector) {
@@ -89,8 +89,8 @@ public interface VectorSupplier extends Cloneable {
         }
     }
 
-    static class ColorRGBASupplier implements VectorSupplier {
-        private ColorRGBA color;
+    class ColorRGBASupplier implements VectorSupplier {
+        private final ColorRGBA color;
         private final Vector4f store = new Vector4f();
 
         ColorRGBASupplier(ColorRGBA color) {
@@ -115,7 +115,7 @@ public interface VectorSupplier extends Cloneable {
         }
     }
 
-    static class Vector2fSupplier implements VectorSupplier {
+    class Vector2fSupplier implements VectorSupplier {
         private final Vector2f vector;
         private final Vector4f store = new Vector4f();
 
@@ -142,19 +142,19 @@ public interface VectorSupplier extends Cloneable {
     }   
 
 
-    public static VectorSupplier of(Vector4f vector) {
+    static VectorSupplier of(Vector4f vector) {
         return new Vector4fSupplier(vector);
     }
 
-    public static VectorSupplier of(Vector3f vector) {
+    static VectorSupplier of(Vector3f vector) {
         return new Vector3fSupplier(vector);
     }
 
-    public static VectorSupplier of(Vector2f vector) {
+    static VectorSupplier of(Vector2f vector) {
         return new Vector2fSupplier(vector);
     }
 
-    public static VectorSupplier of(ColorRGBA color) {
+    static VectorSupplier of(ColorRGBA color) {
         return new ColorRGBASupplier(color);
     }
 
