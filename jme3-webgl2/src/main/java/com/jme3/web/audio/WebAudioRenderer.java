@@ -550,7 +550,8 @@ public class WebAudioRenderer implements AudioRenderer {
             if (stream == null) {
                 return 0;
             }
-            float time = (float) stream.playedFrames / stream.data.getSampleRate();
+            double frames = stream.playedFrames + WebBinds.getPlayedFramesInQueue(ctxId, channel);
+            float time = (float) (frames / stream.data.getSampleRate());
             float length = stream.data.getDuration();
             return src.isLooping() && length > 0 ? time % length : time;
         }

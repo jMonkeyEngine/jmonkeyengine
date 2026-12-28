@@ -17,7 +17,7 @@ async function checkPlaybackTime(page) {
 
         // Suspend at exact render boundaries. Each sample encodes its position in seconds.
         const rate = 16384;
-        const ctx = new OfflineAudioContext(1, 2 * rate, rate);
+        const ctx = new OfflineAudioContext(1, 3 * rate, rate);
         const original = window.AudioContext;
         window.AudioContext = function () { return ctx; };
         audio.createAudioContext(rate, 1);
@@ -54,12 +54,41 @@ async function checkPlaybackTime(page) {
         await renderTo(1.125);
         audio.pauseAudioSource(1, 3);
         positions.push(time());
+
+        // Stream four quarter-second chunks at a different sample rate from the context.
+        const streamRate = 32000;
+        const chunk = [new Float32Array(streamRate / 4)];
+        let completed = 0;
+        audio.addAudioChunkListener((context, source, frames) => completed += frames);
+        const streamFrames = () => Math.round(completed + audio.getPlayedFramesInQueue(1, 4));
+        audio.createAudioSource(1, 4, true);
+        audio.playAudioSource(1, 4);
+        for (let i = 0; i < 3; i++) audio.queueAudioChunk(1, 4, chunk, streamRate);
+        await renderTo(1.25);
+        const frames = [streamFrames()];
+        audio.queueAudioChunk(1, 4, chunk, streamRate);
+        frames.push(streamFrames());
+        await renderTo(1.375);
+        frames.push(streamFrames());
+        audio.pauseAudioSource(1, 4);
+        await renderTo(1.5);
+        frames.push(streamFrames());
+        audio.playAudioSource(1, 4);
+        await renderTo(1.75);
+        frames.push(streamFrames());
+        audio.setAudioPitch(1, 4, 2);
+        await renderTo(1.875);
+        frames.push(streamFrames());
+        await renderTo(2.5);
+        frames.push(streamFrames());
         await ctx.resume();
         const samples = (await rendered).getChannelData(0);
-        return { positions, resumedSample: samples[0.75 * rate] };
+        return { positions, resumedSample: samples[0.75 * rate], frames };
     });
     assert.deepEqual(result.positions, [0, 0.125, 0.75, 0.75, 0.25, 0.5]);
     assert.equal(result.resumedSample, 0.75);
+    // Each start, resume or pitch change schedules playback 15 ms ahead.
+    assert.deepEqual(result.frames, [0, 0, 3520, 3520, 11040, 18080, 32000]);
 }
 
 async function checkExample(name, useBackLink) {

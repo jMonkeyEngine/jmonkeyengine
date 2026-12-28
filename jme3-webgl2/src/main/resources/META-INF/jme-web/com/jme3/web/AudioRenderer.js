@@ -246,10 +246,34 @@ function scheduleStream(ctxId, srcId, ctx, src) {
     drainStream(ctxId, srcId, src);
 }
 
+function chunkOffset(chunk, now, pitch) {
+    if (!chunk.node) return chunk.offset;
+    const elapsed = Math.max(0, now - chunk.start) * pitch;
+    return Math.min(chunk.buffer.duration, chunk.offset + elapsed);
+}
+
+export function getPlayedFramesInQueue(ctxId, srcId) {
+    const ctx = instances[ctxId];
+    const src = ctx?.jme.sources[srcId];
+    if (!src?.stream) return 0;
+    const now = ctx.currentTime;
+    let frames = 0;
+    // A chunk can finish before its ended callback removes it and credits its frames to Java.
+    for (const chunk of src.stream.chunks) {
+        const offset = chunkOffset(chunk, now, src.pitch);
+        if (offset < chunk.buffer.duration) {
+            return frames + offset * chunk.buffer.sampleRate;
+        }
+        frames += chunk.buffer.length;
+    }
+    return frames;
+}
+
 function suspendStream(ctxId, srcId, ctx, src) {
     const stream = src.stream;
+    const now = ctx.currentTime;
     for (const chunk of stream.chunks) {
-        if (chunk.node) chunk.offset += Math.max(0, ctx.currentTime - chunk.start) * src.pitch;
+        chunk.offset = chunkOffset(chunk, now, src.pitch);
     }
     discardStreamNodes(stream);
     stream.chunks = stream.chunks.filter(chunk => {

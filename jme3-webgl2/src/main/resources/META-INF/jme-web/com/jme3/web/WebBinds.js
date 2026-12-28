@@ -155,7 +155,7 @@ export const setGamepadRumble = (gamepadIndex, amountHigh, amountLow, durationMi
 };
 
 // audio
-export { getAudioPlaybackTime } from "./AudioRenderer.js";
+export { getAudioPlaybackTime, getPlayedFramesInQueue } from "./AudioRenderer.js";
 
 export const addAudioEndListener = fun => {
     Binds.addEventListener("audioSourceEnded", fun);

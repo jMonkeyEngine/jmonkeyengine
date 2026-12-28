@@ -261,6 +261,17 @@ public final class WebBinds implements JSObject {
     @JSModule("./com/jme3/web/WebBinds.js")
     public static native float getAudioPlaybackTime(int ctxId, int srcId);
 
+    /**
+     * Gets the playback progress of stream chunks still in the Web Audio queue.
+     *
+     * @param ctxId the audio context ID
+     * @param srcId the source ID
+     * @return the number of source frames played but not yet reported by the chunk listener
+     */
+    @JSTopLevel
+    @JSModule("./com/jme3/web/WebBinds.js")
+    public static native double getPlayedFramesInQueue(int ctxId, int srcId);
+
     @JSTopLevel
     @JSModule("./com/jme3/web/WebBinds.js")
     static native void getAudioPlaybackRateAsync(int ctxId, int srcId, JSConsumer<JSNumber> resolve,
