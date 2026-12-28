@@ -8,6 +8,7 @@ jmh = "1.37"
 lwjgl3 = "3.4.3"
 angle = "2026-05-09"
 libjglios = "0.11"
+mokavm = "0.18.3"
 saferalloc = "0.0.12"
 native-bootstrap = "0.1.6"
 nifty = "1.4.3"
@@ -65,6 +66,9 @@ lwjgl3-opengl   = { module = "org.lwjgl:lwjgl-opengl",   version.ref = "lwjgl3" 
 lwjgl3-sdl      = { module = "org.lwjgl:lwjgl-sdl",      version.ref = "lwjgl3" }
 lwjgl3-opengles = { module = "org.lwjgl:lwjgl-opengles", version.ref = "lwjgl3" }
 lwjgl3-egl   = { module = "org.lwjgl:lwjgl-egl", version.ref = "lwjgl3" }
+
+mokavm-core = { module = "org.ngengine:mokavm-core", version.ref = "mokavm" }
+mokavm-jso-apis = { module = "org.ngengine:mokavm-jso-apis", version.ref = "mokavm" }
 
 mokito-core = "org.mockito:mockito-core:5.24.0"
 mokito-junit-jupiter = "org.mockito:mockito-junit-jupiter:5.24.0"

@@ -1,0 +1,16 @@
+// The compiler exposes the virtual file system interfaces in its Java 17 core jar.
+// Use them only when compiling the backend. The Wasm runtime supplies the implementation.
+configurations {
+    webFileSystemApi {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    api project(':jme3-core')
+    runtimeOnly project(':jme3-plugins')
+    implementation libs.mokavm.jso.apis
+    webFileSystemApi libs.mokavm.core
+    compileOnly files(configurations.webFileSystemApi)
+}
