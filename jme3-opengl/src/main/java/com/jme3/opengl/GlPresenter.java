@@ -136,6 +136,11 @@ public class GlPresenter implements Presenter {
         }
     }
 
+    /**
+     * Returns the frame scheduler the presenter belongs to.
+     *
+     * @return frame scheduler
+     */
     public FrameScheduler getScheduler() {
         return scheduler;
     }

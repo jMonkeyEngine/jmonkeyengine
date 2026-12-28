@@ -8,12 +8,22 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.LongFunction;
 
+/**
+ * Chain of Vulkan structs linked through their {@code pNext} pointers, such as feature structs,
+ * each reachable by its type. A chain may hold only one struct of each type, and the most recently
+ * added struct is the head.
+ */
 public class PNextChain {
 
     private final Queue<LongFunction<? extends Struct>> contructors = new LinkedList<>();
     private final Map<Class, Struct> chain = new HashMap<>();
     private Struct head;
 
+    /**
+     * Creates a new chain with newly constructed structs of the same types, in the same order.
+     *
+     * @return new chain
+     */
     public PNextChain copyStructure() {
         PNextChain copy = new PNextChain();
         for (LongFunction<? extends Struct> c : contructors) {
@@ -22,6 +32,15 @@ public class PNextChain {
         return copy;
     }
 
+    /**
+     * Adds a struct at the head of the chain.
+     *
+     * @param <T> struct type
+     * @param constructor creates the struct, given the address of the current head as its {@code
+     *     pNext}
+     * @return added struct
+     * @throws IllegalArgumentException if the chain already has a struct of the same type
+     */
     public <T extends Struct> T add(LongFunction<T> constructor) {
         contructors.add(constructor);
         T s;
@@ -32,35 +51,77 @@ public class PNextChain {
         return s;
     }
 
+    /**
+     * Returns the struct of a type.
+     *
+     * @param <T> struct type
+     * @param type struct class
+     * @return struct, or null if the chain has none
+     */
     @SuppressWarnings("unchecked")
     public <T extends Struct> T get(Class<T> type) {
         return (T)chain.get(type);
     }
 
+    /**
+     * Applies a function to the struct of a type, if present.
+     *
+     * @param <T> result type
+     * @param <S> struct type
+     * @param type struct class
+     * @param def result if the chain has no such struct
+     * @param onExists computes the result from the struct
+     * @return result
+     */
     @SuppressWarnings("unchecked")
     public <T, S extends Struct> T get(Class<S> type, T def, Function<S, T> onExists) {
         Struct s = chain.get(type);
         return s != null ? onExists.apply((S)s) : def;
     }
 
+    /**
+     * Passes the struct of a type to a consumer, if present.
+     *
+     * @param <T> struct type
+     * @param type struct class
+     * @param onExists receives the struct
+     */
     @SuppressWarnings("unchecked")
     public <T extends Struct> void get(Class<T> type, Consumer<T> onExists) {
         Struct s = chain.get(type);
         if (s != null) onExists.accept((T)s);
     }
 
+    /**
+     * Returns the head of the chain.
+     *
+     * @return head struct, or null if empty
+     */
     public Struct getHead() {
         return head;
     }
 
+    /**
+     * Returns the number of structs.
+     *
+     * @return struct count
+     */
     public int size() {
         return chain.size();
     }
 
+    /**
+     * Tests whether the chain is empty.
+     *
+     * @return true if empty
+     */
     public boolean isEmpty() {
         return chain.isEmpty();
     }
 
+    /**
+     * Frees every struct and clears the chain.
+     */
     public void free() {
         for (Struct s : chain.values()) {
             s.free();
@@ -68,12 +129,20 @@ public class PNextChain {
         clear();
     }
 
+    /**
+     * Clears the chain without freeing its structs.
+     */
     public void clear() {
         chain.clear();
         contructors.clear();
         head = null;
     }
 
+    /**
+     * Returns a read-only view of the chain.
+     *
+     * @return read-only chain
+     */
     public PNextChain getReadOnly() {
         return new ReadOnlyChain(this);
     }

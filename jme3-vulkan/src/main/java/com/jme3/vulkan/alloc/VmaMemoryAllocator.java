@@ -34,8 +34,19 @@ import java.util.Set;
 import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.util.vma.Vma.*;
 
+/**
+ * {@link MemoryAllocator} backed by the Vulkan Memory Allocator (VMA), which suballocates buffers
+ * and images from larger device memory blocks. Destroyed along with its device.
+ */
 public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
 
+    /**
+     * Requests the optional device extensions VMA can make use of, such as memory budget and buffer
+     * device address.
+     *
+     * @param d device builder
+     * @param weightPerExtension weight of devices for each supported extension
+     */
     public static void addExtensions(LogicalDevice.Builder d, float weightPerExtension) {
         d.addOptionalExtension(EXTMemoryBudget.VK_EXT_MEMORY_BUDGET_EXTENSION_NAME, weightPerExtension);
         d.addOptionalExtension(KHRBindMemory2.VK_KHR_BIND_MEMORY_2_EXTENSION_NAME, weightPerExtension);
@@ -51,6 +62,11 @@ public class VmaMemoryAllocator implements MemoryAllocator, Destructable {
     private final long allocator;
     private final ResourceLifecycle lifecycle;
 
+    /**
+     * Creates an allocator, using the extensions enabled on the device.
+     *
+     * @param device logical device
+     */
     public VmaMemoryAllocator(LogicalDevice<?> device) {
         this.device = device;
         try (MemoryStack stack = MemoryStack.stackPush()) {

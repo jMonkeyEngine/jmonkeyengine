@@ -20,6 +20,11 @@ public class Gl3CommandBuffer extends GlCommandBuffer {
 
     private final Gl3Engine engine3;
 
+    /**
+     * Creates a command buffer.
+     *
+     * @param pool pool of a {@link Gl3Engine}
+     */
     protected Gl3CommandBuffer(GlCommandPool pool) {
         super(pool);
         this.engine3 = (Gl3Engine)pool.getEngine();

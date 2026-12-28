@@ -38,10 +38,21 @@ public class VulkanTimelineSemaphore implements TimelineSemaphore {
     private final NativeState state = new NativeState();
     private long payload;
 
+    /**
+     * Creates a semaphore with a payload of 0.
+     *
+     * @param device logical device
+     */
     public VulkanTimelineSemaphore(LogicalDevice<?> device) {
         this(device, 0);
     }
 
+    /**
+     * Creates a semaphore.
+     *
+     * @param device logical device
+     * @param payload initial payload
+     */
     public VulkanTimelineSemaphore(LogicalDevice<?> device, long payload) {
         this.device = device;
         this.payload = payload;
@@ -79,6 +90,11 @@ public class VulkanTimelineSemaphore implements TimelineSemaphore {
         return payload;
     }
 
+    /**
+     * Returns the device of the semaphore.
+     *
+     * @return logical device
+     */
     public LogicalDevice<?> getDevice() {
         return device;
     }
@@ -102,6 +118,12 @@ public class VulkanTimelineSemaphore implements TimelineSemaphore {
         }
     }
 
+    /**
+     * Queries the payload the device has reached.
+     *
+     * @param stack memory stack to allocate on
+     * @return current payload
+     */
     public long getNativePayload(MemoryStack stack) {
         LongBuffer buf = stack.mallocLong(1);
         getNativePayload(buf);
@@ -109,6 +131,9 @@ public class VulkanTimelineSemaphore implements TimelineSemaphore {
     }
 
     /**
+     * Queries the payload the device has reached into a buffer.
+     *
+     * @param buffer buffer to write the payload to
      * @throws IllegalStateException if the semaphore is destroyed
      */
     public void getNativePayload(LongBuffer buffer) {

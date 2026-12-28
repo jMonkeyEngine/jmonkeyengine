@@ -37,6 +37,8 @@ public class SdlGlWindow extends SdlDisplayWindow implements GlWindow {
     }
 
     /**
+     * Creates a window.
+     *
      * @param allowLegacy whether to fall back to an OpenGL 2.1 context when the driver offers no
      *                    OpenGL 3.3 core profile context
      */

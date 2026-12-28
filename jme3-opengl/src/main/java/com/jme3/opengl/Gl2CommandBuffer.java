@@ -23,6 +23,11 @@ public class Gl2CommandBuffer extends GlCommandBuffer {
     private static final Logger LOGGER = Logger.getLogger(Gl2CommandBuffer.class.getName());
     private static boolean warnedRestart = false;
 
+    /**
+     * Creates a command buffer.
+     *
+     * @param pool pool of a {@link Gl2Engine}
+     */
     protected Gl2CommandBuffer(GlCommandPool pool) {
         super(pool);
     }

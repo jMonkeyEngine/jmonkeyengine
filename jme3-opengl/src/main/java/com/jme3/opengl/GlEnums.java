@@ -33,6 +33,7 @@ public final class GlEnums {
         public final int internal;
         /** Pixel format and type of transfers; 0 for compressed formats. */
         public final int format, type;
+        /** Whether the format is compressed. */
         public final boolean compressed;
 
         TexFormat(int internal, int format, int type) {
@@ -52,6 +53,8 @@ public final class GlEnums {
     }
 
     /**
+     * Converts a format to OpenGL texture formats.
+     *
      * @param f engine format
      * @return OpenGL storage and transfer formats of {@code f}
      * @throws UnsupportedOperationException if OpenGL has no equivalent
@@ -111,6 +114,8 @@ public final class GlEnums {
     }
 
     /**
+     * Tests whether a format can be a texture.
+     *
      * @param f engine format
      * @param caps context capabilities
      * @return true if textures of {@code f} can be created in the context
@@ -168,7 +173,9 @@ public final class GlEnums {
      */
     public static final class AttribFormat {
 
+        /** Component count, and OpenGL component type. */
         public final int size, type;
+        /** Whether integer components are normalized, and whether they are read as integers. */
         public final boolean normalized, integer;
 
         AttribFormat(int size, int type, boolean normalized, boolean integer) {
@@ -181,8 +188,11 @@ public final class GlEnums {
     }
 
     /**
+     * Converts a format to a vertex attribute layout.
+     *
      * @param f vertex attribute format
      * @return OpenGL attribute layout of {@code f}
+     * @throws UnsupportedOperationException if the format cannot be a vertex attribute
      */
     public static AttribFormat attribFormat(Format f) {
         if (f.isCompressed() || !f.getAspects().isColor() || f.getComponents() == 0
@@ -225,6 +235,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts a comparison operation.
+     *
+     * @param op comparison operation
+     * @return OpenGL comparison function
+     */
     public static int compareOp(CompareOp op) {
         switch (op) {
             case Never: return GL_NEVER;
@@ -238,6 +254,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts a stencil operation.
+     *
+     * @param op stencil operation
+     * @return OpenGL stencil operation
+     */
     public static int stencilOp(StencilOp op) {
         switch (op) {
             case Zero: return GL_ZERO;
@@ -251,6 +273,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts a blend factor.
+     *
+     * @param f blend factor
+     * @return OpenGL blend factor
+     */
     public static int blendFactor(BlendFactor f) {
         switch (f) {
             case Zero: return GL_ZERO;
@@ -276,6 +304,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts a blend operation.
+     *
+     * @param op blend operation
+     * @return OpenGL blend equation
+     */
     public static int blendOp(BlendOp op) {
         switch (op) {
             case Subtract: return GL_FUNC_SUBTRACT;
@@ -286,6 +320,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts a logic operation.
+     *
+     * @param op logic operation
+     * @return OpenGL logic operation
+     */
     public static int logicOp(LogicOp op) {
         switch (op) {
             case Clear: return GL_CLEAR;
@@ -308,6 +348,9 @@ public final class GlEnums {
     }
 
     /**
+     * Converts a cull mode.
+     *
+     * @param mode cull mode
      * @return the face to cull, or 0 if culling is disabled
      */
     public static int cullFace(CullMode mode) {
@@ -319,6 +362,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts a polygon mode.
+     *
+     * @param mode polygon mode
+     * @return OpenGL polygon mode
+     */
     public static int polygonMode(PolygonMode mode) {
         switch (mode) {
             case Line: return GL_LINE;
@@ -327,6 +376,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts an address mode.
+     *
+     * @param mode address mode
+     * @return OpenGL wrap mode
+     */
     public static int wrap(AddressMode mode) {
         switch (mode) {
             case Repeat: return GL_REPEAT;
@@ -336,6 +391,14 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts filters to an OpenGL minification filter.
+     *
+     * @param filter texel filter
+     * @param mipmap mipmap filter
+     * @param mipmapped whether the texture has mipmaps
+     * @return OpenGL minification filter
+     */
     public static int minFilter(FilterMode filter, MipmapMode mipmap, boolean mipmapped) {
         boolean linear = filter == FilterMode.Linear;
         if (!mipmapped) {
@@ -347,10 +410,22 @@ public final class GlEnums {
         return linear ? GL_LINEAR_MIPMAP_NEAREST : GL_NEAREST_MIPMAP_NEAREST;
     }
 
+    /**
+     * Converts a filter to an OpenGL magnification filter.
+     *
+     * @param filter texel filter
+     * @return OpenGL magnification filter
+     */
     public static int magFilter(FilterMode filter) {
         return filter == FilterMode.Linear ? GL_LINEAR : GL_NEAREST;
     }
 
+    /**
+     * Converts a border color.
+     *
+     * @param color border color
+     * @return color as four floats
+     */
     public static float[] borderColor(BorderColor color) {
         switch (color) {
             case FloatOpaqueBlack:
@@ -361,6 +436,13 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts a swizzle component.
+     *
+     * @param c swizzle component
+     * @param identity OpenGL channel used for the identity component
+     * @return OpenGL swizzle value
+     */
     public static int swizzle(ColorSwizzle.Component c, int identity) {
         switch (c) {
             case R: return GL_RED;
@@ -373,6 +455,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts a topology.
+     *
+     * @param t primitive topology
+     * @return OpenGL primitive mode
+     */
     public static int topology(Topology t) {
         switch (t) {
             case LineList: return GL_LINES;
@@ -390,6 +478,12 @@ public final class GlEnums {
         }
     }
 
+    /**
+     * Converts an index type.
+     *
+     * @param type index type
+     * @return OpenGL index type
+     */
     public static int indexType(IndexType type) {
         switch (type) {
             case UInt8: return GL_UNSIGNED_BYTE;
@@ -399,6 +493,8 @@ public final class GlEnums {
     }
 
     /**
+     * Returns the texture target for a view.
+     *
      * @param type view type
      * @param samples samples per texel of the viewed image
      * @return texture target of a view of {@code type}
@@ -421,10 +517,28 @@ public final class GlEnums {
      */
     public interface ParamTarget {
 
+        /**
+         * Sets an integer parameter.
+         *
+         * @param pname parameter name
+         * @param value value
+         */
         void parameter(int pname, int value);
 
+        /**
+         * Sets a float parameter.
+         *
+         * @param pname parameter name
+         * @param value value
+         */
         void parameter(int pname, float value);
 
+        /**
+         * Sets a float vector parameter.
+         *
+         * @param pname parameter name
+         * @param value values
+         */
         void parameter(int pname, float[] value);
 
     }
@@ -462,6 +576,8 @@ public final class GlEnums {
     }
 
     /**
+     * Tests whether an attachment blends.
+     *
      * @param blend blend state of a color attachment
      * @return true if it blends
      */

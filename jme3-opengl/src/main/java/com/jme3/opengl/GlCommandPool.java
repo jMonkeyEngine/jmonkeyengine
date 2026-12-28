@@ -64,6 +64,11 @@ public class GlCommandPool implements CommandPool {
         return flags;
     }
 
+    /**
+     * Returns the engine the pool belongs to.
+     *
+     * @return engine
+     */
     public GlEngine getEngine() {
         return engine;
     }

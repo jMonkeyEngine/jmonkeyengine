@@ -73,6 +73,11 @@ import java.util.logging.Logger;
  */
 public abstract class GlTexture extends AbstractImageView implements Texture, CloneableSmartAsset, Savable, Cloneable {
 
+    /**
+     * Legacy texture types.
+     *
+     * @deprecated superseded by {@link ImageView.Type}
+     */
     @Deprecated
     public enum Type {
 
@@ -98,6 +103,11 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
         CubeMap;
     }
 
+    /**
+     * Legacy minification filters, combining the texel filter and the mipmap filter.
+     *
+     * @deprecated superseded by {@link FilterMode} and {@link MipmapMode}
+     */
     @Deprecated
     public enum MinFilter {
 
@@ -165,10 +175,22 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
             this.usesMipMapLevels = usesMipMapLevels;
         }
 
+        /**
+         * Tests whether the filter samples mip levels.
+         *
+         * @return true if mip levels are used
+         */
         public boolean usesMipMapLevels() {
             return usesMipMapLevels;
         }
 
+        /**
+         * Converts sampler filters to a legacy minification filter.
+         *
+         * @param filter texel filter
+         * @param mipmap mipmap filter
+         * @return matching legacy filter
+         */
         public static MinFilter of(FilterMode filter, MipmapMode mipmap) {
             if (filter == FilterMode.Linear) {
                 if (mipmap == MipmapMode.Linear) return Trilinear;
@@ -182,6 +204,11 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
 
     }
 
+    /**
+     * Legacy magnification filters.
+     *
+     * @deprecated superseded by {@link FilterMode}
+     */
     @Deprecated
     public enum MagFilter {
 
@@ -203,6 +230,12 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
          */
         Bilinear;
 
+        /**
+         * Converts a sampler filter to a legacy magnification filter.
+         *
+         * @param filter texel filter
+         * @return matching legacy filter
+         */
         public static MagFilter of(FilterMode filter) {
             if (filter == FilterMode.Linear) return Bilinear;
             else return Nearest;
@@ -210,6 +243,11 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
 
     }
 
+    /**
+     * Legacy texture wrap modes.
+     *
+     * @deprecated superseded by {@link AddressMode}
+     */
     @Deprecated
     public enum WrapMode {
         /**
@@ -287,6 +325,12 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
         @Deprecated
         MirrorEdgeClamp;
 
+        /**
+         * Converts an address mode to a legacy wrap mode.
+         *
+         * @param address address mode
+         * @return matching legacy wrap mode
+         */
         public static WrapMode of(AddressMode address) {
             if (address == AddressMode.Repeat) return Repeat;
             else if (address == AddressMode.MirroredRepeat) return MirroredRepeat;
@@ -296,6 +340,9 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
 
     }
 
+    /**
+     * Texture coordinate axes for wrap modes.
+     */
     public enum WrapAxis {
         /**
          * S wrapping (u or "horizontal" wrap)
@@ -382,6 +429,8 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
     }
 
     /**
+     * Returns the minification filter.
+     *
      * @return the MinificationFilterMode of this texture.
      */
     public MinFilter getMinFilter() {
@@ -389,6 +438,8 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
     }
 
     /**
+     * Sets the minification filter.
+     *
      * @param minificationFilter
      *            the new MinificationFilterMode for this texture.
      * @throws IllegalArgumentException
@@ -406,6 +457,8 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
     }
 
     /**
+     * Returns the magnification filter.
+     *
      * @return the MagnificationFilterMode of this texture.
      */
     public MagFilter getMagFilter() {
@@ -413,6 +466,8 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
     }
 
     /**
+     * Sets the magnification filter.
+     *
      * @param magnificationFilter
      *            the new MagnificationFilter for this texture.
      * @throws IllegalArgumentException
@@ -427,6 +482,8 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
     }
 
     /**
+     * Returns the shadow compare mode.
+     *
      * @return The ShadowCompareMode of this texture.
      * @see ShadowCompareMode
      */
@@ -435,6 +492,8 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
     }
 
     /**
+     * Sets the shadow compare mode.
+     *
      * @param compareMode
      *            the new ShadowCompareMode for this texture.
      * @throws IllegalArgumentException
@@ -551,19 +610,54 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
         super.destroy();
     }
 
+    /**
+     * Creates a texture viewing all of an image, with the view type matching the image.
+     *
+     * @param image image to view
+     * @param name name of the texture, or null
+     */
     public GlTexture(GlImage image, String name) {
         this(image, ImageView.Type.of(image), name);
     }
 
+    /**
+     * Creates a texture viewing all of an image.
+     *
+     * @param image image to view
+     * @param type view type
+     * @param name name of the texture, or null
+     */
     public GlTexture(GlImage image, ImageView.Type type, String name) {
         this(image, type, image.getFormat().getAspects().getImageAspect(), name);
     }
 
+    /**
+     * Creates a texture viewing all mip levels and layers of some aspects of an image.
+     *
+     * @param image image to view
+     * @param type view type
+     * @param aspects aspects to view
+     * @param name name of the texture, or null
+     */
     public GlTexture(GlImage image, ImageView.Type type, Flag<GpuImage.Aspect> aspects, String name) {
         this(image, type, image.getFormat(), ColorSwizzle.NORMAL, aspects,
                 0, image.getMipLevels(), 0, image.getArrayLayers(), name);
     }
 
+    /**
+     * Creates a texture viewing part of an image.
+     *
+     * @param image image to view
+     * @param type view type
+     * @param format format to view the image as
+     * @param swizzle component swizzle
+     * @param aspects aspects to view
+     * @param baseMipLevel first mip level
+     * @param mipLevels number of mip levels
+     * @param baseArrayLayer first array layer
+     * @param arrayLayers number of array layers
+     * @param name name of the texture, or null
+     */
     public GlTexture(GlImage image, ImageView.Type type, Format format, ColorSwizzle swizzle, Flag<GpuImage.Aspect> aspects, int baseMipLevel, int mipLevels, int baseArrayLayer, int arrayLayers, String name) {
         super(image, type, format, swizzle, aspects, baseMipLevel, mipLevels, baseArrayLayer, arrayLayers);
         this.name = name;
@@ -571,15 +665,27 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
         register(() -> {});
     }
 
+    /**
+     * Returns the name of the texture.
+     *
+     * @return name, or null
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Sets the name of the texture.
+     *
+     * @param name name, or null
+     */
     public void setName(String name) {
         this.name = name;
     }
 
     /**
+     * Returns the anisotropic filtering level.
+     *
      * @return the anisotropic filtering level for this texture. Default value
      * is 0 (use value from config),
      * 1 means 1x (no anisotropy), 2 means x2, 4 is x4, etc.
@@ -589,6 +695,8 @@ public abstract class GlTexture extends AbstractImageView implements Texture, Cl
     }
 
     /**
+     * Sets the anisotropic filtering level; negative values are clamped to 0.
+     *
      * @param level
      *            the anisotropic filtering level for this texture.
      */

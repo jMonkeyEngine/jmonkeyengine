@@ -112,6 +112,9 @@ public class DDSLoader implements AssetLoader {
     private int redMask, greenMask, blueMask, alphaMask;
     private DataInput in;
 
+    /**
+     * Creates a loader.
+     */
     public DDSLoader() {
     }
 
@@ -130,6 +133,13 @@ public class DDSLoader implements AssetLoader {
         }
     }
 
+    /**
+     * Loads a DDS image from a stream.
+     *
+     * @param stream stream to read
+     * @return loaded image, in the sRGB color space
+     * @throws IOException if reading fails or the data is not a valid DDS image
+     */
     public GlImage load(InputStream stream) throws IOException {
         in = new LittleEndien(stream);
         loadHeader();

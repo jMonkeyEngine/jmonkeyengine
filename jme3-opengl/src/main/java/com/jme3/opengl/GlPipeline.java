@@ -93,10 +93,20 @@ public class GlPipeline implements Pipeline {
         return ShaderStage.Vertex;
     }
 
+    /**
+     * Returns the key the pipeline was created from.
+     *
+     * @return pipeline key
+     */
     public PipelineKey getKey() {
         return key;
     }
 
+    /**
+     * Returns the layout of the pipeline.
+     *
+     * @return pipeline layout
+     */
     public GlPipelineLayout getGlLayout() {
         return layout;
     }

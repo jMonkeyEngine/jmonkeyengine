@@ -72,7 +72,9 @@ public abstract class GlEngine implements Engine {
     private static final Logger LOGGER = Logger.getLogger(GlEngine.class.getName());
     private static final AtomicLong IDS = new AtomicLong(1L << 32);
 
+    /** Capabilities of the engine's context. */
     protected final GlCaps caps;
+    /** Tracked state of the engine's context. */
     protected final GlState state;
     private final Thread glThread;
     private final java.util.Queue<Runnable> glTasks = new ConcurrentLinkedQueue<>();
@@ -84,6 +86,11 @@ public abstract class GlEngine implements Engine {
     private DescriptorPlaceholders placeholders;
     private boolean checkErrors = false;
 
+    /**
+     * Creates an engine for the context current on this thread.
+     *
+     * @param caps capabilities of the context
+     */
     protected GlEngine(GlCaps caps) {
         this.caps = caps;
         this.state = new GlState(caps);
@@ -141,6 +148,8 @@ public abstract class GlEngine implements Engine {
     \*-----------------*/
 
     /**
+     * Tests whether this is the context's thread.
+     *
      * @return true if called on the thread the engine's context is current on
      */
     public boolean isGlThread() {
@@ -148,6 +157,8 @@ public abstract class GlEngine implements Engine {
     }
 
     /**
+     * Checks that this is the context's thread.
+     *
      * @throws IllegalStateException if not called on the context's thread
      */
     public void checkGlThread() {
@@ -187,6 +198,8 @@ public abstract class GlEngine implements Engine {
     }
 
     /**
+     * Sets whether to check for errors after each command.
+     *
      * @param checkErrors whether to check for OpenGL errors after every executed command, which
      *                    is slow but finds the failing command
      */
@@ -213,6 +226,8 @@ public abstract class GlEngine implements Engine {
     \*----------*/
 
     /**
+     * Allocates a synthetic handle.
+     *
      * @return a unique handle for objects that have no OpenGL name, beyond the range of names
      */
     public static long nextSyntheticHandle() {
@@ -228,6 +243,8 @@ public abstract class GlEngine implements Engine {
     }
 
     /**
+     * Finds a buffer by name.
+     *
      * @param handle OpenGL buffer name, as given by {@link GpuBuffer#getHandle()}
      * @return the engine's buffer of that name, or null
      */
@@ -241,6 +258,7 @@ public abstract class GlEngine implements Engine {
      */
     public static final class TextureRef {
 
+        /** Texture target, internal format and mip level count. */
         public final int target, internalFormat, levels;
 
         TextureRef(int target, int internalFormat, int levels) {
@@ -260,6 +278,8 @@ public abstract class GlEngine implements Engine {
     }
 
     /**
+     * Finds a texture by name.
+     *
      * @param name OpenGL texture name
      * @return what the texture is, or null if the engine did not create it
      */
@@ -276,6 +296,8 @@ public abstract class GlEngine implements Engine {
     }
 
     /**
+     * Finds a sampler by handle.
+     *
      * @param handle handle of a sampler created by {@link #createSampler(SamplerInfo)}
      * @return the sampler, or null
      */
@@ -294,6 +316,10 @@ public abstract class GlEngine implements Engine {
     }
 
     /**
+     * Tests whether buffers keep a host copy.
+     *
+     * @param type buffer type
+     * @param roles roles of the buffer
      * @return whether buffers of {@code type} keep a host copy of their contents
      */
     protected abstract boolean hasHostShadow(BufferType type, Flag<GpuBuffer.Role> roles);
@@ -445,40 +471,68 @@ public abstract class GlEngine implements Engine {
     \*----------------*/
 
     /**
+     * Returns the GLSL target version.
+     *
      * @return GLSL version shaders are cross compiled to
      */
     public abstract int getGlslVersion();
 
     /**
+     * Tests whether uniform buffers are emulated with plain uniforms.
+     *
      * @return true if uniform buffers are emitted as plain uniforms, uploaded from the buffers'
      * host copies for each draw, instead of OpenGL uniform buffers
      */
     public abstract boolean isPlainUniformBuffers();
 
     /**
+     * Tests whether sampler objects are used.
+     *
      * @return true if textures are sampled through sampler objects, instead of through the
      * texture's own parameters
      */
     public abstract boolean isSamplerObjects();
 
     /**
+     * Returns the scratch buffer target.
+     *
      * @return target to bind buffers to for uploads and downloads, which must not change vertex
      * array state
      */
     public abstract int getScratchBufferTarget();
 
+    /**
+     * Returns the capabilities of the context.
+     *
+     * @return capabilities
+     */
     public GlCaps getCaps() {
         return caps;
     }
 
+    /**
+     * Returns the tracked state of the context.
+     *
+     * @return context state
+     */
     public GlState getState() {
         return state;
     }
 
+    /**
+     * Returns the framebuffer cache.
+     *
+     * @return framebuffers
+     */
     public GlFramebuffers getFramebuffers() {
         return framebuffers;
     }
 
+    /**
+     * Returns the engine's resource lifecycle.
+     *
+     * @return resource lifecycle
+     */
     public ResourceLifecycle getLifecycle() {
         return lifecycle;
     }

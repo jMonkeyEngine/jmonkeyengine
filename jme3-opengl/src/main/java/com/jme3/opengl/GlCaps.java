@@ -34,62 +34,118 @@ public final class GlCaps {
     public final int version;
     /** Highest GLSL version the context compiles, in the {@code #version} form (for example 330). */
     public final int glslVersion;
+    /** Vendor, renderer and version strings reported by the context. */
     public final String vendor, renderer, versionString;
+    /** Whether the context is a core profile without compatibility. */
     public final boolean coreProfile;
 
+    /** Whether the context supports framebuffer objects (GL 3.0 or ARB_framebuffer_object). */
     public final boolean framebufferObject;
+    /** Whether the context supports framebuffer blits. */
     public final boolean framebufferBlit;
+    /** Whether the context supports multisampled renderbuffers. */
     public final boolean framebufferMultisample;
+    /** Whether the context supports sRGB framebuffers. */
     public final boolean framebufferSrgb;
+    /** Whether the context supports vertex array objects. */
     public final boolean vertexArrayObject;
+    /** Whether the context supports instanced drawing and instanced attributes. */
     public final boolean instancing;
+    /** Whether the context supports uniform buffer objects. */
     public final boolean uniformBuffers;
+    /** Whether the context supports buffer-to-buffer copies. */
     public final boolean copyBuffer;
+    /** Whether the context supports sampler objects. */
     public final boolean samplerObjects;
+    /** Whether the context supports immutable texture storage. */
     public final boolean textureStorage;
+    /** Whether the context supports texture views. */
     public final boolean textureView;
+    /** Whether the context supports multisampled textures. */
     public final boolean textureMultisample;
+    /** Whether the context supports array textures. */
     public final boolean textureArray;
+    /** Whether the context supports cube map array textures. */
     public final boolean textureCubeArray;
+    /** Whether the context supports seamless cube map filtering. */
     public final boolean seamlessCubeMap;
+    /** Whether the context supports integer texture formats. */
     public final boolean integerTextures;
+    /** Whether the context supports floating point texture formats. */
     public final boolean floatTextures;
+    /** Whether the context supports half float pixel data. */
     public final boolean halfFloatTextures;
+    /** Whether the context supports 32-bit floating point depth. */
     public final boolean depth32F;
+    /** Whether the context supports packed depth-stencil formats. */
     public final boolean packedDepthStencil;
+    /** Whether the context supports S3TC, RGTC, BPTC and ETC2 compressed formats. */
     public final boolean s3tc, rgtc, bptc, etc2;
+    /** Whether the context supports separate vertex attribute formats and bindings. */
     public final boolean vertexAttribBinding;
+    /** Whether the context supports shader storage buffers. */
     public final boolean storageBuffers;
+    /** Whether the context supports image load and store. */
     public final boolean imageLoadStore;
+    /** Whether the context supports clip control. */
     public final boolean clipControl;
+    /** Whether the context supports depth clamping. */
     public final boolean depthClamp;
+    /** Whether the context supports primitive restart with the fixed maximum index. */
     public final boolean primitiveRestartFixedIndex;
+    /** Whether the context supports primitive restart. */
     public final boolean primitiveRestart;
+    /** Whether the context supports geometry shaders. */
     public final boolean geometryShaders;
+    /** Whether the context supports tessellation shaders. */
     public final boolean tessellationShaders;
+    /** Whether the context supports compute shaders. */
     public final boolean computeShaders;
+    /** Whether the context supports fence sync objects. */
     public final boolean fenceSync;
+    /** Whether the context supports anisotropic filtering. */
     public final boolean anisotropicFiltering;
+    /** Whether the context supports multiple draw buffers. */
     public final boolean drawBuffers;
+    /** Whether the context supports separate RGB and alpha blend functions. */
     public final boolean blendFuncSeparate;
+    /** Whether the context supports separate front and back stencil state. */
     public final boolean separateStencil;
+    /** Whether the context supports dual source blending. */
     public final boolean dualSourceBlend;
+    /** Whether the context supports independent blend state per draw buffer. */
     public final boolean independentBlend;
+    /** Whether the context supports image-to-image copies. */
     public final boolean copyImage;
+    /** Whether the context supports multi draw indirect. */
     public final boolean multiDrawIndirect;
 
+    /** Largest texture dimension. */
     public final int maxTextureSize;
+    /** Combined texture image units. */
     public final int maxTextureUnits;
+    /** Vertex attributes. */
     public final int maxVertexAttribs;
+    /** Framebuffer color attachments. */
     public final int maxColorAttachments;
+    /** Largest multisample count. */
     public final int maxSamples;
+    /** Uniform buffer binding points. */
     public final int maxUniformBufferBindings;
+    /** Storage buffer binding points, or 0 if unsupported. */
     public final int maxStorageBufferBindings;
+    /** Image units, or 0 if unsupported. */
     public final int maxImageUnits;
+    /** Required alignment of uniform buffer binding offsets, in bytes. */
     public final int uniformBufferOffsetAlignment;
+    /** Required alignment of storage buffer binding offsets, in bytes. */
     public final int storageBufferOffsetAlignment;
+    /** Largest anisotropy, or 1 if unsupported. */
     public final float maxAnisotropy;
 
+    /**
+     * Queries the capabilities of the current context, which must be current on this thread.
+     */
     public GlCaps() {
         gl = GL.getCapabilities();
         versionString = glGetString(GL_VERSION);
@@ -162,6 +218,8 @@ public final class GlCaps {
     }
 
     /**
+     * Tests the context version.
+     *
      * @param min version, as major * 100 + minor * 10
      * @return true if the context is at least {@code min}
      */

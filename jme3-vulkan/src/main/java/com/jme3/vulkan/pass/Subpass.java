@@ -26,12 +26,27 @@ public class Subpass {
     private final List<AttachmentReference> preserve = new ArrayList<>();
     private AttachmentReference depthStencil;
 
+    /**
+     * Creates a subpass.
+     *
+     * @param pass render pass of the subpass
+     * @param position index of the subpass in its render pass
+     * @param bindPoint pipeline bind point
+     */
     protected Subpass(RenderPass pass, int position, PipelineBindPoint bindPoint) {
         this.pass = pass;
         this.position = position;
         this.bindPoint = bindPoint;
     }
 
+    /**
+     * Creates a copy of a subpass, referring to the corresponding attachments of a new render pass.
+     *
+     * @param pass render pass of the subpass
+     * @param position index of the subpass in its render pass
+     * @param base subpass to copy
+     * @param attachments attachments of the new render pass
+     */
     protected Subpass(RenderPass pass, int position, Subpass base, List<Attachment> attachments) {
         this.pass = pass;
         this.position = position;
@@ -65,6 +80,12 @@ public class Subpass {
         }
     }
 
+    /**
+     * Fills a Vulkan subpass description.
+     *
+     * @param stack memory stack to allocate the attachment references on
+     * @param struct struct to fill
+     */
     public void fillStruct(MemoryStack stack, VkSubpassDescription struct) {
         struct.pipelineBindPoint(bindPoint.getEnum(VulkanEnums.instance));
         if (!color.isEmpty()) {
@@ -85,50 +106,111 @@ public class Subpass {
         }
     }
 
+    /**
+     * Adds a color attachment.
+     *
+     * @param ref attachment reference
+     */
     public void addColorAttachment(AttachmentReference ref) {
         color.add(ref);
     }
 
+    /**
+     * Adds an input attachment.
+     *
+     * @param ref attachment reference
+     */
     public void addInputAttachment(AttachmentReference ref) {
         input.add(ref);
     }
 
+    /**
+     * Adds a resolve attachment.
+     *
+     * @param ref attachment reference
+     */
     public void addResolveAttachment(AttachmentReference ref) {
         resolve.add(ref);
     }
 
+    /**
+     * Adds an attachment whose contents the subpass preserves.
+     *
+     * @param ref attachment reference
+     */
     public void addPreserveAttachment(AttachmentReference ref) {
         resolve.add(ref);
     }
 
+    /**
+     * Sets the depth-stencil attachment.
+     *
+     * @param depthStencil attachment reference, or null for none
+     */
     public void setDepthStencilAttachment(AttachmentReference depthStencil) {
         this.depthStencil = depthStencil;
     }
 
+    /**
+     * Returns the render pass of the subpass.
+     *
+     * @return render pass
+     */
     public RenderPass getPass() {
         return pass;
     }
 
+    /**
+     * Returns the depth-stencil attachment.
+     *
+     * @return attachment reference, or null
+     */
     public AttachmentReference getDepthStencil() {
         return depthStencil;
     }
 
+    /**
+     * Returns the color attachments.
+     *
+     * @return color attachment references
+     */
     public List<AttachmentReference> getColor() {
         return color;
     }
 
+    /**
+     * Returns the input attachments.
+     *
+     * @return input attachment references
+     */
     public List<AttachmentReference> getInput() {
         return input;
     }
 
+    /**
+     * Returns the resolve attachments.
+     *
+     * @return resolve attachment references
+     */
     public List<AttachmentReference> getResolve() {
         return resolve;
     }
 
+    /**
+     * Returns the preserved attachments.
+     *
+     * @return preserved attachment references
+     */
     public List<AttachmentReference> getPreserve() {
         return preserve;
     }
 
+    /**
+     * Creates a Vulkan reference to the depth-stencil attachment.
+     *
+     * @param stack memory stack to allocate on
+     * @return attachment reference struct
+     */
     public VkAttachmentReference getDepthStencil(MemoryStack stack) {
         VkAttachmentReference ref = VkAttachmentReference.calloc(stack);
         depthStencil.fillStruct(ref);
@@ -143,18 +225,42 @@ public class Subpass {
         return att.flip();
     }
 
+    /**
+     * Creates Vulkan references to the color attachments.
+     *
+     * @param stack memory stack to allocate on
+     * @return attachment reference structs
+     */
     public VkAttachmentReference.Buffer getColorReferences(MemoryStack stack) {
         return getReferenceBuffer(stack, color);
     }
 
+    /**
+     * Creates Vulkan references to the input attachments.
+     *
+     * @param stack memory stack to allocate on
+     * @return attachment reference structs
+     */
     public VkAttachmentReference.Buffer getInputReferences(MemoryStack stack) {
         return getReferenceBuffer(stack, input);
     }
 
+    /**
+     * Creates Vulkan references to the resolve attachments.
+     *
+     * @param stack memory stack to allocate on
+     * @return attachment reference structs
+     */
     public VkAttachmentReference.Buffer getResolveReferences(MemoryStack stack) {
         return getReferenceBuffer(stack, resolve);
     }
 
+    /**
+     * Returns the indices of the preserved attachments.
+     *
+     * @param stack memory stack to allocate on
+     * @return attachment indices
+     */
     public IntBuffer getPreserveIndices(MemoryStack stack) {
         IntBuffer indices = stack.mallocInt(preserve.size());
         for (AttachmentReference ref : preserve) {
@@ -164,18 +270,40 @@ public class Subpass {
         return indices;
     }
 
+    /**
+     * Returns the index of the subpass in its render pass.
+     *
+     * @return subpass index
+     */
     public int getPosition() {
         return position;
     }
 
+    /**
+     * Returns the pipeline bind point.
+     *
+     * @return bind point
+     */
     public PipelineBindPoint getBindPoint() {
         return bindPoint;
     }
 
+    /**
+     * Tests whether the subpass has a depth-stencil attachment.
+     *
+     * @return true if it has one
+     */
     public boolean hasDepthStencil() {
         return depthStencil != null;
     }
 
+    /**
+     * Tests compatibility with another subpass: same bind point and compatible attachment
+     * references.
+     *
+     * @param pass subpass to compare with
+     * @return true if compatible
+     */
     public boolean isCompatible(Subpass pass) {
         return bindPoint == pass.bindPoint
             && hasDepthStencil() == pass.hasDepthStencil()

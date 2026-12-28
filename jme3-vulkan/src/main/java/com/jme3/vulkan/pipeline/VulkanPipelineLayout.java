@@ -36,6 +36,8 @@ public class VulkanPipelineLayout implements PipelineLayout {
     private final ResourceLifecycle lifecycle;
 
     /**
+     * Creates a pipeline layout.
+     *
      * @param device device to create the layout on
      * @param setLayouts descriptor set layouts ordered by set number, without gaps, e.g. a
      *                   shader's {@link Shader#getSetLayouts() set layouts}
@@ -110,6 +112,11 @@ public class VulkanPipelineLayout implements PipelineLayout {
         return handle;
     }
 
+    /**
+     * Returns the device of the layout.
+     *
+     * @return logical device
+     */
     public LogicalDevice<?> getDevice() {
         return device;
     }

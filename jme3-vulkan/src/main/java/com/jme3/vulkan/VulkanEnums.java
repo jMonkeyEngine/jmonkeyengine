@@ -22,8 +22,13 @@ import static org.lwjgl.vulkan.EXTMeshShader.VK_SHADER_STAGE_MESH_BIT_EXT;
 import static org.lwjgl.vulkan.EXTMeshShader.VK_SHADER_STAGE_TASK_BIT_EXT;
 import static org.lwjgl.vulkan.VK14.*;
 
+/**
+ * Converts engine enums and flags, such as formats, image roles and pipeline stages, to their
+ * Vulkan values.
+ */
 public class VulkanEnums implements EnumInterpreter {
 
+    /** Shared instance. */
     public static VulkanEnums instance = new VulkanEnums();
 
     @Override
@@ -513,6 +518,8 @@ public class VulkanEnums implements EnumInterpreter {
     }
 
     /**
+     * Converts Vulkan memory property flags.
+     *
      * @param vkFlags {@code VkMemoryPropertyFlags}
      * @return the corresponding memory properties; Vulkan properties with no {@link MemoryProp} are dropped
      */

@@ -21,6 +21,10 @@ import java.util.*;
 
 import static org.lwjgl.vulkan.VK10.*;
 
+/**
+ * Base of physical devices: queries and caches the device's properties, features, queue families
+ * and memory properties, which are freed with the device.
+ */
 public abstract class AbstractPhysicalDevice implements PhysicalDevice {
 
     private final VulkanInstance instance;
@@ -28,6 +32,12 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice {
     private final DeviceInfo info = new DeviceInfo();
     private final ResourceLifecycle lifecycle;
 
+    /**
+     * Creates a physical device.
+     *
+     * @param instance Vulkan instance
+     * @param id physical device handle
+     */
     public AbstractPhysicalDevice(VulkanInstance instance, long id) {
         this.instance = instance;
         this.physicalDevice = new VkPhysicalDevice(id, instance.getHandle());
@@ -121,6 +131,13 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice {
         return lifecycle;
     }
 
+    /**
+     * Creates the queue create infos for queues, grouped by family.
+     *
+     * @param stack memory stack to allocate on
+     * @param queues queues to create
+     * @return queue create infos
+     */
     protected VkDeviceQueueCreateInfo.Buffer createQueueFamilyInfo(MemoryStack stack, QueueInfo... queues) {
         Map<Integer, List<QueueInfo>> families = new HashMap<>();
         for (QueueInfo q : queues) {
@@ -202,6 +219,10 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice {
 
     }
 
+    /**
+     * A queue a device needs: its priority, its family and index once found, and the queue once
+     * created.
+     */
     protected static class QueueInfo {
 
         private final float priority;
@@ -209,10 +230,22 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice {
         private Integer familyIndex;
         private Integer queueIndex;
 
+        /**
+         * Creates a queue info.
+         *
+         * @param priority queue priority, from 0 to 1
+         */
         public QueueInfo(float priority) {
             this.priority = priority;
         }
 
+        /**
+         * Creates the queue on a logical device.
+         *
+         * @param device logical device
+         * @return created queue
+         * @throws IllegalStateException if the family or queue index is not set
+         */
         public CommandQueue generate(LogicalDevice<?> device) {
             if (familyIndex == null || queueIndex == null) {
                 throw new IllegalStateException("Indices not provided.");
@@ -220,30 +253,65 @@ public abstract class AbstractPhysicalDevice implements PhysicalDevice {
             return queue = new CommandQueue(device, familyIndex, queueIndex);
         }
 
+        /**
+         * Sets the queue family index.
+         *
+         * @param familyIndex queue family index
+         */
         public void setFamilyIndex(int familyIndex) {
             this.familyIndex = familyIndex;
         }
 
+        /**
+         * Sets the queue index within the family.
+         *
+         * @param queueIndex queue index
+         */
         public void setQueueIndex(int queueIndex) {
             this.queueIndex = queueIndex;
         }
 
+        /**
+         * Returns the queue priority.
+         *
+         * @return priority
+         */
         public float getPriority() {
             return priority;
         }
 
+        /**
+         * Returns the created queue.
+         *
+         * @return queue, or null if not created
+         */
         public CommandQueue getQueue() {
             return queue;
         }
 
+        /**
+         * Returns the queue family index.
+         *
+         * @return family index, or null if not found
+         */
         public Integer getFamilyIndex() {
             return familyIndex;
         }
 
+        /**
+         * Returns the queue index within the family.
+         *
+         * @return queue index
+         */
         public int getQueueIndex() {
             return queueIndex;
         }
 
+        /**
+         * Tests whether the family is found.
+         *
+         * @return true if the family index is set
+         */
         public boolean hasFamily() {
             return familyIndex != null;
         }

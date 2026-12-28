@@ -62,11 +62,17 @@ public abstract class OpenGLApplication implements App {
      */
     private static final int FRAMES_IN_FLIGHT = 3;
 
+    /** Engine the application draws with; created when the application is initialized. */
     protected GlEngine engine;
+    /** Viewport rendering {@link #scene} from {@link #cam}. */
     protected ViewPort viewPort;
+    /** Camera of {@link #viewPort}. */
     protected PerspectiveCamera cam;
+    /** Scene drawn each frame. */
     protected Scene scene;
+    /** Input manager reading the window's input. */
     protected InputManager inputManager;
+    /** Asset manager of the application. */
     protected final AssetManager assetManager = new DesktopAssetManager();
 
     private GlWindow window;
@@ -208,6 +214,8 @@ public abstract class OpenGLApplication implements App {
     }
 
     /**
+     * Returns the engine.
+     *
      * @return engine, or null before the application is initialized
      */
     public GlEngine getEngine() {
@@ -215,6 +223,8 @@ public abstract class OpenGLApplication implements App {
     }
 
     /**
+     * Returns the window.
+     *
      * @return window, or null before the application is started
      */
     public GlWindow getWindow() {

@@ -9,7 +9,7 @@ import static org.lwjgl.util.vma.Vma.*;
  * Wraps VMA's {@code VmaMemoryUsage}, passed as {@code VmaAllocationCreateInfo::usage}
  * to tell VMA what an allocation will be used for.
  * <p>
- * Unlike {@code VmaAllocationCreateFlagBits} (see {@link VmaAllocationFlag}), these
+ * Unlike {@code VmaAllocationCreateFlagBits}, these
  * values are mutually exclusive rather than combinable bits, so this implements
  * {@link IntEnum} rather than {@link Flag}.
  */

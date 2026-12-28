@@ -7,8 +7,12 @@ import com.jme3.pipeline.Topology;
 
 import static org.lwjgl.opengl.GL45.*;
 
+/**
+ * Converts engine enums, such as formats, to their OpenGL values.
+ */
 public class OpenGLEnums implements EnumInterpreter {
     
+    /** Shared instance. */
     public static final OpenGLEnums instance = new OpenGLEnums();
     
     private OpenGLEnums() {}

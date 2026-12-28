@@ -46,13 +46,30 @@ import static org.lwjgl.vulkan.VK10.VK_SUCCESS;
  */
 public class Swapchain implements Destructable {
 
+    /** Name of the device extension swapchains require. */
     public static final String EXTENSION_NAME = KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME;
 
+    /**
+     * How presented images are queued for display.
+     */
     public enum PresentMode implements IntEnum<PresentMode> {
 
+        /**
+         * Images are queued and shown on vertical blank; never tears. Always supported.
+         */
         FirstInFirstOut(KHRSurface.VK_PRESENT_MODE_FIFO_KHR),
+        /**
+         * Like {@link #FirstInFirstOut}, but a late image is shown immediately, which may tear.
+         */
         FirstInFirstOutRelaxed(KHRSurface.VK_PRESENT_MODE_FIFO_RELAXED_KHR),
+        /**
+         * Images are shown immediately, which may tear.
+         */
         Immediate(KHRSurface.VK_PRESENT_MODE_IMMEDIATE_KHR),
+        /**
+         * Shows the newest queued image on vertical blank, replacing older queued images; never
+         * tears.
+         */
         Mailbox(KHRSurface.VK_PRESENT_MODE_MAILBOX_KHR);
 
         private final int vkEnum;
@@ -81,6 +98,14 @@ public class Swapchain implements Destructable {
     private Consumer<Swapchain> updater;
     private boolean updateNeeded = false;
 
+    /**
+     * Creates a swapchain that is not built yet. Use {@link #build(LogicalDevice, Surface,
+     * Consumer)} to create a built swapchain.
+     *
+     * @param device logical device
+     * @param surface surface to present to
+     * @param config configures the builder each time the swapchain is built
+     */
     public Swapchain(LogicalDevice<?> device, Surface surface, Consumer<Builder> config) {
         this.device = device;
         this.surface = surface;
@@ -99,6 +124,8 @@ public class Swapchain implements Destructable {
     }
 
     /**
+     * Returns the swapchain handle.
+     *
      * @return current {@code VkSwapchainKHR} handle, or {@code VK_NULL_HANDLE} if the
      * swapchain has not been built
      */
@@ -114,6 +141,10 @@ public class Swapchain implements Destructable {
      * no longer matches the surface exactly is still returned, and the swapchain is rebuilt on the
      * next acquisition, since the image's semaphore is signaled and must be waited on.
      *
+     * @param stack memory stack for temporary allocations
+     * @param signal semaphore to signal once the image is available, or null
+     * @param fence fence to signal once the image is available, or null
+     * @param timeoutMillis milliseconds to wait for an image
      * @return the acquired image, or null if the swapchain was rebuilt instead
      */
     public PresentImage acquireNextImage(MemoryStack stack, Semaphore signal, Fence fence, long timeoutMillis) {
@@ -146,6 +177,15 @@ public class Swapchain implements Destructable {
         updater.accept(this);
     }
 
+    /**
+     * Acquires the next image to render to; see {@link #acquireNextImage(MemoryStack, Semaphore,
+     * Fence, long)}.
+     *
+     * @param signal semaphore to signal once the image is available, or null
+     * @param fence fence to signal once the image is available, or null
+     * @param timeoutMillis milliseconds to wait for an image
+     * @return the acquired image, or null if the swapchain was rebuilt instead
+     */
     public PresentImage acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             return acquireNextImage(stack, signal, fence, timeoutMillis);
@@ -191,10 +231,19 @@ public class Swapchain implements Destructable {
         }
     }
 
+    /**
+     * Rebuilds the swapchain with its configuration, replacing its handle and images.
+     */
     public void update() {
         update(null);
     }
 
+    /**
+     * Rebuilds the swapchain with its configuration followed by {@code update}, replacing its
+     * handle and images.
+     *
+     * @param update further configures the builder, or null
+     */
     public void update(Consumer<Builder> update) {
         Builder b = new Builder();
         config.accept(b);
@@ -204,42 +253,94 @@ public class Swapchain implements Destructable {
         b.build();
     }
 
+    /**
+     * Marks the swapchain to be rebuilt on the next acquisition.
+     */
     public void setUpdateNeeded() {
         updateNeeded = true;
     }
 
+    /**
+     * Sets what rebuilds the swapchain when it is out of date, usually by calling {@link
+     * #update()}.
+     *
+     * @param updater called when the swapchain needs rebuilding
+     */
     public void setUpdater(Consumer<Swapchain> updater) {
         this.updater = updater;
     }
 
+    /**
+     * Returns the device of the swapchain.
+     *
+     * @return logical device
+     */
     public LogicalDevice getDevice() {
         return device;
     }
 
+    /**
+     * Returns the surface presented to.
+     *
+     * @return surface
+     */
     public Surface getSurface() {
         return surface;
     }
 
+    /**
+     * Returns the images of the swapchain.
+     *
+     * @return unmodifiable list of images
+     */
     public List<PresentImage> getImages() {
         return Collections.unmodifiableList(images);
     }
 
+    /**
+     * Returns the size of the images.
+     *
+     * @return image extent
+     */
     public Extent2 getExtent() {
         return extent;
     }
 
+    /**
+     * Returns the format of the images.
+     *
+     * @return image format
+     */
     public Format getFormat() {
         return format;
     }
 
+    /**
+     * Returns the array layers of each image.
+     *
+     * @return array layer count
+     */
     public int getImageLayers() {
         return imageLayers;
     }
 
+    /**
+     * Returns the roles the images are created for.
+     *
+     * @return image roles
+     */
     public Flag<GpuImage.Role> getImageUsage() {
         return imageUsage;
     }
 
+    /**
+     * Creates and builds a swapchain.
+     *
+     * @param device logical device
+     * @param surface surface to present to
+     * @param config configures the builder, now and each time the swapchain is rebuilt
+     * @return the built swapchain
+     */
     public static Swapchain build(LogicalDevice<?> device, Surface surface, Consumer<Builder> config) {
         Builder b = new Swapchain(device, surface, config).new Builder();
         config.accept(b);
@@ -387,6 +488,11 @@ public class Swapchain implements Destructable {
             ownership.release(cmd, this, layout, dstFamily);
         }
 
+        /**
+         * Returns the color view of the image.
+         *
+         * @return color view
+         */
         public ImageView getColorView() {
             return colorView;
         }
@@ -407,6 +513,11 @@ public class Swapchain implements Destructable {
 
     }
 
+    /**
+     * Builds or rebuilds the swapchain. Selects the format, present mode, extent and image count
+     * from what the surface supports; a format, present mode and image count must be selected
+     * before building, and the extent defaults to the window's.
+     */
     public class Builder extends AbstractNativeBuilder<Swapchain> {
 
         private final VkSurfaceCapabilitiesKHR caps;
@@ -421,6 +532,12 @@ public class Swapchain implements Destructable {
 
         private Swapchain base;
 
+        /**
+         * Creates a builder, querying what the surface supports.
+         *
+         * @throws UnsupportedOperationException if the device does not support swapchains for the
+         *     surface
+         */
         public Builder() {
             caps = VkSurfaceCapabilitiesKHR.malloc(stack);
             KHRSurface.vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.getPhysicalDevice().getHandle(), surface.getHandle(), caps);
@@ -508,14 +625,32 @@ public class Swapchain implements Destructable {
             return Swapchain.this;
         }
 
+        /**
+         * Sets the swapchain to be replaced, so presentation can move over to the new one.
+         *
+         * @param base swapchain being replaced, or null for the current one
+         */
         public void setBaseSwapchain(Swapchain base) {
             this.base = base;
         }
 
+        /**
+         * Allows a queue's family to use the images, which become concurrently shared if more than
+         * one family is added.
+         *
+         * @param queue queue that will use the images
+         */
         public void addSupportedQueueFamily(CommandQueue queue) {
             queues.add(queue.getFamilyIndex());
         }
 
+        /**
+         * Selects a preferred format the surface supports, or the surface's first format if none
+         * are supported.
+         *
+         * @param preferredFormats formats in order of preference
+         * @return selected surface format
+         */
         public VkSurfaceFormatKHR selectFormat(FormatColorSpace... preferredFormats) {
             for (VkSurfaceFormatKHR f : formats) {
                 for (int i = 0; i < preferredFormats.length; i += 2) {
@@ -528,6 +663,13 @@ public class Swapchain implements Destructable {
             return (selectedFormat = formats.get(0));
         }
 
+        /**
+         * Selects the first preferred present mode the surface supports, or {@link
+         * PresentMode#FirstInFirstOut} if none are.
+         *
+         * @param preferredModes present modes in order of preference
+         * @return selected present mode
+         */
         @SafeVarargs
         public final IntEnum<PresentMode> selectMode(IntEnum<PresentMode>... preferredModes) {
             for (IntEnum<PresentMode> m : preferredModes) {
@@ -540,6 +682,12 @@ public class Swapchain implements Destructable {
             return (selectedMode = PresentMode.FirstInFirstOut);
         }
 
+        /**
+         * Selects the surface's current extent, or the window's size in pixels clamped to what the
+         * surface supports.
+         *
+         * @return selected extent
+         */
         public VkExtent2D selectExtentByWindow() {
             if (caps.currentExtent().width() != UINT32_MAX) {
                 return (selectedExtent = caps.currentExtent());
@@ -553,6 +701,12 @@ public class Swapchain implements Destructable {
             return selectedExtent;
         }
 
+        /**
+         * Selects an image count, clamped to what the surface supports.
+         *
+         * @param preferredCount preferred number of images
+         * @return selected image count
+         */
         public int selectImageCount(int preferredCount) {
             if (preferredCount < caps.minImageCount()) {
                 preferredCount = caps.minImageCount();
@@ -562,18 +716,38 @@ public class Swapchain implements Destructable {
             return (selectedImageCount = preferredCount);
         }
 
+        /**
+         * Sets the array layers of each image.
+         *
+         * @param layers array layer count
+         */
         public void setImageLayers(int layers) {
             Swapchain.this.imageLayers = layers;
         }
 
+        /**
+         * Sets the roles the images are created for.
+         *
+         * @param usage image roles
+         */
         public void setImageUsage(Flag<GpuImage.Role> usage) {
             Swapchain.this.imageUsage = usage;
         }
 
+        /**
+         * Returns the fewest images the surface supports.
+         *
+         * @return minimum image count
+         */
         public int getMinImageCount() {
             return caps.minImageCount();
         }
 
+        /**
+         * Returns the most images the surface supports.
+         *
+         * @return maximum image count, or 0 for no limit
+         */
         public int getMaxImageCount() {
             return caps.maxImageCount();
         }
@@ -597,15 +771,33 @@ public class Swapchain implements Destructable {
 
     }
 
+    /**
+     * Pairs a format with a color space.
+     *
+     * @param format image format
+     * @param colorSpace color space
+     * @return format and color space pair
+     */
     public static FormatColorSpace format(Format format, IntEnum<PresentColorSpace> colorSpace) {
         return new FormatColorSpace(format, colorSpace);
     }
 
+    /**
+     * A format paired with a color space, as a swapchain format preference.
+     */
     public static class FormatColorSpace {
 
+        /** Image format. */
         public final Format format;
+        /** Color space. */
         public final IntEnum<PresentColorSpace> colorSpace;
 
+        /**
+         * Pairs a format with a color space.
+         *
+         * @param format image format
+         * @param colorSpace color space
+         */
         public FormatColorSpace(Format format, IntEnum<PresentColorSpace> colorSpace) {
             this.format = format;
             this.colorSpace = colorSpace;

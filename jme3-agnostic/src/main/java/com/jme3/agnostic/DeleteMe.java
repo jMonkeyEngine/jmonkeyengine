@@ -3,6 +3,9 @@ package com.jme3.agnostic;
 import com.jme3.app.App;
 import com.jme3.app.AppRunner;
 
+/**
+ * Empty {@link App} whose callbacks do nothing; a placeholder to be removed.
+ */
 public class DeleteMe implements App {
 
     @Override

@@ -31,7 +31,9 @@ import static org.lwjgl.vulkan.VK14.*;
  */
 public class VulkanInstance implements Destructable {
 
+    /** Engine name reported to Vulkan. */
     public static final String ENGINE_NAME = "jMonkeyEngine";
+    /** Name of the Khronos validation layer. */
     public static final String LUNARG_LAYER = "VK_LAYER_KHRONOS_validation";
 
     /** Thread stack size, in KiB, that Vulkan setup needs at least. */
@@ -47,12 +49,30 @@ public class VulkanInstance implements Destructable {
         }
     }
 
+    /**
+     * Vulkan API versions.
+     */
     public enum Version implements IntEnum<Version> {
 
+        /**
+         * Vulkan 1.0.
+         */
         v10(VK_API_VERSION_1_0),
+        /**
+         * Vulkan 1.1.
+         */
         v11(VK_API_VERSION_1_1),
+        /**
+         * Vulkan 1.2.
+         */
         v12(VK_API_VERSION_1_2),
+        /**
+         * Vulkan 1.3.
+         */
         v13(VK_API_VERSION_1_3),
+        /**
+         * Vulkan 1.4.
+         */
         v14(VK_API_VERSION_1_4);
 
         private final int vk;
@@ -77,6 +97,11 @@ public class VulkanInstance implements Destructable {
     private IntEnum<Version> apiVersion;
     private VulkanLogger logger;
 
+    /**
+     * Creates an instance that is not built yet.
+     *
+     * @param apiVersion Vulkan API version to request
+     */
     protected VulkanInstance(IntEnum<Version> apiVersion) {
         this.apiVersion = apiVersion;
     }
@@ -107,43 +132,88 @@ public class VulkanInstance implements Destructable {
         return lifecycle;
     }
 
+    /**
+     * Creates a logger reporting the instance's debug messages.
+     *
+     * @param severity severities to report
+     * @param type message types to report
+     * @return new logger
+     */
     public VulkanLogger createLogger(VulkanLogger.Severity severity, VulkanLogger.Type type) {
         return logger = new VulkanLogger(this, severity, type);
     }
 
     /**
+     * Returns the instance handle.
+     *
      * @return instance handle, or null if the instance is not built
      */
     public VkInstance getHandle() {
         return object;
     }
 
+    /**
+     * Returns the requested API version.
+     *
+     * @return API version
+     */
     public IntEnum<Version> getApiVersion() {
         return apiVersion;
     }
 
+    /**
+     * Returns the extensions enabled, or to be enabled, on the instance.
+     *
+     * @return extension names
+     */
     public Set<String> getExtensions() {
         return extensions;
     }
 
+    /**
+     * Returns the layers enabled, or to be enabled, on the instance.
+     *
+     * @return layer names
+     */
     public Set<String> getLayers() {
         return layers;
     }
 
+    /**
+     * Creates a builder for this instance.
+     *
+     * @return new builder
+     */
     public Builder build() {
         return new Builder();
     }
 
+    /**
+     * Creates and builds a Vulkan 1.0 instance.
+     *
+     * @param config configures the builder
+     * @return built instance
+     */
     public static VulkanInstance build(Consumer<Builder> config) {
         return build(Version.v10, config);
     }
 
+    /**
+     * Creates and builds an instance.
+     *
+     * @param apiVersion Vulkan API version to request
+     * @param config configures the builder
+     * @return built instance
+     */
     public static VulkanInstance build(IntEnum<Version> apiVersion, Consumer<Builder> config) {
         Builder b = new VulkanInstance(apiVersion).new Builder();
         config.accept(b);
         return b.build();
     }
 
+    /**
+     * Builds the instance with the extensions, layers and application information set through it.
+     */
     public class Builder extends AbstractNativeBuilder<VulkanInstance> {
 
         @Override
@@ -187,22 +257,45 @@ public class VulkanInstance implements Destructable {
             return VulkanInstance.this;
         }
 
+        /**
+         * Sets the application name reported to Vulkan.
+         *
+         * @param name application name
+         */
         public void setApplicationName(String name) {
             VulkanInstance.this.appName = name;
         }
 
+        /**
+         * Sets the application version reported to Vulkan.
+         *
+         * @param major major version
+         * @param minor minor version
+         * @param patch patch version
+         */
         public void setApplicationVersion(int major, int minor, int patch) {
             VulkanInstance.this.appVersion = VK_MAKE_VERSION(major, minor, patch);
         }
 
+        /**
+         * Sets the API version to request.
+         *
+         * @param version API version
+         */
         public void setApiVersion(IntEnum<Version> version) {
             VulkanInstance.this.apiVersion = version;
         }
 
+        /**
+         * Adds the instance extensions SDL needs to create window surfaces.
+         */
         public void addSdlExtensions() {
             extensions.addAll(SdlVulkanWindow.getRequiredInstanceExtensions());
         }
 
+        /**
+         * Adds the debug utils extension, which loggers need.
+         */
         public void addDebugExtension() {
             extensions.add(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
         }
@@ -221,6 +314,8 @@ public class VulkanInstance implements Destructable {
         }
 
         /**
+         * Tests whether a layer is installed.
+         *
          * @param layer name of the layer
          * @return true if the layer is installed, so it can be enabled
          */
@@ -240,10 +335,20 @@ public class VulkanInstance implements Destructable {
             }
         }
 
+        /**
+         * Adds an instance extension.
+         *
+         * @param ext extension name
+         */
         public void addExtension(String ext) {
             extensions.add(ext);
         }
 
+        /**
+         * Adds a layer.
+         *
+         * @param layer layer name
+         */
         public void addLayer(String layer) {
             layers.add(layer);
         }

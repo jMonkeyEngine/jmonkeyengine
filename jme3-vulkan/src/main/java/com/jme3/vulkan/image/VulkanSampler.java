@@ -41,6 +41,12 @@ public class VulkanSampler implements Sampler {
     private final boolean unnormalizedCoords;
     private final ResourceLifecycle lifecycle;
 
+    /**
+     * Creates a sampler, which is destroyed with its device.
+     *
+     * @param device logical device
+     * @param info sampler state
+     */
     public VulkanSampler(LogicalDevice<?> device, SamplerInfo info) {
         mipmapMode = info.getMipmapMode();
         minFilter = info.getMinFilter();

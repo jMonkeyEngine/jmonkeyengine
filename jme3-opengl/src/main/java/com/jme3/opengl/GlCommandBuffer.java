@@ -75,6 +75,9 @@ public abstract class GlCommandBuffer implements CommandBuffer {
      * Recorded operation.
      */
     protected interface Op {
+        /**
+         * Issues the operation to OpenGL.
+         */
         void run();
     }
 
@@ -96,9 +99,13 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     }
 
+    /** Pool the buffer was allocated from. */
     protected final GlCommandPool pool;
+    /** Engine the buffer records for. */
     protected final GlEngine engine;
+    /** Capabilities of the engine's context. */
     protected final GlCaps caps;
+    /** Tracked context state, which skips redundant changes. */
     protected final GlState state;
     private final List<Op> ops = new ArrayList<>();
     private final List<Semaphore> signals = new ArrayList<>();
@@ -114,15 +121,24 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     private boolean pipelineBoundWhileRecording = false;
 
     // state while executing
+    /** Pipeline bound while executing. */
     protected GlPipeline pipeline;
+    /** Program of the bound pipeline. */
     protected GlProgram program;
+    /** Descriptor sets bound while executing, by set index. */
     protected final List<GlDescriptorSet> sets = new ArrayList<>();
     // dynamic offsets of each bound set, taken when it was bound
+    /** Dynamic offsets of each bound set, taken when it was bound. */
     protected final List<int[]> setOffsets = new ArrayList<>();
+    /** Vertex buffers bound while executing, by binding. */
     protected final List<VertexBuffer> vertexBuffers = new ArrayList<>();
+    /** Push constant data, uploaded to the program before draws. */
     protected final ByteBuffer pushData = MemoryUtil.memCalloc(256);
+    /** Incremented each time {@link #pushData} changes. */
     protected long pushVersion = 0;
+    /** Whether storage buffers are bound for the current draw. */
     protected boolean storageBound = false;
+    /** Storage buffers bound for the current draw. */
     protected final List<GlBuffer> storageBuffers = new ArrayList<>();
     private float vpX, vpY, vpW, vpH = -1f, vpMin = 0f, vpMax = 1f;
     private boolean viewportSet = false;
@@ -137,6 +153,11 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     private int currentDepthPoint;
     private LoadStorePolicy currentPolicy;
 
+    /**
+     * Creates a command buffer.
+     *
+     * @param pool pool the buffer is allocated from
+     */
     protected GlCommandBuffer(GlCommandPool pool) {
         this.pool = pool;
         this.engine = pool.getEngine();
@@ -156,6 +177,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     }
 
     /**
+     * Finds the engine buffer holding a buffer.
+     *
      * @param b buffer of the engine, or a buffer within one
      * @return the engine buffer holding {@code b}
      */
@@ -797,6 +820,10 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     /**
      * Binds the image of a storage image descriptor to an image unit.
+     *
+     * @param unit image unit to bind to
+     * @param value texture or image view of the descriptor
+     * @param artifact descriptor artifact holding the access and format
      */
     protected void bindImage(int unit, Object value, Object artifact) {
         int name, internal;
@@ -820,6 +847,9 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     /**
      * Binds the buffer range of a shader storage buffer descriptor.
+     *
+     * @param unit binding point
+     * @param artifact buffer artifact of the descriptor
      */
     protected void bindStorageBuffer(int unit, Object artifact) {
         bindStorageBuffer(unit, artifact, 0);
@@ -828,6 +858,10 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     /**
      * Binds the buffer region of {@code artifact}, moved by {@code dynamicOffset}, as the shader
      * storage buffer at {@code unit}.
+     *
+     * @param unit binding point
+     * @param artifact buffer artifact of the descriptor
+     * @param dynamicOffset dynamic offset added to the region, in bytes
      */
     protected void bindStorageBuffer(int unit, Object artifact, long dynamicOffset) {
         if (!(artifact instanceof BufferArtifact)) {
@@ -1021,6 +1055,8 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     /**
      * Binds the resources of the bound descriptor sets for {@code program}.
+     *
+     * @param program program to bind the descriptors for
      */
     protected abstract void bindDescriptors(GlProgram program);
 
@@ -1043,16 +1079,30 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     /**
      * Applies sampler state to the texture bound to {@code unit}.
+     *
+     * @param unit texture unit
+     * @param target texture target
+     * @param texture texture name
+     * @param sampler sampler state to apply
      */
     protected abstract void applySampler(int unit, int target, int texture, Sampler sampler);
 
     /**
      * Sets the instance divisor of a vertex attribute.
+     *
+     * @param location attribute location
+     * @param divisor instance divisor, or 0 to advance per vertex
      */
     protected abstract void setVertexDivisor(int location, int divisor);
 
     /**
      * Copies between buffers on the device, both synced.
+     *
+     * @param src source buffer
+     * @param srcOffset offset in {@code src}, in bytes
+     * @param dst destination buffer
+     * @param dstOffset offset in {@code dst}, in bytes
+     * @param size bytes to copy
      */
     protected abstract void copyBuffer(GlBuffer src, int srcOffset, GlBuffer dst, int dstOffset, int size);
 
@@ -1067,6 +1117,9 @@ public abstract class GlCommandBuffer implements CommandBuffer {
 
     /**
      * Enables or disables primitive restart for indices of {@code indexType}.
+     *
+     * @param enable whether to enable primitive restart
+     * @param indexType OpenGL index type, which sets the restart index
      */
     protected abstract void applyPrimitiveRestart(boolean enable, int indexType);
 
@@ -1076,6 +1129,9 @@ public abstract class GlCommandBuffer implements CommandBuffer {
     protected abstract void bindVertexArray();
 
     /**
+     * Returns the clear color of a render target.
+     *
+     * @param t render target
      * @return clear color of a target, as four floats
      */
     protected static float[] clearColor(RenderTarget t) {
@@ -1331,6 +1387,11 @@ public abstract class GlCommandBuffer implements CommandBuffer {
         return false;
     }
 
+    /**
+     * Returns the pool the buffer was allocated from.
+     *
+     * @return command pool
+     */
     public GlCommandPool getPool() {
         return pool;
     }

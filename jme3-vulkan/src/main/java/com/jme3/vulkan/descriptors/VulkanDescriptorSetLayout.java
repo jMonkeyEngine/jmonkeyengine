@@ -69,6 +69,12 @@ public class VulkanDescriptorSetLayout implements DescriptorSetLayout {
         return bindings;
     }
 
+    /**
+     * Creates a builder of layouts on a device.
+     *
+     * @param device logical device
+     * @return layout builder
+     */
     public static Builder build(LogicalDevice<?> device) {
         return new AbstractBuilder() {
             @Override

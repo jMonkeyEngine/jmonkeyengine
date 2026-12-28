@@ -39,6 +39,8 @@ public class VulkanKTXLoader extends KTXLoader<GpuImage> {
     private final MemoryAllocator allocator;
 
     /**
+     * Creates a loader.
+     *
      * @param allocator allocates the images and the staging memory to upload them through
      */
     public VulkanKTXLoader(MemoryAllocator allocator) {

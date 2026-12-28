@@ -39,17 +39,29 @@ package com.jme3.opengl;
  */
 public final class LastTextureState {
     
+    /** Last applied wrap modes of the S, T and R axes. */
     public GlTexture.WrapMode sWrap, tWrap, rWrap;
+    /** Last applied magnification filter. */
     public GlTexture.MagFilter magFilter;
+    /** Last applied minification filter. */
     public GlTexture.MinFilter minFilter;
+    /** Whether mipmaps were available when the minification filter was applied. */
     public boolean minFilterMipmapsAvailable;
+    /** Last applied anisotropy level. */
     public int anisoFilter;
+    /** Last applied shadow compare mode. */
     public GlTexture.ShadowCompareMode shadowCompareMode;
     
+    /**
+     * Creates a state with everything unknown.
+     */
     public LastTextureState() {
         reset();
     }
     
+    /**
+     * Forgets all state, so it is applied again next time.
+     */
     public void reset() {
         sWrap = null;
         tWrap = null;

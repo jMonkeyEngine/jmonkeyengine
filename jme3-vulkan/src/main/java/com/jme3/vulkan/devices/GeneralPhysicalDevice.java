@@ -14,6 +14,10 @@ import java.nio.IntBuffer;
 
 import static org.lwjgl.vulkan.VK10.*;
 
+/**
+ * Physical device with a graphics queue and a present queue, which may share a family. The present
+ * queue presents to a given surface, or to SDL windows in general if no surface is given.
+ */
 public class GeneralPhysicalDevice extends AbstractPhysicalDevice implements GraphicalDevice, PresentDevice {
 
     private final Surface surface;
