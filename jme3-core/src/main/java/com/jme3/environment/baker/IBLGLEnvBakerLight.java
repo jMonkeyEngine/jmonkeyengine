@@ -175,8 +175,8 @@ public class IBLGLEnvBakerLight extends IBLHybridEnvBakerLight {
                 .setFormat(format)
                 .setSize(SphericalHarmonics.COEFFICIENT_COUNT, 1, 1)
                 .setRoles(Flag.of(GpuImage.Role.ColorAttachment, GpuImage.Role.TransferSrc)));
-        shFrameBuffer = new FrameBuffer();
-        shFrameBuffer.setColorTarget(, RenderTarget.color(engine.createImageView(shImage)));
+        shFrameBuffer = new FrameBuffer(1);
+        shFrameBuffer.setColorTarget(0, RenderTarget.color(engine.createImageView(shImage)));
         shStaging = new ImageStaging(engine, shImage, 0, 1);
     }
 
