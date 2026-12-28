@@ -356,10 +356,14 @@ public class WebAudioRenderer implements AudioRenderer {
 
     @Override
     public void playSourceInstance(AudioSource src) {
-        if (src.getAudioData() instanceof AudioStream) {
+        AudioData data = src.getAudioData();
+        if (data == null) {
+            return;
+        }
+        if (data instanceof AudioStream) {
             throw new IllegalStateException("Cannot play a streamed source as an instance");
         }
-        int bufferId = getAudioData(src.getAudioData());
+        int bufferId = getAudioData(data);
         int sourceId = getAudioSourceChannel(src, -1);
         initPlayback(src, sourceId);
         WebBinds.setAudioBuffer(getContextId(), sourceId, bufferId);
@@ -372,6 +376,9 @@ public class WebAudioRenderer implements AudioRenderer {
             return;
         }
         AudioData data = src.getAudioData();
+        if (data == null) {
+            return;
+        }
         boolean streamed = data instanceof AudioStream;
         final int bufferId = streamed ? NativeObject.INVALID_ID : getAudioData(data);
         int sourceId = src.getChannel();
