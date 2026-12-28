@@ -3,6 +3,7 @@
  **/
 pluginManagement {
     includeBuild 'jme3-nativeimage-plugin'
+    includeBuild 'jme3-webimage-plugin'
     repositories {
         gradlePluginPortal()
         mavenCentral()

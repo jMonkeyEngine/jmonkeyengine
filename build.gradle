@@ -1,3 +1,5 @@
+import org.gradle.api.initialization.IncludedBuild
+
 buildscript {
     repositories {
         mavenCentral()
@@ -76,8 +78,10 @@ subprojects {
     }
 }
 
-def nativeImagePluginBuild = gradle.includedBuild('jme3-nativeimage-plugin')
-def nativeImagePluginPublishTasks = [
+List<IncludedBuild> imagePluginBuilds = ['jme3-nativeimage-plugin', 'jme3-webimage-plugin'].collect { String name ->
+    gradle.includedBuild(name)
+}
+Map<String, String> imagePluginPublishTasks = [
         publish                                      : ':publish',
         publishToMavenLocal                         : ':publishToMavenLocal',
         install                                      : ':install',
@@ -94,9 +98,9 @@ def nativeImagePluginPublishTasks = [
 
 subprojects {
     tasks.configureEach { task ->
-        String includedTaskPath = nativeImagePluginPublishTasks[task.name]
+        String includedTaskPath = imagePluginPublishTasks[task.name]
         if (includedTaskPath != null) {
-            task.dependsOn nativeImagePluginBuild.task(includedTaskPath)
+            task.dependsOn imagePluginBuilds.collect { IncludedBuild plugin -> plugin.task(includedTaskPath) }
         }
     }
 }
@@ -106,10 +110,10 @@ gradle.projectsEvaluated {
             publishToSonatype             : ':publishToSonatype',
             closeSonatypeStagingRepository: ':closeSonatypeStagingRepository',
             closeStagingRepositories      : ':closeStagingRepositories'
-    ].each { rootTaskName, includedTaskPath ->
-        def rootTask = tasks.findByName(rootTaskName)
+    ].each { String rootTaskName, String includedTaskPath ->
+        Task rootTask = tasks.findByName(rootTaskName)
         if (rootTask != null) {
-            rootTask.dependsOn nativeImagePluginBuild.task(includedTaskPath)
+            rootTask.dependsOn imagePluginBuilds.collect { IncludedBuild plugin -> plugin.task(includedTaskPath) }
         }
     }
 }
