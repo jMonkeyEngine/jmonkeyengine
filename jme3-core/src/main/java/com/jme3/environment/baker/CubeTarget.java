@@ -90,8 +90,8 @@ final class CubeTarget {
             GpuImage image = texture.getImage();
             ImageView view = engine.createImageView(image, ImageView.Type.TwoDimensional, image.getFormat(), ColorSwizzle.NORMAL,
                     image.getFormat().getAspects().getImageAspect(), mip, 1, face, 1);
-            fb = new FrameBuffer();
-            fb.addColorTarget(RenderTarget.createColorTarget(view));
+            fb = new FrameBuffer(1);
+            fb.setColorTarget(0, RenderTarget.color(view));
             frameBuffers[mip][face] = fb;
         }
         return fb;

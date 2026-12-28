@@ -153,7 +153,7 @@ public class TestJme4 implements App, WindowListener, FrameGenerator<TestJme4.Fr
                 .setFormat(depthFormat)
                 .setTiling(GpuImage.Tiling.Optimal)
                 .setRoles(GpuImage.Role.DepthStencilAttachment));
-        return RenderTarget.createDepthTarget(new ImageView<>(image, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth));
+        return RenderTarget.depth(new ImageView<>(image, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth));
     }
 
     @Override
@@ -188,10 +188,10 @@ public class TestJme4 implements App, WindowListener, FrameGenerator<TestJme4.Fr
         private final Semaphore renderComplete = engine.createSemaphore();
         private final Fence inFlight = engine.createFence(true);
         private final FrameBuffer<ImageView<?>> fbo = new FrameBuffer<>();
-        private final RenderTarget<ImageView<?>> colorTarget = RenderTarget.createColorTarget(null);
+        private final RenderTarget<ImageView<?>> colorTarget = RenderTarget.color(null);
 
         public Frame() {
-            fbo.addColorTarget(colorTarget);
+            fbo.setColorTarget(, colorTarget);
         }
 
         @Override

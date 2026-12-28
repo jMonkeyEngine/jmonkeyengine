@@ -18,15 +18,15 @@ public class RenderTarget {
     private float clearDepth = 1f;
     private int clearStencil = 0;
 
-    public static RenderTarget createColorTarget(ImageView view) {
+    public static RenderTarget color(ImageView view) {
         return new RenderTarget(view, GpuImage.Aspect.Color, GpuImage.Layout.ColorAttachmentOptimal);
     }
 
-    public static RenderTarget createDepthTarget(ImageView view) {
+    public static RenderTarget depth(ImageView view) {
         return new RenderTarget(view, GpuImage.Aspect.Depth, GpuImage.Layout.DepthStencilAttachmentOptimal);
     }
 
-    public static RenderTarget createDepthStencilTarget(ImageView view) {
+    public static RenderTarget depthStencil(ImageView view) {
         return new RenderTarget(view, GpuImage.Aspect.DepthStencil, GpuImage.Layout.DepthStencilAttachmentOptimal);
     }
 

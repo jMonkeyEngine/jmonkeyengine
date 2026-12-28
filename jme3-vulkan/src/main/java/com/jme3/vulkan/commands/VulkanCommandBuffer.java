@@ -491,14 +491,12 @@ public class VulkanCommandBuffer implements CommandBuffer {
             vkCmdBindIndexBuffer(buffer, b.getHandle(), b.offset(), idx.getIndexType().getEnum(VulkanEnums.instance));
             vkCmdDrawIndexed(buffer, count, instances, first, 0, 0);
         } else {
-            int vertCount = mesh.getVertexCount() * instances;
-            vkCmdDraw(buffer, vertCount, instances, 0, 0);
+            vkCmdDraw(buffer, mesh.getVertexCount(), instances, 0, 0);
         }
     }
 
     @Override
     public void cmdDraw(int vertexCount, int instanceCount) {
-        pool.getStats().logMeshRender((long)vertexCount * instanceCount, 0);
         vkCmdDraw(buffer, vertexCount, instanceCount, 0, 0);
     }
 
@@ -541,9 +539,12 @@ public class VulkanCommandBuffer implements CommandBuffer {
                     .flags(0);
             int w = Integer.MAX_VALUE;
             int h = Integer.MAX_VALUE;
-            if (!fb.getColorTargets().isEmpty()) {
-                VkRenderingAttachmentInfo.Buffer colors = VkRenderingAttachmentInfo.calloc(fb.getColorTargets().size(), stack);
+            if (fb.getNumColorTargets() > 0) {
+                VkRenderingAttachmentInfo.Buffer colors = VkRenderingAttachmentInfo.calloc(fb.getNumColorTargets(), stack);
                 for (RenderTarget t : fb.getColorTargets()) {
+                    if (t == null) {
+                        throw new NullPointerException("Color target not defined.");
+                    }
                     populateFboAttachment(colors.get().sType$Default(), loadStore.getColorLoad(), loadStore.getColorStore(), t);
                     t.transitionLayout(this);
                     w = Math.min(w, t.getView().getImage().getSize().x);

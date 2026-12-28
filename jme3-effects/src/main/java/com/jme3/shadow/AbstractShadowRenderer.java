@@ -889,7 +889,7 @@ public abstract class AbstractShadowRenderer {
         private ShadowMap(GpuImage image) {
             this.image = image;
             ImageView view = engine.createImageView(image);
-            frameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(view));
+            frameBuffer.setDepthStencilTarget(RenderTarget.depth(view));
             compareLinearTexture = new BasicTexture(view, compareLinearSampler);
             compareNearestTexture = new BasicTexture(view, compareNearestSampler);
             depthTexture = new BasicTexture(view, depthSampler);

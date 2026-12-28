@@ -52,7 +52,7 @@ public class IBLGLEnvBaker extends GenericEnvBaker implements IBLEnvBaker {
     private final CubeTarget specular;
     private final CubeTarget irradiance;
     private final ImageTexture brdf;
-    private final FrameBuffer brdfFrameBuffer = new FrameBuffer();
+    private final FrameBuffer brdfFrameBuffer = new FrameBuffer(1);
     private BakePass irradiancePass, brdfPass;
 
     /**
@@ -76,7 +76,7 @@ public class IBLGLEnvBaker extends GenericEnvBaker implements IBLEnvBaker {
                 linearSampler);
         irradiance = new CubeTarget(engine, colorFormat, irradianceSize, 1, Flag.empty(), linearSampler);
         brdf = createColorTarget(colorFormat, brdfSize, brdfSize, linearSampler);
-        brdfFrameBuffer.addColorTarget(RenderTarget.createColorTarget(brdf.getView()));
+        brdfFrameBuffer.setColorTarget(0, RenderTarget.color(brdf.getView()));
     }
 
     @Override

@@ -249,9 +249,9 @@ public abstract class GenericEnvBaker implements EnvBaker {
                     .setFormat(depthFormat)
                     .setSize(size, size, 1)
                     .setRoles(Flag.of(GpuImage.Role.DepthStencilAttachment)));
-            captureFrameBuffer = new FrameBuffer();
-            captureFrameBuffer.addColorTarget(RenderTarget.createColorTarget(captureColor.getView()));
-            captureFrameBuffer.setDepthStencilTarget(RenderTarget.createDepthTarget(
+            captureFrameBuffer = new FrameBuffer(1);
+            captureFrameBuffer.setColorTarget(0, RenderTarget.color(captureColor.getView()));
+            captureFrameBuffer.setDepthStencilTarget(RenderTarget.depth(
                     engine.createImageView(captureDepth, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth)));
             resolvePass = new BakePass(engine, frames, IBLKernels.RESOLVE);
             resolvePass.setSource(new BasicTexture(captureColor.getView(), nearestSampler));

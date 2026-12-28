@@ -1,5 +1,6 @@
 package com.jme3.window;
 
+import com.jme3.camera.ViewPortArea;
 import com.jme3.input.JoyInput;
 import com.jme3.input.KeyInput;
 import com.jme3.input.MouseInput;
@@ -105,6 +106,10 @@ public interface Window {
 
     default float getAspectRatio() {
         return (float)getWidth() / getHeight();
+    }
+
+    default ViewPortArea createArea() {
+        return new ViewPortArea(getWidth(), getHeight());
     }
 
 }

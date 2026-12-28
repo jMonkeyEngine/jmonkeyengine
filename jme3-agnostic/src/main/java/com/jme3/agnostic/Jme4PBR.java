@@ -270,7 +270,7 @@ public class Jme4PBR implements App {
                 .setFormat(depthFormat)
                 .setTiling(GpuImage.Tiling.Optimal)
                 .setRoles(GpuImage.Role.DepthStencilAttachment));
-        return RenderTarget.createDepthTarget(engine.createImageView(image, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth));
+        return RenderTarget.depth(engine.createImageView(image, ImageView.Type.TwoDimensional, GpuImage.Aspect.Depth));
     }
 
     private class Frame implements LogicalFrame {
@@ -282,7 +282,7 @@ public class Jme4PBR implements App {
         private final Semaphore imageAcquired = engine.createSemaphore();
 
         private Frame() {
-            fbo.addColorTarget(RenderTarget.createColorTarget(null));
+            fbo.setColorTarget(, RenderTarget.color(null));
         }
 
         @Override

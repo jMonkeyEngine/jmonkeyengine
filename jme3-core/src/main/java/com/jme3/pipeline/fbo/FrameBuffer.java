@@ -4,13 +4,15 @@ import com.jme3.commands.CommandBuffer;
 import com.jme3.image.GpuImage;
 
 import java.awt.*;
-import java.util.ArrayList;
-import java.util.List;
 
 public class FrameBuffer {
 
-    private final List<RenderTarget> colorTargets = new ArrayList<>();
+    private final RenderTarget[] colorTargets;
     private RenderTarget depthStencilTarget;
+
+    public FrameBuffer(int numColorTargets) {
+        colorTargets = new RenderTarget[numColorTargets];
+    }
 
     /**
      * Begins rendering to this frame buffer, transitioning every target to its layout first.
@@ -28,19 +30,18 @@ public class FrameBuffer {
     }
 
     /**
-     * Adds a color target. Its view may be null, to be {@link RenderTarget#setView set} before
+     * Sets the color target of the slot. Its view may be null, to be {@link RenderTarget#setView set} before
      * rendering, for example to the image acquired from a presenter each frame.
      *
+     * @param i color target slot
      * @param colorTarget color target to add
-     * @return index of the target
      */
-    public int addColorTarget(RenderTarget colorTarget) {
+    public void setColorTarget(int i, RenderTarget colorTarget) {
         assert colorTarget.getView() == null || colorTarget.getRoles().contains(GpuImage.Role.ColorAttachment)
                 : "Color target must be a color attachment.";
         assert colorTarget.getAspects().contains(GpuImage.Aspect.Color)
                 : "Color target must have a color aspect.";
-        colorTargets.add(colorTarget);
-        return colorTargets.size() - 1;
+        this.colorTargets[i] = colorTarget;
     }
 
     public void setDepthStencilTarget(RenderTarget depthStencilTarget) {
@@ -51,12 +52,20 @@ public class FrameBuffer {
         this.depthStencilTarget = depthStencilTarget;
     }
 
-    public List<RenderTarget> getColorTargets() {
+    public RenderTarget[] getColorTargets() {
         return colorTargets;
+    }
+
+    public RenderTarget getColorTarget(int i) {
+        return colorTargets[i];
     }
 
     public RenderTarget getDepthStencilTarget() {
         return depthStencilTarget;
+    }
+
+    public int getNumColorTargets() {
+        return colorTargets.length;
     }
 
     public boolean isUsingDepth() {
