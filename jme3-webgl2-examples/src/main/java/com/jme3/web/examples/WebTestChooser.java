@@ -1,5 +1,6 @@
 package com.jme3.web.examples;
 
+import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
 import com.jme3.system.AppSettings;
 
@@ -11,18 +12,21 @@ public final class WebTestChooser {
     }
 
     public static void main(String[] args) {
-        SimpleApplication app;
+        Application app;
         try {
-            app = (SimpleApplication) Class.forName(args[0]).getDeclaredConstructor().newInstance();
+            app = Class.forName(args[0]).asSubclass(Application.class).getConstructor().newInstance();
         } catch (ReflectiveOperationException e) {
             throw new IllegalArgumentException("Cannot start example " + args[0], e);
         }
         AppSettings settings = new AppSettings(true);
+        settings.putString("AssetConfigURL", "com/jme3/web/examples/Examples.cfg");
         settings.setTitle(app.getClass().getSimpleName());
         settings.setResizable(true);
         settings.setVSync(true);
         app.setSettings(settings);
-        app.setShowSettings(false);
+        if (app instanceof SimpleApplication) {
+            ((SimpleApplication) app).setShowSettings(false);
+        }
         app.start();
     }
 }

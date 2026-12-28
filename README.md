@@ -142,6 +142,10 @@ You can optionally use the `-Pexample` property to specify an example to start w
 
 ### WebGL2 examples
 
+Gradle discovers public, concrete `Application` classes with a public no-argument
+constructor in `jme3-examples`. It generates the browser menu and reflection metadata
+from the same list. Examples that require desktop-only libraries cannot be linked.
+Some examples also depend on external servers or features beyond WebGL2.
 
 ```bash
 ./gradlew runWebGL2Examples

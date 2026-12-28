@@ -4,11 +4,9 @@ import { chromium } from "playwright-core";
 // Serve the examples build directory on loopback with all three exports side by side.
 const base = new URL(process.argv[2] || "http://127.0.0.1:8080/");
 const browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
-const context = await browser.newContext();
 const errors = [];
-context.on("weberror", error => errors.push(error.error().message));
 
-async function open(path, session = context) {
+async function open(path, session) {
     const page = await session.newPage();
     await page.goto(new URL(path + "/", base).href);
     await page.getByRole("searchbox").waitFor();
@@ -20,8 +18,8 @@ async function open(path, session = context) {
     return page;
 }
 
-async function check(path) {
-    const page = await open(path);
+async function check(path, context) {
+    const page = await open(path, context);
     assert.equal(
         await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
         new URL(path + "/sw.js", base).href
@@ -68,7 +66,7 @@ async function check(path) {
 
     await context.setOffline(true);
     try {
-        const offline = await open(path);
+        const offline = await open(path, context);
         await offline.evaluate(async () => {
             await runtime.loadRuntime();
             for (const url of urls) await window.jmeReadAsset(url);
@@ -95,7 +93,16 @@ async function check(path) {
 }
 
 try {
-    for (const path of ["web-parts", "web-zip", "web"]) await check(path);
+    // Each export includes the entire example data set. Give each a fresh storage quota.
+    for (const path of ["web-parts", "web-zip", "web"]) {
+        const context = await browser.newContext();
+        context.on("weberror", error => errors.push(error.error().message));
+        try {
+            await check(path, context);
+        } finally {
+            await context.close();
+        }
+    }
     assert.deepEqual(errors, []);
 } finally {
     await browser.close();

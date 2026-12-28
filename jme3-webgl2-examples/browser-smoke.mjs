@@ -91,9 +91,9 @@ async function checkPlaybackTime(page) {
     assert.deepEqual(result.frames, [0, 0, 3520, 3520, 11040, 18080, 32000]);
 }
 
-async function checkExample(name, useBackLink) {
+async function checkExample(context, name, useBackLink) {
     // Release the previous WebGL context and Wasm heap between samples.
-    const page = await browser.newPage({ viewport: { width: 740, height: 480 } });
+    const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("response", response => {
@@ -122,27 +122,37 @@ async function checkExample(name, useBackLink) {
             return getContext.apply(this, arguments);
         };
         const gl = WebGL2RenderingContext.prototype;
-        const draw = gl.drawElements;
-        gl.drawElements = function (...args) {
-            if (!pending) {
-                pending = true;
-                requestAnimationFrame(() => {
-                    pending = false;
-                    window.drawnFrames++;
-                });
-            }
-            return draw.apply(this, args);
-        };
+        for (const method of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) {
+            const draw = gl[method];
+            gl[method] = function (...args) {
+                if (!pending) {
+                    pending = true;
+                    requestAnimationFrame(() => {
+                        pending = false;
+                        window.drawnFrames++;
+                    });
+                }
+                return draw.apply(this, args);
+            };
+        }
     });
     try {
         await page.goto(base.href);
         await page.locator('#examples a[title="' + name + '"]').click();
         await page.waitForURL(url => url.searchParams.get("example") === name);
         await page.waitForFunction(
-            () => window.drawnFrames >= 4 && !document.querySelector("#jmeLoading"),
+            () => (window.drawnFrames >= 4 && !document.querySelector("#jmeLoading"))
+                || !document.querySelector("#failure").hidden || !location.search,
             null,
             { timeout: 60000 }
         );
+        if (!new URL(page.url()).search) {
+            await page.getByRole("searchbox").waitFor();
+            assert.deepEqual(errors, []);
+            console.log(name + " completed during initialization and returned to the menu");
+            return;
+        }
+        assert.ok(await page.locator("#failure").isHidden());
         assert.ok(await page.locator("#jme").isVisible());
         assert.equal(await page.evaluate(() => window.powerHint), "high-performance");
         if (name === "jme3test.audio.TestReverb") {
@@ -190,9 +200,19 @@ try {
     assert.ok(names.includes("jme3test.helloworld.HelloLoop"));
     await checkPlaybackTime(page);
     await page.close();
+    // Keep the asset cache between examples and report the entire catalog in one run.
+    const context = await browser.newContext({ viewport: { width: 740, height: 480 } });
+    const failures = [];
     for (const [i, name] of names.entries()) {
-        await checkExample(name, i % 2 === 1);
+        try {
+            await checkExample(context, name, i % 2 === 1);
+        } catch (error) {
+            console.error(error);
+            failures.push(name);
+        }
     }
+    await context.close();
+    assert.deepEqual(failures, [], "Examples that failed: " + failures.join(", "));
 } finally {
     await browser.close();
 }

@@ -1,19 +1,68 @@
-import groovy.json.JsonSlurper
+import java.lang.reflect.Constructor
+import java.lang.reflect.Modifier
 import org.gradle.jvm.toolchain.JavaLauncher
 
 plugins {
     id 'org.jmonkeyengine.webimage'
 }
 
-// One catalog drives source selection, reflection registration and the browser menu.
-File catalog = file('src/main/resources/META-INF/jme-web/examples.json')
-Map<String, String> descriptions = new JsonSlurper().parse(catalog, 'UTF-8') as Map<String, String>
-List<String> examples = descriptions.keySet().toList()
-sourceSets.main.java {
-    srcDir project(':jme3-examples').file('src/main/java')
-    include 'com/jme3/web/examples/**', 'jme3test/post/BloomUI.java', 'jme3test/post/SSAOUI.java'
-    include examples.collect { String name -> name.replace('.', '/') + '.java' }
+Project examples = evaluationDependsOn(':jme3-examples')
+SourceSet standard = examples.sourceSets.main
+
+// The JVM examples use desktop libraries that cannot be linked into WebGL2.
+TaskProvider<Sync> webClasses = tasks.register('webExampleClasses', Sync) {
+    from standard.output.classesDirs
+    into layout.buildDirectory.dir('webExampleClasses')
+    include 'jme3test/**'
+    exclude 'jme3test/awt/**', 'jme3test/niftygui/**', 'jme3test/network/**'
+    // Nifty, AWT and Swing
+    exclude '**/TestCinematic*.class', '**/TestAppStates*.class', '**/TestChangeAppIcon*.class'
+    exclude '**/TestRayCasting*.class', '**/TestBitmapFontLayout*.class', '**/TestRenderToMemory*.class'
+    // This test constructs LWJGL directly. The XML export test requires DOM and SAX.
+    exclude '**/TestAlphaToCoverage*.class', '**/TestIssue2068*.class'
 }
+
+Provider<Directory> catalog = layout.buildDirectory.dir('generated/webExamples')
+Provider<RegularFile> classList = catalog.map { Directory dir -> dir.file('resources/META-INF/jme-web/examples.txt') }
+
+// Inspect the compiled applications without initializing them or putting desktop dependencies in Wasm.
+tasks.register('generateWebExamples') {
+    FileCollection classes = files(webClasses)
+    FileCollection classpath = classes + standard.compileClasspath
+    inputs.files(classpath).withNormalizer(ClasspathNormalizer)
+    outputs.dir(catalog)
+    doLast {
+        Set<String> names = new TreeSet<>()
+        URL[] urls = classpath.files.collect { File file -> file.toURI().toURL() } as URL[]
+        new URLClassLoader(urls, ClassLoader.platformClassLoader).withCloseable { URLClassLoader loader ->
+            Class<?> app = loader.loadClass('com.jme3.app.Application')
+            classes.asFileTree.matching {
+                include 'jme3test/**/*.class'
+                exclude '**/*$*'
+            }.visit { FileVisitDetails entry ->
+                if (entry.directory) {
+                    return
+                }
+                String name = entry.path.dropRight(6).replace('/', '.')
+                Class<?> type = loader.loadClass(name)
+                if (app.isAssignableFrom(type) && Modifier.isPublic(type.modifiers)
+                        && !Modifier.isAbstract(type.modifiers)
+                        && type.constructors.any { Constructor<?> ctor -> ctor.parameterCount == 0 }) {
+                    names.add(name)
+                }
+            }
+        }
+        if (names.isEmpty()) {
+            throw new GradleException('No jme3-examples applications found')
+        }
+        File list = classList.get().asFile
+        list.parentFile.mkdirs()
+        list.setText(names.join('\n') + '\n', 'UTF-8')
+        logger.lifecycle("Registered ${names.size()} WebGL2 examples")
+    }
+}
+
+sourceSets.main.resources.srcDir(catalog.map { Directory dir -> dir.dir('resources') })
 
 configurations {
     exampleData {
@@ -23,6 +72,7 @@ configurations {
 }
 
 dependencies {
+    implementation files(webClasses)
     implementation project(':jme3-webgl2')
     implementation project(':jme3-plugins')
     implementation project(':jme3-effects')
@@ -32,32 +82,27 @@ dependencies {
     exampleData libs.jme3.testdata
 }
 
-// Keep the full test-data archive off the application's runtime classpath.
 tasks.named('processResources') {
-    from(project(':jme3-examples').file('src/main/resources')) {
-        include 'jme3test/scenes/unlit.gltf', 'jme3test/scenes/unlit.bin', 'jme3test/texture/UnshadedArray.*'
+    dependsOn 'generateWebExamples'
+    from(project(':jme3-desktop').file('src/main/resources')) {
+        include 'com/jme3/app/Monkey.png'
     }
+    // Sign Post.j3o still references the texture by its original name.
     from({ zipTree(configurations.exampleData.singleFile) }) {
-        include 'Models/Teapot/Teapot.j3o', 'Interface/Logo/Logo.j3m', 'Textures/Terrain/Rock2/rock.jpg'
-        include 'Sound/Effects/Gun.wav', 'Sound/Effects/Bang.wav'
-        include 'Sound/Environment/Ocean Waves.ogg', 'Sound/Environment/Nature.ogg'
-        include 'Models/Jaime/**', 'Models/Tank/**', 'Models/Teapot/Teapot.obj', 'Models/Teapot/Teapot.mtl'
-        include 'Models/Ninja/Ninja.j3o', 'Models/Ninja/Ninja.jpg', 'Models/Oto/Oto.j3o', 'Models/Oto/Oto.jpg'
-        include 'Interface/Logo/Monkey.jpg', 'Textures/ColoredTex/Monkey.png', 'Effects/Explosion/*.png'
-        include 'Textures/Terrain/BrickWall/BrickWall.jpg', 'Textures/Terrain/Rock/Rock.PNG'
-        include 'Textures/Terrain/Pond/Pond.jpg', 'Textures/Terrain/Pond/Pond_normal.png'
-        include 'Textures/Terrain/splat/alphamap.png', 'Textures/Terrain/splat/mountains512.png'
-        include 'Textures/Terrain/splat/grass.jpg', 'Textures/Terrain/splat/dirt.jpg',
-                'Textures/Terrain/splat/road.jpg'
-        include 'Textures/Sky/Path.hdr', 'Textures/Sky/Bright/FullskiesBlueClear03.dds'
+        include 'Models/Sign Post/Sign Post.jpg'
+        rename { String name -> 'signpost_color.jpg' }
     }
 }
 
 jmeWebImage {
     mainClass = 'com.jme3.web.examples.WebTestChooser'
     title = 'jMonkeyEngine Examples'
-    reflectionClasses.addAll(examples)
+    reflectionClasses.add('com.jme3.web.examples.ExampleMeshLoader')
+    reflectionClasses.addAll(providers.fileContents(classList).asText.map { String text -> text.readLines() })
     debug = providers.gradleProperty('webDebug').map { String value -> value.toBoolean() }.orElse(false)
+    assets.from(standard.resources.matching { exclude 'META-INF/**' }, providers.provider {
+        zipTree(configurations.exampleData.singleFile).matching { exclude 'META-INF/**' }
+    })
 }
 
 tasks.register('serveExamples', Exec) {
@@ -69,15 +114,15 @@ tasks.register('serveExamples', Exec) {
         throw new GradleException('webPort must be a port number between 1 and 65535')
     }
     String example = providers.gradleProperty('example').orNull
-    if (example && !examples.contains(example)) {
-        throw new GradleException("Unknown WebGL2 example '${example}'. Choose one of ${examples.join(', ')}")
-    }
     String executableName = File.separator == '\\' ? 'jwebserver.exe' : 'jwebserver'
     // The JDK running Gradle may not include jwebserver. Use the engine toolchain.
     Provider<JavaLauncher> launcher = javaToolchains.launcherFor(java.toolchain)
     Provider<Directory> output = jmeWebImage.outputDirectory
     args '-b', '127.0.0.1', '-p', port, '-o', 'none'
     doFirst {
+        if (example && !classList.get().asFile.readLines('UTF-8').contains(example)) {
+            throw new GradleException("Unknown WebGL2 example '${example}'. See ${classList.get().asFile}")
+        }
         args '-d', output.get().asFile
         executable = launcher.get().metadata.installationPath.file("bin/$executableName").asFile
         String query = example ? "?example=${example}" : ''

@@ -20,7 +20,13 @@ assert.equal(
     "INCLUDE com/jme3/asset/General.cfg"
 );
 assert.ok(![...resources].some(name => name.startsWith("com/jme3/web/impulse/")));
+const catalog = await file("files", "examples.txt");
+const examples = catalog.toString().trim().split(/\r?\n/);
+assert.deepEqual(examples, [...new Set(examples)].sort());
+assert.ok(examples.includes("jme3test.helloworld.HelloLoop"));
+assert.ok(examples.includes("jme3test.bullet.TestLocalPhysics"));
 for (const variant of Object.keys(directories)) {
+    assert.deepEqual(await file(variant, "examples.txt"), catalog);
     for (const resource of [
         "index.html",
         "launcher.js",
