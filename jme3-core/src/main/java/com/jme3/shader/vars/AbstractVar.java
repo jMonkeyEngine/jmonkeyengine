@@ -12,12 +12,22 @@ import com.jme3.shader.ShaderLogic;
  * swizzles and array elements, name it directly instead, so writing them writes what they name.
  * Vars made from a raw expression with a {@code (String)} constructor are also written as given,
  * wherever they are used. See {@link ShaderLogic#isEager()}.</p>
+ *
+ * @param <SELF> type of the var itself, returned by operations
  */
 public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
 
+    /** GLSL type of the value. */
     protected final String type;
+    /** GLSL expression naming the value. */
     protected String exp;
 
+    /**
+     * Creates a var.
+     *
+     * @param type GLSL type
+     * @param exp GLSL expression naming the value
+     */
     public AbstractVar(String type, String exp) {
         this.type = type;
         this.exp = exp;
@@ -71,6 +81,11 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
         return type;
     }
 
+    /**
+     * Emits {@code this=v.this;}.
+     *
+     * @param v operand
+     */
     public void set(SELF v) {
         emit(fmt("%s=%s;", exp, v.exp));
     }
@@ -102,10 +117,23 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
         }
     }
 
+    /**
+     * Adds formatted code to the function being generated.
+     *
+     * @param code format of the code
+     * @param args arguments of the format
+     * @throws IllegalStateException if no stage is being generated
+     */
     protected void emit(String code, Object... args) {
         logic().add(fmt(code, args));
     }
 
+    /**
+     * Adds code to the function being generated.
+     *
+     * @param code code to add
+     * @throws IllegalStateException if no stage is being generated
+     */
     protected void emit(String code) {
         logic().add(code);
     }
@@ -126,6 +154,13 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
         return logic;
     }
 
+    /**
+     * Formats a string with the root locale, so GLSL literals use a period.
+     *
+     * @param format format string
+     * @param args arguments
+     * @return formatted string
+     */
     protected static String fmt(String format, Object... args) {
         // GLSL literals use a period, whatever the default locale
         return String.format(java.util.Locale.ROOT, format, args);

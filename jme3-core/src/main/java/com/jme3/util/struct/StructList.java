@@ -52,14 +52,41 @@ import java.util.function.IntFunction;
  */
 public class StructList <T extends Struct> implements StructArray<T> {
 
+    /**
+     * Creates a growable std140 array.
+     *
+     * @param <T> struct type
+     * @param struct reusable view of the elements
+     * @param initialCapacity elements the initial buffer has room for
+     * @param bufferFactory allocates a buffer of a given byte capacity
+     * @return struct list
+     */
     public static <T extends Std140Struct> StructList<T> std140(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
         return StructArray.listStd140(struct, initialCapacity, bufferFactory);
     }
 
+    /**
+     * Creates a growable std430 array.
+     *
+     * @param <T> struct type
+     * @param struct reusable view of the elements
+     * @param initialCapacity elements the initial buffer has room for
+     * @param bufferFactory allocates a buffer of a given byte capacity
+     * @return struct list
+     */
     public static <T extends Std430Struct> StructList<T> std430(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
         return StructArray.listStd430(struct, initialCapacity, bufferFactory);
     }
 
+    /**
+     * Creates a growable, tightly packed array.
+     *
+     * @param <T> struct type
+     * @param struct reusable view of the elements
+     * @param initialCapacity elements the initial buffer has room for
+     * @param bufferFactory allocates a buffer of a given byte capacity
+     * @return struct list
+     */
     public static <T extends OptimalStruct> StructList<T> optimal(T struct, int initialCapacity, IntFunction<GpuBuffer> bufferFactory) {
         return StructArray.listOptimal(struct, initialCapacity, bufferFactory);
     }
@@ -74,12 +101,15 @@ public class StructList <T extends Struct> implements StructArray<T> {
     private int currentIndex = -1;
 
     /**
+     * Creates a list.
+     *
      * @param struct reusable view bound to whichever element {@link #index(int)} is
      *               asked for; also determines this array's element layout
      * @param initialCapacity number of elements the initial buffer has room for
      * @param bufferFactory allocates a new buffer of the given byte capacity; called once
      *                      up front and again every time this array outgrows its current
      *                      buffer
+     * @param strideAlignment alignment of each element, in bytes
      */
     public StructList(T struct, int initialCapacity, int strideAlignment, IntFunction<GpuBuffer> bufferFactory) {
         this.struct = struct;
@@ -246,6 +276,11 @@ public class StructList <T extends Struct> implements StructArray<T> {
         grow(Math.max(minCapacity, capacity + (capacity >> 1) + 1));
     }
 
+    /**
+     * Grows the list to at least a length, growing the buffer if needed.
+     *
+     * @param minLength smallest length
+     */
     public void ensureLength(int minLength) {
         if (minLength > length) {
             ensureCapacity(minLength);

@@ -19,6 +19,8 @@ public class RuntimeArrayField <E extends StructField> implements StructField {
     private int rootOffset;
 
     /**
+     * Creates a runtime-sized array.
+     *
      * @param element prototype of the elements, which determines their type and alignment; its
      *                class needs a no-arg constructor for its elements to be used in shaders
      */
@@ -27,6 +29,8 @@ public class RuntimeArrayField <E extends StructField> implements StructField {
     }
 
     /**
+     * Returns the prototype element.
+     *
      * @return prototype of the elements
      */
     public E getElement() {

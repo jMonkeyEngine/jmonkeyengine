@@ -39,13 +39,23 @@ public class OptimalStruct extends Struct {
      */
     public static class BoolField extends Field<Boolean> implements FieldKind.Bool {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = Integer.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = Integer.BYTES;
 
+        /**
+         * Creates a field.
+         */
         public BoolField() {
             this(false);
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public BoolField(Boolean alias) {
             super(alias);
         }
@@ -91,16 +101,29 @@ public class OptimalStruct extends Struct {
             return buffer.getInt(position) != 0;
         }
 
+        /**
+         * Writes the value.
+         *
+         * @param value value to write
+         */
         public void set(boolean value) {
             put(target(), offset(), value ? Integer.MAX_VALUE : 0);
         }
 
+        /**
+         * Reads the value.
+         *
+         * @return value
+         */
         public boolean getBoolean() {
             return data().getInt(offset()) != 0;
         }
 
         /**
          * Writes {@code src[srcOffset]}.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(boolean[] src, int srcOffset) {
             set(src[srcOffset]);
@@ -109,6 +132,8 @@ public class OptimalStruct extends Struct {
         /**
          * Reads into {@code dst[dstOffset]}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public boolean[] get(boolean[] dst, int dstOffset) {
@@ -123,13 +148,23 @@ public class OptimalStruct extends Struct {
      */
     public static class IntField extends Field<Integer> implements FieldKind.Int {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = Integer.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = Integer.BYTES;
 
+        /**
+         * Creates a field.
+         */
         public IntField() {
             this(0);
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public IntField(Integer alias) {
             super(alias);
         }
@@ -175,16 +210,29 @@ public class OptimalStruct extends Struct {
             return buffer.getInt(position);
         }
 
+        /**
+         * Writes the value.
+         *
+         * @param value value to write
+         */
         public void set(int value) {
             put(target(), offset(), (int)value);
         }
 
+        /**
+         * Reads the value.
+         *
+         * @return value
+         */
         public int getInt() {
             return data().getInt(offset());
         }
 
         /**
          * Writes {@code src[srcOffset]}.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(int[] src, int srcOffset) {
             set(src[srcOffset]);
@@ -193,6 +241,8 @@ public class OptimalStruct extends Struct {
         /**
          * Reads into {@code dst[dstOffset]}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public int[] get(int[] dst, int dstOffset) {
@@ -207,13 +257,23 @@ public class OptimalStruct extends Struct {
      */
     public static class FloatField extends Field<Float> implements FieldKind.Float {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = Float.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = Float.BYTES;
 
+        /**
+         * Creates a field.
+         */
         public FloatField() {
             this(0f);
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public FloatField(Float alias) {
             super(alias);
         }
@@ -259,16 +319,29 @@ public class OptimalStruct extends Struct {
             return buffer.getFloat(position);
         }
 
+        /**
+         * Writes the value.
+         *
+         * @param value value to write
+         */
         public void set(float value) {
             put(target(), offset(), (float)value);
         }
 
+        /**
+         * Reads the value.
+         *
+         * @return value
+         */
         public float getFloat() {
             return data().getFloat(offset());
         }
 
         /**
          * Writes {@code src[srcOffset]}.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(float[] src, int srcOffset) {
             set(src[srcOffset]);
@@ -277,6 +350,8 @@ public class OptimalStruct extends Struct {
         /**
          * Reads into {@code dst[dstOffset]}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public float[] get(float[] dst, int dstOffset) {
@@ -291,13 +366,23 @@ public class OptimalStruct extends Struct {
      */
     public static class LongField extends Field<Long> implements FieldKind.Long {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = Long.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 4;
 
+        /**
+         * Creates a field.
+         */
         public LongField() {
             this(0L);
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public LongField(Long alias) {
             super(alias);
         }
@@ -343,16 +428,29 @@ public class OptimalStruct extends Struct {
             return buffer.getLong(position);
         }
 
+        /**
+         * Writes the value.
+         *
+         * @param value value to write
+         */
         public void set(long value) {
             put(target(), offset(), (long)value);
         }
 
+        /**
+         * Reads the value.
+         *
+         * @return value
+         */
         public long getLong() {
             return data().getLong(offset());
         }
 
         /**
          * Writes {@code src[srcOffset]}.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(long[] src, int srcOffset) {
             set(src[srcOffset]);
@@ -361,6 +459,8 @@ public class OptimalStruct extends Struct {
         /**
          * Reads into {@code dst[dstOffset]}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public long[] get(long[] dst, int dstOffset) {
@@ -375,13 +475,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Vec2Field extends Field<Vector2f> implements FieldKind.Vec2 {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 2 * Float.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 4;
 
+        /**
+         * Creates a field.
+         */
         public Vec2Field() {
             this(new Vector2f());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Vec2Field(Vector2f alias) {
             super(alias);
         }
@@ -437,6 +547,9 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes x and y.
+         *
+         * @param x x component
+         * @param y y component
          */
         public void set(float x, float y) {
             put(target(), offset(), x, y);
@@ -444,6 +557,9 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 1]} as x and y.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(float[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1]);
@@ -453,6 +569,8 @@ public class OptimalStruct extends Struct {
          * Reads into 2 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(float[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public float[] get(float[] dst, int dstOffset) {
@@ -470,13 +588,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Vec3Field extends Field<Vector3f> implements FieldKind.Vec3 {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 3 * Float.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 4;
 
+        /**
+         * Creates a field.
+         */
         public Vec3Field() {
             this(new Vector3f());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Vec3Field(Vector3f alias) {
             super(alias);
         }
@@ -535,6 +663,10 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes x, y and z.
+         *
+         * @param x x component
+         * @param y y component
+         * @param z z component
          */
         public void set(float x, float y, float z) {
             put(target(), offset(), x, y, z);
@@ -542,6 +674,9 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 2]} as x, y and z.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(float[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2]);
@@ -551,6 +686,8 @@ public class OptimalStruct extends Struct {
          * Reads into 3 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(float[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public float[] get(float[] dst, int dstOffset) {
@@ -569,13 +706,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Vec4Field extends Field<Vector4f> implements FieldKind.Vec4 {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 4 * Float.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 4;
 
+        /**
+         * Creates a field.
+         */
         public Vec4Field() {
             this(new Vector4f());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Vec4Field(Vector4f alias) {
             super(alias);
         }
@@ -637,6 +784,11 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes x, y, z and w.
+         *
+         * @param w w component
+         * @param x x component
+         * @param y y component
+         * @param z z component
          */
         public void set(float x, float y, float z, float w) {
             put(target(), offset(), x, y, z, w);
@@ -644,6 +796,9 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as x, y, z and w.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(float[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
@@ -653,6 +808,8 @@ public class OptimalStruct extends Struct {
          * Reads into 4 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(float[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public float[] get(float[] dst, int dstOffset) {
@@ -672,13 +829,23 @@ public class OptimalStruct extends Struct {
      */
     public static class ColorField extends Field<ColorRGBA> implements FieldKind.Color {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 4 * Float.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 4;
 
+        /**
+         * Creates a field.
+         */
         public ColorField() {
             this(new ColorRGBA());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public ColorField(ColorRGBA alias) {
             super(alias);
         }
@@ -740,6 +907,11 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes red, green, blue and alpha.
+         *
+         * @param a alpha component
+         * @param b blue component
+         * @param g green component
+         * @param r red component
          */
         public void set(float r, float g, float b, float a) {
             put(target(), offset(), r, g, b, a);
@@ -748,6 +920,9 @@ public class OptimalStruct extends Struct {
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as red, green, blue and
          * alpha.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(float[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
@@ -757,6 +932,8 @@ public class OptimalStruct extends Struct {
          * Reads into 4 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(float[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public float[] get(float[] dst, int dstOffset) {
@@ -777,13 +954,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Color8Field extends Field<ColorRGBA8> implements FieldKind.Color8 {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 4 * Byte.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 1;
 
+        /**
+         * Creates a field.
+         */
         public Color8Field() {
             this(new ColorRGBA8());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Color8Field(ColorRGBA8 alias) {
             super(alias);
         }
@@ -843,6 +1030,11 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes red, green, blue and alpha, each 0 to 255 as an unsigned byte.
+         *
+         * @param a alpha component
+         * @param b blue component
+         * @param g green component
+         * @param r red component
          */
         public void set(byte r, byte g, byte b, byte a) {
             put(target(), offset(), r, g, b, a);
@@ -851,6 +1043,9 @@ public class OptimalStruct extends Struct {
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as red, green, blue and
          * alpha, each 0 to 255 as an unsigned byte.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(byte[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
@@ -860,6 +1055,8 @@ public class OptimalStruct extends Struct {
          * Reads into 4 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(byte[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public byte[] get(byte[] dst, int dstOffset) {
@@ -879,13 +1076,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Vec2iField extends Field<Vector2i> implements FieldKind.Vec2i {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 2 * Integer.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 4;
 
+        /**
+         * Creates a field.
+         */
         public Vec2iField() {
             this(new Vector2i());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Vec2iField(Vector2i alias) {
             super(alias);
         }
@@ -941,6 +1148,9 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes x and y.
+         *
+         * @param x x component
+         * @param y y component
          */
         public void set(int x, int y) {
             put(target(), offset(), x, y);
@@ -948,6 +1158,9 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 1]} as x and y.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(int[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1]);
@@ -957,6 +1170,8 @@ public class OptimalStruct extends Struct {
          * Reads into 2 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(int[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public int[] get(int[] dst, int dstOffset) {
@@ -974,13 +1189,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Vec3iField extends Field<Vector3i> implements FieldKind.Vec3i {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 3 * Integer.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 4;
 
+        /**
+         * Creates a field.
+         */
         public Vec3iField() {
             this(new Vector3i());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Vec3iField(Vector3i alias) {
             super(alias);
         }
@@ -1039,6 +1264,10 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes x, y and z.
+         *
+         * @param x x component
+         * @param y y component
+         * @param z z component
          */
         public void set(int x, int y, int z) {
             put(target(), offset(), x, y, z);
@@ -1046,6 +1275,9 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 2]} as x, y and z.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(int[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2]);
@@ -1055,6 +1287,8 @@ public class OptimalStruct extends Struct {
          * Reads into 3 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(int[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public int[] get(int[] dst, int dstOffset) {
@@ -1073,13 +1307,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Vec4iField extends Field<Vector4i> implements FieldKind.Vec4i {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 4 * Integer.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = 4;
 
+        /**
+         * Creates a field.
+         */
         public Vec4iField() {
             this(new Vector4i());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Vec4iField(Vector4i alias) {
             super(alias);
         }
@@ -1141,6 +1385,11 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes x, y, z and w.
+         *
+         * @param w w component
+         * @param x x component
+         * @param y y component
+         * @param z z component
          */
         public void set(int x, int y, int z, int w) {
             put(target(), offset(), x, y, z, w);
@@ -1148,6 +1397,9 @@ public class OptimalStruct extends Struct {
 
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 3]} as x, y, z and w.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(int[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3]);
@@ -1157,6 +1409,8 @@ public class OptimalStruct extends Struct {
          * Reads into 4 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(int[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public int[] get(int[] dst, int dstOffset) {
@@ -1177,13 +1431,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Mat3Field extends Field<Matrix3f> implements FieldKind.Mat3 {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 9 * Float.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = Float.BYTES;
 
+        /**
+         * Creates a field.
+         */
         public Mat3Field() {
             this(new Matrix3f());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Mat3Field(Matrix3f alias) {
             super(alias);
         }
@@ -1250,6 +1514,16 @@ public class OptimalStruct extends Struct {
         /**
          * Writes the elements of a matrix in row-major order. The buffer holds the matrix
          * column-major.
+         *
+         * @param m00 element at row 0, column 0
+         * @param m01 element at row 0, column 1
+         * @param m02 element at row 0, column 2
+         * @param m10 element at row 1, column 0
+         * @param m11 element at row 1, column 1
+         * @param m12 element at row 1, column 2
+         * @param m20 element at row 2, column 0
+         * @param m21 element at row 2, column 1
+         * @param m22 element at row 2, column 2
          */
         public void set(float m00, float m01, float m02, float m10, float m11, float m12, float m20, float m21,
                 float m22) {
@@ -1259,6 +1533,9 @@ public class OptimalStruct extends Struct {
         /**
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 8]} as the elements of a matrix
          * in row-major order. The buffer holds the matrix column-major.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(float[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3],
@@ -1269,6 +1546,8 @@ public class OptimalStruct extends Struct {
          * Reads into 9 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(float[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public float[] get(float[] dst, int dstOffset) {
@@ -1293,13 +1572,23 @@ public class OptimalStruct extends Struct {
      */
     public static class Mat4Field extends Field<Matrix4f> implements FieldKind.Mat4 {
 
+        /** Size of the field, in bytes. */
         public static final int SIZE = 16 * Float.BYTES;
+        /** Alignment of the field, in bytes. */
         public static final int ALIGNMENT = Float.BYTES;
 
+        /**
+         * Creates a field.
+         */
         public Mat4Field() {
             this(new Matrix4f());
         }
 
+        /**
+         * Creates a field.
+         *
+         * @param alias object {@link #get()} reads into and returns (not null)
+         */
         public Mat4Field(Matrix4f alias) {
             super(alias);
         }
@@ -1408,6 +1697,23 @@ public class OptimalStruct extends Struct {
          * Writes the elements of a matrix in row-major order. This is the order {@link
          * Matrix4f#extract} and the scene's transform data use; the buffer holds the matrix
          * column-major.
+         *
+         * @param m00 element at row 0, column 0
+         * @param m01 element at row 0, column 1
+         * @param m02 element at row 0, column 2
+         * @param m03 element at row 0, column 3
+         * @param m10 element at row 1, column 0
+         * @param m11 element at row 1, column 1
+         * @param m12 element at row 1, column 2
+         * @param m13 element at row 1, column 3
+         * @param m20 element at row 2, column 0
+         * @param m21 element at row 2, column 1
+         * @param m22 element at row 2, column 2
+         * @param m23 element at row 2, column 3
+         * @param m30 element at row 3, column 0
+         * @param m31 element at row 3, column 1
+         * @param m32 element at row 3, column 2
+         * @param m33 element at row 3, column 3
          */
         public void set(float m00, float m01, float m02, float m03, float m10, float m11, float m12, float m13,
                 float m20, float m21, float m22, float m23, float m30, float m31, float m32, float m33) {
@@ -1418,6 +1724,9 @@ public class OptimalStruct extends Struct {
          * Writes {@code src[srcOffset]} to {@code src[srcOffset + 15]} as the elements of a matrix
          * in row-major order. This is the order {@link Matrix4f#extract} and the scene's transform
          * data use; the buffer holds the matrix column-major.
+         *
+         * @param src source array
+         * @param srcOffset index of the first element to read
          */
         public void set(float[] src, int srcOffset) {
             put(target(), offset(), src[srcOffset], src[srcOffset + 1], src[srcOffset + 2], src[srcOffset + 3],
@@ -1430,6 +1739,8 @@ public class OptimalStruct extends Struct {
          * Reads into 16 consecutive elements of {@code dst}, starting at {@code dstOffset}, in the
          * order of {@link #set(float[], int)}.
          *
+         * @param dst destination array
+         * @param dstOffset index of the first element to write
          * @return {@code dst}
          */
         public float[] get(float[] dst, int dstOffset) {
