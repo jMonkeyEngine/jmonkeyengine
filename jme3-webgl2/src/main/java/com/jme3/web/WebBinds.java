@@ -250,6 +250,17 @@ public final class WebBinds implements JSObject {
     public static native void pauseAudioSource(int ctxId, int srcId);
 
     // Getters
+    /**
+     * Gets the current position in a buffered sound.
+     *
+     * @param ctxId the audio context ID
+     * @param srcId the source ID
+     * @return the position in seconds, or zero if the source is unavailable
+     */
+    @JSTopLevel
+    @JSModule("./com/jme3/web/WebBinds.js")
+    public static native float getAudioPlaybackTime(int ctxId, int srcId);
+
     @JSTopLevel
     @JSModule("./com/jme3/web/WebBinds.js")
     static native void getAudioPlaybackRateAsync(int ctxId, int srcId, JSConsumer<JSNumber> resolve,

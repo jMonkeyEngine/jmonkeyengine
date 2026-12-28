@@ -102,8 +102,8 @@ function createAudioSource(ctxId, id, streamed) {
         send: null,
 
         loop: false,
-        pausedAt: 0,
-        startTime: 0,
+        offset: 0,
+        lastTime: 0,
         maxDistance: 10000,
         refDistance: 1,
         direction: [1, 0, 0],
@@ -277,6 +277,24 @@ function finishAudioStream(ctxId, srcId) {
     scheduleStream(ctxId, srcId, ctx, src);
 }
 
+// Account for each interval at the pitch and loop setting that applied to it.
+// The audio clock also stops when the browser suspends the context.
+function updateBufferPosition(ctx, src) {
+    if (src.stream || !src.started) return;
+    const now = ctx.currentTime;
+    const position = src.offset + (now - src.lastTime) * src.pitch;
+    src.offset = src.loop && src.duration > 0 ? position % src.duration : Math.min(position, src.duration);
+    src.lastTime = now;
+}
+
+export function getAudioPlaybackTime(ctxId, srcId) {
+    const ctx = instances[ctxId];
+    const src = ctx?.jme.sources[srcId];
+    if (!src) return 0;
+    updateBufferPosition(ctx, src);
+    return src.offset;
+}
+
 function playAudioSource(ctxId, srcId) {
     const ctx = instances[ctxId];
     if (!ctx) throw new Error("Invalid context id");
@@ -288,8 +306,8 @@ function playAudioSource(ctxId, srcId) {
         scheduleStream(ctxId, srcId, ctx, src);
         return;
     }
-    src.startTime = ctx.currentTime;
-    src.node.start(0, src.pausedAt);
+    src.lastTime = ctx.currentTime;
+    src.node.start(0, src.offset);
     src.started = true;
     const playingNode = src.node;
     src.node.addEventListener(
@@ -299,6 +317,7 @@ function playAudioSource(ctxId, srcId) {
             if (instances[ctxId] !== ctx || ctx.jme.sources[srcId] !== src || src.node !== playingNode)
                 return;
             src.started = false;
+            src.offset = 0;
             Binds.notify("audioSourceEnded", ctxId, srcId);
         },
         { once: true }
@@ -315,7 +334,7 @@ function pauseAudioSource(ctxId, srcId) {
         suspendStream(ctxId, srcId, ctx, src);
         return;
     }
-    src.pausedAt = ctx.currentTime - src.startTime;
+    updateBufferPosition(ctx, src);
     if (src.started) src.node.stop(0);
     src.node.disconnect();
     src.node = ctx.createBufferSource();
@@ -392,6 +411,7 @@ function setAudioLoop(ctxId, srcId, v) {
     if (!ctx) throw new Error("Invalid context id");
     const src = ctx.jme.sources[srcId];
     if (!src) throw new Error("Invalid source id");
+    updateBufferPosition(ctx, src);
     src.loop = v;
     applyProperties(ctxId, srcId);
 }
@@ -492,6 +512,7 @@ function setAudioPitch(ctxId, srcId, v) {
         scheduleStream(ctxId, srcId, ctx, src);
         return;
     }
+    updateBufferPosition(ctx, src);
     src.pitch = v;
     applyProperties(ctxId, srcId);
 }

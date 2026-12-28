@@ -9,6 +9,59 @@ const browser = await chromium.launch({
     args: ["--enable-webgl", "--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
 });
 
+async function checkPlaybackTime(page) {
+    const result = await page.evaluate(async () => {
+        const { default: renderer } = await import("./com/jme3/web/AudioRenderer.js");
+        const audio = await import("./com/jme3/web/WebBinds.js");
+        renderer.bind();
+
+        // Suspend at exact render boundaries. Each sample encodes its position in seconds.
+        const rate = 16384;
+        const ctx = new OfflineAudioContext(1, 2 * rate, rate);
+        const original = window.AudioContext;
+        window.AudioContext = function () { return ctx; };
+        audio.createAudioContext(rate, 1);
+        window.AudioContext = original;
+        const ramp = Float32Array.from({ length: rate }, (_, i) => i / rate);
+        audio.createAudioBuffer(1, 2, [ramp], rate, rate);
+        audio.createAudioSource(1, 3, false);
+        audio.setAudioBuffer(1, 3, 2);
+        audio.setAudioLoop(1, 3, true);
+        audio.playAudioSource(1, 3);
+        const time = () => audio.getAudioPlaybackTime(1, 3);
+        const positions = [time()];
+        let rendered;
+        async function renderTo(seconds) {
+            const suspended = ctx.suspend(seconds);
+            if (rendered) await ctx.resume();
+            else rendered = ctx.startRendering();
+            await suspended;
+        }
+
+        await renderTo(0.125);
+        positions.push(time());
+        await renderTo(0.25);
+        audio.setAudioPitch(1, 3, 2);
+        await renderTo(0.5);
+        audio.pauseAudioSource(1, 3);
+        positions.push(time());
+        await renderTo(0.75);
+        positions.push(time());
+        audio.playAudioSource(1, 3);
+        await renderTo(1);
+        audio.setAudioLoop(1, 3, false);
+        positions.push(time());
+        await renderTo(1.125);
+        audio.pauseAudioSource(1, 3);
+        positions.push(time());
+        await ctx.resume();
+        const samples = (await rendered).getChannelData(0);
+        return { positions, resumedSample: samples[0.75 * rate] };
+    });
+    assert.deepEqual(result.positions, [0, 0.125, 0.75, 0.75, 0.25, 0.5]);
+    assert.equal(result.resumedSample, 0.75);
+}
+
 async function checkExample(name, useBackLink) {
     // Release the previous WebGL context and Wasm heap between samples.
     const page = await browser.newPage({ viewport: { width: 740, height: 480 } });
@@ -106,6 +159,7 @@ try {
     await search.clear();
     const names = await links.evaluateAll(items => items.map(link => link.title));
     assert.ok(names.includes("jme3test.helloworld.HelloLoop"));
+    await checkPlaybackTime(page);
     await page.close();
     for (const [i, name] of names.entries()) {
         await checkExample(name, i % 2 === 1);

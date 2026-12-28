@@ -28,6 +28,7 @@
  */
 package com.jme3.web.audio;
 
+import com.jme3.audio.AudioBuffer;
 import com.jme3.audio.AudioData;
 import com.jme3.audio.AudioParam;
 import com.jme3.audio.AudioRenderer;
@@ -42,7 +43,6 @@ import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.util.NativeObject;
 import com.jme3.web.WebBinds;
-import com.jme3.web.WebBindsAsync;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -538,28 +538,24 @@ public class WebAudioRenderer implements AudioRenderer {
 
     @Override
     public float getSourcePlaybackTime(AudioSource src) {
-        if (src.getChannel() == -1) {
+        int channel = src.getChannel();
+        if (channel == -1) {
             return 0;
         }
-        double duration = 0;
+        if (src.getAudioData() instanceof AudioBuffer) {
+            return WebBinds.getAudioPlaybackTime(getContextId(), channel);
+        }
         if (src.getAudioData() instanceof AudioStream) {
-            StreamPlayback stream = streams.get(src.getChannel());
+            StreamPlayback stream = streams.get(channel);
             if (stream == null) {
                 return 0;
             }
             float time = (float) stream.playedFrames / stream.data.getSampleRate();
             float length = stream.data.getDuration();
             return src.isLooping() && length > 0 ? time % length : time;
-        } else if (src.getAudioData() instanceof com.jme3.audio.AudioBuffer) {
-            com.jme3.audio.AudioBuffer buffer = (com.jme3.audio.AudioBuffer) src.getAudioData();
-            duration = buffer.getDuration();
-        } else {
-            throw new UnsupportedOperationException("Unimplemented method 'getSourcePlaybackTime' for "
-                    + src.getAudioData().getClass().getName());
         }
-
-        float playBackRate = WebBindsAsync.getAudioPlaybackRate(getContextId(), src.getChannel());
-        return (float) (playBackRate * duration);
+        throw new UnsupportedOperationException("Unimplemented method 'getSourcePlaybackTime' for "
+                + src.getAudioData().getClass().getName());
     }
 
     @Override
