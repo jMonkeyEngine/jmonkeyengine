@@ -3,7 +3,7 @@ package com.jme3.vulkan.pass;
 import com.jme3.math.ColorRGBA;
 import com.jme3.vulkan.VulkanEnums;
 import com.jme3.formats.Format;
-import com.jme3.image.EngineImage;
+import com.jme3.image.GpuImage;
 import org.lwjgl.vulkan.VkAttachmentDescription;
 
 public class Attachment {
@@ -11,12 +11,12 @@ public class Attachment {
     private final int position;
     private final Format format;
     private final int samples;
-    private EngineImage.Load load = EngineImage.Load.DontCare;
-    private EngineImage.Store store = EngineImage.Store.DontCare;
-    private EngineImage.Load stencilLoad = EngineImage.Load.DontCare;
-    private EngineImage.Store stencilStore = EngineImage.Store.DontCare;
-    private EngineImage.Layout initialLayout = EngineImage.Layout.Undefined;
-    private EngineImage.Layout finalLayout = EngineImage.Layout.General;
+    private GpuImage.Load load = GpuImage.Load.DontCare;
+    private GpuImage.Store store = GpuImage.Store.DontCare;
+    private GpuImage.Load stencilLoad = GpuImage.Load.DontCare;
+    private GpuImage.Store stencilStore = GpuImage.Store.DontCare;
+    private GpuImage.Layout initialLayout = GpuImage.Layout.Undefined;
+    private GpuImage.Layout finalLayout = GpuImage.Layout.General;
     private final ColorRGBA clearColor = ColorRGBA.Black.clone();
     private float clearDepth = 1f;
     private int clearStencil = 0;
@@ -39,7 +39,7 @@ public class Attachment {
         this.finalLayout = base.finalLayout;
     }
 
-    public AttachmentReference createReference(EngineImage.Layout layout) {
+    public AttachmentReference createReference(GpuImage.Layout layout) {
         return new AttachmentReference(this, layout);
     }
 
@@ -54,27 +54,27 @@ public class Attachment {
                 .finalLayout(finalLayout.getEnum(VulkanEnums.instance));
     }
 
-    public void setLoad(EngineImage.Load load) {
+    public void setLoad(GpuImage.Load load) {
         this.load = load;
     }
 
-    public void setStencilLoad(EngineImage.Load stencilLoad) {
+    public void setStencilLoad(GpuImage.Load stencilLoad) {
         this.stencilLoad = stencilLoad;
     }
 
-    public void setStore(EngineImage.Store store) {
+    public void setStore(GpuImage.Store store) {
         this.store = store;
     }
 
-    public void setStencilStore(EngineImage.Store stencilStore) {
+    public void setStencilStore(GpuImage.Store stencilStore) {
         this.stencilStore = stencilStore;
     }
 
-    public void setInitialLayout(EngineImage.Layout initialLayout) {
+    public void setInitialLayout(GpuImage.Layout initialLayout) {
         this.initialLayout = initialLayout;
     }
 
-    public void setFinalLayout(EngineImage.Layout finalLayout) {
+    public void setFinalLayout(GpuImage.Layout finalLayout) {
         this.finalLayout = finalLayout;
     }
 
@@ -102,27 +102,27 @@ public class Attachment {
         return samples;
     }
 
-    public EngineImage.Load getLoad() {
+    public GpuImage.Load getLoad() {
         return load;
     }
 
-    public EngineImage.Load getStencilLoad() {
+    public GpuImage.Load getStencilLoad() {
         return stencilLoad;
     }
 
-    public EngineImage.Store getStore() {
+    public GpuImage.Store getStore() {
         return store;
     }
 
-    public EngineImage.Store getStencilStore() {
+    public GpuImage.Store getStencilStore() {
         return stencilStore;
     }
 
-    public EngineImage.Layout getInitialLayout() {
+    public GpuImage.Layout getInitialLayout() {
         return initialLayout;
     }
 
-    public EngineImage.Layout getFinalLayout() {
+    public GpuImage.Layout getFinalLayout() {
         return finalLayout;
     }
 
