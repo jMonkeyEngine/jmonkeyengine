@@ -19,3 +19,9 @@ dependencies {
 
     testRuntimeOnly project(':jme3-desktop')
 }
+
+// CustomContentManager constructs glTF extension and extras handlers by class.
+jmeNativeImage {
+    targetType 'com.jme3.scene.plugins.gltf.ExtensionLoader'
+    targetType 'com.jme3.scene.plugins.gltf.ExtrasLoader'
+}
