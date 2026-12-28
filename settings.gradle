@@ -145,6 +145,9 @@ if (isIosExamplesTaskRequested()) {
 include 'jme3-screenshot-tests'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-shared'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-desktop'
+if (gradle.startParameter.taskNames.any { String name -> name.contains('jme3-screenshot-tests-web') }) {
+    include 'jme3-screenshot-tests:jme3-screenshot-tests-web'
+}
 include 'jme3-screenshot-tests:jme3-screenshot-tests-android'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-proto-report'
 

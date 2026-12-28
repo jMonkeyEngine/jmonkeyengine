@@ -1,0 +1,8 @@
+{
+  "name": "jme3-screenshot-tests-web",
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0"
+  }
+}

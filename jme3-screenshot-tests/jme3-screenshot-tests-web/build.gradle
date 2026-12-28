@@ -1,0 +1,59 @@
+plugins {
+    id 'org.jmonkeyengine.webimage'
+}
+
+// The shared test framework targets Java 17. This harness registers no annotated reflection roots.
+tasks.named('compileJava', JavaCompile) {
+    options.compilerArgs.add('-proc:none')
+}
+
+configurations {
+    screenshotData {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    implementation project(':jme3-webgl2')
+    implementation project(':jme3-effects')
+    implementation project(':jme3-terrain')
+    implementation project(':jme3-plugins')
+    // Use the shared scene definitions without desktop report and test-runner dependencies.
+    implementation(project(':jme3-screenshot-tests:jme3-screenshot-tests-shared')) {
+        transitive = false
+    }
+    compileOnly libs.mokavm.jso.apis
+    screenshotData libs.jme3.testdata
+}
+
+tasks.named('processResources') {
+    from({ zipTree(configurations.screenshotData.singleFile) }) {
+        include 'Models/Teapot/Teapot.obj', 'Models/Teapot/Teapot.mtl', 'Textures/BumpMapTest/**'
+        include 'Effects/Explosion/*.png', 'Textures/Sky/Bright/BrightSky.dds'
+        include 'Textures/Terrain/splat/alphamap.png', 'Textures/Terrain/splat/mountains512.png'
+        include 'Textures/Terrain/splat/grass*.jpg', 'Textures/Terrain/splat/dirt.jpg',
+                'Textures/Terrain/splat/road.jpg', 'Textures/Terrain/splat/*_normal.png'
+    }
+}
+
+jmeWebImage {
+    mainClass = 'org.jmonkeyengine.screenshottests.testframework.BrowserScreenshots'
+    title = 'jMonkeyEngine screenshot tests'
+}
+
+tasks.register('screenshotTest', Exec) {
+    group = 'verification'
+    description = 'Render shared jME screenshot scenarios in Chrome using WebGL2.'
+    dependsOn tasks.named('webImage')
+    String mode = providers.gradleProperty('screenshot.mode').getOrElse('')
+    String references = providers.gradleProperty('screenshot.referenceDir')
+            .getOrElse(layout.buildDirectory.dir('reference-images').get().asFile.absolutePath)
+    doFirst {
+        if (!(mode in ['generate', 'compare'])) {
+            throw new GradleException('Set -Pscreenshot.mode=generate or -Pscreenshot.mode=compare')
+        }
+        commandLine 'node', 'screenshots.mjs', mode, jmeWebImage.outputDirectory.get().asFile,
+                file(references), layout.buildDirectory.get().asFile
+    }
+}
