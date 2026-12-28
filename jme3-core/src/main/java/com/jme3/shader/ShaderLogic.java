@@ -5,6 +5,7 @@ import com.jme3.shader.struct.ShaderStructs;
 import com.jme3.shader.vars.Var;
 
 import java.util.*;
+import java.util.function.Supplier;
 
 /**
  * Generator of the code of one shader stage.
@@ -66,6 +67,9 @@ public class ShaderLogic implements AutoCloseable {
     private final Header header = new Header();
     private final Set<String> extensions = new LinkedHashSet<>();
     private int nextVarId = 0;
+    private long statementCount = 0;
+    // block whose conditions are being written in place, see lazy(), or null
+    private Block lazyBlock;
 
     private ShaderLogic(Shader source, GraphicsAPI target, ShaderStage stage, boolean debug, ShaderLogic previous) {
         this.source = source;
@@ -199,18 +203,120 @@ public class ShaderLogic implements AutoCloseable {
     }
 
     public void endBlock() {
+        activeBlocks.peek().closePending();
         activeBlocks.pop();
+    }
+
+    /**
+     * Gets how many statements have been written so far, e.g. to check that nothing was written
+     * between two parts of one construct.
+     *
+     * @return number of statements written to this stage
+     */
+    public long getStatementCount() {
+        return statementCount;
+    }
+
+    /**
+     * Defers {@code count} closing braces in the current block until the next code written to
+     * it, so a construct can be continued until then, e.g. an if chain whose {@code else} is
+     * nested: {@code if(a){...}else{bool c=...;if(c){...}}}.
+     *
+     * @param count number of braces to close later
+     */
+    public void closeLater(int count) {
+        activeBlocks.peek().pendingCloses += count;
+    }
+
+    /**
+     * Takes the closing braces deferred in the current block by {@link #closeLater}, so the
+     * construct deferring them can continue before they are written.
+     *
+     * @return number of braces taken, which the caller must close or defer again
+     */
+    public int takePendingCloses() {
+        Block b = activeBlocks.peek();
+        int n = b.pendingCloses;
+        b.pendingCloses = 0;
+        return n;
+    }
+
+    /**
+     * Marks the block just {@link #startBlock started} as the body of a function, in which the
+     * result of every operation is stored in a variable of its own, see {@link #isEager()}.
+     */
+    public void markFunctionBody() {
+        activeBlocks.peek().function = true;
+    }
+
+    /**
+     * Tells whether the result of an operation is stored in a new variable as the operation is
+     * made, rather than kept as an expression to be written wherever it is used. Results are
+     * stored while the body of a function is being generated, except while a condition is
+     * written in place by {@link #lazy}. Elsewhere, e.g. while a global is declared or outside of
+     * generation, they are kept as expressions, as no statement can be written there.
+     *
+     * @return true if results are stored in variables
+     */
+    public boolean isEager() {
+        Block b = activeBlocks.peek();
+        return b != null && b.function && b != lazyBlock;
+    }
+
+    /**
+     * Stores {@code var} in a new variable if results are {@link #isEager() stored}.
+     *
+     * @param var result of an operation
+     * @param <T> type of the result
+     * @return the new variable, or {@code var} itself
+     */
+    @SuppressWarnings("unchecked")
+    public <T extends Var> T value(T var) {
+        return isEager() ? (T)var.declare() : var;
+    }
+
+    /**
+     * Makes an expression to be written in place, such as the condition of a preprocessor
+     * directive, which cannot refer to variables.
+     * The operations {@code expression} makes are kept as expressions rather than stored, and it
+     * must not write statements, e.g. by assigning a variable or calling a void function; shader
+     * functions it calls are still generated as usual.
+     *
+     * @param expression makes the expression
+     * @param <T> type of the expression
+     * @return the expression
+     * @throws IllegalStateException if {@code expression} writes a statement
+     */
+    public <T> T lazy(Supplier<T> expression) {
+        Block previous = lazyBlock;
+        lazyBlock = activeBlocks.peek();
+        try {
+            return expression.get();
+        } finally {
+            lazyBlock = previous;
+        }
     }
 
     public void add(String code) {
         if (!activeBlocks.isEmpty()) {
+            checkNotLazy(code);
             activeBlocks.peek().add(code);
         }
     }
 
     public void add(String code, Object... args) {
         if (!activeBlocks.isEmpty()) {
-            activeBlocks.peek().add(String.format(code, args));
+            String c = String.format(code, args);
+            checkNotLazy(c);
+            activeBlocks.peek().add(c);
+        }
+    }
+
+    private void checkNotLazy(String code) {
+        statementCount++;
+        if (lazyBlock != null && activeBlocks.peek() == lazyBlock) {
+            throw new IllegalStateException("An expression written in place, such as the condition of IfDir, "
+                    + "cannot write statements, but wrote \"" + code + "\".");
         }
     }
 
@@ -285,6 +391,10 @@ public class ShaderLogic implements AutoCloseable {
         // in the order referenced, so blocks referenced by one block keep that order
         private final Set<Object> references = new LinkedHashSet<>();
         private int indent = 0;
+        // true if the body of a function, whose operations' results are stored in variables
+        private boolean function = false;
+        // closing braces written before the next code, see closeLater()
+        private int pendingCloses = 0;
 
         public Block(Object signiture) {
             this.signiture = signiture;
@@ -294,7 +404,16 @@ public class ShaderLogic implements AutoCloseable {
             }
         }
 
+        private void closePending() {
+            int n = pendingCloses;
+            pendingCloses = 0;
+            for (int i = 0; i < n; i++) {
+                add("}");
+            }
+        }
+
         public void add(String s) {
+            closePending();
             if (debug) {
                 StringBuilder newline = new StringBuilder("\n");
                 for (int i = 0; i < indent; i++) {
@@ -313,6 +432,7 @@ public class ShaderLogic implements AutoCloseable {
         }
 
         public void addDirective(String s) {
+            closePending();
             code.append('\n').append(s).append('\n');
         }
 

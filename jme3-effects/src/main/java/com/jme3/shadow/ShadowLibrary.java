@@ -7,6 +7,8 @@ import com.jme3.util.struct.RuntimeArrayField;
 import com.jme3.util.struct.Std430Struct;
 import com.jme3.material.InstancedShader;
 
+import static com.jme3.shader.struct.ShaderStructs.*;
+
 /**
  * Shader library computing the shadows of an {@link AbstractShadowRenderer}: the shadow maps and
  * the data of the {@link ShadowPass shadow pass} being rendered, and the code computing the
@@ -134,8 +136,11 @@ public class ShadowLibrary extends Shader {
      * @return expression of the world position
      */
     public Vec3 getWorldPosition(Int pass, Vec4 clipPosition) {
-        use();
-        Vec4 world = getShadowMatrix(pass, MAT_INVERSE_VIEW_PROJECTION).mult(clipPosition).declare();
+        if (calling()) {
+            use();
+            return call(this::getWorldPosition, pass, clipPosition);
+        }
+        Vec4 world = getShadowMatrix(pass, Int(MAT_INVERSE_VIEW_PROJECTION)).mult(clipPosition);
         return world.xyz().div(new Vec3(world.w()));
     }
 
@@ -144,8 +149,11 @@ public class ShadowLibrary extends Shader {
      * @return expression of the location of the camera the shadows are rendered for
      */
     public Vec3 getCameraLocation(Int pass) {
-        use();
-        return getShadowVector(pass, VEC_CAMERA_LOCATION).xyz();
+        if (calling()) {
+            use();
+            return call(this::getCameraLocation, pass);
+        }
+        return getShadowVector(pass, Int(VEC_CAMERA_LOCATION)).xyz();
     }
 
     /**
@@ -155,11 +163,14 @@ public class ShadowLibrary extends Shader {
      * @param pass index of the shadow pass being rendered
      * @param worldNormal normal of the fragment in world space, need not be normalized
      * @param worldPosition position of the fragment in world space
-     * @return declared variable, true if the fragment is not to be shadowed
+     * @return expression, true if the fragment is not to be shadowed
      */
     public Bool isBackFace(Int pass, Vec3 worldNormal, Vec3 worldPosition) {
-        use();
-        Bool back = False().declare();
+        if (calling()) {
+            use();
+            return call(this::isBackFace, pass, worldNormal, worldPosition);
+        }
+        Bool back = new Bool(false);
         If(BACKFACE_SHADOWS.use().eq(False()), () -> {
             back.set(worldNormal.dot(getLightDirection(pass, worldPosition)).gt(0f));
         });
@@ -168,13 +179,18 @@ public class ShadowLibrary extends Shader {
 
     /**
      * Discards the fragment if it {@link #isBackFace faces away from the light}, when back face
-     * shadows are off.
+     * shadows are off. Fragment stages only.
      *
      * @param pass index of the shadow pass being rendered
      * @param worldNormal normal of the fragment in world space, need not be normalized
      * @param worldPosition position of the fragment in world space
      */
     public void discardBackFace(Int pass, Vec3 worldNormal, Vec3 worldPosition) {
+        if (calling()) {
+            use();
+            call(this::discardBackFace, pass, worldNormal, worldPosition);
+            return;
+        }
         If(isBackFace(pass, worldNormal, worldPosition), this::Discard);
     }
 
@@ -184,29 +200,31 @@ public class ShadowLibrary extends Shader {
      *
      * @param pass index of the shadow pass being rendered
      * @param worldPosition position of the fragment in world space
-     * @return declared variable of the fraction of light reaching the fragment, from
-     *         1 - intensity in full shadow to 1 out of shadow
+     * @return expression of the fraction of light reaching the fragment, from 1 - intensity in
+     *         full shadow to 1 out of shadow
      */
     public Flt computeShadow(Int pass, Vec3 worldPosition) {
-        use();
-        declareShadowFunctions();
-        Vec4 pos = new Vec4(worldPosition, 1f).declare();
-        Flt viewDepth = worldPosition.sub(getShadowVector(pass, VEC_CAMERA_LOCATION).xyz())
-                .dot(getShadowVector(pass, VEC_CAMERA_DIRECTION).xyz()).declare();
-        Flt shadow = Float(1f).declare();
+        if (calling()) {
+            use();
+            return call(this::computeShadow, pass, worldPosition);
+        }
+        Vec4 pos = new Vec4(worldPosition, 1f);
+        Flt viewDepth = worldPosition.sub(getShadowVector(pass, Int(VEC_CAMERA_LOCATION)).xyz())
+                .dot(getShadowVector(pass, Int(VEC_CAMERA_DIRECTION)).xyz());
+        Flt shadow = new Flt(1f);
         If(LIGHT_TYPE.use().eq(Light.Type.Directional.getId()), () -> {
             computeDirectionalShadow(pass, shadow, pos, viewDepth);
-        }).ElseIf(LIGHT_TYPE.use().eq(Light.Type.Point.getId()), () -> {
+        }).ElseIf(() -> LIGHT_TYPE.use().eq(Light.Type.Point.getId()), () -> {
             computePointShadow(pass, shadow, pos);
         }).Else(() -> {
             computeSpotShadow(pass, shadow, pos);
         });
         If(FADE.use(), () -> {
-            Vec4 fade = getShadowVector(pass, VEC_FADE);
+            Vec4 fade = getShadowVector(pass, Int(VEC_FADE));
             Flt t = math.max(Float(0f), viewDepth.sub(fade.x()).mult(fade.y()));
             shadow.set(math.max(Float(0f), math.mix(shadow, Float(1f), t)));
         });
-        Flt intensity = getShadowVector(pass, VEC_PARAMS).x().declare();
+        Flt intensity = getShadowVector(pass, Int(VEC_PARAMS)).x();
         shadow.set(shadow.mult(intensity).add(Float(1f).sub(intensity)));
         return shadow;
     }
@@ -217,53 +235,78 @@ public class ShadowLibrary extends Shader {
      *         the scene's color
      */
     public Vec4 getShadowColor(Flt shadow) {
+        if (calling()) {
+            use();
+            return call(this::getShadowColor, shadow);
+        }
         return new Vec4(new Vec3(shadow), 1f);
     }
 
     /**
      * Picks the shadow map of the frustum split the fragment is in, sampling the farther splits,
-     * which cover more of the scene per texel, with smaller filter offsets.
+     * which cover more of the scene per texel, with smaller filter offsets. Leaves
+     * {@code shadow} as it is if the fragment is past the last split.
      */
-    private void computeDirectionalShadow(Int pass, Flt shadow, Vec4 pos, Flt viewDepth) {
-        Vec4 splits = getShadowVector(pass, VEC_SPLITS).declare();
+    private void computeDirectionalShadow(Int pass, @In @Out Flt shadow, Vec4 pos, Flt viewDepth) {
+        if (calling()) {
+            call(this::computeDirectionalShadow, pass, shadow, pos, viewDepth);
+            return;
+        }
+        Vec4 splits = getShadowVector(pass, Int(VEC_SPLITS));
         If(viewDepth.lt(splits.x()), () -> {
-            shadow.set(getShadow(pass, 0, projectToShadowMap(pass, 0, pos), Float(1f)));
-        }).ElseIf(viewDepth.lt(splits.y()), () -> {
-            shadow.set(getShadow(pass, 1, projectToShadowMap(pass, 1, pos), Float(0.5f)));
-        }).ElseIf(viewDepth.lt(splits.z()), () -> {
-            shadow.set(getShadow(pass, 2, projectToShadowMap(pass, 2, pos), Float(0.25f)));
-        }).ElseIf(viewDepth.lt(splits.w()), () -> {
-            shadow.set(getShadow(pass, 3, projectToShadowMap(pass, 3, pos), Float(0.125f)));
+            shadow.set(getShadow(pass, getHardwareShadowMap(0).use(), getDepthMap(0).use(),
+                    projectToShadowMap(pass, Int(0), pos), Float(1f)));
+        }).ElseIf(() -> viewDepth.lt(splits.y()), () -> {
+            shadow.set(getShadow(pass, getHardwareShadowMap(1).use(), getDepthMap(1).use(),
+                    projectToShadowMap(pass, Int(1), pos), Float(0.5f)));
+        }).ElseIf(() -> viewDepth.lt(splits.z()), () -> {
+            shadow.set(getShadow(pass, getHardwareShadowMap(2).use(), getDepthMap(2).use(),
+                    projectToShadowMap(pass, Int(2), pos), Float(0.25f)));
+        }).ElseIf(() -> viewDepth.lt(splits.w()), () -> {
+            shadow.set(getShadow(pass, getHardwareShadowMap(3).use(), getDepthMap(3).use(),
+                    projectToShadowMap(pass, Int(3), pos), Float(0.125f)));
         });
     }
 
     /**
      * Picks the shadow map of the cube face the fragment is seen through from the light.
      */
-    private void computePointShadow(Int pass, Flt shadow, Vec4 pos) {
+    private void computePointShadow(Int pass, @In @Out Flt shadow, Vec4 pos) {
+        if (calling()) {
+            call(this::computePointShadow, pass, shadow, pos);
+            return;
+        }
+        declareShadowFunctions();
         Int face = new Int(String.format("jme_pointShadowFace(%s-%s)",
-                pos.xyz(), getShadowVector(pass, VEC_LIGHT_POSITION).xyz())).declare();
+                pos.xyz(), getShadowVector(pass, Int(VEC_LIGHT_POSITION)).xyz())).copy();
         IfChain chain = If(face.eq(0), () -> {
-            shadow.set(getShadow(pass, 0, projectToShadowMap(pass, 0, pos), Float(1f)));
+            shadow.set(getShadow(pass, getHardwareShadowMap(0).use(), getDepthMap(0).use(),
+                    projectToShadowMap(pass, Int(0), pos), Float(1f)));
         });
         for (int i = 1; i < MAX_SHADOW_MAPS; i++) {
             int map = i;
-            chain.ElseIf(face.eq(map), () -> {
-                shadow.set(getShadow(pass, map, projectToShadowMap(pass, map, pos), Float(1f)));
+            chain.ElseIf(() -> face.eq(map), () -> {
+                shadow.set(getShadow(pass, getHardwareShadowMap(map).use(), getDepthMap(map).use(),
+                        projectToShadowMap(pass, Int(map), pos), Float(1f)));
             });
         }
     }
 
     /**
-     * Samples the shadow map, fading the shadow out toward the edge of the light's cone. Fragments
-     * behind the light are not in shadow.
+     * Samples the shadow map, fading the shadow out toward the edge of the light's cone. Leaves
+     * {@code shadow} as it is if the fragment is behind the light.
      */
-    private void computeSpotShadow(Int pass, Flt shadow, Vec4 pos) {
-        Vec3 fromLight = pos.xyz().sub(getShadowVector(pass, VEC_LIGHT_POSITION).xyz());
-        If(fromLight.dot(getShadowVector(pass, VEC_LIGHT_DIRECTION).xyz()).gte(0f), () -> {
-            Vec4 proj = projectToShadowMap(pass, 0, pos);
+    private void computeSpotShadow(Int pass, @In @Out Flt shadow, Vec4 pos) {
+        if (calling()) {
+            call(this::computeSpotShadow, pass, shadow, pos);
+            return;
+        }
+        declareShadowFunctions();
+        Vec3 fromLight = pos.xyz().sub(getShadowVector(pass, Int(VEC_LIGHT_POSITION)).xyz());
+        If(fromLight.dot(getShadowVector(pass, Int(VEC_LIGHT_DIRECTION)).xyz()).gte(0f), () -> {
+            Vec4 proj = projectToShadowMap(pass, Int(0), pos);
             shadow.set(new Flt(String.format("jme_spotShadowFalloff(%s,%s)",
-                    getShadow(pass, 0, proj, Float(1f)), proj)));
+                    getShadow(pass, getHardwareShadowMap(0).use(), getDepthMap(0).use(), proj, Float(1f)), proj)));
         });
     }
 
@@ -272,9 +315,10 @@ public class ShadowLibrary extends Shader {
      * normalized.
      */
     private Vec3 getLightDirection(Int pass, Vec3 worldPosition) {
-        Vec3 dir = getShadowVector(pass, VEC_LIGHT_DIRECTION).xyz().declare();
+        if (calling()) return call(this::getLightDirection, pass, worldPosition);
+        Vec3 dir = getShadowVector(pass, Int(VEC_LIGHT_DIRECTION)).xyz();
         If(LIGHT_TYPE.use().eq(Light.Type.Directional.getId()).eq(False()), () -> {
-            dir.set(worldPosition.sub(getShadowVector(pass, VEC_LIGHT_POSITION).xyz()));
+            dir.set(worldPosition.sub(getShadowVector(pass, Int(VEC_LIGHT_POSITION)).xyz()));
         });
         return dir;
     }
@@ -282,36 +326,52 @@ public class ShadowLibrary extends Shader {
     /**
      * Projects a world position into shadow map {@code map}'s texture space.
      *
-     * @return declared variable holding the texture coordinate (xy) and depth (z) of
-     *         {@code worldPosition} in the shadow map, with w = 1
+     * @return expression of the texture coordinate (xy) and depth (z) of {@code worldPosition}
+     *         in the shadow map, with w = 1
      */
-    private Vec4 projectToShadowMap(Int pass, int map, Vec4 worldPosition) {
-        Vec4 clip = getShadowMatrix(pass, MAT_LIGHT_VIEW_PROJECTION + 4 * map).mult(worldPosition).declare();
+    private Vec4 projectToShadowMap(Int pass, Int map, Vec4 worldPosition) {
+        if (calling()) return call(this::projectToShadowMap, pass, map, worldPosition);
+        Int first = map.times(4).plus(MAT_LIGHT_VIEW_PROJECTION);
+        Vec4 clip = getShadowMatrix(pass, first).mult(worldPosition);
         // shadow maps are rendered with the viewport flipped vertically, as every viewport is
-        return new Vec4(String.format("vec4(%1$s.xyz/%1$s.w*vec3(0.5,-0.5,1.0)+vec3(0.5,0.5,0.0),1.0)", clip)).declare();
+        return new Vec4(String.format("vec4(%1$s.xyz/%1$s.w*vec3(0.5,-0.5,1.0)+vec3(0.5,0.5,0.0),1.0)", clip));
     }
 
     /**
-     * Samples shadow map {@code map} with the renderer's {@link EdgeFilteringMode edge filtering}
-     * and {@link CompareMode compare mode}.
+     * Samples a shadow map with the renderer's {@link EdgeFilteringMode edge filtering} and
+     * {@link CompareMode compare mode}.
      *
+     * @param hardwareMap the shadow map, sampled comparing depth in hardware
+     * @param depthMap the same shadow map, sampled reading its depth
      * @param borderScale scale of the filter's sampling offsets
      * @return expression of the fraction of light reaching the fragment, 1 outside the shadow map
      */
-    private Flt getShadow(Int pass, int map, Vec4 projCoord, Flt borderScale) {
+    private Flt getShadow(Int pass, Sampler2DShadow hardwareMap, Sampler2D depthMap, Vec4 projCoord, Flt borderScale) {
+        if (calling()) return call(this::getShadow, pass, hardwareMap, depthMap, projCoord, borderScale);
         declareShadowFunctions();
-        return new Flt(String.format("jme_getShadow(%s,%s,%s,%s,%s,%s,%s)", getHardwareShadowMap(map).use(),
-                getDepthMap(map).use(), projCoord, getShadowVector(pass, VEC_PARAMS), borderScale,
-                FILTER_MODE.use(), HARDWARE_SHADOWS.use()));
+        return new Flt(String.format("jme_getShadow(%s,%s,%s,%s,%s,%s,%s)", hardwareMap, depthMap, projCoord,
+                getShadowVector(pass, Int(VEC_PARAMS)), borderScale, FILTER_MODE.use(), HARDWARE_SHADOWS.use()));
     }
 
-    private Vec4 getShadowVector(Int pass, int index) {
-        return var(index(shadowPasses.use().vectors, pass.times(PASS_VECTORS).plus(index)));
+    /**
+     * @param pass index of the shadow pass being rendered
+     * @param index index of the vector within the pass's data
+     * @return expression of the vector
+     */
+    private Vec4 getShadowVector(Int pass, Int index) {
+        if (calling()) return call(this::getShadowVector, pass, index);
+        return var(index(shadowPasses.use().vectors, pass.times(PASS_VECTORS).add(index)));
     }
 
-    private Mat4 getShadowMatrix(Int pass, int firstVector) {
-        return new Mat4(getShadowVector(pass, firstVector), getShadowVector(pass, firstVector + 1),
-                getShadowVector(pass, firstVector + 2), getShadowVector(pass, firstVector + 3));
+    /**
+     * @param pass index of the shadow pass being rendered
+     * @param firstVector index of the matrix's first column within the pass's data
+     * @return expression of the matrix
+     */
+    private Mat4 getShadowMatrix(Int pass, Int firstVector) {
+        if (calling()) return call(this::getShadowMatrix, pass, firstVector);
+        return new Mat4(getShadowVector(pass, firstVector), getShadowVector(pass, firstVector.plus(1)),
+                getShadowVector(pass, firstVector.plus(2)), getShadowVector(pass, firstVector.plus(3)));
     }
 
     /**

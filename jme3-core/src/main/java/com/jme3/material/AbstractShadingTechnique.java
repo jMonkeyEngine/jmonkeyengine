@@ -163,7 +163,7 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
             return;
         }
         try {
-            lodContext.setViewPort(vp);
+            lodContext.applyViewPort(vp);
             RenderKeyCache.Table keys = keyTable(vp);
             for (int i = 0, n = nodes.size(); i < n; i++) {
                 int node = nodes.get(i);

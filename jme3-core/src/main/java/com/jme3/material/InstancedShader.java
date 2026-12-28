@@ -85,12 +85,13 @@ public abstract class InstancedShader extends Shader {
     }
 
     /**
-     * Declares the index of the instance being drawn in the instance buffers.
+     * Gets the index of the instance being drawn in the instance buffers. Vertex stages only.
      *
-     * @return declared variable of the instance index
+     * @return expression of the instance index
      */
     protected Int instance() {
-        return getPushConstants().use().firstInstance.var().add(gl.instanceIndex).declare();
+        if (calling()) return call(this::instance);
+        return getPushConstants().use().firstInstance.var().add(gl.instanceIndex);
     }
 
     /**
@@ -101,17 +102,18 @@ public abstract class InstancedShader extends Shader {
      * @param instance index of the instance
      * @param boneIndex indices of the vertex's bones, relative to the instance's first bone
      * @param boneWeight weights of the vertex's bones
-     * @return declared variable of the matrix
+     * @return expression of the matrix
      */
     protected Mat4 modelMatrix(Int instance, IVec4 boneIndex, Vec4 boneWeight) {
-        Mat4 model = new Mat4(var(index(worldMatrices.use().matrices, instance))).declare();
+        if (calling()) return call(this::modelMatrix, instance, boneIndex, boneWeight);
+        Mat4 model = new Mat4(var(index(worldMatrices.use().matrices, instance)));
         If(skinning.use(), () -> {
             RuntimeArrayField<Std430Struct.Mat4Field> m = boneMatrices.use().matrices;
-            Int first = var(index(instanceIndices.use().indices, instance)).y().declare();
+            Int first = var(index(instanceIndices.use().indices, instance)).y();
             Mat4 skin = var(index(m, first.add(boneIndex.x()))).mult(boneWeight.x())
                     .add(var(index(m, first.add(boneIndex.y()))).mult(boneWeight.y()))
                     .add(var(index(m, first.add(boneIndex.z()))).mult(boneWeight.z()))
-                    .add(var(index(m, first.add(boneIndex.w()))).mult(boneWeight.w())).declare();
+                    .add(var(index(m, first.add(boneIndex.w()))).mult(boneWeight.w()));
             model.set(model.mult(skin));
         });
         return model;
@@ -125,6 +127,7 @@ public abstract class InstancedShader extends Shader {
      * @return index of the instance's material
      */
     protected Int materialIndex(Int instance) {
+        if (calling()) return call(this::materialIndex, instance);
         return var(index(instanceIndices.use().indices, instance)).x();
     }
 
@@ -132,6 +135,7 @@ public abstract class InstancedShader extends Shader {
      * @return the world location of the camera rendering the draw
      */
     protected Vec3 cameraPosition() {
+        if (calling()) return call(this::cameraPosition);
         return var(getPushConstants().use().cameraPosition);
     }
 
@@ -139,6 +143,7 @@ public abstract class InstancedShader extends Shader {
      * @return the view projection matrix shared by the draw's instances
      */
     protected Mat4 viewProjection() {
+        if (calling()) return call(this::viewProjection);
         return var(getPushConstants().use().viewProjection);
     }
 

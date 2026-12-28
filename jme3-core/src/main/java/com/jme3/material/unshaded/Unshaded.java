@@ -112,7 +112,7 @@ public class Unshaded extends InstancedShader {
 
     @EntryPoint(stage = ShaderStage.Fragment, tags = "glow")
     public void glow(@In(0) Vec2 texCoord, @In(1) Int material, @Out(0) Vec4 fragColor) {
-        Vec4 color = new Vec4(1f, 1f, 1f, 1f).declare();
+        Vec4 color = new Vec4(1f, 1f, 1f, 1f);
         If(GLOWCOLOR.use(), () -> {
             color.multLocal(var(material(material).glow));
         });
@@ -165,10 +165,14 @@ public class Unshaded extends InstancedShader {
      * discarding the fragment if {@link #DISCARD_ALPHA} is true and its alpha is below the
      * material's threshold.
      *
-     * @return declared variable of the color
+     * @param texCoord texture coordinate, only read if {@link #COLORMAP} is true
+     * @param vertColor vertex color, only read if {@link #VERTEX_COLOR} is true
+     * @param material index of the material, passed on from the vertex stage
+     * @return expression of the color
      */
     protected Vec4 computeColor(Vec2 texCoord, Vec4 vertColor, Int material) {
-        Vec4 color = new Vec4(1f, 1f, 1f, 1f).declare();
+        if (calling()) return call(this::computeColor, texCoord, vertColor, material);
+        Vec4 color = new Vec4(1f, 1f, 1f, 1f);
         If(VERTEX_COLOR.use(), () -> {
             color.multLocal(vertColor);
         });
@@ -186,12 +190,18 @@ public class Unshaded extends InstancedShader {
 
     /**
      * Writes the clip space position of the vertex, skinning it first if the mesh is skinned.
+     * Vertex stages only.
      *
-     * @return declared variable of the vertex's world position
+     * @param instance index of the instance
+     * @param position model space position of the vertex
+     * @param boneIndex indices of the vertex's bones, relative to the instance's first bone
+     * @param boneWeight weights of the vertex's bones
+     * @return expression of the vertex's world position
      */
     protected Vec4 transformVertex(Int instance, Vec3 position, IVec4 boneIndex, Vec4 boneWeight) {
+        if (calling()) return call(this::transformVertex, instance, position, boneIndex, boneWeight);
         Mat4 model = modelMatrix(instance, boneIndex, boneWeight);
-        Vec4 worldPosition = model.mult(new Vec4(position, 1f)).declare();
+        Vec4 worldPosition = model.mult(new Vec4(position, 1f));
         gl.clipPosition.set(viewProjection().mult(worldPosition));
         return worldPosition;
     }

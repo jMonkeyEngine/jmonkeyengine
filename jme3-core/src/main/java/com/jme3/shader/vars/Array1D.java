@@ -308,4 +308,60 @@ public class Array1D <T extends Var> implements Var {
         return new Int(String.format("%s.length()", exp));
     }
 
+    /*------------------------*\
+    | OPERATOR OVERLOADING     |
+    \*------------------------*/
+
+    // Named for Kotlin's and Groovy's operator conventions, e.g. a + b calls plus(b) in both;
+    // Groovy 6 also calls the ...Assign methods for compound assignments, which earlier Groovy
+    // versions write as a = a.plus(b) instead. Results are values, as those of the named methods.
+
+    public T get(int i) {
+        return index(i);
+    }
+
+    public T getAt(int i) {
+        return index(i);
+    }
+
+    public void set(int i, T element) {
+        ShaderLogic.get().add(String.format("%s[%s]=%s;", exp, i, element));
+    }
+
+    public void putAt(int i, T element) {
+        set(i, element);
+    }
+
+    public T get(Int i) {
+        return index(i);
+    }
+
+    public T getAt(Int i) {
+        return index(i);
+    }
+
+    public void set(Int i, T element) {
+        ShaderLogic.get().add(String.format("%s[%s]=%s;", exp, i, element));
+    }
+
+    public void putAt(Int i, T element) {
+        set(i, element);
+    }
+
+    public T get(UInt i) {
+        return index(i);
+    }
+
+    public T getAt(UInt i) {
+        return index(i);
+    }
+
+    public void set(UInt i, T element) {
+        ShaderLogic.get().add(String.format("%s[%s]=%s;", exp, i, element));
+    }
+
+    public void putAt(UInt i, T element) {
+        set(i, element);
+    }
+
 }

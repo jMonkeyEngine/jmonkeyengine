@@ -7,7 +7,6 @@ import com.jme3.pipeline.Access;
 import com.jme3.pipeline.graphics.DepthTest;
 import com.jme3.camera.ViewPortArea;
 import com.jme3.mesh.Mesh;
-import com.jme3.renderer.EngineStats;
 import com.jme3.util.destruction.ResourceLifecycle;
 import com.jme3.buffer.BufferCopy;
 import com.jme3.buffer.GpuBuffer;

@@ -144,7 +144,7 @@ public class Lighting extends Shader {
      * @return declared surface variable
      */
     public Surface createSurface(Vec3 position, Vec3 viewDir, Vec3 geometryNormal) {
-        if (calling()) return call(this::createSurface, position, viewDir, geometryNormal).declare();
+        if (calling()) return call(this::createSurface, position, viewDir, geometryNormal);
         Surface s = new Surface().declareUninitialized();
         s.position.set(position);
         s.viewDir.set(viewDir);
@@ -180,14 +180,14 @@ public class Lighting extends Shader {
             call(this::computeTangentBasis, surface, tangent);
             return;
         }
-        Vec3 n = surface.geometryNormal.declare();
+        Vec3 n = surface.geometryNormal.copy();
         // Gram-Schmidt: the tangent's part perpendicular to the normal
-        Vec3 t = tangent.xyz().sub(n.mult(tangent.xyz().dot(n))).declare();
-        Flt t2 = t.dot(t).declare();
+        Vec3 t = tangent.xyz().sub(n.mult(tangent.xyz().dot(n)));
+        Flt t2 = t.dot(t);
         If(t2.gt(1e-8f), () -> {
             t.set(t.mult(math.inversesqrt(t2)));
-            Vec3 b = n.cross(t).declare();
-            Flt b2 = b.dot(b).declare();
+            Vec3 b = n.cross(t);
+            Flt b2 = b.dot(b);
             If(b2.gt(1e-8f), () -> {
                 b.set(b.mult(tangent.w().mult(math.inversesqrt(b2))));
                 surface.tbnMat.set(new Mat3(t, b, n));
@@ -261,14 +261,14 @@ public class Lighting extends Shader {
                     cosInner, cosOuter, specularAA, sigma, kappa);
             return;
         }
-        Vec3 l = new Vec3().declare();
-        Flt fallOff = Float(1f).declare();
+        Vec3 l = new Vec3();
+        Flt fallOff = new Flt(1f);
         If(type.eq(Light.Type.Directional.getId()), () -> {
             l.set(direction.negate());
         }).Else(() -> {
-            Vec3 v = position.sub(surface.position).declare();
-            Flt dist = v.length().declare();
-            Flt clamped = math.max(dist, Float(0.00001f)).declare();
+            Vec3 v = position.sub(surface.position);
+            Flt dist = v.length();
+            Flt clamped = math.max(dist, Float(0.00001f));
             l.set(v.div(clamped));
             // inverse square falloff, windowed to reach zero at the light's radius
             Flt window = math.clamp(Float(1f).sub(math.pow(dist.div(radius), Float(4f))), Float(0f), Float(1f));
@@ -278,13 +278,13 @@ public class Lighting extends Shader {
                 fallOff.multLocal(math.clamp(cone, Float(0f), Float(1f)));
             });
         });
-        Vec3 h = l.add(surface.viewDir).normalize().declare();
-        Flt alpha = surface.roughness.mult(surface.roughness).declare();
+        Vec3 h = l.add(surface.viewDir).normalize();
+        Flt alpha = surface.roughness.mult(surface.roughness);
         If(specularAA, () -> {
             alpha.set(specularAA(surface.normal, alpha, sigma, kappa));
         });
-        Vec3 diffuse = new Vec3().declare();
-        Vec3 specular = new Vec3().declare();
+        Vec3 diffuse = new Vec3();
+        Vec3 specular = new Vec3();
         brdf(surface.normal, h, l, surface.viewDir, color, surface.fZero, alpha, surface.NdotV, diffuse, specular);
         surface.directLightContribution.addLocal(surface.diffuseColor.mult(diffuse).add(specular).mult(fallOff));
     }
@@ -302,10 +302,10 @@ public class Lighting extends Shader {
             call(this::computeAmbientLight, surface, color);
             return;
         }
-        Vec3 indirectDiffuse = color.mult(surface.diffuseColor).declare();
-        Vec3 indirectSpecular = color.mult(integrateBRDFApprox(surface.specularColor, surface.roughness, surface.NdotV)).declare();
-        Flt diffuseAO = math.clamp(surface.ao.r(), Float(0f), Float(1f)).declare();
-        Flt specularAO = specularAO(diffuseAO, surface.roughness, surface.NdotV).declare();
+        Vec3 indirectDiffuse = color.mult(surface.diffuseColor);
+        Vec3 indirectSpecular = color.mult(integrateBRDFApprox(surface.specularColor, surface.roughness, surface.NdotV));
+        Flt diffuseAO = math.clamp(surface.ao.r(), Float(0f), Float(1f));
+        Flt specularAO = specularAO(diffuseAO, surface.roughness, surface.NdotV);
         surface.envLightContribution.addLocal(indirectDiffuse.mult(diffuseAO).add(indirectSpecular.mult(specularAO)));
     }
 
@@ -328,7 +328,7 @@ public class Lighting extends Shader {
      */
     public Vec3 fresnelSchlick(Flt vh, Vec3 f0) {
         if (calling()) return call(this::fresnelSchlick, vh, f0);
-        Flt f = math.pow(Float(2f), vh.times(-5.55473f).minus(6.98316f).mult(vh)).declare();
+        Flt f = math.pow(Float(2f), vh.times(-5.55473f).minus(6.98316f).mult(vh));
         return f0.mix(new Vec3(Float(1f)), f);
     }
 
@@ -345,9 +345,9 @@ public class Lighting extends Shader {
      */
     public Flt specularAA(Vec3 n, Flt alpha, Flt sigma, Flt kappa) {
         if (calling()) return call(this::specularAA, n, alpha, sigma, kappa);
-        Vec3 du = n.dFdx().declare();
-        Vec3 dv = n.dFdy().declare();
-        Flt variance = sigma.mult(sigma).mult(du.dot(du).add(dv.dot(dv))).declare();
+        Vec3 du = n.dFdx();
+        Vec3 dv = n.dFdy();
+        Flt variance = sigma.mult(sigma).mult(du.dot(du).add(dv.dot(dv)));
         return math.sqrt(alpha.mult(alpha).add(math.min(kappa, variance)));
     }
 
@@ -372,23 +372,23 @@ public class Lighting extends Shader {
             call(this::brdf, n, h, l, v, lightColor, f0, alpha, ndotv, outDiffuse, outSpecular);
             return;
         }
-        Flt a = math.max(alpha, Float(MIN_GGX_ALPHA)).declare();
-        Flt ndotl = math.max(n.dot(l), Float(0f)).declare();
-        Flt ndoth = math.max(n.dot(h), Float(0f)).declare();
-        Flt hdotv = math.max(v.dot(h), Float(0f)).declare();
+        Flt a = math.max(alpha, Float(MIN_GGX_ALPHA));
+        Flt ndotl = math.max(n.dot(l), Float(0f));
+        Flt ndoth = math.max(n.dot(h), Float(0f));
+        Flt hdotv = math.max(v.dot(h), Float(0f));
         // GGX normal distribution
-        Flt a2 = a.mult(a).declare();
-        Flt sum = ndoth.mult(ndoth).mult(a2.minus(1f)).plus(1f).declare();
-        Flt distribution = a2.div(sum.mult(sum).times(FastMath.PI)).declare();
-        Vec3 fresnel = fresnelSchlick(hdotv, f0).declare();
+        Flt a2 = a.mult(a);
+        Flt sum = ndoth.mult(ndoth).mult(a2.minus(1f)).plus(1f);
+        Flt distribution = a2.div(sum.mult(sum).times(FastMath.PI));
+        Vec3 fresnel = fresnelSchlick(hdotv, f0);
         // Lambert diffuse with a fresnel based energy split; the caller multiplies it by the
         // diffuse color, which holds the metallic workflow's (1 - metallic) factor
         outDiffuse.set(lightColor.mult(ndotl.div(FastMath.PI)).mult(new Vec3(Float(1f)).sub(fresnel)));
         // UE4's optimized Schlick-GGX geometry term, k = alpha / 2
-        Flt k = a.times(0.5f).declare();
-        Flt geomV = ndotv.add(math.sqrt(ndotv.sub(ndotv.mult(k)).mult(ndotv).add(k))).declare();
-        Flt geomL = ndotl.add(math.sqrt(ndotl.sub(ndotl.mult(k)).mult(ndotl).add(k))).declare();
-        Flt geometry = Float(1f).div(math.max(geomV.mult(geomL), Float(0.01f))).declare();
+        Flt k = a.times(0.5f);
+        Flt geomV = ndotv.add(math.sqrt(ndotv.sub(ndotv.mult(k)).mult(ndotv).add(k)));
+        Flt geomL = ndotl.add(math.sqrt(ndotl.sub(ndotl.mult(k)).mult(ndotl).add(k)));
+        Flt geometry = Float(1f).div(math.max(geomV.mult(geomL), Float(0.01f)));
         outSpecular.set(fresnel.mult(distribution.mult(geometry).mult(ndotl)).mult(lightColor));
     }
 
@@ -405,9 +405,9 @@ public class Lighting extends Shader {
         if (calling()) return call(this::integrateBRDFApprox, specular, roughness, nov);
         Vec4 c0 = new Vec4(-1f, -0.0275f, -0.572f, 0.022f);
         Vec4 c1 = new Vec4(1f, 0.0425f, 1.04f, -0.04f);
-        Vec4 r = c0.mult(roughness).add(c1).declare();
-        Flt a004 = math.min(r.x().mult(r.x()), math.exp2(nov.times(-9.28f))).mult(r.x()).add(r.y()).declare();
-        Vec2 ab = new Vec2(-1.04f, 1.04f).mult(a004).add(r.swizzle('z', 'w')).declare();
+        Vec4 r = c0.mult(roughness).add(c1);
+        Flt a004 = math.min(r.x().mult(r.x()), math.exp2(nov.times(-9.28f))).mult(r.x()).add(r.y());
+        Vec2 ab = new Vec2(-1.04f, 1.04f).mult(a004).add(r.swizzle('z', 'w'));
         return specular.mult(ab.x()).add(new Vec3(ab.y()));
     }
 
@@ -437,7 +437,8 @@ public class Lighting extends Shader {
      */
     public Vec4 functionExample(@In @Out Flt arg1, @Out Vec2 arg2, @In Int arg3) {
         if (calling()) return call(this::functionExample, arg1, arg2, arg3);
-        // do something
+        // arg1 is read and written, arg2 only written, arg3 only read
+        arg1.set(arg1.times(2f));
         arg2.x(1f);
         arg2.y(2f);
         return new Vec4(arg1, arg2.x(), arg2.y(), arg3.flt());

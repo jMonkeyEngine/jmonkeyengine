@@ -1,19 +1,18 @@
 package com.jme3.mesh.lod;
 
 import com.jme3.bounding.BoundingBox;
-import com.jme3.bounding.BoundingSphere;
 import com.jme3.bounding.BoundingVolume;
+import com.jme3.camera.Camera;
+import com.jme3.camera.ViewPort;
 import com.jme3.math.FastMath;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector3f;
-import com.jme3.camera.ViewPort;
-import com.jme3.camera.Camera;
 
 /**
  * What a {@link LodSelector} selects a LOD from: the viewport being rendered and the world
  * bounds of the node being drawn.
  * <p>
- * Meant to be reused: {@link #setViewPort(ViewPort) set the viewport} once per viewport render,
+ * Meant to be reused: {@link #applyViewPort(ViewPort) set the viewport} once per viewport render,
  * then {@link #setBounds(BoundingVolume) the bounds} once per node.
  */
 public class LodContext {
@@ -32,7 +31,7 @@ public class LodContext {
      *
      * @param vp viewport being rendered
      */
-    public void setViewPort(ViewPort vp) {
+    public void applyViewPort(ViewPort vp) {
         Camera cam = vp.getCamera();
         cameraLocation.set(cam.getLocation());
         Matrix4f proj = cam.getProjectionMatrix();
@@ -46,21 +45,12 @@ public class LodContext {
     /**
      * Sets the world bounds of the node being drawn.
      *
-     * @param worldBounds world bounds of the node (box or sphere)
+     * @param box world bounds of the node (box or sphere)
      * @throws UnsupportedOperationException if the bounds are not a box or sphere
      */
-    public void setBounds(BoundingVolume worldBounds) {
-        if (worldBounds instanceof BoundingBox) {
-            BoundingBox box = (BoundingBox)worldBounds;
-            distance = box.getCenter().distance(cameraLocation);
-            radius = box.getExtent(tempExtent).length();
-        } else if (worldBounds instanceof BoundingSphere) {
-            BoundingSphere sphere = (BoundingSphere)worldBounds;
-            distance = sphere.getCenter().distance(cameraLocation);
-            radius = sphere.getRadius();
-        } else {
-            throw new UnsupportedOperationException("Cannot select LODs from " + worldBounds.getClass().getSimpleName() + " bounds.");
-        }
+    public void setBounds(BoundingBox box) {
+        distance = box.getCenter().distance(cameraLocation);
+        radius = box.getExtent(tempExtent).length();
     }
 
     /**

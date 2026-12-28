@@ -117,7 +117,7 @@ public class IBLKernels extends Shader {
     public void vertex(@Out(0) Vec2 outTexCoord) {
         Int i = gl.vertexIndex;
         // (0, 0), (2, 0), (0, 2): the half of the triangle past 1 is clipped away
-        Vec2 texCoord = new Vec2(i.shiftLeft(1).mod(4).flt(), i.shiftRight(1).shiftLeft(1).flt()).declare();
+        Vec2 texCoord = new Vec2(i.shiftLeft(1).mod(4).flt(), i.shiftRight(1).shiftLeft(1).flt());
         outTexCoord.set(texCoord);
         gl.clipPosition.set(texCoord.mult(new Vec2(2f, 2f)).sub(new Vec2(1f, 1f)).zw(0f, 1f));
     }

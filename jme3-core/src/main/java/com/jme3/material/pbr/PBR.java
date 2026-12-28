@@ -134,7 +134,7 @@ public class PBR extends InstancedShader {
                        @Out(5) Int outMaterial) {
         Int instance = instance();
         Mat4 model = modelMatrix(instance, boneIndex, boneWeight);
-        Vec4 worldPosition = model.mult(new Vec4(position, 1f)).declare();
+        Vec4 worldPosition = model.mult(new Vec4(position, 1f));
         gl.clipPosition.set(viewProjection().mult(worldPosition));
         outTexCoord.set(texCoord);
         outNormal.set(model.mult(new Vec4(normal, 0f)).xyz());
@@ -194,11 +194,12 @@ public class PBR extends InstancedShader {
      */
     protected Lighting.Surface readSurface(Vec2 texCoord, Vec3 normal, Vec4 tangent, Vec3 worldPosition,
                                            Vec4 vertColor, Int material) {
+        if (calling()) return call(this::readSurface, texCoord, normal, tangent, worldPosition, vertColor, material);
         Material m = material(material);
-        Vec3 viewDir = cameraPosition().sub(worldPosition).normalize().declare();
+        Vec3 viewDir = cameraPosition().sub(worldPosition).normalize();
         Lighting.Surface surface = lighting.createSurface(worldPosition, viewDir, normal);
 
-        Vec4 baseColor = new Vec4(var(m.baseColor).toString()).declare();
+        Vec4 baseColor = new Vec4(var(m.baseColor));
         If(VERTEX_COLOR.use(), () -> {
             baseColor.multLocal(vertColor);
         });
@@ -215,7 +216,7 @@ public class PBR extends InstancedShader {
         surface.metallic.set(math.max(var(m.metallic), Float(0f)));
         If(METALLICROUGHNESSMAP.use(), () -> {
             // ambient occlusion in red, roughness in green, metallic in blue
-            Vec4 mr = metallicRoughnessMap.use().sample(texCoord).declare();
+            Vec4 mr = metallicRoughnessMap.use().sample(texCoord);
             surface.roughness.multLocal(mr.g());
             surface.metallic.multLocal(mr.b());
         });
@@ -226,7 +227,7 @@ public class PBR extends InstancedShader {
         });
 
         If(EMISSIVE.use().or(EMISSIVEMAP.use()), () -> {
-            Vec4 emissive = new Vec4(1f, 1f, 1f, 1f).declare();
+            Vec4 emissive = new Vec4(1f, 1f, 1f, 1f);
             If(EMISSIVE.use(), () -> {
                 emissive.multLocal(var(m.emissive));
             });
@@ -246,10 +247,14 @@ public class PBR extends InstancedShader {
      *
      * @param surface surface to light, whose material is read
      */
-    protected void computeLights(Lighting.Surface surface) {
+    protected void computeLights(@In @Out Lighting.Surface surface) {
+        if (calling()) {
+            call(this::computeLights, surface);
+            return;
+        }
         PackedLightBuffer.Block l = lights.use();
         For(0, l.count(), i -> {
-            Int type = l.type(i).declare();
+            Int type = l.type(i);
             If(type.eq(Light.Type.Ambient.getId()), () -> {
                 lighting.computeAmbientLight(surface, l.color(i));
             }).Else(() -> {

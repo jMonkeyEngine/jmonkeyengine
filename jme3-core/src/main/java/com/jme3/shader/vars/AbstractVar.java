@@ -2,6 +2,17 @@ package com.jme3.shader.vars;
 
 import com.jme3.shader.ShaderLogic;
 
+/**
+ * A GLSL value, named by an expression.
+ *
+ * <p>While the body of a shader function is generated, the result of every operation, such as
+ * {@code a.add(b)} or {@code new Vec3(x, y, z)}, is stored in a new variable as soon as it is
+ * made, so it is computed once, where the operation is made, from the values its operands have
+ * then. Vars naming something that already exists, such as parameters, globals, struct members,
+ * swizzles and array elements, name it directly instead, so writing them writes what they name.
+ * Vars made from a raw expression with a {@code (String)} constructor are also written as given,
+ * wherever they are used. See {@link ShaderLogic#isEager()}.</p>
+ */
 public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
 
     protected final String type;
@@ -28,6 +39,17 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
         return declare(logic().generateUniqueName());
     }
 
+    /**
+     * Copies this value into a new variable, e.g. to keep the value of a struct member before
+     * writing the member. Results of operations are variables of their own already, so need
+     * not be copied.
+     *
+     * @return the new variable
+     */
+    public SELF copy() {
+        return declare();
+    }
+
     @Override @SuppressWarnings("unchecked")
     public SELF declare(String variableName) {
         emit("%s %s=%s;", type, variableName, exp);
@@ -51,6 +73,33 @@ public abstract class AbstractVar <SELF extends AbstractVar> implements Var {
 
     public void set(SELF v) {
         emit(fmt("%s=%s;", exp, v.exp));
+    }
+
+    /**
+     * Stores {@code var}, the result of an operation, in a new variable if the body of a function
+     * is being generated.
+     *
+     * @param var result
+     * @param <T> type of the result
+     * @return the new variable, or {@code var} itself
+     */
+    protected static <T extends Var> T value(T var) {
+        ShaderLogic logic = ShaderLogic.get();
+        return logic != null ? logic.value(var) : var;
+    }
+
+    /**
+     * Stores this var's expression in a new variable, which this var then names, if the body of
+     * a function is being generated. Called by the constructors making a value from components,
+     * e.g. {@code new Vec3(x, y, z)}, but not by those taking an expression.
+     */
+    protected final void materialize() {
+        ShaderLogic logic = ShaderLogic.get();
+        if (logic != null && logic.isEager()) {
+            String name = logic.generateUniqueName();
+            logic.add(fmt("%s %s=%s;", type, name, exp));
+            exp = name;
+        }
     }
 
     protected void emit(String code, Object... args) {

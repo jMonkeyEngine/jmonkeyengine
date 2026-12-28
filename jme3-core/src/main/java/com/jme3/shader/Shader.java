@@ -25,6 +25,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public abstract class Shader implements SpecializationTarget {
 
@@ -302,6 +303,7 @@ public abstract class Shader implements SpecializationTarget {
 
     private Var[] compileFunction(Method func, String shaderName, boolean writeArguments) {
         if (logic.startBlock(func)) {
+            logic.markFunctionBody();
             Parameter[] params = func.getParameters();
             Var[] args = new Var[params.length];
             StringBuilder signiture = new StringBuilder();
@@ -905,7 +907,8 @@ public abstract class Shader implements SpecializationTarget {
         String callSite = buildFunctionCallSite(shaderName, args);
         Class ret = getFunctionReturnType(func);
         if (ret != void.class) {
-            return new Result<>((T)Var.createElementVariable(ret, func, callSite));
+            // stored in a variable, so the call is made once, where it is made, even if its result is unused
+            return new Result<>(logic.value((T)Var.createElementVariable(ret, func, callSite)));
         } else {
             logic.add(callSite);
             logic.add(";");
@@ -923,7 +926,8 @@ public abstract class Shader implements SpecializationTarget {
         String callSite = buildFunctionCallSite(shaderName, args);
         Class ret = getFunctionReturnType(func);
         if (ret != void.class) {
-            return new Result<>((T)Var.createElementVariable(ret, func, callSite));
+            // stored in a variable, so the call is made once, where it is made, even if its result is unused
+            return new Result<>(logic.value((T)Var.createElementVariable(ret, func, callSite)));
         } else {
             logic.add(callSite);
             logic.add(";");
@@ -1085,7 +1089,8 @@ public abstract class Shader implements SpecializationTarget {
             throw new IllegalArgumentException("Shader function must be referenced on a shader instance, e.g. this::_function.");
         }
         Shader target = (Shader)lambda.getCapturedArg(0);
-        Method func = REFERENCED_FUNCTIONS.computeIfAbsent(function.getClass(), c -> findReferencedMethod(lambda));
+        Method func = REFERENCED_FUNCTIONS.computeIfAbsent(function.getClass(),
+                c -> findReferencedMethod(lambda, target.getClass().getClassLoader()));
         Result<T> result = target.call(func, args);
         return result != null ? result.use() : null;
     }
@@ -1100,22 +1105,57 @@ public abstract class Shader implements SpecializationTarget {
         }
     }
 
-    private static Method findReferencedMethod(SerializedLambda lambda) {
+    /**
+     * @param loader class loader of the shader the function was referenced on, which may not be
+     *               this class's, e.g. for a shader written in a script
+     */
+    private static Method findReferencedMethod(SerializedLambda lambda, ClassLoader loader) {
         String name = lambda.getImplMethodName();
         if (name.startsWith("lambda$")) {
             throw new IllegalArgumentException("Shader function must be a method reference, not a lambda expression.");
         }
         try {
-            Class<?> owner = Class.forName(lambda.getImplClass().replace('/', '.'), false, Shader.class.getClassLoader());
+            Class<?> owner = Class.forName(lambda.getImplClass().replace('/', '.'), false, loader);
             for (Method m : owner.getDeclaredMethods()) {
                 if (m.getName().equals(name) && descriptor(m).equals(lambda.getImplMethodSignature())) {
-                    return m;
+                    return referencedThroughAdapter(m);
                 }
             }
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException("Class of shader function " + name + " not found.", e);
         }
         throw new IllegalStateException("Shader function " + lambda.getImplClass() + "." + name + " not found.");
+    }
+
+    /**
+     * Gets the method a synthetic adapter forwards to. Kotlin compiles a reference such as
+     * {@code this::fresnel} to a static adapter, {@code fresnel$fresnel(Shader, Vec3)}, which
+     * takes the shader first and calls {@code fresnel(Vec3)} on it.
+     *
+     * @param adapter method a function reference refers to
+     * @return the instance method of the adapter's class it forwards to, or {@code adapter}
+     *         itself if it is not such an adapter
+     */
+    private static Method referencedThroughAdapter(Method adapter) {
+        Class<?>[] params = adapter.getParameterTypes();
+        int sep = adapter.getName().indexOf('$');
+        if (!java.lang.reflect.Modifier.isStatic(adapter.getModifiers()) || sep <= 0 || params.length == 0
+                || !params[0].isAssignableFrom(adapter.getDeclaringClass())) {
+            return adapter;
+        }
+        String target = adapter.getName().substring(0, sep);
+        Class<?>[] args = Arrays.copyOfRange(params, 1, params.length);
+        for (Class<?> c = adapter.getDeclaringClass(); c != null; c = c.getSuperclass()) {
+            try {
+                Method m = c.getDeclaredMethod(target, args);
+                if (!m.isSynthetic() && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                    return m;
+                }
+            } catch (NoSuchMethodException ignored) {
+                // declared further up, if anywhere
+            }
+        }
+        return adapter;
     }
 
     private static String descriptor(Method m) {
@@ -1140,42 +1180,90 @@ public abstract class Shader implements SpecializationTarget {
         return "L" + c.getName().replace('.', '/') + ";";
     }
 
+    // The literal helpers make constants, written in place wherever they are used, so they can be
+    // used where GLSL requires constant expressions, e.g. as switch cases. Constructors, such as
+    // new Flt(1f), make variables instead, which can be written.
+
+    /**
+     * @param b value
+     * @return constant {@code b}, written in place wherever it is used
+     */
     protected Bool Bool(boolean b) {
-        return new Bool(b);
+        return new Bool(Boolean.toString(b));
     }
 
+    /**
+     * @return constant {@code true}, written in place wherever it is used
+     */
     protected Bool True() {
-        return new Bool(true);
+        return new Bool("true");
     }
 
+    /**
+     * @return constant {@code false}, written in place wherever it is used
+     */
     protected Bool False() {
-        return new Bool(false);
+        return new Bool("false");
     }
 
+    /**
+     * @param i value
+     * @return constant {@code i}, written in place wherever it is used
+     */
     protected Int Int(int i) {
-        return new Int(i);
+        return new Int(Integer.toString(i));
     }
 
+    /**
+     * @param i value, as unsigned
+     * @return constant {@code i}, written in place wherever it is used
+     */
     protected UInt UInt(int i) {
-        return new UInt(i);
+        return new UInt(Integer.toUnsignedString(i) + "u");
     }
 
+    /**
+     * @param f value
+     * @return constant {@code f}, written in place wherever it is used
+     */
     protected Flt Float(float f) {
-        return new Flt(f);
+        return new Flt(literal(f));
     }
 
+    /**
+     * @return constant vector, written in place wherever it is used
+     */
     protected Vec2 vec2(float x, float y) {
-        return new Vec2(x, y);
+        return new Vec2("vec2(" + literal(x) + ',' + literal(y) + ')');
     }
 
+    /**
+     * @return constant vector, written in place wherever it is used
+     */
     protected Vec3 vec3(float x, float y, float z) {
-        return new Vec3(x, y, z);
+        return new Vec3("vec3(" + literal(x) + ',' + literal(y) + ',' + literal(z) + ')');
     }
 
+    /**
+     * @return constant vector, written in place wherever it is used
+     */
     protected Vec4 vec4(float x, float y, float z, float w) {
-        return new Vec4(x, y, z, w);
+        return new Vec4("vec4(" + literal(x) + ',' + literal(y) + ',' + literal(z) + ',' + literal(w) + ')');
     }
 
+    private static String literal(float f) {
+        if (!Float.isFinite(f)) {
+            throw new IllegalArgumentException("GLSL has no literal for " + f + ".");
+        }
+        // Float.toString always has a period or exponent, and never depends on the locale
+        return Float.toString(f);
+    }
+
+    /**
+     * Runs {@code body} if {@code condition} is true. The returned chain continues with
+     * {@link IfChain#ElseIf ElseIf} and {@link IfChain#Else Else}, which must be called directly
+     * after, with nothing generated in between.
+     */
     protected IfChain If(Bool condition, Runnable body) {
         logic.add(String.format("if(%s){", condition));
         body.run();
@@ -1183,66 +1271,81 @@ public abstract class Shader implements SpecializationTarget {
         return new IfChain();
     }
 
-    protected DirectiveIfChain IfDir(Bool condition, Runnable body) {
-        logic.addDirective("#if %s", condition);
+    /**
+     * Writes {@code #if condition}. The condition is written in place, see {@link ShaderLogic#lazy},
+     * and must be an expression the preprocessor can evaluate.
+     */
+    protected DirectiveIfChain IfDir(Supplier<Bool> condition, Runnable body) {
+        logic.addDirective("#if %s", logic.lazy(condition));
         body.run();
         return new DirectiveIfChain();
     }
 
-    protected void IfDirEnd(Bool condition, Runnable body) {
-        logic.addDirective("#if %s", condition);
+    protected void IfDirEnd(Supplier<Bool> condition, Runnable body) {
+        logic.addDirective("#if %s", logic.lazy(condition));
         body.run();
         logic.addDirective("#endif");
     }
 
-    protected void While(Bool condition, Runnable body) {
-        logic.add(String.format("while(%s){", condition));
+    /**
+     * Runs {@code body} while {@code condition} is true. The condition is made before each run,
+     * where it is tested, so it may generate any code, e.g. call shader functions.
+     */
+    protected void While(Supplier<Bool> condition, Runnable body) {
+        logic.add("for(;;){");
+        breakUnless(condition);
         body.run();
         logic.add("}");
     }
 
-    protected void DoWhile(Runnable body, Bool condition) {
-        logic.add("do{");
+    /**
+     * Runs {@code body}, then again while {@code condition} is true. The condition is made after
+     * each run, where it is tested, so it may generate any code, e.g. call shader functions.
+     * {@link #Continue()} goes on to the condition.
+     */
+    protected void DoWhile(Runnable body, Supplier<Bool> condition) {
+        String first = logic.generateUniqueName();
+        logic.add(String.format("for(bool %1$s=true;;%1$s=false){if(!%1$s){", first));
+        breakUnless(condition);
+        logic.add("}");
         body.run();
-        logic.add("}while(%s);", condition);
+        logic.add("}");
     }
 
+    /**
+     * Runs {@code body} with a variable starting at a copy of {@code iterator}, updated by
+     * {@code update} after each run, while {@code condition} is true. The condition is made
+     * before each run, where it is tested, so it may generate any code, e.g. call shader
+     * functions. {@link #Continue()} goes on to {@code update}.
+     */
     protected <T extends Var> void For(T iterator, Function<T, Bool> condition, Consumer<T> update, Consumer<T> body) {
-        logic.add("for(");
+        logic.add("{");
         T it = declared(iterator);
-        logic.add(condition.apply(it).toString());
-        logic.add(";){");
-        body.accept(it);
+        String first = logic.generateUniqueName();
+        logic.add(String.format("for(bool %1$s=true;;%1$s=false){if(!%1$s){", first));
         update.accept(it);
         logic.add("}");
+        breakUnless(() -> condition.apply(it));
+        body.accept(it);
+        logic.add("}}");
     }
 
+    /**
+     * Runs {@code body} with a variable starting at a copy of {@code iterator} while
+     * {@code condition} is true. The condition is made before each run, where it is tested, so
+     * it may generate any code, e.g. call shader functions.
+     */
     protected <T extends Var> void For(T iterator, Function<T, Bool> condition, Consumer<T> body) {
-        logic.add("for(");
+        logic.add("{");
         T it = declared(iterator);
-        logic.add(condition.apply(it).toString());
-        logic.add(";){");
+        logic.add("for(;;){");
+        breakUnless(() -> condition.apply(it));
         body.accept(it);
-        logic.add("}");
+        logic.add("}}");
     }
 
-    protected <T extends Var> void For(T iterator, Bool condition, Consumer<T> update, Consumer<T> body) {
-        logic.add("for(");
-        T it = declared(iterator);
-        logic.add(condition.toString());
-        logic.add(";){");
-        body.accept(it);
-        update.accept(it);
-        logic.add("}");
-    }
-
-    protected <T extends Var> void For(T iterator, Bool condition, Consumer<T> body) {
-        logic.add("for(");
-        T it = declared(iterator);
-        logic.add(condition.toString());
-        logic.add(";){");
-        body.accept(it);
-        logic.add("}");
+    private void breakUnless(Supplier<Bool> condition) {
+        logic.add(String.format("if(!%s)break;", condition.get()));
     }
 
     @SuppressWarnings("unchecked")
@@ -1256,35 +1359,30 @@ public abstract class Shader implements SpecializationTarget {
         logic.add("}");
     }
 
+    /**
+     * Runs {@code body} for each index from {@code start} to {@code end}, exclusive.
+     */
     protected void For(int start, int end, Consumer<Int> body) {
-        logic.add("for(");
-        Int i = new Int(start).declare();
-        logic.add(i.lt(end).toString());
-        logic.add(";");
-        logic.add(i.getAndIncrement().toString());
-        logic.add("){");
-        body.accept(i);
-        logic.add("}");
+        For(Int(start), Int(end), body);
     }
 
+    /**
+     * Runs {@code body} for each index from {@code start} to {@code end}, exclusive. {@code end}
+     * is tested before each run; if it is the result of an operation, it was computed once,
+     * before the loop.
+     */
     protected void For(int start, Int end, Consumer<Int> body) {
-        logic.add("for(");
-        Int i = new Int(start).declare();
-        logic.add(i.lt(end).toString());
-        logic.add(";");
-        logic.add(i.getAndIncrement().toString());
-        logic.add("){");
-        body.accept(i);
-        logic.add("}");
+        For(Int(start), end, body);
     }
 
+    /**
+     * Runs {@code body} for each index from {@code start} to {@code end}, exclusive. {@code end}
+     * is tested before each run; if it is the result of an operation, it was computed once,
+     * before the loop.
+     */
     protected void For(Int start, Int end, Consumer<Int> body) {
-        logic.add("for(");
-        Int i = new Int(start).declare();
-        logic.add(i.lt(end).toString());
-        logic.add(";");
-        logic.add(i.getAndIncrement().toString());
-        logic.add("){");
+        Int i = new Int(logic.generateUniqueName());
+        logic.add(String.format("for(int %1$s=%2$s;%1$s<%3$s;%1$s++){", i, start, end));
         body.accept(i);
         logic.add("}");
     }
@@ -1334,21 +1432,46 @@ public abstract class Shader implements SpecializationTarget {
 
     protected class IfChain {
 
+        // statements written when the chain's last part ended, to check nothing came in between
+        private long end = logic.getStatementCount();
+
         private IfChain() {}
 
-        public IfChain ElseIf(Bool condition, Runnable body) {
-            logic.add("else if(");
-            logic.add(condition.toString());
-            logic.add("){");
+        private void checkContinues() {
+            if (logic.getStatementCount() != end) {
+                throw new IllegalStateException("ElseIf and Else must directly follow the If or ElseIf before them, "
+                        + "with no code generated in between.");
+            }
+        }
+
+        /**
+         * Runs {@code body} if the previous conditions are false and {@code condition} is true.
+         * The condition is only made if the previous conditions are false, so it may generate any
+         * code, e.g. call shader functions, which only runs then. Written as an {@code else} block
+         * holding the condition and an {@code if}, closed once the chain ends.
+         */
+        public IfChain ElseIf(Supplier<Bool> condition, Runnable body) {
+            checkContinues();
+            int open = logic.takePendingCloses();
+            logic.add("else{");
+            logic.add(String.format("if(%s){", condition.get()));
             body.run();
             logic.add("}");
+            logic.closeLater(open + 1);
+            end = logic.getStatementCount();
             return this;
         }
 
+        /**
+         * Runs {@code body} if the previous conditions are false.
+         */
         public void Else(Runnable body) {
+            checkContinues();
+            int open = logic.takePendingCloses();
             logic.add("else{");
             body.run();
             logic.add("}");
+            logic.closeLater(open);
         }
 
     }
@@ -1357,14 +1480,14 @@ public abstract class Shader implements SpecializationTarget {
 
         private DirectiveIfChain() {}
 
-        public DirectiveIfChain ElseIf(Bool condition, Runnable body) {
-            logic.addDirective("#elseif %s", condition);
+        public DirectiveIfChain ElseIf(Supplier<Bool> condition, Runnable body) {
+            logic.addDirective("#elif %s", logic.lazy(condition));
             body.run();
             return this;
         }
 
-        public void ElseIfEnd(Bool condition, Runnable body) {
-            logic.addDirective("#elseif %s", condition);
+        public void ElseIfEnd(Supplier<Bool> condition, Runnable body) {
+            logic.addDirective("#elif %s", logic.lazy(condition));
             body.run();
             logic.addDirective("#endif");
         }
@@ -1814,46 +1937,52 @@ public abstract class Shader implements SpecializationTarget {
      */
     protected static class GlslMath {
 
+        // each function's result is stored in a variable while a function body is generated
+        private static <T extends Var> T value(T var) {
+            ShaderLogic logic = ShaderLogic.get();
+            return logic != null ? logic.value(var) : var;
+        }
+
         private GlslMath() {}
 
         public Int min(Int a, Int b) {
-            return new Int(String.format("min(%s,%s)", a, b));
+            return value(new Int(String.format("min(%s,%s)", a, b)));
         }
 
         public Int max(Int a, Int b) {
-            return new Int(String.format("max(%s,%s)", a, b));
+            return value(new Int(String.format("max(%s,%s)", a, b)));
         }
 
         public UInt min(UInt a, UInt b) {
-            return new UInt(String.format("min(%s,%s)", a, b));
+            return value(new UInt(String.format("min(%s,%s)", a, b)));
         }
 
         public UInt max(UInt a, UInt b) {
-            return new UInt(String.format("max(%s,%s)", a, b));
+            return value(new UInt(String.format("max(%s,%s)", a, b)));
         }
 
         public Flt min(Flt a, Flt b) {
-            return new Flt(String.format("min(%s,%s)", a, b));
+            return value(new Flt(String.format("min(%s,%s)", a, b)));
         }
 
         public Flt max(Flt a, Flt b) {
-            return new Flt(String.format("max(%s,%s)", a, b));
+            return value(new Flt(String.format("max(%s,%s)", a, b)));
         }
 
         public Int abs(Int a) {
-            return new Int(String.format("abs(%s)", a));
+            return value(new Int(String.format("abs(%s)", a)));
         }
 
         public Int sign(Int a) {
-            return new Int(String.format("sign(%s)", a));
+            return value(new Int(String.format("sign(%s)", a)));
         }
 
         public Int clamp(Int a, Int min, Int max) {
-            return new Int(String.format("clamp(%s,%s,%s)", a, min, max));
+            return value(new Int(String.format("clamp(%s,%s,%s)", a, min, max)));
         }
 
         public UInt clamp(UInt a, UInt min, UInt max) {
-            return new UInt(String.format("clamp(%s,%s,%s)", a, min, max));
+            return value(new UInt(String.format("clamp(%s,%s,%s)", a, min, max)));
         }
 
         /*------------------------*\
@@ -1861,63 +1990,63 @@ public abstract class Shader implements SpecializationTarget {
         \*------------------------*/
 
         public Flt radians(Flt degrees) {
-            return new Flt(String.format("radians(%s)", degrees));
+            return value(new Flt(String.format("radians(%s)", degrees)));
         }
 
         public Flt degrees(Flt radians) {
-            return new Flt(String.format("degrees(%s)", radians));
+            return value(new Flt(String.format("degrees(%s)", radians)));
         }
 
         public Flt sin(Flt a) {
-            return new Flt(String.format("sin(%s)", a));
+            return value(new Flt(String.format("sin(%s)", a)));
         }
 
         public Flt cos(Flt a) {
-            return new Flt(String.format("cos(%s)", a));
+            return value(new Flt(String.format("cos(%s)", a)));
         }
 
         public Flt tan(Flt a) {
-            return new Flt(String.format("tan(%s)", a));
+            return value(new Flt(String.format("tan(%s)", a)));
         }
 
         public Flt asin(Flt a) {
-            return new Flt(String.format("asin(%s)", a));
+            return value(new Flt(String.format("asin(%s)", a)));
         }
 
         public Flt acos(Flt a) {
-            return new Flt(String.format("acos(%s)", a));
+            return value(new Flt(String.format("acos(%s)", a)));
         }
 
         public Flt atan(Flt yOverX) {
-            return new Flt(String.format("atan(%s)", yOverX));
+            return value(new Flt(String.format("atan(%s)", yOverX)));
         }
 
         public Flt atan(Flt y, Flt x) {
-            return new Flt(String.format("atan(%s,%s)", y, x));
+            return value(new Flt(String.format("atan(%s,%s)", y, x)));
         }
 
         public Flt sinh(Flt a) {
-            return new Flt(String.format("sinh(%s)", a));
+            return value(new Flt(String.format("sinh(%s)", a)));
         }
 
         public Flt cosh(Flt a) {
-            return new Flt(String.format("cosh(%s)", a));
+            return value(new Flt(String.format("cosh(%s)", a)));
         }
 
         public Flt tanh(Flt a) {
-            return new Flt(String.format("tanh(%s)", a));
+            return value(new Flt(String.format("tanh(%s)", a)));
         }
 
         public Flt asinh(Flt a) {
-            return new Flt(String.format("asinh(%s)", a));
+            return value(new Flt(String.format("asinh(%s)", a)));
         }
 
         public Flt acosh(Flt a) {
-            return new Flt(String.format("acosh(%s)", a));
+            return value(new Flt(String.format("acosh(%s)", a)));
         }
 
         public Flt atanh(Flt a) {
-            return new Flt(String.format("atanh(%s)", a));
+            return value(new Flt(String.format("atanh(%s)", a)));
         }
 
         /*------------------------*\
@@ -1925,31 +2054,31 @@ public abstract class Shader implements SpecializationTarget {
         \*------------------------*/
 
         public Flt pow(Flt a, Flt exponent) {
-            return new Flt(String.format("pow(%s,%s)", a, exponent));
+            return value(new Flt(String.format("pow(%s,%s)", a, exponent)));
         }
 
         public Flt exp(Flt a) {
-            return new Flt(String.format("exp(%s)", a));
+            return value(new Flt(String.format("exp(%s)", a)));
         }
 
         public Flt log(Flt a) {
-            return new Flt(String.format("log(%s)", a));
+            return value(new Flt(String.format("log(%s)", a)));
         }
 
         public Flt exp2(Flt a) {
-            return new Flt(String.format("exp2(%s)", a));
+            return value(new Flt(String.format("exp2(%s)", a)));
         }
 
         public Flt log2(Flt a) {
-            return new Flt(String.format("log2(%s)", a));
+            return value(new Flt(String.format("log2(%s)", a)));
         }
 
         public Flt sqrt(Flt a) {
-            return new Flt(String.format("sqrt(%s)", a));
+            return value(new Flt(String.format("sqrt(%s)", a)));
         }
 
         public Flt inversesqrt(Flt a) {
-            return new Flt(String.format("inversesqrt(%s)", a));
+            return value(new Flt(String.format("inversesqrt(%s)", a)));
         }
 
         /*------------------------*\
@@ -1957,63 +2086,63 @@ public abstract class Shader implements SpecializationTarget {
         \*------------------------*/
 
         public Flt abs(Flt a) {
-            return new Flt(String.format("abs(%s)", a));
+            return value(new Flt(String.format("abs(%s)", a)));
         }
 
         public Flt sign(Flt a) {
-            return new Flt(String.format("sign(%s)", a));
+            return value(new Flt(String.format("sign(%s)", a)));
         }
 
         public Flt floor(Flt a) {
-            return new Flt(String.format("floor(%s)", a));
+            return value(new Flt(String.format("floor(%s)", a)));
         }
 
         public Flt ceil(Flt a) {
-            return new Flt(String.format("ceil(%s)", a));
+            return value(new Flt(String.format("ceil(%s)", a)));
         }
 
         public Flt trunc(Flt a) {
-            return new Flt(String.format("trunc(%s)", a));
+            return value(new Flt(String.format("trunc(%s)", a)));
         }
 
         public Flt round(Flt a) {
-            return new Flt(String.format("round(%s)", a));
+            return value(new Flt(String.format("round(%s)", a)));
         }
 
         public Flt roundEven(Flt a) {
-            return new Flt(String.format("roundEven(%s)", a));
+            return value(new Flt(String.format("roundEven(%s)", a)));
         }
 
         public Flt fract(Flt a) {
-            return new Flt(String.format("fract(%s)", a));
+            return value(new Flt(String.format("fract(%s)", a)));
         }
 
         public Flt mod(Flt a, Flt b) {
-            return new Flt(String.format("mod(%s,%s)", a, b));
+            return value(new Flt(String.format("mod(%s,%s)", a, b)));
         }
 
         public Flt clamp(Flt a, Flt min, Flt max) {
-            return new Flt(String.format("clamp(%s,%s,%s)", a, min, max));
+            return value(new Flt(String.format("clamp(%s,%s,%s)", a, min, max)));
         }
 
         public Flt mix(Flt a, Flt b, Flt t) {
-            return new Flt(String.format("mix(%s,%s,%s)", a, b, t));
+            return value(new Flt(String.format("mix(%s,%s,%s)", a, b, t)));
         }
 
         public Flt step(Flt edge, Flt a) {
-            return new Flt(String.format("step(%s,%s)", edge, a));
+            return value(new Flt(String.format("step(%s,%s)", edge, a)));
         }
 
         public Flt smoothstep(Flt edge0, Flt edge1, Flt a) {
-            return new Flt(String.format("smoothstep(%s,%s,%s)", edge0, edge1, a));
+            return value(new Flt(String.format("smoothstep(%s,%s,%s)", edge0, edge1, a)));
         }
 
         public Bool isnan(Flt a) {
-            return new Bool(String.format("isnan(%s)", a));
+            return value(new Bool(String.format("isnan(%s)", a)));
         }
 
         public Bool isinf(Flt a) {
-            return new Bool(String.format("isinf(%s)", a));
+            return value(new Bool(String.format("isinf(%s)", a)));
         }
 
     }

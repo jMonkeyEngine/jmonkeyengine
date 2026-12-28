@@ -43,7 +43,7 @@ public class PBRShadows extends PBR {
                                  @Out(0) Vec3 outWorldPosition,
                                  @Out(1) Vec3 outWorldNormal) {
         Mat4 model = modelMatrix(instance(), boneIndex, boneWeight);
-        Vec4 worldPosition = model.mult(new Vec4(position, 1f)).declare();
+        Vec4 worldPosition = model.mult(new Vec4(position, 1f));
         gl.clipPosition.set(viewProjection().mult(worldPosition));
         outWorldPosition.set(worldPosition.xyz());
         // only the side of the light the normal faces matters, so it need not be normalized
@@ -57,7 +57,7 @@ public class PBRShadows extends PBR {
     public void postShadowFragment(@In(0) Vec3 worldPosition,
                                    @In(1) Vec3 worldNormal,
                                    @Out(0) Vec4 fragColor) {
-        Int pass = var(getPushConstants().use().shadowPass).declare();
+        Int pass = var(getPushConstants().use().shadowPass);
         shadows.discardBackFace(pass, worldNormal, worldPosition);
         fragColor.set(shadows.getShadowColor(shadows.computeShadow(pass, worldPosition)));
     }

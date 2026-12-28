@@ -31,11 +31,27 @@ public class Sampler2DShadow extends AbstractVar<Sampler2DShadow> {
      * @return fraction of the samples that pass the comparison
      */
     public Flt compare(Vec3 coord) {
-        return new Flt(fmt("texture(%s, %s)", exp, coord));
+        return value(new Flt(fmt("texture(%s, %s)", exp, coord)));
     }
 
     public IVec2 size(Int lod) {
-        return new IVec2(fmt("textureSize(%s,%s)", exp, lod));
+        return value(new IVec2(fmt("textureSize(%s,%s)", exp, lod)));
+    }
+
+    /*------------------------*\
+    | OPERATOR OVERLOADING     |
+    \*------------------------*/
+
+    // Named for Kotlin's and Groovy's operator conventions, e.g. a + b calls plus(b) in both;
+    // Groovy 6 also calls the ...Assign methods for compound assignments, which earlier Groovy
+    // versions write as a = a.plus(b) instead. Results are values, as those of the named methods.
+
+    public Flt invoke(Vec3 coord) {
+        return compare(coord);
+    }
+
+    public Flt call(Vec3 coord) {
+        return compare(coord);
     }
 
 }
