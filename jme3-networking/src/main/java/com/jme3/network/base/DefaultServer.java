@@ -35,12 +35,16 @@ import com.jme3.network.*;
 import com.jme3.network.base.protocol.SerializerMessageProtocol;
 import com.jme3.network.kernel.Endpoint;
 import com.jme3.network.kernel.Kernel;
+import com.jme3.network.kernel.KernelException;
+import com.jme3.network.kernel.ws.WebSocketKernel;
+import com.jme3.network.kernel.ws.WebSocketProtocol;
 import com.jme3.network.message.ChannelInfoMessage;
 import com.jme3.network.message.ClientRegistrationMessage;
 import com.jme3.network.message.DisconnectMessage;
 import com.jme3.network.service.HostedServiceManager;
 import com.jme3.network.service.serializer.ServerSerializerRegistrationsService;
 import java.io.IOException;
+import java.net.BindException;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -48,6 +52,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.net.ssl.SSLContext;
 
 /**
  *  A default implementation of the Server interface that delegates
@@ -73,6 +78,15 @@ public class DefaultServer implements Server
     private final KernelFactory kernelFactory = KernelFactory.DEFAULT;
     private KernelAdapter reliableAdapter;
     private KernelAdapter fastAdapter;
+    private KernelAdapter webSocketAdapter;
+    private WebSocketKernel webSocketKernel;
+    private boolean webSocketEnabled;
+    private int webSocketPort;
+    private boolean explicitWebSocketPort;
+    private Filter<String> originFilter;
+    private Filter<ByteBuffer> messageFilter;
+    private int webSocketLimit;
+    private SSLContext webSocketSSLContext;
     private final List<KernelAdapter> channels = new ArrayList<>();
     private final List<Integer> alternatePorts = new ArrayList<>();
     private final Redispatch dispatcher = new Redispatch();
@@ -113,9 +127,99 @@ public class DefaultServer implements Server
         channels.add( reliableAdapter );
         if( fast != null ) {
             fastAdapter = new KernelAdapter(this, fast, protocol, dispatcher, false);
-            channels.add( fastAdapter );
         }
-    }   
+        channels.add(fastAdapter);
+    }
+
+    /**
+     * Creates a native server with a companion WebSocket listener for browser clients.
+     */
+    public DefaultServer(String gameName, int version, Kernel reliable, Kernel fast, int tcpPort) {
+        this(gameName, version, reliable, fast);
+        webSocketEnabled = true;
+        webSocketPort = tcpPort == 0 ? 0 : WebSocketProtocol.defaultPort(tcpPort);
+    }
+
+    private void checkNotStarted() {
+        if (isRunning) {
+            throw new IllegalStateException("Configure WebSockets before starting the server");
+        }
+    }
+
+    @Override
+    public void setWebSocketEnabled(boolean enabled) {
+        checkNotStarted();
+        webSocketEnabled = enabled;
+    }
+
+    @Override
+    public boolean isWebSocketEnabled() {
+        return webSocketEnabled;
+    }
+
+    @Override
+    public void setWebSocketPort(int port) {
+        checkNotStarted();
+        if (port < 0 || port > 65535) {
+            throw new IllegalArgumentException("Invalid WebSocket port: " + port);
+        }
+        webSocketPort = port;
+        explicitWebSocketPort = true;
+    }
+
+    @Override
+    public int getWebSocketPort() {
+        return webSocketEnabled ? webSocketPort : -1;
+    }
+
+    @Override
+    public void setWebSocketOriginFilter(Filter<String> filter) {
+        checkNotStarted();
+        originFilter = filter;
+    }
+
+    @Override
+    public void setWebSocketConnectionLimit(int maximum) {
+        checkNotStarted();
+        if (maximum < 0) {
+            throw new IllegalArgumentException("Connection limit cannot be negative");
+        }
+        webSocketLimit = maximum;
+    }
+
+    @Override
+    public void setWebSocketMessageFilter(Filter<ByteBuffer> filter) {
+        checkNotStarted();
+        messageFilter = filter;
+    }
+
+    @Override
+    public void setWebSocketSSLContext(SSLContext context) {
+        checkNotStarted();
+        webSocketSSLContext = context;
+    }
+
+    private void initializeWebSocket() {
+        if (!webSocketEnabled) {
+            return;
+        }
+        try {
+            WebSocketKernel kernel = new WebSocketKernel(webSocketPort, channels.size(), originFilter,
+                    webSocketSSLContext, webSocketLimit, messageFilter);
+            kernel.initialize();
+            webSocketPort = kernel.getPort();
+            webSocketKernel = kernel;
+            // Each envelope contains one complete message, so no TCP stream reassembly is needed.
+            webSocketAdapter = new KernelAdapter(this, kernel, protocol, dispatcher, false);
+        } catch (KernelException error) {
+            if (explicitWebSocketPort || !(error.getCause() instanceof BindException)) {
+                throw error;
+            }
+            webSocketEnabled = false;
+            log.log(Level.WARNING, "WebSocket port {0} unavailable. Continuing with native transports.",
+                    webSocketPort);
+        }
+    }
 
     /**
      * Adds the default hosted services.
@@ -193,16 +297,33 @@ public class DefaultServer implements Server
         if( isRunning )
             throw new IllegalStateException( "Server is already started." );
             
-        // Initialize the kernels
-        for( KernelAdapter ka : channels ) {
-            ka.initialize();
+        List<KernelAdapter> initialized = new ArrayList<>();
+        try {
+            for (KernelAdapter adapter : channels) {
+                if (adapter != null) {
+                    adapter.initialize();
+                    initialized.add(adapter);
+                }
+            }
+            initializeWebSocket();
+        } catch (RuntimeException error) {
+            for (KernelAdapter adapter : initialized) {
+                try {
+                    adapter.close();
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    error.addSuppressed(interrupted);
+                }
+            }
+            throw error;
         }
- 
-        // Start em up
-        for( KernelAdapter ka : channels ) {
-            ka.start();
+        for (KernelAdapter adapter : initialized) {
+            adapter.start();
         }
-        
+        if (webSocketAdapter != null) {
+            webSocketAdapter.start();
+        }
+
         isRunning = true;
         
         // Start the services
@@ -227,8 +348,14 @@ public class DefaultServer implements Server
  
         try {
             // Kill the adapters, they will kill the kernels
-            for( KernelAdapter ka : channels ) {
-                ka.close();
+            if (webSocketAdapter != null) {
+                webSocketAdapter.close();
+                webSocketAdapter.flushEvents();
+            }
+            for (KernelAdapter adapter : channels) {
+                if (adapter != null) {
+                    adapter.close();
+                }
             }
             
             isRunning = false;
@@ -260,13 +387,21 @@ public class DefaultServer implements Server
  
         FilterAdapter adapter = filter == null ? null : new FilterAdapter(filter);
                
-        if( message.isReliable() || fastAdapter == null ) {
-            // Don't need to copy the data because message protocol is already
-            // giving us a fresh buffer
-            reliableAdapter.broadcast( adapter, buffer, true, false );
-        } else {
-            fastAdapter.broadcast( adapter, buffer, false, false );
-        }               
+        int channel = message.isReliable() || fastAdapter == null ? CH_RELIABLE : CH_UNRELIABLE;
+        broadcastChannel(channel, adapter, buffer);
+    }
+
+    private int resolveChannel(int channel) {
+        int index = channel + CH_FIRST;
+        return index == CH_UNRELIABLE && fastAdapter == null ? CH_RELIABLE : index;
+    }
+
+    private void broadcastChannel(int channel, FilterAdapter filter, ByteBuffer buffer) {
+        if (webSocketKernel != null) {
+            Filter<Endpoint> registered = filter == null ? (Endpoint p) -> getConnection(p) != null : filter;
+            webSocketKernel.broadcast(channel, registered, buffer);
+        }
+        channels.get(channel).broadcast(filter, buffer, channel != CH_UNRELIABLE, false);
     }
 
     @Override
@@ -285,7 +420,7 @@ public class DefaultServer implements Server
  
         FilterAdapter adapter = filter == null ? null : new FilterAdapter(filter);
 
-        channels.get(channel+CH_FIRST).broadcast( adapter, buffer, true, false );               
+        broadcastChannel(resolveChannel(channel), adapter, buffer);
     }
 
     @Override
@@ -421,7 +556,12 @@ public class DefaultServer implements Server
             long tempId = m.getId();
  
             // See if we already have one
-            Connection c = connecting.remove(tempId);
+            // All browser channels share one transport connection.
+            boolean browser = ka == webSocketAdapter;
+            if (browser && (!p.isConnected() || getConnection(p) != null)) {
+                return;
+            }
+            Connection c = browser ? null : connecting.remove(tempId);
             if( c == null ) {
                 c = new Connection(channels.size());
                 log.log( Level.FINE, "Registering client for endpoint, pass 1:{0}.", p );
@@ -430,8 +570,15 @@ public class DefaultServer implements Server
             } 
           
             // Fill in what we now know
-            int channel = getChannel(ka); 
-            c.setChannel(channel, p);            
+            int channel = browser ? CH_RELIABLE : getChannel(ka);
+            c.setChannel(channel, p);
+            if (browser) {
+                for (int i = CH_UNRELIABLE; i < channels.size(); i++) {
+                    if (channels.get(i) != null) {
+                        c.setChannel(i, webSocketKernel.channel(p, i));
+                    }
+                }
+            }
             log.log( Level.FINE, "Setting up channel:{0}", channel );
  
             // If it's channel 0, then this is the initial connection,
@@ -463,8 +610,9 @@ public class DefaultServer implements Server
                 if( connections.put( c.getId(), c ) == null ) {
                 
                     for( Endpoint cp : c.channels ) {
-                        if( cp == null )
+                        if (cp == null || (browser && cp != p)) {
                             continue;
+                        }
                         endpointConnections.put( cp, c );
                     } 
  
@@ -623,7 +771,7 @@ public class DefaultServer implements Server
         
         boolean isComplete()
         {
-            return setChannelCount == channels.length;
+            return setChannelCount == channels.length - (fastAdapter == null ? 1 : 0);
         }
  
         @Override
@@ -666,7 +814,7 @@ public class DefaultServer implements Server
             }
             checkChannel(channel);
             ByteBuffer buffer = protocol.toByteBuffer(message, null);
-            channels[channel+CH_FIRST].send(buffer);
+            channels[resolveChannel(channel)].send(buffer);
         }
  
         /**

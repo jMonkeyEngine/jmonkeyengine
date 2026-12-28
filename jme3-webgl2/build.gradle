@@ -9,6 +9,7 @@ configurations {
 
 dependencies {
     api project(':jme3-core')
+    compileOnly project(':jme3-networking')
     runtimeOnly project(':jme3-plugins')
     implementation libs.mokavm.jso.apis
     webFileSystemApi libs.mokavm.core

@@ -238,13 +238,42 @@ public class SerializerRegistrationsMessage extends AbstractMessage {
             } 
         }
  
+        // Some AOT runtimes expose array classes but cannot look up JVM array descriptors by name.
+        private Class<?> resolveType() throws ClassNotFoundException {
+            try {
+                return Class.forName(className);
+            } catch (ClassNotFoundException missing) {
+                if (!className.startsWith("[")) {
+                    throw missing;
+                }
+                int depth = className.lastIndexOf('[') + 1;
+                String name = className.substring(depth);
+                Class<?> type;
+                if (name.startsWith("L") && name.endsWith(";")) {
+                    type = Class.forName(name.substring(1, name.length() - 1));
+                } else {
+                    Class<?>[] primitives = {boolean.class, byte.class, char.class, short.class,
+                            int.class, long.class, float.class, double.class};
+                    int index = "ZBCSIJFD".indexOf(name);
+                    if (index < 0 || name.length() != 1) {
+                        throw missing;
+                    }
+                    type = primitives[index];
+                }
+                for (int i = 0; i < depth; i++) {
+                    type = java.lang.reflect.Array.newInstance(type, 0).getClass();
+                }
+                return type;
+            }
+        }
+
         /**
          * Registers this transfer entry with the local serializer registry.
          */
         @SuppressWarnings("unchecked")
         public void register() {        
             try {
-                Class type = Class.forName(className);
+                Class<?> type = resolveType();
                 Serializer serializer;
                 if( serializerClassName == null ) {
                     serializer = fieldSerializer;

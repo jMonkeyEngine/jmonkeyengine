@@ -31,9 +31,10 @@
  */
 package com.jme3.network;
 
-import java.util.Collection;
-
 import com.jme3.network.service.HostedServiceManager;
+import java.nio.ByteBuffer;
+import java.util.Collection;
+import javax.net.ssl.SSLContext;
 
 /**
  *  Represents a host that can send and receive messages to
@@ -44,6 +45,65 @@ import com.jme3.network.service.HostedServiceManager;
  */
 public interface Server
 {
+    /**
+     * Enables or disables browser connections before start. Network servers enable them by default.
+     */
+    default void setWebSocketEnabled(boolean enabled) {
+        if (enabled) {
+            throw new UnsupportedOperationException("WebSocket transport unavailable");
+        }
+    }
+
+    /**
+     * Returns whether browser connections are enabled.
+     */
+    default boolean isWebSocketEnabled() {
+        return false;
+    }
+
+    /**
+     * Sets an explicit listening port before start. Zero requests an ephemeral port.
+     */
+    default void setWebSocketPort(int port) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
+    /**
+     * Returns the configured or bound WebSocket port, or -1 if disabled.
+     */
+    default int getWebSocketPort() {
+        return -1;
+    }
+
+    /**
+     * Sets the allowed browser origins before start. By default the host names must match.
+     */
+    default void setWebSocketOriginFilter(Filter<String> filter) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
+    /**
+     * Limits simultaneous browser connections before start. Zero leaves the limit unset.
+     */
+    default void setWebSocketConnectionLimit(int maximum) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
+    /**
+     * Filters browser messages before deserialization. The read-only buffer starts at the serializer ID.
+     * The filter must also accept the initial client registration message.
+     */
+    default void setWebSocketMessageFilter(Filter<ByteBuffer> filter) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
+    /**
+     * Configures direct TLS before start. Leave unset for plain WebSockets or a TLS reverse proxy.
+     */
+    default void setWebSocketSSLContext(SSLContext context) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
     /**
      *  Returns the 'game name' for this server.  This should match the
      *  'game name' set on connecting clients or they will be turned away.

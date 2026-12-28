@@ -40,6 +40,8 @@ import com.jme3.network.kernel.udp.UdpConnector;
 import com.jme3.network.kernel.udp.UdpKernel;
 import java.io.IOException;
 import java.net.InetAddress;
+import java.util.ServiceLoader;
+import org.teavm.interop.PlatformMarker;
 
 /**
  *  The main service provider for conveniently creating
@@ -63,6 +65,18 @@ public class Network
      * A private constructor to inhibit instantiation of this class.
      */
     private Network() {
+    }
+
+    /**
+     * Supplies the browser transport without linking a native socket implementation into Wasm.
+     */
+    public interface WebClientFactory {
+        NetworkClient create(String gameName, int version);
+    }
+
+    @PlatformMarker("webassembly-gc")
+    private static boolean isBrowser() {
+        return false;
     }
 
     /**
@@ -112,10 +126,13 @@ public class Network
      */
     public static Server createServer( String gameName, int version, int tcpPort, int udpPort ) throws IOException
     {
+        if (isBrowser()) {
+            throw new UnsupportedOperationException("The browser cannot host a SpiderMonkey server");
+        }
         UdpKernel fast = udpPort == -1 ? null : new UdpKernel(udpPort);
         SelectorKernel reliable = new SelectorKernel(tcpPort);
  
-        return new DefaultServer( gameName, version, reliable, fast );       
+        return new DefaultServer(gameName, version, reliable, fast, tcpPort);
     }
     
     /**
@@ -139,6 +156,12 @@ public class Network
      */
     public static NetworkClient createClient( String gameName, int version )
     {
+        if (isBrowser()) {
+            for (WebClientFactory factory : ServiceLoader.load(WebClientFactory.class)) {
+                return factory.create(gameName, version);
+            }
+            throw new IllegalStateException("Missing the WebGL2 networking provider");
+        }
         return new NetworkClientImpl(gameName, version);
     }     
     
@@ -210,11 +233,9 @@ public class Network
     public static Client connectToServer( String gameName, int version, 
                                           String host, int hostPort, int remoteUdpPort ) throws IOException
     {
-        InetAddress remoteAddress = InetAddress.getByName(host);   
-        UdpConnector fast = remoteUdpPort == -1 ? null : new UdpConnector( remoteAddress, remoteUdpPort ); 
-        SocketConnector reliable = new SocketConnector( remoteAddress, hostPort );        
-       
-        return new DefaultClient( gameName, version, reliable, fast, new TcpConnectorFactory(remoteAddress) );
+        NetworkClient client = createClient(gameName, version);
+        client.connectToServer(host, hostPort, remoteUdpPort);
+        return client;
     }
  
  
@@ -243,7 +264,7 @@ public class Network
         @Override
         public void connectToServer( InetAddress address, int port, int remoteUdpPort ) throws IOException
         {
-            UdpConnector fast = new UdpConnector( address, remoteUdpPort ); 
+            UdpConnector fast = remoteUdpPort == -1 ? null : new UdpConnector(address, remoteUdpPort);
             SocketConnector reliable = new SocketConnector( address, port );        
             
             setPrimaryConnectors( reliable, fast, new TcpConnectorFactory(address) );

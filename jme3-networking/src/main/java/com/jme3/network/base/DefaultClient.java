@@ -84,7 +84,7 @@ public class DefaultClient implements Client
     private ConnectorFactory connectorFactory;
     
     private ClientServiceManager services;
-    private MessageProtocol protocol = new SerializerMessageProtocol();
+    private final MessageProtocol protocol = new SerializerMessageProtocol();
     
     /**
      * Creates a client with the specified game name and protocol version.
@@ -267,11 +267,7 @@ public class DefaultClient implements Client
         if( log.isLoggable(Level.FINER) ) {
             log.log(Level.FINER, "send({0})", message);
         }
-        if( message.isReliable() || channels.get(CH_UNRELIABLE) == null ) {
-            send(CH_RELIABLE, message, true);
-        } else {
-            send(CH_UNRELIABLE, message, true);
-        }
+        send(message.isReliable() ? CH_RELIABLE : CH_UNRELIABLE, message, true);
     }
  
     @Override
@@ -289,7 +285,7 @@ public class DefaultClient implements Client
             waitForConnected();
         }
     
-        if( channel < CHANNEL_DEFAULT_RELIABLE || channel + CH_FIRST >= channels.size() ) {
+        if (channel < CHANNEL_DEFAULT_RELIABLE || channel >= channelCount() - CH_FIRST) {
             throw new IllegalArgumentException( "Channel is undefined:" + channel );
         }
         send(channel + CH_FIRST, message, true);
@@ -321,6 +317,35 @@ public class DefaultClient implements Client
         // Convert the message to bytes
         buffer = protocol.toByteBuffer(message, buffer);
                 
+        int target = channel == CH_UNRELIABLE && !hasFastChannel() ? CH_RELIABLE : channel;
+        writeChannel(target, buffer);
+    }
+
+    /**
+     * Returns the number of logical channel slots, including the two reserved slots.
+     */
+    protected int channelCount() {
+        return channels.size();
+    }
+
+    /**
+     * Reports whether this connection has a distinct fast channel.
+     */
+    protected boolean hasFastChannel() {
+        return channels.get(CH_UNRELIABLE) != null;
+    }
+
+    /**
+     * Decodes a complete message body using the same protocol as the outgoing channel.
+     */
+    protected Message decodeMessage(ByteBuffer body) {
+        return protocol.toMessage(body);
+    }
+
+    /**
+     * Sends one serialized message. The buffer may be reused when this method returns.
+     */
+    protected void writeChannel(int channel, ByteBuffer buffer) {
         // Since we share the buffer between invocations, we will need to 
         // copy this message's part out of it.  This is because we actually
         // do the send on a background thread.       
