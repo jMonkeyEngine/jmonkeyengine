@@ -641,7 +641,7 @@ public class PipelineKey {
      */
     public void setAttachments(FrameBuffer frameBuffer) {
         int fboSamples = -1;
-        List<Format> colors = new ArrayList<>(frameBuffer.getColorTargets().size());
+        List<Format> colors = new ArrayList<>(frameBuffer.getNumColorTargets());
         for (RenderTarget t : frameBuffer.getColorTargets()) {
             colors.add(t.getFormat());
             fboSamples = checkSamples(fboSamples, t);

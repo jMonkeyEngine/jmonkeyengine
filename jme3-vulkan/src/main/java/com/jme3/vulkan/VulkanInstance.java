@@ -2,21 +2,18 @@ package com.jme3.vulkan;
 
 import com.jme3.system.JmeVersion;
 import com.jme3.util.AbstractNativeBuilder;
+import com.jme3.util.IntEnum;
 import com.jme3.util.destruction.Destructable;
 import com.jme3.util.destruction.ResourceLifecycle;
-import com.jme3.util.IntEnum;
 import com.jme3.vulkan.window.SdlVulkanWindow;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Configuration;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.EXTDebugUtils;
-import org.lwjgl.vulkan.VkApplicationInfo;
-import org.lwjgl.vulkan.VkInstance;
-import org.lwjgl.vulkan.VkInstanceCreateInfo;
-import org.lwjgl.vulkan.VkLayerProperties;
+import org.lwjgl.vulkan.*;
 
 import java.nio.IntBuffer;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -192,10 +189,10 @@ public class VulkanInstance implements Destructable {
      * Creates and builds a Vulkan 1.0 instance.
      *
      * @param config configures the builder
-     * @return built instance
+     * @return built instance, or empty
      */
-    public static VulkanInstance build(Consumer<Builder> config) {
-        return build(Version.v10, config);
+    public static Optional<VulkanInstance> build(Consumer<Builder> config) {
+        return build(Version.v11, config);
     }
 
     /**
@@ -203,9 +200,9 @@ public class VulkanInstance implements Destructable {
      *
      * @param apiVersion Vulkan API version to request
      * @param config configures the builder
-     * @return built instance
+     * @return built instance, or empty
      */
-    public static VulkanInstance build(IntEnum<Version> apiVersion, Consumer<Builder> config) {
+    public static Optional<VulkanInstance> build(IntEnum<Version> apiVersion, Consumer<Builder> config) {
         Builder b = new VulkanInstance(apiVersion).new Builder();
         config.accept(b);
         return b.build();
@@ -214,10 +211,10 @@ public class VulkanInstance implements Destructable {
     /**
      * Builds the instance with the extensions, layers and application information set through it.
      */
-    public class Builder extends AbstractNativeBuilder<VulkanInstance> {
+    public class Builder extends AbstractNativeBuilder<Optional<VulkanInstance>> {
 
         @Override
-        protected VulkanInstance construct() {
+        protected Optional<VulkanInstance> construct() {
             if (object != null) {
                 throw new IllegalStateException("Instance is already built.");
             }
@@ -249,12 +246,15 @@ public class VulkanInstance implements Destructable {
                 create.ppEnabledLayerNames(lyrs.flip());
             }
             PointerBuffer ptr = stack.mallocPointer(1);
-            check(vkCreateInstance(create, null, ptr), "Failed to create instance.");
+            int result = vkCreateInstance(create, null, ptr);
+            if (result != VK_SUCCESS) {
+                return Optional.empty();
+            }
             VkInstance handle = new VkInstance(ptr.get(0), create);
             object = handle;
             // the destroyer must not reference the instance, or the leak backstop could never see it
             lifecycle = new ResourceLifecycle(VulkanInstance.this, () -> vkDestroyInstance(handle, null));
-            return VulkanInstance.this;
+            return Optional.of(VulkanInstance.this);
         }
 
         /**

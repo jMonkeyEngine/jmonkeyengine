@@ -126,18 +126,17 @@ public abstract class SimpleApplication implements App {
      * {@link Engine#isSupported() supported}, in which case nothing is left created
      */
     private Engine createVulkanEngine() {
-        try {
-            instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
-                b.addSdlExtensions();
-                b.addDebugExtension();
-                b.addLunarGLayer();
-            });
-        } catch (RuntimeException | LinkageError e) {
-            // no Vulkan loader or driver, or no instance with the extensions needed
-            logger.log(Level.INFO, "Failed to create a Vulkan instance.", e);
-            instance = null;
+        Optional<VulkanInstance> built = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
+            b.addSdlExtensions();
+            b.addDebugExtension();
+            b.addLunarGLayer();
+        });
+        if (built.isEmpty()) {
+            // e.g. no compatible driver, or a requested extension or layer is not present
+            logger.info("Failed to create a Vulkan instance.");
             return null;
         }
+        instance = built.get();
         instance.createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
         Engine e = new VulkanEngine(instance, assetManager);
         if (e.isSupported()) {

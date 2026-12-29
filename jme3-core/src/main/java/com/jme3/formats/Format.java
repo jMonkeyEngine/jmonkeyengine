@@ -29,11 +29,10 @@ public enum Format {
      * RGB, 32 bits per channel, signed float.
      */
     RGB32_SFloat(12, 3, Space.SFloat, Aspects.Color, GL_FLOAT),
-    RGB16_SFloat(6, 3, Space.SFloat, Aspects.Color, GL_HALF_FLOAT),
     /**
      * RGB, 16 bits per channel, signed float.
      */
-    RGB16_SFloat(6, 3, Space.SFloat, Aspects.Color, GL_FLOAT),
+    RGB16_SFloat(6, 3, Space.SFloat, Aspects.Color, GL_HALF_FLOAT),
     /**
      * RG, 32 bits per channel, signed float.
      */

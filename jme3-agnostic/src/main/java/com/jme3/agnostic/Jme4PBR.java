@@ -29,7 +29,6 @@ import com.jme3.mesh.shape.Box;
 import com.jme3.mesh.shape.Sphere;
 import com.jme3.opengl.GlEngine;
 import com.jme3.opengl.GlWindow;
-import com.jme3.opengl.SdlGlWindow;
 import com.jme3.pipeline.PipelineStage;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.pipeline.fbo.RenderTarget;
@@ -46,7 +45,6 @@ import com.jme3.vulkan.VulkanLogger;
 import com.jme3.vulkan.window.SdlVulkanWindow;
 import com.jme3.window.Window;
 
-import java.util.Arrays;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -88,20 +86,15 @@ public class Jme4PBR implements App {
      * @param args {@code --gl} to draw with OpenGL instead of Vulkan
      */
     public static void main(String[] args) {
-        if (Arrays.asList(args).contains("--gl")) {
-            // OpenGL needs no instance: the engine is created for the window's context
-            Window window = new SdlGlWindow();
-            new WindowedAppRunner(window, new Jme4PBR(null, window)).start(false);
-            return;
-        }
-        VulkanInstance instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
+        Optional<VulkanInstance> instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
             b.addSdlExtensions();
             b.addDebugExtension();
             b.addLunarGLayer();
         });
-        instance.createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
-        Window window = new SdlVulkanWindow(instance);
-        Jme4PBR demo = new Jme4PBR(instance, window);
+        instance.orElseThrow(() -> new RuntimeException("Vulkan 1.3 not supported."))
+                .createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
+        Window window = new SdlVulkanWindow(instance.get());
+        Jme4PBR demo = new Jme4PBR(instance.get(), window);
         AppRunner runner = new WindowedAppRunner(window, demo);
         runner.start(false);
     }
@@ -162,42 +155,25 @@ public class Jme4PBR implements App {
         // metallic increases to the right, roughness increases downward
         Mesh sphereMesh = new Sphere(engine, 32, 32, 1f);
         Mesh boxMesh = new Box(engine, 1f, 1f, 1f);
-        int count = 35;
         float spacing = 1f;
-        for (int i = 0; i < count; i++) {
-            for (int j = 0; j < count; j++) {
-                for (int k = 0; k < count; k++) {
-                    Node ball = scene.createNode();
-                    ball.makeRoot();
-                    ball.setTranslation(FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400);
-                    ball.setRotation(new Quaternion().fromAngleAxis(FastMath.rand.nextFloat() * FastMath.TWO_PI, FastMath.randomUnitVector()));
-                    ball.setScale(FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f);
-                    ball.setMesh(FastMath.rand.nextBoolean() ? boxMesh : sphereMesh);
-                    ball.setTag(UnshadedTechnique.TAG);
-                    ball.setTag(PBRTechnique.TAG);
-                    ball.set(BaseColor.class, ColorRGBA.randomColor());
-                    ball.set(Metallic.class, FastMath.rand.nextFloat());
-                    ball.set(Roughness.class, FastMath.rand.nextFloat());
-                    ball.set(RotationAxis.class, FastMath.randomUnitVector());
-                    //ball.set(CullModeType.class, FastMath.rand.nextBoolean() ? CullMode.Back : CullMode.Front);
-                    if (FastMath.rand.nextBoolean()) {
-                        ball.set(ColorMap.class, texture);
-                    }
-                }
+        for (int i = 0; i < 38_000; i++) {
+            Node ball = scene.createNode();
+            ball.makeRoot();
+            ball.setTranslation(FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400);
+            ball.setRotation(new Quaternion().fromAngleAxis(FastMath.rand.nextFloat() * FastMath.TWO_PI, FastMath.randomUnitVector()));
+            ball.setScale(FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f);
+            ball.setMesh(FastMath.rand.nextBoolean() ? boxMesh : sphereMesh);
+            ball.setTag(UnshadedTechnique.TAG);
+            ball.setTag(PBRTechnique.TAG);
+            ball.set(BaseColor.class, ColorRGBA.randomColor());
+            ball.set(Metallic.class, FastMath.rand.nextFloat());
+            ball.set(Roughness.class, FastMath.rand.nextFloat());
+            ball.set(RotationAxis.class, FastMath.randomUnitVector());
+            //ball.set(CullModeType.class, FastMath.rand.nextBoolean() ? CullMode.Back : CullMode.Front);
+            if (FastMath.rand.nextBoolean()) {
+                ball.set(ColorMap.class, texture);
             }
         }
-
-        // loaded to the device by the image loader; flipped, since the box's texture coordinates
-        // put v = 0 at the bottom of the image.
-        Node box = scene.createNode();
-        box.makeRoot();
-        box.setTranslation((count - 1) * spacing * 0.5f, -3.5f, 0f);
-        box.setMesh(new Box(engine, 1f, 1f, 1f));
-        box.setTag(PBRTechnique.TAG);
-        box.set(ColorMap.class, texture);
-        box.set(Metallic.class, 0f);
-        box.set(Roughness.class, 0.4f);
-        box.set(RotationAxis.class, FastMath.randomUnitVector());
 
         // marks the point light, glowing in its color
         pointLightMarker = scene.createNode();
@@ -210,7 +186,6 @@ public class Jme4PBR implements App {
         pointLightMarker.set(EmissiveIntensity.class, 1f);
 
         cam = new PerspectiveCamera();
-        float center = (count - 1) * spacing * 0.5f;
         //cam.setLocation(center, center - 1f, -50f);
         cam.lookAtDirection(Vector3f.UNIT_Z, Vector3f.UNIT_Y);
         cam.setFarDistance(100f);

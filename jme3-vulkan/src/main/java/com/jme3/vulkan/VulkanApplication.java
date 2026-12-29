@@ -99,10 +99,14 @@ public abstract class VulkanApplication implements App {
         if (instance != null) {
             throw new IllegalStateException("Application already started.");
         }
-        instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
+        Optional<VulkanInstance> inst = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
             b.setApplicationName(getClass().getSimpleName());
             configureInstance(b);
         });
+        if (inst.isEmpty()) {
+            throw new UnsupportedOperationException("Failed to initialize vulkan.");
+        }
+        this.instance = inst.get();
         try {
             instance.createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
             engine = createEngine(instance);
@@ -115,7 +119,7 @@ public abstract class VulkanApplication implements App {
                 engine = null;
             }
             instance.destroy();
-            instance = null;
+            ResourceLifecycle.close();
             throw e;
         }
         window = new SdlVulkanWindow(instance);
