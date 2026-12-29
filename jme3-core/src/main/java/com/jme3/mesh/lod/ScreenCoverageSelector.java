@@ -15,6 +15,8 @@ public class ScreenCoverageSelector implements LodSelector {
     private final float[] minCoverages;
 
     /**
+     * Creates a selector choosing LODs by the screen height a node covers.
+     *
      * @param minCoverages minimum screen coverage of each LOD, from LOD 0 on, not increasing;
      *                     e.g. {@code 0.5f, 0.2f, 0.05f} draws LOD 0 while a node covers at
      *                     least half the screen height. LODs past the last value are used

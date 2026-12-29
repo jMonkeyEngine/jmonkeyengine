@@ -61,6 +61,8 @@ public class Line extends BasicMesh {
     private final StructList<Vertex> vertices;
 
     /**
+     * Creates a line segment.
+     *
      * @param allocator allocates the line's vertex and index buffers
      * @param start the mesh location of the start (not null, unaffected)
      * @param end the mesh location of the end (not null, unaffected)

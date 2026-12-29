@@ -59,10 +59,21 @@ public class WireSphere extends BasicMesh {
 
     private final StructList<Vertex> vertices;
 
+    /**
+     * Creates a wire sphere with a radius of 1.
+     *
+     * @param allocator allocates the sphere's buffers
+     */
     public WireSphere(MemoryAllocator allocator) {
         this(allocator, 1);
     }
 
+    /**
+     * Creates a wire sphere.
+     *
+     * @param allocator allocates the sphere's buffers
+     * @param radius radius
+     */
     public WireSphere(MemoryAllocator allocator, float radius) {
         vertices = MeshBuffers.createVertices(allocator, new Vertex(), samples * 2 + samples * zSamples);
         addVertexBuffer(vertices);
@@ -86,6 +97,11 @@ public class WireSphere extends BasicMesh {
         updatePositions(radius);
     }
 
+    /**
+     * Moves the vertices to a new radius.
+     *
+     * @param radius radius
+     */
     public void updatePositions(float radius) {
         Vector3f tmp = new Vector3f();
         int v = 0;

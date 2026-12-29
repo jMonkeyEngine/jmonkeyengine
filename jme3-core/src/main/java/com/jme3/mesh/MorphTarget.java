@@ -121,6 +121,8 @@ public class MorphTarget {
     }
 
     /**
+     * Tests whether this target has deltas for an attribute.
+     *
      * @param attribute name of the vertex attribute
      * @return true if this target has deltas for {@code attribute}
      */
@@ -129,6 +131,8 @@ public class MorphTarget {
     }
 
     /**
+     * Returns the attributes this target has deltas for.
+     *
      * @return names of the attributes this target has deltas for, in the order they were set
      */
     public Set<String> getAttributes() {

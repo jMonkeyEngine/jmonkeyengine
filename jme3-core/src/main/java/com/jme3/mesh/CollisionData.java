@@ -44,6 +44,15 @@ import com.jme3.math.Matrix4f;
  * @author Kirill Vainer
  */
 public interface CollisionData extends Savable, Cloneable {
+    /**
+     * Collides a world-space object with the mesh.
+     *
+     * @param other object to collide with
+     * @param worldMatrix world transform of the mesh
+     * @param worldBound world bound of the mesh
+     * @param results collection the collisions are added to
+     * @return number of collisions found
+     */
     public int collideWith(Collidable other,
                            Matrix4f worldMatrix,
                            BoundingVolume worldBound,

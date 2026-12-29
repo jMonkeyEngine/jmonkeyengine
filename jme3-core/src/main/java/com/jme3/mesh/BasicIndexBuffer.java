@@ -10,6 +10,12 @@ public class BasicIndexBuffer implements IdxBuffer {
     private final IndexType type;
     private final GpuBuffer buffer;
 
+    /**
+     * Creates an index buffer with a single LOD covering the whole buffer.
+     *
+     * @param type type each index is packed as
+     * @param buffer buffer holding the indices
+     */
     public BasicIndexBuffer(IndexType type, GpuBuffer buffer) {
         this.type = type;
         this.buffer = buffer;

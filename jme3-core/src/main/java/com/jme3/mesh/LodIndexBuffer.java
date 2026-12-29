@@ -17,6 +17,8 @@ public class LodIndexBuffer implements IdxBuffer {
     private final int[] indexCounts;
 
     /**
+     * Creates an index buffer holding several LODs.
+     *
      * @param type type each index is packed as
      * @param buffer buffer holding the indices of every LOD
      * @param firstIndices first index of each LOD, counted in indices from the start of

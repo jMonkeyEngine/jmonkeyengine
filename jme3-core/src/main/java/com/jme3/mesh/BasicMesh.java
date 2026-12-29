@@ -20,6 +20,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * General-purpose {@link Mesh} storing its buffers and draw state in fields.
+ *
+ * <p>It starts with no buffers, drawn as a counter-clockwise triangle list. Shapes such as {@link
+ * com.jme3.mesh.shape.Box} extend it to fill in their own buffers.
+ */
 public class BasicMesh implements Mesh {
 
     private final Collection<StructArray<? extends Struct>> vertexBuffers = new ArrayList<>();

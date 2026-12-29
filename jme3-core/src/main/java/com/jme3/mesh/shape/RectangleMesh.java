@@ -216,6 +216,9 @@ public class RectangleMesh extends BasicMesh {
         updateMesh();
     }
 
+    /**
+     * Rewrites the vertex and index data from the rectangle, normal and flip state.
+     */
     protected void updateMesh() {
         Vector3f d = rectangle.calculateD();
         Vector3f[] positions = {rectangle.getA(), rectangle.getB(), d, rectangle.getC()};

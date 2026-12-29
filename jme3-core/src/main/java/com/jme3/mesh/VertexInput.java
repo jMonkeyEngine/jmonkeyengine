@@ -10,6 +10,11 @@ import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
+/**
+ * Vertex input layout of a graphics pipeline: the buffer bindings and attributes it reads.
+ *
+ * <p>Build one for a mesh with the static factories; two layouts with the same entries are equal.
+ */
 public class VertexInput {
 
     private final Map<Integer, BindingEntry> bindings = new HashMap<>();
@@ -189,18 +194,38 @@ public class VertexInput {
         }
     }
 
+    /**
+     * Returns the buffer bindings.
+     *
+     * @return bindings
+     */
     public Collection<BindingEntry> getBindings() {
         return Collections.unmodifiableCollection(bindings.values());
     }
 
+    /**
+     * Returns the attributes.
+     *
+     * @return attributes
+     */
     public Collection<AttributeEntry> getAttributes() {
         return Collections.unmodifiableCollection(attributes.values());
     }
 
+    /**
+     * Returns the number of buffer bindings.
+     *
+     * @return binding count
+     */
     public int getNumBindings() {
         return bindings.size();
     }
 
+    /**
+     * Returns the number of attributes.
+     *
+     * @return attribute count
+     */
     public int getNumAttributes() {
         return attributes.size();
     }
@@ -218,11 +243,21 @@ public class VertexInput {
         return hashcode;
     }
 
+    /**
+     * Buffer binding of a layout.
+     */
     public static class BindingEntry {
 
         private final int index, stride;
         private final InputRate rate;
 
+        /**
+         * Creates a binding.
+         *
+         * @param index binding index
+         * @param stride bytes between elements
+         * @param rate how often the buffer advances
+         */
         protected BindingEntry(int index, int stride, InputRate rate) {
             this.index = index;
             this.stride = stride;
@@ -270,11 +305,22 @@ public class VertexInput {
 
     }
 
+    /**
+     * Attribute of a layout.
+     */
     public static class AttributeEntry {
 
         private final int location, binding, offset;
         private final Format format;
 
+        /**
+         * Creates an attribute.
+         *
+         * @param location shader input location
+         * @param binding index of the buffer binding it reads from
+         * @param offset byte offset within an element
+         * @param format format of the data
+         */
         protected AttributeEntry(int location, int binding, int offset, Format format) {
             this.location = location;
             this.binding = binding;

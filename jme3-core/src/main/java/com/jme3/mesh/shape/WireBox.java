@@ -53,10 +53,23 @@ public class WireBox extends BasicMesh {
 
     private final StructList<Vertex> vertices;
 
+    /**
+     * Creates a wire box with half extents of 1.
+     *
+     * @param allocator allocates the box's buffers
+     */
     public WireBox(MemoryAllocator allocator) {
         this(allocator, 1, 1, 1);
     }
 
+    /**
+     * Creates a wire box.
+     *
+     * @param allocator allocates the box's buffers
+     * @param xExt half extent along x
+     * @param yExt half extent along y
+     * @param zExt half extent along z
+     */
     public WireBox(MemoryAllocator allocator, float xExt, float yExt, float zExt) {
         vertices = MeshBuffers.createVertices(allocator, new Vertex(), 8);
         addVertexBuffer(vertices);
@@ -79,6 +92,13 @@ public class WireBox extends BasicMesh {
         updatePositions(xExt, yExt, zExt);
     }
 
+    /**
+     * Moves the vertices to new half extents.
+     *
+     * @param xExt half extent along x
+     * @param yExt half extent along y
+     * @param zExt half extent along z
+     */
     public void updatePositions(float xExt, float yExt, float zExt) {
         float[] p = {
             -xExt, -yExt,  zExt,

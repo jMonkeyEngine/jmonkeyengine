@@ -17,6 +17,8 @@ public class TrianglesPerPixelSelector implements LodSelector {
     private final float trianglesPerPixel;
 
     /**
+     * Creates a selector choosing LODs by triangle density on screen.
+     *
      * @param trianglesPerPixel triangles allowed per pixel the node covers; higher values
      *                          select more detailed LODs
      * @throws IllegalArgumentException if not positive

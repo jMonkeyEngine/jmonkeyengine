@@ -13,7 +13,7 @@ import com.jme3.math.Vector3f;
  * bounds of the node being drawn.
  * <p>
  * Meant to be reused: {@link #applyViewPort(ViewPort) set the viewport} once per viewport render,
- * then {@link #setBounds(BoundingVolume) the bounds} once per node.
+ * then {@link #setBounds(BoundingBox) the bounds} once per node.
  */
 public class LodContext {
 
@@ -122,6 +122,8 @@ public class LodContext {
     }
 
     /**
+     * Returns the height of the viewport's output.
+     *
      * @return height of the viewport's output in pixels
      */
     public int getScreenHeight() {
