@@ -85,8 +85,9 @@ public class DefaultServer implements Server
     private boolean explicitWebSocketPort;
     private Filter<String> originFilter;
     private Filter<ByteBuffer> messageFilter;
-    private int webSocketLimit;
     private SSLContext webSocketSSLContext;
+    private int connectionLimit;
+    private final Set<Endpoint> primaryEndpoints = Collections.newSetFromMap(new IdentityHashMap<>());
     private final List<KernelAdapter> channels = new ArrayList<>();
     private final List<Integer> alternatePorts = new ArrayList<>();
     private final Redispatch dispatcher = new Redispatch();
@@ -142,7 +143,7 @@ public class DefaultServer implements Server
 
     private void checkNotStarted() {
         if (isRunning) {
-            throw new IllegalStateException("Configure WebSockets before starting the server");
+            throw new IllegalStateException("Configure connections before starting the server");
         }
     }
 
@@ -179,12 +180,12 @@ public class DefaultServer implements Server
     }
 
     @Override
-    public void setWebSocketConnectionLimit(int maximum) {
+    public void setConnectionLimit(int maximum) {
         checkNotStarted();
         if (maximum < 0) {
             throw new IllegalArgumentException("Connection limit cannot be negative");
         }
-        webSocketLimit = maximum;
+        connectionLimit = maximum;
     }
 
     @Override
@@ -205,7 +206,7 @@ public class DefaultServer implements Server
         }
         try {
             WebSocketKernel kernel = new WebSocketKernel(webSocketPort, channels.size(), originFilter,
-                    webSocketSSLContext, webSocketLimit, messageFilter);
+                    webSocketSSLContext, this::hasConnectionCapacity, messageFilter);
             kernel.initialize();
             webSocketPort = kernel.getPort();
             webSocketKernel = kernel;
@@ -537,6 +538,27 @@ public class DefaultServer implements Server
         return channels.indexOf(ka);
     }
 
+    private synchronized boolean hasConnectionCapacity() {
+        return connectionLimit == 0 || primaryEndpoints.size() < connectionLimit;
+    }
+
+    /**
+     * Reserves one slot per primary endpoint. A TCP accept can race with a
+     * WebSocket upgrade, so the handshake's capacity check alone is insufficient.
+     */
+    void connectionOpened(KernelAdapter adapter, Endpoint endpoint) {
+        if (connectionLimit == 0 || (adapter != reliableAdapter && adapter != webSocketAdapter)) {
+            return;
+        }
+        synchronized (this) {
+            if (primaryEndpoints.size() < connectionLimit) {
+                primaryEndpoints.add(endpoint);
+                return;
+            }
+        }
+        endpoint.close(true);
+    }
+
     /**
      * Registers or completes registration for a connecting client.
      *
@@ -558,7 +580,8 @@ public class DefaultServer implements Server
             // See if we already have one
             // All browser channels share one transport connection.
             boolean browser = ka == webSocketAdapter;
-            if (browser && (!p.isConnected() || getConnection(p) != null)) {
+            if ((browser || ka == reliableAdapter) && (!p.isConnected() || getConnection(p) != null
+                    || (connectionLimit > 0 && !primaryEndpoints.contains(p)))) {
                 return;
             }
             Connection c = browser ? null : connecting.remove(tempId);
@@ -700,6 +723,7 @@ public class DefaultServer implements Server
  
         Connection removed;
         synchronized( this ) {             
+            primaryEndpoints.remove(p);
             // Just in case the endpoint was still connecting
             removeConnecting(p);
 

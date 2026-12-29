@@ -388,6 +388,8 @@ public class SelectorKernel extends AbstractKernel
             NioEndpoint p = addEndpoint( remoteChan );
             endKey.attach(p);
             endpointKeys.put(p, endKey);
+            // Apply the server's connection limit even if the client has not sent any data.
+            wakeupReader();
         }
 
         /**

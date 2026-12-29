@@ -16,6 +16,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import javax.net.ssl.SSLContext;
 import org.java_websocket.WebSocket;
 import org.java_websocket.WebSocketImpl;
@@ -42,17 +43,17 @@ public final class WebSocketKernel extends AbstractKernel {
     private final Listener listener;
     private final int channelCount;
     private final Filter<String> originFilter;
-    private final int connectionLimit;
+    private final BooleanSupplier hasCapacity;
     private final Filter<ByteBuffer> messageFilter;
 
     public WebSocketKernel(int port, int channelCount, Filter<String> originFilter, SSLContext tls,
-            int connectionLimit, Filter<ByteBuffer> messageFilter) {
+            BooleanSupplier hasCapacity, Filter<ByteBuffer> messageFilter) {
         if (channelCount > WebSocketProtocol.MAX_CHANNELS) {
             throw new KernelException("Too many channels for the WebSocket transport");
         }
         this.channelCount = channelCount;
         this.originFilter = originFilter;
-        this.connectionLimit = connectionLimit;
+        this.hasCapacity = hasCapacity;
         this.messageFilter = messageFilter;
         listener = new Listener(port);
         if (tls != null) {
@@ -168,7 +169,7 @@ public final class WebSocketKernel extends AbstractKernel {
         @Override
         public ServerHandshakeBuilder onWebsocketHandshakeReceivedAsServer(WebSocket socket, Draft draft,
                 ClientHandshake request) throws InvalidDataException {
-            if (connectionLimit > 0 && getConnections().size() >= connectionLimit) {
+            if (!hasCapacity.getAsBoolean()) {
                 throw new InvalidDataException(CloseFrame.TRY_AGAIN_LATER, "Server full");
             }
             if (!acceptsOrigin(request)) {
@@ -182,6 +183,7 @@ public final class WebSocketKernel extends AbstractKernel {
             Peer peer = new Peer(socket, nextEndpointId(), WebSocketProtocol.RELIABLE);
             socket.setAttachment(peer);
             addEvent(EndpointEvent.createAdd(WebSocketKernel.this, peer));
+            wakeupReader();
         }
 
         @Override

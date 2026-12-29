@@ -46,6 +46,19 @@ import javax.net.ssl.SSLContext;
 public interface Server
 {
     /**
+     * Sets the maximum number of simultaneous clients before the server starts.
+     * Each primary TCP or WebSocket connection occupies one slot, including during
+     * registration. UDP and additional reliable channels share the client's slot.
+     *
+     * @param maximum the number of clients to allow, or zero for no limit (the default)
+     * @throws IllegalArgumentException if the limit is negative
+     * @throws IllegalStateException if the server is already running
+     */
+    default void setConnectionLimit(int maximum) {
+        throw new UnsupportedOperationException("Connection limits unavailable");
+    }
+
+    /**
      * Enables or disables browser connections before start. Network servers enable them by default.
      */
     default void setWebSocketEnabled(boolean enabled) {
@@ -79,13 +92,6 @@ public interface Server
      * Sets the allowed browser origins before start. By default the host names must match.
      */
     default void setWebSocketOriginFilter(Filter<String> filter) {
-        throw new UnsupportedOperationException("WebSocket transport unavailable");
-    }
-
-    /**
-     * Limits simultaneous browser connections before start. Zero leaves the limit unset.
-     */
-    default void setWebSocketConnectionLimit(int maximum) {
         throw new UnsupportedOperationException("WebSocket transport unavailable");
     }
 

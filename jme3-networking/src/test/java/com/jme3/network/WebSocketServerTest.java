@@ -17,12 +17,15 @@ import com.jme3.network.serializing.Serializer;
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.net.http.WebSocketHandshakeException;
 import java.nio.ByteBuffer;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
@@ -94,11 +97,55 @@ class WebSocketServerTest {
     }
 
     @Test
+    void connectionLimitMustBeNonNegativeAndSetBeforeStart() throws IOException {
+        server = Network.createServer(0, -1);
+        server.setWebSocketEnabled(false);
+        assertThrows(IllegalArgumentException.class, () -> server.setConnectionLimit(-1));
+        server.setConnectionLimit(0);
+        server.start();
+        assertThrows(IllegalStateException.class, () -> server.setConnectionLimit(1));
+    }
+
+    @Test
+    void pendingTcpConnectionReservesAndReleasesASharedSlot() throws Exception {
+        int port = freePort();
+        server = Network.createServer(port, -1);
+        server.setWebSocketPort(0);
+        server.setConnectionLimit(1);
+        server.start();
+
+        try (Socket pending = new Socket("127.0.0.1", port)) {
+            assertTcpRefused(pending.getPort());
+            assertWebSocketRefused();
+            assertFalse(server.hasConnections());
+        }
+
+        // The TCP selector may still be processing the close when the upgrade arrives.
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (true) {
+            try {
+                socket = connectWebSocket(new Frames());
+                break;
+            } catch (ExecutionException error) {
+                if (!(error.getCause() instanceof WebSocketHandshakeException)
+                        || System.nanoTime() >= deadline) {
+                    throw error;
+                }
+                Thread.sleep(10);
+            }
+        }
+        assertFalse(server.hasConnections());
+        assertWebSocketRefused();
+        assertTcpRefused(port);
+    }
+
+    @Test
     void sharedServerPreservesChannelsAndFilters() throws Exception {
         int port = freePort();
         int udp = freeUdpPort();
         server = Network.createServer(port, udp);
         server.addChannel(freePort());
+        server.setConnectionLimit(2);
         server.setWebSocketPort(0);
         Serializer.registerClass(Pose.class);
         BlockingQueue<Message> received = new LinkedBlockingQueue<>();
@@ -117,9 +164,7 @@ class WebSocketServerTest {
         assertFalse(take(received).isReliable());
 
         Frames frames = new Frames();
-        URI uri = URI.create("ws://127.0.0.1:" + server.getWebSocketPort());
-        socket = HttpClient.newHttpClient().newWebSocketBuilder().subprotocols(WebSocketProtocol.SUBPROTOCOL)
-                .buildAsync(uri, frames).get(5, TimeUnit.SECONDS);
+        socket = connectWebSocket(frames);
         ClientRegistrationMessage registration = new ClientRegistrationMessage();
         registration.setGameName(Network.DEFAULT_GAME_NAME);
         registration.setVersion(Network.DEFAULT_VERSION);
@@ -129,6 +174,8 @@ class WebSocketServerTest {
         assertTrue(frames.read(0) instanceof SerializerRegistrationsMessage);
         assertEquals(-1, ((ClientRegistrationMessage) frames.read(0)).getId());
         assertEquals(2, server.getConnections().size());
+        assertWebSocketRefused();
+        assertTcpRefused(port);
 
         send(0, new Pose());
         send(1, new Pose());
@@ -187,6 +234,25 @@ class WebSocketServerTest {
         bytes[2] = 3;
         assertThrows(IllegalArgumentException.class,
                 () -> WebSocketProtocol.readChannel(ByteBuffer.wrap(bytes), 256));
+    }
+
+    private WebSocket connectWebSocket(Frames frames) throws Exception {
+        URI uri = URI.create("ws://127.0.0.1:" + server.getWebSocketPort());
+        return HttpClient.newHttpClient().newWebSocketBuilder().subprotocols(WebSocketProtocol.SUBPROTOCOL)
+                .buildAsync(uri, frames).get(5, TimeUnit.SECONDS);
+    }
+
+    private void assertWebSocketRefused() {
+        ExecutionException error = assertThrows(ExecutionException.class,
+                () -> connectWebSocket(new Frames()));
+        assertTrue(error.getCause() instanceof WebSocketHandshakeException);
+    }
+
+    private static void assertTcpRefused(int port) throws IOException {
+        try (Socket excess = new Socket("127.0.0.1", port)) {
+            excess.setSoTimeout(3000);
+            assertEquals(-1, excess.getInputStream().read());
+        }
     }
 
     private static int freePort() throws IOException {

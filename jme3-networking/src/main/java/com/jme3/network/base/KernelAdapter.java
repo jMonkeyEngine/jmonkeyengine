@@ -313,10 +313,11 @@ public class KernelAdapter extends Thread
      */
     protected void createAndDispatch( EndpointEvent event )
     {
-        // Only need to tell the server about disconnects 
-        if( event.getType() == EndpointEvent.Type.REMOVE ) {            
-            connectionClosed( event.getEndpoint() );
-        }            
+        if (event.getType() == EndpointEvent.Type.ADD) {
+            server.connectionOpened(this, event.getEndpoint());
+        } else {
+            connectionClosed(event.getEndpoint());
+        }
     }
  
     /**
