@@ -276,13 +276,13 @@ public class Jme4PBR implements App {
     private class Frame implements LogicalFrame {
 
         private final CommandBuffer cmd = graphicsPool.allocate(CommandBuffer.Level.Primary);
-        private final FrameBuffer fbo = new FrameBuffer();
+        private final FrameBuffer fbo = new FrameBuffer(1);
 
         private final Fence frameInFlight = engine.createFence(true);
         private final Semaphore imageAcquired = engine.createSemaphore();
 
         private Frame() {
-            fbo.setColorTarget(, RenderTarget.color(null));
+            fbo.setColorTarget(0, RenderTarget.color(null));
         }
 
         @Override
@@ -298,7 +298,7 @@ public class Jme4PBR implements App {
             frameInFlight.reset();
             gameUpdate(runner.getTimer().getTimePerFrame());
             PresentTarget target = acquired.get();
-            fbo.getColorTargets().get(0).setView(target.getView());
+            fbo.getColorTarget(0).setView(target.getView());
             updateDepthTarget();
             updateViewport();
             GpuImage present = target.getView().getImage();
@@ -326,7 +326,7 @@ public class Jme4PBR implements App {
          */
         private void updateDepthTarget() {
             RenderTarget depth = fbo.getDepthStencilTarget();
-            RenderTarget color = fbo.getColorTargets().get(0);
+            RenderTarget color = fbo.getColorTarget(0);
             if (depth != null && depth.getWidth() == color.getWidth() && depth.getHeight() == color.getHeight()) {
                 return;
             }
@@ -341,7 +341,7 @@ public class Jme4PBR implements App {
          * pixels and follows window resizes.
          */
         private void updateViewport() {
-            RenderTarget color = fbo.getColorTargets().get(0);
+            RenderTarget color = fbo.getColorTarget(0);
             int width = color.getWidth(), height = color.getHeight();
             ViewPortArea area = viewport.getArea();
             if (area.getWidth() != width || area.getHeight() != height) {
