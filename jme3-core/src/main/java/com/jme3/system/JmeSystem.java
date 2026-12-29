@@ -54,8 +54,13 @@ public class JmeSystem {
 
     private static final Logger logger = Logger.getLogger(JmeSystem.class.getName());
 
+    /**
+     * Kind of storage folder.
+     */
     public enum StorageFolderType {
+        /** Application-private storage. */
         Internal,
+        /** Storage shared with other applications. */
         External,
     }
 
@@ -67,50 +72,103 @@ public class JmeSystem {
     private JmeSystem() {
     }
 
+    /**
+     * Sets the platform delegate.
+     *
+     * @param systemDelegate delegate
+     */
     public static void setSystemDelegate(JmeSystemDelegate systemDelegate) {
         JmeSystem.systemDelegate = systemDelegate;
     }
 
+    /**
+     * Returns the external storage folder.
+     *
+     * @return folder
+     */
     public static synchronized File getStorageFolder() {
         return getStorageFolder(StorageFolderType.External);
     }
 
+    /**
+     * Returns a storage folder.
+     *
+     * @param type kind of folder
+     * @return folder
+     */
     public static synchronized File getStorageFolder(StorageFolderType type) {
         checkDelegate();
         return systemDelegate.getStorageFolder(type);
     }
 
+    /**
+     * Returns the full engine name and version.
+     *
+     * @return full name
+     */
     public static String getFullName() {
         checkDelegate();
         return systemDelegate.getFullName();
     }
 
+    /**
+     * Opens a resource.
+     *
+     * @param name resource name
+     * @return stream, or null if not found
+     */
     public static InputStream getResourceAsStream(String name) {
         checkDelegate();
         return systemDelegate.getResourceAsStream(name);
     }
 
+    /**
+     * Finds a resource.
+     *
+     * @param name resource name
+     * @return URL, or null if not found
+     */
     public static URL getResource(String name) {
         checkDelegate();
         return systemDelegate.getResource(name);
     }
 
+    /**
+     * Tests whether direct memory use is tracked.
+     *
+     * @return true if tracked
+     */
     public static boolean trackDirectMemory() {
         checkDelegate();
         return systemDelegate.trackDirectMemory();
     }
 
+    /**
+     * Sets whether the application runs with low permissions.
+     *
+     * @param lowPerm true for low permissions
+     */
     public static void setLowPermissions(boolean lowPerm) {
         checkDelegate();
         systemDelegate.setLowPermissions(lowPerm);
     }
 
+    /**
+     * Tests whether the application runs with low permissions.
+     *
+     * @return true for low permissions
+     */
     public static boolean isLowPermissions() {
         // only set through setLowPermissions, which loads the delegate, so without one it was
         // never set; asset locators ask this, and must work without a desktop or android jar
         return systemDelegate != null && systemDelegate.isLowPermissions();
     }
 
+    /**
+     * Sets the soft text dialog input.
+     *
+     * @param input dialog input
+     */
     public static void setSoftTextDialogInput(SoftTextDialogInput input) {
         checkDelegate();
         systemDelegate.setSoftTextDialogInput(input);
@@ -126,21 +184,41 @@ public class JmeSystem {
         systemDelegate.showSoftKeyboard(show);
     }
 
+    /**
+     * Tests whether the device can rumble.
+     *
+     * @return true if supported
+     */
     public static boolean isDeviceRumbleSupported() {
         checkDelegate();
         return systemDelegate.isDeviceRumbleSupported();
     }
 
+    /**
+     * Rumbles the device.
+     *
+     * @param amount strength, from 0 to 1
+     */
     public static void rumble(float amount) {
         checkDelegate();
         systemDelegate.rumble(amount);
     }
 
+    /**
+     * Rumbles the device.
+     *
+     * @param amountHigh strength of the high frequency motor, from 0 to 1
+     * @param amountLow strength of the low frequency motor, from 0 to 1
+     * @param duration duration in seconds
+     */
     public static void rumble(float amountHigh, float amountLow, float duration) {
         checkDelegate();
         systemDelegate.rumble(amountHigh, amountLow, duration);
     }
 
+    /**
+     * Stops rumbling.
+     */
     public static void stopRumble() {
         checkDelegate();
         systemDelegate.stopRumble();
@@ -157,6 +235,11 @@ public class JmeSystem {
         return systemDelegate.isWaylandSession();
     }
 
+    /**
+     * Returns the soft text dialog input.
+     *
+     * @return dialog input
+     */
     public static SoftTextDialogInput getSoftTextDialogInput() {
         checkDelegate();
         return systemDelegate.getSoftTextDialogInput();
@@ -181,11 +264,22 @@ public class JmeSystem {
         systemDelegate.writeImageFile(outStream, format, imageData, width, height);
     }
 
+    /**
+     * Creates an asset manager.
+     *
+     * @param configFile configuration, or null for the default
+     * @return asset manager
+     */
     public static AssetManager newAssetManager(URL configFile) {
         checkDelegate();
         return systemDelegate.newAssetManager(configFile);
     }
 
+    /**
+     * Creates an asset manager with the default configuration.
+     *
+     * @return asset manager
+     */
     public static AssetManager newAssetManager() {
         checkDelegate();
         return systemDelegate.newAssetManager();
@@ -203,16 +297,34 @@ public class JmeSystem {
         return systemDelegate != null ? systemDelegate.getPlatform() : JmeSystemDelegate.detectPlatform();
     }
 
+    /**
+     * Creates a context.
+     *
+     * @param settings settings
+     * @param contextType context type
+     * @return context
+     */
     public static JmeContext newContext(AppSettings settings, JmeContext.Type contextType) {
         checkDelegate();
         return systemDelegate.newContext(settings, contextType);
     }
 
+    /**
+     * Creates an audio renderer.
+     *
+     * @param settings settings
+     * @return audio renderer
+     */
     public static AudioRenderer newAudioRenderer(AppSettings settings) {
         checkDelegate();
         return systemDelegate.newAudioRenderer(settings);
     }
 
+    /**
+     * Returns the platform's asset configuration.
+     *
+     * @return configuration URL
+     */
     public static URL getPlatformAssetConfigURL() {
         checkDelegate();
         return systemDelegate.getPlatformAssetConfigURL();
@@ -232,32 +344,65 @@ public class JmeSystem {
         handleErrorMessage(message);
     }
 
+    /**
+     * Passes an error to the error message handler.
+     *
+     * @param message error message
+     */
     public static void handleErrorMessage(String message) {
         checkDelegate();
         systemDelegate.handleErrorMessage(message);
     }
 
+    /**
+     * Sets the error message handler.
+     *
+     * @param handler handler
+     */
     public static void setErrorMessageHandler(Consumer<String> handler) {
         checkDelegate();
         systemDelegate.setErrorMessageHandler(handler);
     }
 
+    /**
+     * Passes settings to the settings handler.
+     *
+     * @param sourceSettings settings
+     * @param loadFromRegistry true to load saved settings first
+     */
     public static void handleSettings(AppSettings sourceSettings, boolean loadFromRegistry) {
         checkDelegate();
         systemDelegate.handleSettings(sourceSettings, loadFromRegistry);
     }
 
+    /**
+     * Sets the settings handler.
+     *
+     * @param handler handler returning true to continue
+     */
     public static void setSettingsHandler(BiFunction<AppSettings, Boolean, Boolean> handler) {
         checkDelegate();
         systemDelegate.setSettingsHandler(handler);
     }
 
+    /**
+     * Shows the settings dialog.
+     *
+     * @param sourceSettings settings
+     * @param loadFromRegistry true to load saved settings first
+     * @return true to continue
+     */
     @Deprecated
     public static boolean showSettingsDialog(AppSettings sourceSettings, final boolean loadFromRegistry) {
         checkDelegate();
         return systemDelegate.showSettingsDialog(sourceSettings, loadFromRegistry);
     }
 
+    /**
+     * Initializes the platform.
+     *
+     * @param settings settings
+     */
     public static void initialize(AppSettings settings) {
         checkDelegate();
         systemDelegate.initialize(settings);

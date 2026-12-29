@@ -56,14 +56,23 @@ public class JmeVersion {
         }
     }
     
+    /** Build date. */
     public static final String BUILD_DATE       = props.getProperty("build.date", "1900-01-01");
+    /** Git branch. */
     public static final String BRANCH_NAME      = props.getProperty("git.branch", "unknown");
+    /** Git commit hash. */
     public static final String GIT_HASH         = props.getProperty("git.hash", "");
+    /** Short git commit hash. */
     public static final String GIT_SHORT_HASH   = props.getProperty("git.hash.short", "");
+    /** Git tag. */
     public static final String GIT_TAG          = props.getProperty("git.tag", "");
+    /** Version number. */
     public static final String VERSION_NUMBER   = props.getProperty("version.number", "");
+    /** Version tag. */
     public static final String VERSION_TAG      = props.getProperty("version.tag", "");
+    /** Full version. */
     public static final String VERSION_FULL     = props.getProperty("version.full", "");
+    /** Full name with version. */
     public static final String FULL_NAME        = props.getProperty("name.full", "jMonkeyEngine (unknown version)");
     
     /**

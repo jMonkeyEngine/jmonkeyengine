@@ -255,6 +255,7 @@ public final class AppSettings extends HashMap<String, Object> {
     @Deprecated
     public static final String LWJGL_OPENAL = "LWJGL";
 
+    /** Use OpenGL ES 3 through ANGLE. */
     public static final String ANGLE_GLES3 = "ANGLE_GLES3";
 
     /**
@@ -645,6 +646,7 @@ public final class AppSettings extends HashMap<String, Object> {
      * @param key the key of an integer setting
      * @param defaultValue the value to return if the key is not found or the
      * value is not an integer
+     * @return the stored integer, or {@code defaultValue}
      */
     public int getInteger(String key, int defaultValue) {
         Object val = get(key);
@@ -675,6 +677,7 @@ public final class AppSettings extends HashMap<String, Object> {
      * @param key the key of a boolean setting
      * @param defaultValue the value to return if the key is not found or the
      * value is not a boolean
+     * @return the stored boolean, or {@code defaultValue}
      */
     public boolean getBoolean(String key, boolean defaultValue) {
         Object val = get(key);
@@ -705,6 +708,7 @@ public final class AppSettings extends HashMap<String, Object> {
      * @param key the key of a string setting
      * @param defaultValue the value to return if the key is not found or the
      * value is not a string
+     * @return the stored string, or {@code defaultValue}
      */
     public String getString(String key, String defaultValue) {
         Object val = get(key);
@@ -735,6 +739,7 @@ public final class AppSettings extends HashMap<String, Object> {
      * @param key the key of a float setting
      * @param defaultValue the value to return if the key is not found or the
      * value is not a float
+     * @return the stored float, or {@code defaultValue}
      */
     public float getFloat(String key, float defaultValue) {
         Object val = get(key);
@@ -817,10 +822,20 @@ public final class AppSettings extends HashMap<String, Object> {
         putBoolean("TouchEmulateMouseFlipY", flipY);
     }
 
+    /**
+     * Tests whether emulated mouse x coordinates are flipped.
+     *
+     * @return true if flipped
+     */
     public boolean isEmulateMouseFlipX() {
         return getBoolean("TouchEmulateMouseFlipX");
     }
 
+    /**
+     * Tests whether emulated mouse y coordinates are flipped.
+     *
+     * @return true if flipped
+     */
     public boolean isEmulateMouseFlipY() {
         return getBoolean("TouchEmulateMouseFlipY");
     }
@@ -846,6 +861,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets the frame rate limit.
+     *
      * @param frameRate The frame-rate is the upper limit on how high
      * the application's frames-per-second can go.
      * (Default: -1 no frame rate limit imposed)
@@ -855,6 +872,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets whether keyboard and mouse input are used.
+     *
      * @param use If true, the application will initialize and use input.
      * Set to false for headless applications that do not require keyboard
      * or mouse input.
@@ -865,6 +884,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets whether joystick input is used.
+     *
      * @param use If true, the application will initialize and use joystick
      * input, including hardware gamepads when available. Set to false if no
      * joystick input is desired.
@@ -875,6 +896,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets whether joystick rumble may use the device's rumble motor.
+     *
      * @param enabled If true, joystick rumble requests may be redirected to
      * the device rumble motor on supported platforms.
      * (Default: false)
@@ -884,6 +907,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets whether the Android orientation sensors act as a joystick.
+     *
      * @param use If true, Android exposes device orientation sensors as a
      * joystick. This is disabled by default because the sensor joystick reports
      * movement from device rotation and can conflict with gamepad or virtual
@@ -983,6 +1008,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets the width.
+     *
      * @param value the width for the default frame buffer.
      * (Default: 640)
      */
@@ -991,6 +1018,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets the height.
+     *
      * @param value the height for the default frame buffer.
      * (Default: 480)
      */
@@ -1022,6 +1051,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets the minimum width.
+     *
      * @param value the minimum width the settings window will allow for the rendering display.
      * (Default: 0)
      */
@@ -1030,6 +1061,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets the minimum height.
+     *
      * @param value the minimum height the settings window will allow for the rendering display.
      * (Default: 0)
      */
@@ -1131,6 +1164,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets the window title.
+     *
      * @param title The title of the rendering display
      * (Default: jMonkeyEngine 3.0)
      */
@@ -1139,6 +1174,8 @@ public final class AppSettings extends HashMap<String, Object> {
     }
 
     /**
+     * Sets whether the window is fullscreen.
+     *
      * @param value true to enable full-screen rendering, false to render in a window
      * (Default: false)
      */
@@ -1985,6 +2022,8 @@ public final class AppSettings extends HashMap<String, Object> {
 
     /**
      * Get which joystick mapping to use for normalization of controller inputs
+     *
+     * @return name of the joystick mapping
      */
     public String getJoysticksMapper() {
         return getString("JoysticksMapper");
@@ -2020,6 +2059,8 @@ public final class AppSettings extends HashMap<String, Object> {
      * <p>
      * Axis movements with a delta smaller than this threshold will be ignored. This is intended to reduce
      * noise from analog joysticks.
+     *
+     * @param threshold smallest axis change reported
      */
     public void setJoysticksAxisJitterThreshold(float threshold) {
         putFloat("JoysticksAxisJitterThreshold", threshold);
@@ -2038,7 +2079,7 @@ public final class AppSettings extends HashMap<String, Object> {
     /**
      * Set resource path for a custom SDL game controller database.
      *
-     * @param path
+     * @param path resource path of the database
      */
     public void setSDLGameControllerDBResourcePath(String path) {
         putString("SDLGameControllerDBResourcePath", path);
