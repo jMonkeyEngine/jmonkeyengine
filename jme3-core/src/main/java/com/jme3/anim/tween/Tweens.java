@@ -51,11 +51,6 @@ import java.util.logging.Logger;
  * Callback targets and argument payloads remain shared and are not
  * automatically retargeted when cloning.</p>
  *
- * <p>Custom subclasses of {@link AbstractTween} inherit shallow field copying:
- * primitive fields are copied and referenced objects remain shared. Override
- * {@link AbstractTween#cloneFields(Cloner, Object)} to clone or remap those
- * referenced fields; an override is not required to preserve their values.</p>
- *
  * @author Paul Speed
  */
 public class Tweens {

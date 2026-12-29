@@ -43,8 +43,11 @@ import java.util.Map;
  */
 public abstract class CompactArray<T> {
 
+    /** Index of each distinct value in the compact array. */
     protected Map<T, Integer> indexPool = new HashMap<>();
+    /** Compact index of each element, or null if not compacted. */
     protected int[] index;
+    /** Serialized values. */
     protected float[] array;
     private boolean invalid;
 
@@ -125,6 +128,8 @@ public abstract class CompactArray<T> {
     }
 
     /**
+     * Sets an element.
+     *
      * @param index zero-origin index of the element to be altered
      * @param value the desired value
      */
@@ -173,6 +178,8 @@ public abstract class CompactArray<T> {
     }
 
     /**
+     * Returns the number of floats serialized.
+     *
      * @return compacted array's primitive size
      */
     protected final int getSerializedSize() {
@@ -225,6 +232,8 @@ public abstract class CompactArray<T> {
     }
 
     /**
+     * Returns the number of elements.
+     *
      * @return uncompressed object size
      */
     public final int getTotalObjectSize() {
@@ -233,6 +242,8 @@ public abstract class CompactArray<T> {
     }
 
     /**
+     * Returns the number of distinct stored values.
+     *
      * @return compressed object size
      */
     public final int getCompactObjectSize() {
@@ -286,5 +297,10 @@ public abstract class CompactArray<T> {
      */
     protected abstract int getTupleSize();
 
+    /**
+     * Returns the element class.
+     *
+     * @return element class
+     */
     protected abstract Class<T> getElementClass();
 }

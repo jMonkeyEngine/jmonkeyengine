@@ -11,6 +11,11 @@ import com.jme3.scene.Scene;
  */
 public class Blend extends Property<ColorBlendAttachment> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public Blend(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }

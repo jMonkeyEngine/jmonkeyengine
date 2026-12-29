@@ -14,6 +14,8 @@ public class MorphWeights {
     private int version = 0;
 
     /**
+     * Creates zero weights.
+     *
      * @param count number of morph targets (&ge;0)
      */
     public MorphWeights(int count) {
@@ -21,6 +23,8 @@ public class MorphWeights {
     }
 
     /**
+     * Creates weights from an array.
+     *
      * @param weights initial weights, one per morph target (copied)
      */
     public MorphWeights(float[] weights) {
@@ -28,6 +32,8 @@ public class MorphWeights {
     }
 
     /**
+     * Returns the number of morph targets.
+     *
      * @return number of morph targets
      */
     public int getCount() {
@@ -35,6 +41,8 @@ public class MorphWeights {
     }
 
     /**
+     * Returns a weight.
+     *
      * @param i morph target index
      * @return weight of target {@code i}
      */
@@ -43,6 +51,8 @@ public class MorphWeights {
     }
 
     /**
+     * Sets a weight.
+     *
      * @param i morph target index
      * @param weight new weight of target {@code i}
      */
@@ -52,6 +62,8 @@ public class MorphWeights {
     }
 
     /**
+     * Sets every weight.
+     *
      * @param weights new weights, at least one per morph target (copied)
      */
     public void set(float[] weights) {
@@ -76,6 +88,8 @@ public class MorphWeights {
     }
 
     /**
+     * Returns the version.
+     *
      * @return a number that changes whenever the weights change
      */
     public int getVersion() {

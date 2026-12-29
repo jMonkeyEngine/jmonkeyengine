@@ -43,11 +43,19 @@ import com.jme3.anim.TransformTrack;
 import com.jme3.anim.util.HasLocalTransform;
 import com.jme3.math.Transform;
 
+/**
+ * Action playing an {@link AnimClip}.
+ */
 public class ClipAction extends BlendableAction {
     
     private AnimClip clip;
     private Transform transform = new Transform();
 
+    /**
+     * Creates an action.
+     *
+     * @param clip clip to play
+     */
     public ClipAction(AnimClip clip) {
         this.clip = clip;
         setLength(clip.getLength());

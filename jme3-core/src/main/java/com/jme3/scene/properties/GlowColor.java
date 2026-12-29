@@ -9,6 +9,11 @@ import com.jme3.scene.Scene;
  */
 public class GlowColor extends Property<ColorRGBA> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public GlowColor(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }

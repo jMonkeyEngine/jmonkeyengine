@@ -150,6 +150,8 @@ public class MorphTrack implements AnimTrack<float[]> {
     }
 
     /**
+     * Returns the number of morph targets.
+     *
      * @return the number of morph targets
      */
     public int getNbMorphTargets() {

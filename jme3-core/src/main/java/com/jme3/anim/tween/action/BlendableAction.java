@@ -39,8 +39,12 @@ import com.jme3.util.clone.Cloner;
 
 import java.util.Collection;
 
+/**
+ * Action whose transforms can be blended with other actions, with a transition when it starts.
+ */
 public abstract class BlendableAction extends Action {
 
+    /** Action collecting this action's transforms instead, or null. */
     protected BlendableAction collectTransformDelegate;
     private float transitionWeight = 1.0f;
     private double maxTransitionWeight = 1.0;
@@ -48,6 +52,11 @@ public abstract class BlendableAction extends Action {
     private float weight = 1f;
     private TransitionTween transition = new TransitionTween(transitionLength);
 
+    /**
+     * Creates an action.
+     *
+     * @param tweens child tweens
+     */
     public BlendableAction(Tween... tweens) {
         super(tweens);
     }
@@ -110,10 +119,28 @@ public abstract class BlendableAction extends Action {
         this.weight = weight;
     }
 
+    /**
+     * Interpolates at a time.
+     *
+     * @param t time in seconds
+     */
     protected abstract void doInterpolate(double t);
 
+    /**
+     * Returns the objects this action transforms.
+     *
+     * @return targets
+     */
     public abstract Collection<HasLocalTransform> getTargets();
 
+    /**
+     * Blends this action's transform of a target into a transform.
+     *
+     * @param target object transformed
+     * @param t transform to blend into
+     * @param weight blend weight
+     * @param source action collecting the transform
+     */
     public abstract void collectTransform(HasLocalTransform target, Transform t, float weight, BlendableAction source);
 
     /**
@@ -125,6 +152,12 @@ public abstract class BlendableAction extends Action {
         return transitionLength;
     }
 
+    /**
+     * Sets the transition length.
+     *
+     * @param transitionLength length in seconds, at least 0
+     * @throws IllegalArgumentException if negative
+     */
     public void setTransitionLength(double transitionLength) {
         if (transitionLength < 0.0) {
             throw new IllegalArgumentException("transitionLength must be greater than or equal to 0");
@@ -143,6 +176,8 @@ public abstract class BlendableAction extends Action {
     }
 
     /**
+     * Sets the maximum transition weight.
+     *
      * @param maxTransitionWeight The max transition weight. Must be &gt;=0 and &lt;=1 (default=1)
      * @throws IllegalArgumentException If maxTransitionWeight is not between 0 and 1.
      */
@@ -155,6 +190,7 @@ public abstract class BlendableAction extends Action {
     }
 
     /**
+     * Returns the maximum transition weight.
      *
      * @return The max transition weight (default=1)
      */

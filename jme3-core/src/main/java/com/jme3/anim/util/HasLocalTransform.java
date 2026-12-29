@@ -33,8 +33,21 @@ package com.jme3.anim.util;
 
 import com.jme3.math.Transform;
 
+/**
+ * Object with a local transform that animations can set.
+ */
 public interface HasLocalTransform {
+    /**
+     * Sets the local transform.
+     *
+     * @param transform transform
+     */
     public void setLocalTransform(Transform transform);
 
+    /**
+     * Returns the local transform.
+     *
+     * @return transform
+     */
     public Transform getLocalTransform();
 }

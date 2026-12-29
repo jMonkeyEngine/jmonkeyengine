@@ -11,6 +11,11 @@ import com.jme3.scene.Scene;
  */
 public class Stencil extends Property<StencilTest> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public Stencil(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }

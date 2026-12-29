@@ -8,6 +8,11 @@ import com.jme3.scene.Scene;
  */
 public class Desaturation extends Property<Float> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public Desaturation(Scene scene) {
         super(scene, () -> new DynamicFloatArray(scene.getNodeCapacity()));
     }

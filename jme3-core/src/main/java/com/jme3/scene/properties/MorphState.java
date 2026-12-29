@@ -27,6 +27,11 @@ import com.jme3.scene.Scene;
  */
 public class MorphState extends Property<Vector4i> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public MorphState(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }

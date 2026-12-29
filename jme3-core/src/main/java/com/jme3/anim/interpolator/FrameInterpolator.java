@@ -76,6 +76,17 @@ public class FrameInterpolator {
         return result;
     }
 
+    /**
+     * Interpolates a transform between a keyframe and the next.
+     *
+     * @param t fraction of the way to the next keyframe, from 0 to 1
+     * @param currentIndex index of the keyframe
+     * @param translations translation keyframes, or null
+     * @param rotations rotation keyframes, or null
+     * @param scales scale keyframes, or null
+     * @param times keyframe times
+     * @return the interpolated transform, reused by later calls
+     */
     public Transform interpolate(float t, int currentIndex, CompactVector3Array translations,
                                  CompactQuaternionArray rotations, CompactVector3Array scales, float[] times) {
         timesReader.setData(times);
@@ -97,6 +108,15 @@ public class FrameInterpolator {
         return transforms;
     }
 
+    /**
+     * Linearly interpolates morph target weights between a keyframe and the next.
+     *
+     * @param t fraction of the way to the next keyframe, from 0 to 1
+     * @param currentIndex index of the keyframe
+     * @param weights weights of every keyframe, {@code nbMorphTargets} per keyframe
+     * @param nbMorphTargets number of morph targets
+     * @param store array to store the interpolated weights in
+     */
     public void interpolateWeights(float t, int currentIndex, float[] weights, int nbMorphTargets, float[] store) {
         int start = currentIndex * nbMorphTargets;
         for (int i = 0; i < nbMorphTargets; i++) {
@@ -147,6 +167,9 @@ public class FrameInterpolator {
         this.scaleInterpolator = scaleInterpolator;
     }
 
+    /**
+     * Reads keyframe times, wrapping indices around.
+     */
     public static class TrackTimeReader {
         private float[] data;
 
@@ -159,15 +182,31 @@ public class FrameInterpolator {
             this.data = data;
         }
 
+        /**
+         * Returns a time.
+         *
+         * @param index keyframe index, wrapped around
+         * @return time
+         */
         public float getEntry(int index) {
             return data[mod(index, data.length)];
         }
 
+        /**
+         * Returns the number of keyframes.
+         *
+         * @return length
+         */
         public int getLength() {
             return data.length;
         }
     }
 
+    /**
+     * Reads keyframe values.
+     *
+     * @param <T> value type
+     */
     public static class TrackDataReader<T> {
         private CompactArray<T> data;
 
@@ -180,15 +219,37 @@ public class FrameInterpolator {
             this.data = data;
         }
 
+        /**
+         * Reads a value, wrapping the index around.
+         *
+         * @param index keyframe index
+         * @param store value to store the result in
+         * @return the value
+         */
         public T getEntryMod(int index, T store) {
             return data.get(mod(index, data.getTotalObjectSize()), store);
         }
 
+        /**
+         * Reads a value, clamping the index to the keyframes.
+         *
+         * @param index keyframe index
+         * @param store value to store the result in
+         * @return the value
+         */
         public T getEntryClamp(int index, T store) {
             index = (int) FastMath.clamp(index, 0, data.getTotalObjectSize() - 1);
             return data.get(index, store);
         }
 
+        /**
+         * Reads a value, wrapping the index around and skipping the duplicated end keyframe of a
+         * looping track.
+         *
+         * @param index keyframe index
+         * @param store value to store the result in
+         * @return the value
+         */
         public T getEntryModSkip(int index, T store) {
             int total = data.getTotalObjectSize();
             if (index == -1) {

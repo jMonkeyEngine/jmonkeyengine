@@ -8,11 +8,16 @@ import com.jme3.scene.Scene;
 /**
  * Per-node override of a {@link PipelineKey}'s
  * {@link DepthTest} state (test/write enabled, compare op, bias enabled). Suffixed
- * {@code Type}, like {@link Scene.MeshType}, since {@link DepthTest} is already the name of
+ * {@code Type}, like {@code Scene}'s private {@code MeshType}, since {@link DepthTest} is already the name of
  * the value this holds.
  */
 public class DepthTestType extends Property<DepthTest> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public DepthTestType(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }
