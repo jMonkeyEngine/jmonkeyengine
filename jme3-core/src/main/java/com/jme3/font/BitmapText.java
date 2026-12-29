@@ -63,6 +63,8 @@ public class BitmapText extends AbstractNodeType {
     private boolean colorsNeedRefresh;
 
     /**
+     * Creates text in the font's direction.
+     *
      * @param font font to display text with
      * @param allocator allocates the page meshes' buffers
      */
@@ -71,6 +73,8 @@ public class BitmapText extends AbstractNodeType {
     }
 
     /**
+     * Creates text.
+     *
      * @param font font to display text with
      * @param allocator allocates the page meshes' buffers
      * @param rightToLeft true to lay out text right to left

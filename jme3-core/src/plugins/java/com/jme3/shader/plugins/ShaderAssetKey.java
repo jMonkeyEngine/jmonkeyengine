@@ -41,6 +41,12 @@ public class ShaderAssetKey extends AssetKey {
 
     private boolean injectDependencies = false;
 
+    /**
+     * Creates a key.
+     *
+     * @param name asset path
+     * @param injectDependencies true to insert the source of its dependencies
+     */
     public ShaderAssetKey(String name, boolean injectDependencies) {
         super(name);
         this.injectDependencies = injectDependencies;

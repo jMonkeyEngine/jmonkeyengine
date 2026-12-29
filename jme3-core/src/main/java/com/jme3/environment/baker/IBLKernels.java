@@ -62,10 +62,15 @@ import static com.jme3.shader.struct.ShaderStructs.var;
 @ShadingLangs(glsl = 460)
 public class IBLKernels extends Shader {
 
+    /** Tag of the specular prefilter kernel. */
     public static final String SPECULAR = "specular";
+    /** Tag of the irradiance kernel. */
     public static final String IRRADIANCE = "irradiance";
+    /** Tag of the BRDF lookup table kernel. */
     public static final String BRDF = "brdf";
+    /** Tag of the spherical harmonics kernel. */
     public static final String SPHERICAL_HARMONICS = "sphericalHarmonics";
+    /** Tag of the cube face resolve kernel. */
     public static final String RESOLVE = "resolve";
 
     private static final String FUNCTIONS = "jme_iblFunctions";
@@ -102,6 +107,8 @@ public class IBLKernels extends Shader {
     private final Sampler<Sampler2D> source = Global.sampler(0, new Sampler2D());
 
     /**
+     * Creates the kernels.
+     *
      * @param name tag of the kernel to compile
      */
     public IBLKernels(String name) {
@@ -112,6 +119,8 @@ public class IBLKernels extends Shader {
      * Generates a triangle covering clip space from the vertex index, and passes on the texture
      * coordinate of the fragment within the target: (0, 0) at its first texel, (1, 1) past its
      * last, provided the viewport is not flipped.
+     *
+     * @param outTexCoord texture coordinate passed on
      */
     @EntryPoint(stage = ShaderStage.Vertex, tags = {SPECULAR, IRRADIANCE, BRDF, SPHERICAL_HARMONICS, RESOLVE})
     public void vertex(@Out(0) Vec2 outTexCoord) {
@@ -122,6 +131,12 @@ public class IBLKernels extends Shader {
         gl.clipPosition.set(texCoord.mult(new Vec2(2f, 2f)).sub(new Vec2(1f, 1f)).zw(0f, 1f));
     }
 
+    /**
+     * Prefilters one face of a specular mip level.
+     *
+     * @param texCoord texture coordinate
+     * @param fragColor prefiltered color
+     */
     @EntryPoint(stage = ShaderStage.Fragment, tags = SPECULAR)
     public void specular(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         declareFunctions();
@@ -130,6 +145,12 @@ public class IBLKernels extends Shader {
                 envMap.use(), var(c.face), texCoord, var(c.roughness))));
     }
 
+    /**
+     * Computes one face of the irradiance map.
+     *
+     * @param texCoord texture coordinate
+     * @param fragColor irradiance
+     */
     @EntryPoint(stage = ShaderStage.Fragment, tags = IRRADIANCE)
     public void irradiance(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         declareFunctions();
@@ -137,12 +158,24 @@ public class IBLKernels extends Shader {
                 envMap.use(), var(getPushConstants().use().face), texCoord)));
     }
 
+    /**
+     * Computes the BRDF lookup table.
+     *
+     * @param texCoord (N·V, roughness)
+     * @param fragColor scale and bias in red and green
+     */
     @EntryPoint(stage = ShaderStage.Fragment, tags = BRDF)
     public void brdf(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         declareFunctions();
         fragColor.set(new Vec4(String.format("vec4(jme_iblBrdf(%1$s.x,%1$s.y),0.0,0.0)", texCoord)));
     }
 
+    /**
+     * Computes one spherical harmonics coefficient per texel.
+     *
+     * @param texCoord texture coordinate
+     * @param fragColor coefficient, with the sum of the weights in alpha
+     */
     @EntryPoint(stage = ShaderStage.Fragment, tags = SPHERICAL_HARMONICS)
     public void sphericalHarmonics(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         declareFunctions();
@@ -151,6 +184,12 @@ public class IBLKernels extends Shader {
                 envMap.use(), var(c.fastSphericalHarmonics), var(c.sampleCount), var(c.remapMaxValue))));
     }
 
+    /**
+     * Copies a camera's render into a cube face, mirrored horizontally.
+     *
+     * @param texCoord texture coordinate
+     * @param fragColor copied color
+     */
     @EntryPoint(stage = ShaderStage.Fragment, tags = RESOLVE)
     public void resolve(@In(0) Vec2 texCoord, @Out(0) Vec4 fragColor) {
         fragColor.set(source.use().sample(new Vec2(String.format("vec2(1.0-%1$s.x,%1$s.y)", texCoord))));
@@ -262,6 +301,8 @@ public class IBLKernels extends Shader {
     }
 
     /**
+     * Returns the environment map sampler.
+     *
      * @return the environment cube map the cube kernels sample
      */
     public Sampler<SamplerCube> getEnvMap() {
@@ -269,6 +310,8 @@ public class IBLKernels extends Shader {
     }
 
     /**
+     * Returns the source texture sampler.
+     *
      * @return the texture the {@value #RESOLVE} kernel copies
      */
     public Sampler<Sampler2D> getSource() {

@@ -20,12 +20,27 @@ import java.util.logging.Logger;
 
 import static org.lwjgl.system.MemoryUtil.NULL;
 
+/**
+ * Loads GLSL source and compiles it to SPIR-V with Shaderc.
+ */
 public class ShadercLoader implements AssetLoader {
 
+    /**
+     * Optimization level of compilation.
+     */
     public enum Optimization {
 
+        /**
+         * No optimization.
+         */
         None(Shaderc.shaderc_optimization_level_zero),
+        /**
+         * Optimize for size.
+         */
         Size(Shaderc.shaderc_optimization_level_size),
+        /**
+         * Optimize for performance.
+         */
         Performance(Shaderc.shaderc_optimization_level_performance);
 
         private final int optimization;
@@ -64,6 +79,14 @@ public class ShadercLoader implements AssetLoader {
         }
     }
 
+    /**
+     * Compiles GLSL source to SPIR-V.
+     *
+     * @param key key naming the stage, entry point and optimization
+     * @param code GLSL source
+     * @return SPIR-V bytecode
+     * @throws RuntimeException if compilation fails
+     */
     public static ByteBuffer compile(Key key, String code) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             long preprocessed = Shaderc.shaderc_compile_into_preprocessed_text(shaderc.getHandle(), code,
@@ -94,10 +117,25 @@ public class ShadercLoader implements AssetLoader {
         }
     }
 
+    /**
+     * Creates a key with the entry point {@code main}.
+     *
+     * @param name asset path
+     * @param stage shader stage
+     * @return key
+     */
     public static Key key(String name, ShaderType stage) {
         return new Key(name, stage, "main");
     }
 
+    /**
+     * Creates a key.
+     *
+     * @param name asset path
+     * @param stage shader stage
+     * @param entry entry point
+     * @return key
+     */
     public static Key key(String name, ShaderType stage, String entry) {
         return new Key(name, stage, entry);
     }
@@ -126,12 +164,22 @@ public class ShadercLoader implements AssetLoader {
 
     }
 
+    /**
+     * Key of a shader compiled by {@link ShadercLoader}.
+     */
     public static class Key extends AssetKey<ByteBuffer> {
 
         private final ShaderType type;
         private final String entryPoint;
         private Optimization optimization = Optimization.Performance;
 
+        /**
+         * Creates a key.
+         *
+         * @param name asset path
+         * @param type shader stage
+         * @param entryPoint entry point
+         */
         public Key(String name, ShaderType type, String entryPoint) {
             super(name);
             this.type = type;

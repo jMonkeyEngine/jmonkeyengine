@@ -270,35 +270,80 @@ public final class ShaderStructs {
         return logic;
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Bool var(FieldKind.Bool field) {
         return new Bool(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Int var(FieldKind.Int field) {
         return new Int(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Flt var(FieldKind.Float field) {
         return new Flt(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Vec2 var(FieldKind.Vec2 field) {
         return new Vec2(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Vec3 var(FieldKind.Vec3 field) {
         return new Vec3(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Vec4 var(FieldKind.Vec4 field) {
         return new Vec4(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Vec4 var(FieldKind.Color field) {
         return new Vec4(expression(field));
     }
 
     /**
+     * Reads a packed color field in shader code.
+     *
+     * @param field field of a struct used in the stage
      * @return the color's four bytes as a {@code uint}, red in the lowest byte, e.g. for
      *         {@code unpackUnorm4x8}
      */
@@ -306,22 +351,52 @@ public final class ShaderStructs {
         return new UInt(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static IVec2 var(FieldKind.Vec2i field) {
         return new IVec2(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static IVec3 var(FieldKind.Vec3i field) {
         return new IVec3(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static IVec4 var(FieldKind.Vec4i field) {
         return new IVec4(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Mat3 var(FieldKind.Mat3 field) {
         return new Mat3(expression(field));
     }
 
+    /**
+     * Reads a field in shader code.
+     *
+     * @param field field of a struct used in the stage
+     * @return expression of the field
+     */
     public static Mat4 var(FieldKind.Mat4 field) {
         return new Mat4(expression(field));
     }
@@ -330,20 +405,44 @@ public final class ShaderStructs {
      * Gets the element of a runtime-sized array at shader index {@code i}: a new instance of the
      * element's class standing for {@code array[i]}, to pass to {@code var} or, for a struct, to
      * read the fields of.
+     *
+     * @param array runtime-sized array field
+     * @param i index
+     * @param <E> element type
+     * @return the element
      */
     public static <E extends StructField> E index(RuntimeArrayField<E> array, Int i) {
         return reference(array.getElement(), expression(array) + '[' + i + ']');
     }
 
+    /**
+     * Gets the element of a runtime-sized array at a shader index.
+     *
+     * @param array runtime-sized array field
+     * @param i index
+     * @param <E> element type
+     * @return the element
+     */
     public static <E extends StructField> E index(RuntimeArrayField<E> array, UInt i) {
         return reference(array.getElement(), expression(array) + '[' + i + ']');
     }
 
+    /**
+     * Gets the element of a runtime-sized array at a constant index.
+     *
+     * @param array runtime-sized array field
+     * @param i index
+     * @param <E> element type
+     * @return the element
+     */
     public static <E extends StructField> E index(RuntimeArrayField<E> array, int i) {
         return reference(array.getElement(), expression(array) + '[' + i + ']');
     }
 
     /**
+     * Returns the length of a runtime-sized array.
+     *
+     * @param array runtime-sized array field
      * @return number of elements of the runtime-sized array in the bound buffer
      */
     public static Int length(RuntimeArrayField<?> array) {
@@ -352,19 +451,46 @@ public final class ShaderStructs {
 
     /**
      * Gets the element of a fixed-length array member at shader index {@code i}.
+     *
+     * @param array array member
+     * @param i index
+     * @param <E> element type
+     * @return the element
      */
     public static <E extends Struct> E index(StructArray<E> array, Int i) {
         return reference(array.getStruct(), expression(array) + '[' + i + ']');
     }
 
+    /**
+     * Gets the element of a fixed-length array member at a shader index.
+     *
+     * @param array array member
+     * @param i index
+     * @param <E> element type
+     * @return the element
+     */
     public static <E extends Struct> E index(StructArray<E> array, UInt i) {
         return reference(array.getStruct(), expression(array) + '[' + i + ']');
     }
 
+    /**
+     * Gets the element of a fixed-length array member at a constant index.
+     *
+     * @param array array member
+     * @param i index
+     * @param <E> element type
+     * @return the element
+     */
     public static <E extends Struct> E index(StructArray<E> array, int i) {
         return reference(array.getStruct(), expression(array) + '[' + i + ']');
     }
 
+    /**
+     * Returns the length of a fixed-length array member.
+     *
+     * @param array array member
+     * @return constant length
+     */
     public static Int length(StructArray<?> array) {
         return new Int(array.length());
     }

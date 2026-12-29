@@ -3,8 +3,12 @@ package com.jme3.shader.shaderc;
 import com.jme3.formats.EnumInterpreter;
 import org.lwjgl.util.shaderc.Shaderc;
 
+/**
+ * Translates shader types to Shaderc values.
+ */
 public class ShadercEnums implements EnumInterpreter {
 
+    /** Shared instance. */
     public static ShadercEnums instance = new ShadercEnums();
 
     @Override

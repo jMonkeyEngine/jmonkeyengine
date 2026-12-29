@@ -76,6 +76,9 @@ public final class ShadercCompiler {
 
     /**
      * Prefixes each line of {@code source} with its line number, to match compile errors to.
+     *
+     * @param source source code
+     * @return numbered source
      */
     public static String numberLines(String source) {
         StringBuilder numbered = new StringBuilder();

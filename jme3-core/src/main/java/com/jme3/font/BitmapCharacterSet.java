@@ -36,6 +36,9 @@ import com.jme3.util.collections.IntMap;
 import com.jme3.util.collections.IntMap.Entry;
 import java.io.IOException;
 
+/**
+ * Characters of a bitmap font, by style and code, with the font's metrics.
+ */
 public class BitmapCharacterSet implements Savable {
 
     private int lineHeight;
@@ -68,6 +71,14 @@ public class BitmapCharacterSet implements Savable {
         oc.write(styles, "styles", null);
     }
 
+    /**
+     * Writes the characters of a style.
+     *
+     * @param oc capsule to write to
+     * @param style style
+     * @param charset characters, by code
+     * @throws IOException if writing fails
+     */
     protected void writeCharset(OutputCapsule oc, int style, IntMap<BitmapCharacter> charset) throws IOException {
         int size = charset.size();
         short[] indexes = new short[size];
@@ -112,14 +123,30 @@ public class BitmapCharacterSet implements Savable {
         return charset;
     }
 
+    /**
+     * Creates an empty set.
+     */
     public BitmapCharacterSet() {
         characters = new IntMap<>();
     }
 
+    /**
+     * Returns a character of style 0.
+     *
+     * @param index character code
+     * @return character, or null
+     */
     public BitmapCharacter getCharacter(int index) {
         return getCharacter(index, 0);
     }
 
+    /**
+     * Returns a character.
+     *
+     * @param index character code
+     * @param style style
+     * @return character, or null
+     */
     public BitmapCharacter getCharacter(int index, int style) {
         IntMap<BitmapCharacter> map = getCharacterSet(style);
         return map.get(index);
@@ -132,6 +159,12 @@ public class BitmapCharacterSet implements Savable {
         return characters.get(style);
     }
 
+    /**
+     * Adds a character to style 0.
+     *
+     * @param index character code
+     * @param ch character
+     */
     public void addCharacter(int index, BitmapCharacter ch) {
         getCharacterSet(0).put(index, ch);
     }
@@ -256,6 +289,12 @@ public class BitmapCharacterSet implements Savable {
         this.pageSize += styleSet.pageSize;
     }
 
+    /**
+     * Moves the only style's characters to a style.
+     *
+     * @param style new style
+     * @throws RuntimeException if the set has more than one style
+     */
     public void setStyle(int style) {
         if (characters.size() > 1) {
             throw new RuntimeException("Applicable only for single style font");

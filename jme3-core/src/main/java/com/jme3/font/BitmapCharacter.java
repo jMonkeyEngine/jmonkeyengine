@@ -56,6 +56,11 @@ public class BitmapCharacter implements Savable, Cloneable {
      */
     public BitmapCharacter() {}
 
+    /**
+     * Creates a character.
+     *
+     * @param c character
+     */
     public BitmapCharacter(char c) {
         this.c = c;
     }
@@ -233,10 +238,22 @@ public class BitmapCharacter implements Savable, Cloneable {
         this.c = c;
     }
 
+    /**
+     * Adds a kerning pair.
+     *
+     * @param second following character
+     * @param amount kerning offset
+     */
     public void addKerning(int second, int amount) {
         kerning.put(second, amount);
     }
 
+    /**
+     * Returns the kerning before a character.
+     *
+     * @param second following character
+     * @return kerning offset, or 0 if none
+     */
     public int getKerning(int second) {
         Integer i = kerning.get(second);
         if (i == null)

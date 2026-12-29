@@ -69,6 +69,8 @@ public class BitmapFontLoader implements AssetLoader {
     private Sampler sampler;
 
     /**
+     * Creates a loader.
+     *
      * @param engine engine to create the views and sampler of the font's pages with
      */
     public BitmapFontLoader(Engine engine) {

@@ -45,6 +45,12 @@ import com.jme3.export.Savable;
  */
 public interface GlyphParser extends Savable {
 
+    /**
+     * Replaces characters with the glyphs for their position in words.
+     *
+     * @param text text
+     * @return parsed text
+     */
     public CharSequence parse(CharSequence text);
 
 }
