@@ -29,6 +29,11 @@ public class ObliqueCamera extends ExtensionCamera {
         super();
     }
 
+    /**
+     * Creates an oblique extension of a camera.
+     *
+     * @param base camera to extend
+     */
     public ObliqueCamera(Camera base) {
         super(base);
     }
@@ -117,6 +122,11 @@ public class ObliqueCamera extends ExtensionCamera {
         clipChanged = true;
     }
 
+    /**
+     * Sets which side of the clip plane is kept.
+     *
+     * @param side side kept
+     */
     public void setClipPlaneSide(Plane.Side side) {
         if (side != this.side) {
             this.side = side;

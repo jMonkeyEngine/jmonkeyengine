@@ -24,6 +24,9 @@ public class BufferBindingInfo {
         return buffer.cache().range(offset, limit);
     }
 
+    /**
+     * Breaks the binding.
+     */
     public void unbind() {
         buffer = null;
     }
@@ -82,10 +85,20 @@ public class BufferBindingInfo {
         this.limit = limit;
     }
 
+    /**
+     * Returns the size of the bound region.
+     *
+     * @return size in bytes
+     */
     public int getSize() {
         return limit - offset;
     }
 
+    /**
+     * Tests whether a buffer is bound.
+     *
+     * @return true if bound
+     */
     public boolean isBound() {
         return buffer != null;
     }

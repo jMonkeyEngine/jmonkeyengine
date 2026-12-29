@@ -51,33 +51,55 @@ import com.jme3.input.MouseInput;
  */
 public class ChaseCameraAppState extends AbstractAppState implements ActionListener, AnalogListener {
 
+    /** Node the camera follows. */
     protected Node target;
+    /** Camera being moved. */
     protected Camera camera;
     /**
      * Rotation of the camera around the target, applied to an offset of (0, 0, distance).
      */
     protected final Quaternion rotation = new Quaternion();
+    /** Input manager the camera's mappings are registered with. */
     protected InputManager inputManager;
+    /** True to invert vertical rotation. */
     protected boolean invertYaxis = false;
+    /** True to invert horizontal rotation. */
     protected boolean invertXaxis = false;
+    /** True to hide the cursor while rotating. */
     protected boolean hideCursorOnRotate = true;
+    /** True while the camera may rotate. */
     protected boolean canRotate;
+    /** True to rotate only while a rotate trigger is held. */
     protected boolean dragToRotate = true;
+    /** Rotation speed. */
     protected float rotationSpeed = 1.0f;
+    /** Zoom speed. */
     protected float zoomSpeed = 2.0f;
     //protected boolean zoomin;
+    /** Minimum distance to the target. */
     protected float minDistance = 1.0f;
+    /** Maximum distance to the target. */
     protected float maxDistance = 40.0f;
+    /** Current distance to the target. */
     protected float distance = 20;
+    /** Maximum vertical rotation, in radians. */
     protected float maxVerticalRotation = 1.4f;
+    /** Current vertical rotation, in radians. */
     protected float verticalRotation = 0f;
+    /** Minimum vertical rotation, in radians. */
     protected float minVerticalRotation = 0f;
+    /** Current horizontal rotation, in radians. */
     protected float horizontalRotation = 0f;
     //protected float distanceLerpFactor = 0;
+    /** Up axis, used while updating. */
     protected Vector3f upVector = new Vector3f();
+    /** Left axis, used while updating. */
     protected Vector3f leftVector = new Vector3f();
+    /** Triggers zooming out. */
     protected Trigger[] zoomOutTrigger = {new MouseAxisTrigger(MouseInput.AXIS_WHEEL, true)};
+    /** Triggers zooming in. */
     protected Trigger[] zoomInTrigger = {new MouseAxisTrigger(MouseInput.AXIS_WHEEL, false)};
+    /** Triggers rotating while dragging. */
     protected Trigger[] toggleRotateTrigger = {new MouseButtonTrigger(MouseInput.BUTTON_LEFT),
             new MouseButtonTrigger(MouseInput.BUTTON_RIGHT)};
 
@@ -93,6 +115,8 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
     }
 
     /**
+     * Creates a chase camera state.
+     *
      * @param camera the camera to move
      */
     public ChaseCameraAppState(Camera camera) {
@@ -162,6 +186,8 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
     }
 
     /**
+     * Returns the camera.
+     *
      * @return the camera being moved
      */
     public Camera getCamera() {
@@ -270,6 +296,8 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
     }
 
     /**
+     * Returns the target.
+     *
      * @return the node being followed, or null
      */
     public Node getTarget() {
@@ -367,6 +395,8 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
     }
 
     /**
+     * Returns the maximum vertical rotation.
+     *
      * @return The maximal vertical rotation angle in radian of the camera
      * around the target
      */
@@ -389,6 +419,7 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
     }
 
     /**
+     * Returns the minimum vertical rotation.
      *
      * @return The minimal vertical rotation angle in radian of the camera
      * around the target
@@ -478,6 +509,8 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
     }
 
     /**
+     * Tests whether drag to rotate is enabled.
+     *
      * @return If drag to rotate feature is enabled.
      *
      * @see #setDragToRotate(boolean)
@@ -487,6 +520,8 @@ public class ChaseCameraAppState extends AbstractAppState implements ActionListe
     }
 
     /**
+     * Sets whether the mouse must be dragged to rotate the camera.
+     *
      * @param dragToRotate When true, the user must hold the mouse button and
      * drag over the screen to rotate the camera, and the cursor is visible
      * until dragged. Otherwise, the cursor is invisible at all times and

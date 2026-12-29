@@ -29,6 +29,14 @@ public class RapidBuffer implements GpuBuffer {
     private final FrameCycle frames;
     private final GpuBuffer[] slots;
 
+    /**
+     * Creates a buffer, allocating a copy per frame.
+     *
+     * @param allocator allocates the copies
+     * @param frames frame cycle choosing the current copy
+     * @param capacity capacity in bytes
+     * @param roles uses of the buffer
+     */
     public RapidBuffer(MemoryAllocator allocator, FrameCycle frames, int capacity, Flag<Role> roles) {
         this.frames = frames;
         this.slots = new GpuBuffer[frames.count()];
@@ -37,6 +45,12 @@ public class RapidBuffer implements GpuBuffer {
         }
     }
 
+    /**
+     * Creates a buffer from existing copies.
+     *
+     * @param frames frame cycle choosing the current copy
+     * @param buffers one buffer per frame slot
+     */
     public RapidBuffer(FrameCycle frames, GpuBuffer[] buffers) {
         assert buffers.length == frames.count();
         this.frames = frames;

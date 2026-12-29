@@ -5,8 +5,13 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 
+/**
+ * {@link Camera} that adds behavior, such as a projection, on top of a base camera it forwards
+ * every method to by default.
+ */
 public abstract class ExtensionCamera implements Camera {
 
+    /** Camera this extension forwards to. */
     protected Camera base;
 
     /**
@@ -16,6 +21,11 @@ public abstract class ExtensionCamera implements Camera {
         this(new BaseCamera());
     }
 
+    /**
+     * Creates an extension of a camera.
+     *
+     * @param base camera to extend
+     */
     public ExtensionCamera(Camera base) {
         this.base = base;
     }

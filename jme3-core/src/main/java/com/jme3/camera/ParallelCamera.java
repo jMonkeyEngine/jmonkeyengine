@@ -4,23 +4,41 @@ import com.jme3.bounding.BoundingVolume;
 import com.jme3.math.*;
 import com.jme3.util.TempVars;
 
+/**
+ * Camera with an orthographic projection, defined by the frustum's left, right, top, bottom, near
+ * and far planes.
+ */
 public class ParallelCamera extends ExtensionCamera {
 
+    /** Index of the left frustum plane. */
     protected static final int LEFT = 0;
+    /** Index of the right frustum plane. */
     protected static final int RIGHT = 1;
+    /** Index of the bottom frustum plane. */
     protected static final int BOTTOM = 2;
+    /** Index of the top frustum plane. */
     protected static final int TOP = 3;
+    /** Index of the far frustum plane. */
     protected static final int FAR = 4;
+    /** Index of the near frustum plane. */
     protected static final int NEAR = 5;
+    /** Number of frustum planes. */
     protected static final int NUM_PLANES = 6;
 
+    /** Frustum of the projection. */
     protected final Frustum frustum = new Frustum();
+    /** View matrix. */
     protected final Matrix4f viewMatrix = new Matrix4f();
+    /** Projection matrix. */
     protected final Matrix4f projectionMatrix = new Matrix4f();
+    /** View-projection matrix. */
     protected final Matrix4f viewProjectionMatrix = new Matrix4f();
 
+    /** True if the view matrix is out of date. */
     protected boolean viewChanged = true;
+    /** True if the projection matrix is out of date. */
     protected boolean projectionChanged = true;
+    /** True if the view-projection matrix is out of date. */
     protected boolean viewProjChanged = true;
 
     /**
@@ -30,6 +48,11 @@ public class ParallelCamera extends ExtensionCamera {
         super();
     }
 
+    /**
+     * Creates a parallel extension of a camera.
+     *
+     * @param base camera to extend
+     */
     public ParallelCamera(Camera base) {
         super(base);
     }
@@ -112,6 +135,9 @@ public class ParallelCamera extends ExtensionCamera {
         return store;
     }
 
+    /**
+     * Recomputes the view-projection matrix, and the matrices it is made of, if out of date.
+     */
     public void updateViewProjection() {
         updateView();
         if (viewProjChanged) {
@@ -120,6 +146,9 @@ public class ParallelCamera extends ExtensionCamera {
         }
     }
 
+    /**
+     * Recomputes the projection matrix if it is out of date.
+     */
     public void updateProjection() {
 
         if (!projectionChanged) {
@@ -147,6 +176,9 @@ public class ParallelCamera extends ExtensionCamera {
         viewProjChanged = true;
     }
 
+    /**
+     * Recomputes the view matrix and frustum planes if out of date.
+     */
     public void updateView() {
 
         updateProjection();
@@ -229,19 +261,32 @@ public class ParallelCamera extends ExtensionCamera {
         return frustum;
     }
 
+    /**
+     * Bounds of a camera's projection, at the near plane.
+     */
     public class Frustum {
 
+        /** Left bound. */
         protected float left = -0.5f;
+        /** Right bound. */
         protected float right = 0.5f;
+        /** Top bound. */
         protected float top = 0.5f;
+        /** Bottom bound. */
         protected float bottom = -0.5f;
 
+        /** Planes of the frustum, in world space. */
         protected final Plane[] planes = new Plane[NUM_PLANES];
+        /** Unused; culling tracks plane state locally. */
         protected int planeState = 0;
 
+        /** Coefficients of the left plane's normal. */
         protected final float[] coeffLeft = new float[2];
+        /** Coefficients of the right plane's normal. */
         protected final float[] coeffRight = new float[2];
+        /** Coefficients of the bottom plane's normal. */
         protected final float[] coeffBottom = new float[2];
+        /** Coefficients of the top plane's normal. */
         protected final float[] coeffTop = new float[2];
         
         private Frustum() {
@@ -250,6 +295,16 @@ public class ParallelCamera extends ExtensionCamera {
             }
         }
 
+        /**
+         * Sets every bound.
+         *
+         * @param near near distance
+         * @param far far distance
+         * @param left left bound
+         * @param right right bound
+         * @param top top bound
+         * @param bottom bottom bound
+         */
         public void set(float near, float far, float left, float right, float top, float bottom) {
             base.setNearDistance(near);
             base.setFarDistance(far);
@@ -260,50 +315,100 @@ public class ParallelCamera extends ExtensionCamera {
             projectionChanged = true;
         }
 
+        /**
+         * Sets the left and right bounds symmetrically.
+         *
+         * @param horizontal right bound; the left bound is its negative
+         */
         public void setHorizontal(float horizontal) {
             this.right = horizontal;
             this.left = -horizontal;
             projectionChanged = true;
         }
 
+        /**
+         * Sets the top and bottom bounds symmetrically.
+         *
+         * @param vertical top bound; the bottom bound is its negative
+         */
         public void setVertical(float vertical) {
             this.top = vertical;
             this.bottom = -vertical;
             projectionChanged = true;
         }
 
+        /**
+         * Sets the near distance.
+         *
+         * @param near near distance
+         */
         public void setNear(float near) {
             setNearDistance(near);
         }
 
+        /**
+         * Sets the far distance.
+         *
+         * @param far far distance
+         */
         public void setFar(float far) {
             setFarDistance(far);
         }
 
+        /**
+         * Sets the left bound.
+         *
+         * @param left left bound
+         */
         public void setLeft(float left) {
             this.left = left;
             projectionChanged = true;
         }
 
+        /**
+         * Sets the right bound.
+         *
+         * @param right right bound
+         */
         public void setRight(float right) {
             this.right = right;
             projectionChanged = true;
         }
 
+        /**
+         * Sets the top bound.
+         *
+         * @param top top bound
+         */
         public void setTop(float top) {
             this.top = top;
             projectionChanged = true;
         }
 
+        /**
+         * Sets the bottom bound.
+         *
+         * @param bottom bottom bound
+         */
         public void setBottom(float bottom) {
             this.bottom = bottom;
             projectionChanged = true;
         }
 
+        /**
+         * Returns the near distance.
+         *
+         * @return near distance
+         */
         public float getNear() {
             return base.getNearDistance();
         }
 
+        /**
+         * Returns the far distance.
+         *
+         * @return far distance
+         */
         public float getFar() {
             return base.getFarDistance();
         }

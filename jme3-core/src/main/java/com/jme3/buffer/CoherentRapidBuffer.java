@@ -13,12 +13,28 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Iterator;
 
+/**
+ * {@link GpuBuffer} with one streaming copy per frame in flight, written through a single host
+ * cache.
+ *
+ * <p>Changes to the cache are tracked for each copy, so flushing brings the current frame's copy up
+ * to date with every change made since that copy was last flushed. Like {@link RapidBuffer}, it
+ * relies on the {@link FrameCycle} to only return a slot once the device is done with it.
+ */
 public class CoherentRapidBuffer implements GpuBuffer {
 
     private final FrameCycle frames;
     private final GpuBuffer[] buffers;
     private final DataBuffer cache;
 
+    /**
+     * Creates a buffer, allocating a streaming copy per frame.
+     *
+     * @param allocator allocates the copies
+     * @param frames frame cycle choosing the current copy
+     * @param capacity capacity in bytes
+     * @param roles uses of the buffer
+     */
     public CoherentRapidBuffer(MemoryAllocator allocator, FrameCycle frames, int capacity, Flag<Role> roles) {
         this.frames = frames;
         this.buffers = new GpuBuffer[frames.count()];
@@ -28,6 +44,12 @@ public class CoherentRapidBuffer implements GpuBuffer {
         }
     }
 
+    /**
+     * Creates a buffer from existing copies.
+     *
+     * @param frames frame cycle choosing the current copy
+     * @param buffers one buffer per frame slot, of equal capacity
+     */
     public CoherentRapidBuffer(FrameCycle frames, GpuBuffer[] buffers) {
         assert buffers.length == frames.count();
         this.frames = frames;

@@ -1,5 +1,8 @@
 package com.jme3.buffer;
 
+/**
+ * How a buffer's memory is placed and kept in sync between host and device.
+ */
 public enum BufferType {
 
     /**

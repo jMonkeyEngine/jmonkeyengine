@@ -52,6 +52,8 @@ public class LocalBuffer implements GpuBuffer {
     }
 
     /**
+     * Creates a device-local buffer.
+     *
      * @param allocator allocates the device-local buffer and the staging buffers uploads go through
      * @param capacity capacity in bytes
      * @param roles roles of the buffer
