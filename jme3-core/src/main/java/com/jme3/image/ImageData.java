@@ -15,6 +15,14 @@ public class ImageData {
     private final int width, height;
     private final Format format;
 
+    /**
+     * Creates image data.
+     *
+     * @param buffer texel data
+     * @param width width in texels
+     * @param height height in texels
+     * @param format format of the data
+     */
     public ImageData(ByteBuffer buffer, int width, int height, Format format) {
         this.buffer = buffer;
         this.width = width;

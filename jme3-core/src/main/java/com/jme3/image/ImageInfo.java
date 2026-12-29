@@ -29,10 +29,20 @@ public class ImageInfo {
     public ImageInfo() {
     }
 
+    /**
+     * Creates an image info for an image type.
+     *
+     * @param type image type
+     */
     public ImageInfo(GpuImage.Type type) {
         this.type = type;
     }
 
+    /**
+     * Creates a copy of an image info.
+     *
+     * @param info info to copy
+     */
     public ImageInfo(ImageInfo info) {
         type = info.type;
         format = info.format;
@@ -46,21 +56,43 @@ public class ImageInfo {
         createFlags = info.createFlags;
     }
 
+    /**
+     * Adds uses of the image.
+     *
+     * @param roles uses to add
+     * @return {@code this}
+     */
     public ImageInfo addRoles(Flag<GpuImage.Role> roles) {
         this.roles = this.roles.add(roles);
         return this;
     }
 
+    /**
+     * Adds creation flags.
+     *
+     * @param createFlags flags to add
+     * @return {@code this}
+     */
     public ImageInfo addCreateFlags(Flag<GpuImage.Create> createFlags) {
         this.createFlags = this.createFlags.add(createFlags);
         return this;
     }
 
+    /**
+     * Uses as many mip levels as it takes to reduce the image to one texel.
+     *
+     * @return {@code this}
+     */
     public ImageInfo useOptimalMipLevels() {
         mipLevels = COMPUTE_OPTIMAL_MIPS;
         return this;
     }
 
+    /**
+     * Allows cube map views of the image.
+     *
+     * @return {@code this}
+     */
     public ImageInfo setCubeCompatible() {
         addCreateFlags(GpuImage.Create.CubeCompatible);
         return this;
@@ -99,41 +131,92 @@ public class ImageInfo {
         return this;
     }
 
+    /**
+     * Sets the size.
+     *
+     * @param size size in texels
+     * @return {@code this}
+     */
     public ImageInfo setSize(IntVector size) {
         this.size.set(size);
         return this;
     }
 
+    /**
+     * Sets the width and height.
+     *
+     * @param width width in texels
+     * @param height height in texels
+     * @return {@code this}
+     */
     public ImageInfo setSize(int width, int height) {
         this.size.set(width, height);
         return this;
     }
 
+    /**
+     * Sets the size.
+     *
+     * @param width width in texels
+     * @param height height in texels
+     * @param depth depth in texels
+     * @return {@code this}
+     */
     public ImageInfo setSize(int width, int height, int depth) {
         this.size.set(width, height, depth);
         return this;
     }
 
+    /**
+     * Sets the width and height to the same size.
+     *
+     * @param size width and height in texels
+     * @return {@code this}
+     */
     public ImageInfo setSizeSquare(int size) {
         this.size.set(size, size);
         return this;
     }
 
+    /**
+     * Sets the width, height and depth to the same size.
+     *
+     * @param size width, height and depth in texels
+     * @return {@code this}
+     */
     public ImageInfo setSizeCube(int size) {
         this.size.set(size, size, size);
         return this;
     }
 
+    /**
+     * Sets the width.
+     *
+     * @param width width in texels
+     * @return {@code this}
+     */
     public ImageInfo setWidth(int width) {
         size.x = width;
         return this;
     }
 
+    /**
+     * Sets the height.
+     *
+     * @param height height in texels
+     * @return {@code this}
+     */
     public ImageInfo setHeight(int height) {
         size.y = height;
         return this;
     }
 
+    /**
+     * Sets the depth.
+     *
+     * @param depth depth in texels
+     * @return {@code this}
+     */
     public ImageInfo setDepth(int depth) {
         size.z = depth;
         return this;
@@ -250,6 +333,12 @@ public class ImageInfo {
         return samples;
     }
 
+    /**
+     * Returns the number of mip levels, computing it from the size if {@link
+     * #useOptimalMipLevels()} was called.
+     *
+     * @return mip level count
+     */
     public int getMipLevels() {
         if (mipLevels != COMPUTE_OPTIMAL_MIPS) {
             return mipLevels;

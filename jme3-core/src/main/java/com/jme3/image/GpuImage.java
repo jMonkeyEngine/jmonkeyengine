@@ -22,12 +22,20 @@ import com.jme3.util.destruction.Destructable;
  */
 public interface GpuImage extends Destructable {
 
+    /**
+     * Flags an image is created with.
+     */
     enum Create implements Flag<Create> {
 
+        /** Views may use formats other than the image's, if compatible. */
         MutableFormat,
+        /** Cube map views can be created from the image. */
         CubeCompatible,
+        /** Sparse memory may alias other sparse images. */
         SparseAliased,
+        /** Memory is bound sparsely. */
         SparseBinding,
+        /** Memory is partially resident. */
         SparseResidency;
 
         @Override
@@ -37,15 +45,26 @@ public interface GpuImage extends Destructable {
 
     }
 
+    /**
+     * Ways an image is used.
+     */
     enum Role implements Flag<Role> {
 
+        /** Destination of transfers. */
         TransferDst,
+        /** Source of transfers. */
         TransferSrc,
+        /** Color attachment. */
         ColorAttachment,
+        /** Sampled by shaders. */
         Sampled,
+        /** Storage image of shaders. */
         Storage,
+        /** Depth/stencil attachment. */
         DepthStencilAttachment,
+        /** Input attachment. */
         InputAttachment,
+        /** Attachment whose contents need not leave tile memory. */
         TransientAttachment;
 
         @Override
@@ -55,33 +74,79 @@ public interface GpuImage extends Destructable {
 
     }
 
+    /**
+     * Dimensionality of an image.
+     */
     enum Type {
 
+        /** One-dimensional. */
         OneDemensional,
+        /** Two-dimensional. */
         TwoDimensional,
+        /** Three-dimensional. */
         ThreeDimensional;
 
+        /**
+         * Returns the graphics API value of this type.
+         *
+         * @param interpreter translates engine enums to graphics API values
+         * @return API value
+         */
         public int getEnum(EnumInterpreter interpreter) {
             return interpreter.getImageTypeEnum(this);
         }
 
     }
 
+    /**
+     * Layout of an image's memory, together with the accesses and stages that use it during
+     * transitions.
+     */
     enum Layout {
 
+        /**
+         * Undefined contents; only valid as the layout transitioned from.
+         */
         Undefined(Flag.empty(), PipelineStage.TopOfPipe),
+        /**
+         * Supports every use, possibly slower.
+         */
         General(Flag.empty(), Flag.empty()), // not sure how this layout should be treated for transitions
+        /** Preinitialized by the host; only valid as the layout transitioned from. */
         PreInitialized,
+        /** Read-only use of any kind. */
         ReadOnlyOptimal,
+        /**
+         * Color attachment.
+         */
         ColorAttachmentOptimal(Flag.of(Access.ColorAttachmentRead, Access.ColorAttachmentWrite), PipelineStage.ColorAttachmentOutput),
+        /**
+         * Depth/stencil attachment.
+         */
         DepthStencilAttachmentOptimal(Flag.of(Access.DepthStencilAttachmentRead, Access.DepthStencilAttachmentWrite), PipelineStage.EarlyFragmentTests),
+        /**
+         * Read-only depth/stencil attachment.
+         */
         DepthStencilReadOnlyOptimal(Access.DepthStencilAttachmentRead, PipelineStage.EarlyFragmentTests),
+        /**
+         * Transfer source.
+         */
         TransferSrcOptimal(Access.TransferRead, PipelineStage.Transfer),
+        /**
+         * Transfer destination.
+         */
         TransferDstOptimal(Access.TransferWrite, PipelineStage.Transfer),
+        /**
+         * Read-only use in shaders.
+         */
         ShaderReadOnlyOptimal(Access.ShaderRead, PipelineStage.FragmentShader),
         // presentation is ordered by semaphores, not access masks; the stage is where a frame
         // waits for its acquired image, so transitions out of this layout chain with that wait
+        /**
+         * Presentation to a surface.
+         */
         PresentSrc(Flag.empty(), PipelineStage.ColorAttachmentOutput),
+        /** Shared presentation, allowing access while presented. */
         SharedPresent;
 
         private final Flag<Access> access;
@@ -97,6 +162,12 @@ public interface GpuImage extends Destructable {
             this.stage = stage;
         }
 
+        /**
+         * Returns the graphics API value of this layout.
+         *
+         * @param interpreter translates engine enums to graphics API values
+         * @return API value
+         */
         public int getEnum(EnumInterpreter interpreter) {
             return interpreter.getImageLayoutEnum(this);
         }
@@ -121,42 +192,90 @@ public interface GpuImage extends Destructable {
 
     }
 
+    /**
+     * Arrangement of texels in an image's memory.
+     */
     enum Tiling {
 
-        Optimal, Linear;
+        /** Device-optimal arrangement. */
+        Optimal,
+        /** Rows laid out linearly. */
+        Linear;
 
+        /**
+         * Returns the graphics API value of this tiling.
+         *
+         * @param interpreter translates engine enums to graphics API values
+         * @return API value
+         */
         public int getEnum(EnumInterpreter interpreter) {
             return interpreter.getImageTilingEnum(this);
         }
 
     }
 
+    /**
+     * What happens to an attachment's contents when a render pass begins.
+     */
     enum Load {
 
-        Clear, Load, DontCare;
+        /** Clears the contents. */
+        Clear,
+        /** Loads the previous contents. */
+        Load,
+        /** Leaves the contents undefined. */
+        DontCare;
 
+        /**
+         * Returns the graphics API value of this operation.
+         *
+         * @param interpreter translates engine enums to graphics API values
+         * @return API value
+         */
         public int getEnum(EnumInterpreter interpreter) {
             return interpreter.getImageLoadEnum(this);
         }
 
     }
 
+    /**
+     * What happens to an attachment's contents when a render pass ends.
+     */
     enum Store {
 
-        Store, DontCare;
+        /** Stores the contents. */
+        Store,
+        /** Leaves the contents undefined. */
+        DontCare;
 
+        /**
+         * Returns the graphics API value of this operation.
+         *
+         * @param interpreter translates engine enums to graphics API values
+         * @return API value
+         */
         public int getEnum(EnumInterpreter interpreter) {
             return interpreter.getImageStoreEnum(this);
         }
 
     }
 
+    /**
+     * Aspects of an image's data.
+     */
     enum Aspect implements Flag<Aspect> {
 
+        /** Color data. */
         Color,
+        /** Depth data. */
         Depth,
+        /** Stencil data. */
         Stencil,
+        /** Sparse metadata. */
         MetaData,
+        /**
+         * Depth and stencil data together.
+         */
         DepthStencil(0b0110);
 
         private final int bits;
@@ -176,10 +295,25 @@ public interface GpuImage extends Destructable {
 
     }
 
+    /**
+     * Returns the graphics API handle of the image.
+     *
+     * @return handle
+     */
     long getHandle();
 
+    /**
+     * Returns the image type.
+     *
+     * @return type
+     */
     Type getType();
 
+    /**
+     * Returns the image format.
+     *
+     * @return format
+     */
     Format getFormat();
 
     /**

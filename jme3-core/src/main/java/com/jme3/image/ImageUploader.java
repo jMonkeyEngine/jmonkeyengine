@@ -26,6 +26,8 @@ public class ImageUploader {
     private final MemoryAllocator allocator;
 
     /**
+     * Creates an uploader.
+     *
      * @param allocator allocates the images and the staging memory to upload them through
      */
     public ImageUploader(MemoryAllocator allocator) {

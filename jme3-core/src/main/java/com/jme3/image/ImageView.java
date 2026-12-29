@@ -17,16 +17,32 @@ import com.jme3.util.Flag;
  */
 public interface ImageView extends Destructable {
 
+    /**
+     * Type of an image view.
+     */
     public enum Type {
 
+        /** One-dimensional. */
         OneDimensional,
+        /** Two-dimensional. */
         TwoDimensional,
+        /** Three-dimensional. */
         ThreeDimensional,
+        /** Array of one-dimensional layers. */
         OneDimensionalArray,
+        /** Array of two-dimensional layers. */
         TwoDimensionalArray,
+        /** Cube map of six layers. */
         Cube,
+        /** Array of cube maps. */
         CubeArray;
 
+        /**
+         * Returns the graphics API value of this type.
+         *
+         * @param interpreter translates engine enums to graphics API values
+         * @return API value
+         */
         public int getEnum(EnumInterpreter interpreter) {
             return interpreter.getImageViewTypeEnum(this);
         }
@@ -59,52 +75,72 @@ public interface ImageView extends Destructable {
     }
 
     /**
+     * Returns the viewed image.
+     *
      * @return image this view sees
      */
     GpuImage getImage();
 
     /**
+     * Returns the view type.
+     *
      * @return how the viewed range is interpreted
      */
     Type getType();
 
     /**
+     * Returns the graphics API handle.
+     *
      * @return graphics API handle of this view, which may only be available once the image's
      * own object exists
      */
     long getHandle();
 
     /**
+     * Returns the view format.
+     *
      * @return format the image is interpreted as
      */
     Format getFormat();
 
     /**
+     * Returns the swizzle.
+     *
      * @return remapping of color components
      */
     ColorSwizzle getSwizzle();
 
     /**
+     * Returns the aspects viewed.
+     *
      * @return aspects viewed
      */
     Flag<GpuImage.Aspect> getAspects();
 
     /**
+     * Returns the first mip level viewed.
+     *
      * @return first mip level viewed
      */
     int getBaseMipLevel();
 
     /**
+     * Returns the number of mip levels viewed.
+     *
      * @return number of mip levels viewed
      */
     int getMipLevels();
 
     /**
+     * Returns the first array layer viewed.
+     *
      * @return first array layer viewed
      */
     int getBaseArrayLayer();
 
     /**
+     * Returns the number of array layers viewed.
+     *
      * @return number of array layers viewed
      */
     int getArrayLayers();

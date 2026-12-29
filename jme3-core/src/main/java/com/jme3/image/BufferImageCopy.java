@@ -6,16 +6,40 @@ import com.jme3.util.Flag;
 import java.util.ArrayList;
 import java.util.Collection;
 
+/**
+ * Regions to copy between a buffer and an image.
+ */
 public class BufferImageCopy {
 
     private final Collection<Region> regions = new ArrayList<>();
 
+    /**
+     * Adds a region whose buffer data is tightly packed.
+     *
+     * @param bufferOffset byte offset of the region in the buffer
+     * @param imageOffset texel offset of the region in the image
+     * @param imageSize texel size of the region
+     * @param imageMipLevel mip level copied
+     * @param imageBaseLayer first array layer copied
+     * @param imageLayerCount number of array layers copied
+     * @param aspects aspects copied
+     * @return {@code this}
+     */
     public BufferImageCopy add(int bufferOffset, IntVector imageOffset, IntVector imageSize, int imageMipLevel, int imageBaseLayer, int imageLayerCount, Flag<GpuImage.Aspect> aspects) {
         // imageOffset = zero = tightly packed buffer
         regions.add(new Region(bufferOffset, IntVector.ZERO, imageOffset, imageSize, imageMipLevel, imageBaseLayer, imageLayerCount, aspects));
         return this;
     }
 
+    /**
+     * Adds a region covering mip level 0 and layer 0 from the image's origin, whose buffer data is
+     * tightly packed.
+     *
+     * @param bufferOffset byte offset of the region in the buffer
+     * @param imageSize texel size of the region
+     * @param aspects aspects copied
+     * @return {@code this}
+     */
     public BufferImageCopy add(int bufferOffset, IntVector imageSize, Flag<GpuImage.Aspect> aspects) {
         regions.add(new Region(bufferOffset, IntVector.ZERO, IntVector.ZERO, imageSize, 0, 0, 1, aspects));
         return this;
@@ -30,6 +54,9 @@ public class BufferImageCopy {
         return regions;
     }
 
+    /**
+     * One region of a buffer-image copy.
+     */
     public static class Region {
 
         private final int bufferOffset;
@@ -38,6 +65,19 @@ public class BufferImageCopy {
         private final int imageMipLevel, imageBaseLayer, imageLayerCount;
         private final Flag<GpuImage.Aspect> aspects;
 
+        /**
+         * Creates a region.
+         *
+         * @param bufferOffset byte offset of the region in the buffer
+         * @param bufferTexels row length and image height of the buffer data in texels, or zero for
+         *     tightly packed
+         * @param imageOffset texel offset of the region in the image
+         * @param imageSize texel size of the region
+         * @param imageMipLevel mip level copied
+         * @param imageBaseLayer first array layer copied
+         * @param imageLayerCount number of array layers copied
+         * @param aspects aspects copied
+         */
         public Region(int bufferOffset, IntVector bufferTexels, IntVector imageOffset, IntVector imageSize, int imageMipLevel, int imageBaseLayer, int imageLayerCount, Flag<GpuImage.Aspect> aspects) {
             this.bufferOffset = bufferOffset;
             this.bufferTexels = bufferTexels;

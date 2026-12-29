@@ -116,6 +116,8 @@ public class ImageStaging {
     }
 
     /**
+     * Returns the size of the level in texels, at least 1 in each dimension.
+     *
      * @param level mip level of the image
      * @return size of the level in texels, at least 1 in each dimension
      */
@@ -262,6 +264,8 @@ public class ImageStaging {
     }
 
     /**
+     * Returns the staged image.
+     *
      * @return the staged image
      */
     public GpuImage getImage() {
@@ -269,6 +273,8 @@ public class ImageStaging {
     }
 
     /**
+     * Returns the first staged mip level.
+     *
      * @return first staged mip level
      */
     public int getBaseLevel() {
@@ -276,6 +282,8 @@ public class ImageStaging {
     }
 
     /**
+     * Returns the number of staged mip levels.
+     *
      * @return number of staged mip levels
      */
     public int getLevelCount() {

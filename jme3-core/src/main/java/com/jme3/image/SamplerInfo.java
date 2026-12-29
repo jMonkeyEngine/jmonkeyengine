@@ -2,6 +2,9 @@ package com.jme3.image;
 
 import com.jme3.pipeline.CompareOp;
 
+/**
+ * Settings a {@link Sampler} is created from.
+ */
 public class SamplerInfo {
 
     private MipmapMode mipmapMode = MipmapMode.Nearest;
@@ -49,6 +52,14 @@ public class SamplerInfo {
         return this;
     }
 
+    /**
+     * Sets the address mode of each axis.
+     *
+     * @param u mode along U
+     * @param v mode along V
+     * @param w mode along W
+     * @return {@code this}
+     */
     public SamplerInfo setEdgeMode(AddressMode u, AddressMode v, AddressMode w) {
         edgeModes[Sampler.U_AXIS] = u;
         edgeModes[Sampler.V_AXIS] = v;
@@ -56,22 +67,47 @@ public class SamplerInfo {
         return this;
     }
 
+    /**
+     * Sets the address mode along U and V.
+     *
+     * @param u mode along U
+     * @param v mode along V
+     * @return {@code this}
+     */
     public SamplerInfo setEdgeMode(AddressMode u, AddressMode v) {
         edgeModes[Sampler.U_AXIS] = u;
         edgeModes[Sampler.V_AXIS] = v;
         return this;
     }
 
+    /**
+     * Sets the address mode along U.
+     *
+     * @param u address mode
+     * @return {@code this}
+     */
     public SamplerInfo setEdgeModeU(AddressMode u) {
         edgeModes[Sampler.U_AXIS] = u;
         return this;
     }
 
+    /**
+     * Sets the address mode along V.
+     *
+     * @param v address mode
+     * @return {@code this}
+     */
     public SamplerInfo setEdgeModeV(AddressMode v) {
         edgeModes[Sampler.V_AXIS] = v;
         return this;
     }
 
+    /**
+     * Sets the address mode along W.
+     *
+     * @param w address mode
+     * @return {@code this}
+     */
     public SamplerInfo setEdgeModeW(AddressMode w) {
         edgeModes[Sampler.W_AXIS] = w;
         return this;
@@ -190,14 +226,29 @@ public class SamplerInfo {
         return edgeModes;
     }
 
+    /**
+     * Returns the address mode along U.
+     *
+     * @return address mode
+     */
     public AddressMode getEdgeModeU() {
         return edgeModes[Sampler.U_AXIS];
     }
 
+    /**
+     * Returns the address mode along V.
+     *
+     * @return address mode
+     */
     public AddressMode getEdgeModeV() {
         return edgeModes[Sampler.V_AXIS];
     }
 
+    /**
+     * Returns the address mode along W.
+     *
+     * @return address mode
+     */
     public AddressMode getEdgeModeW() {
         return edgeModes[Sampler.W_AXIS];
     }

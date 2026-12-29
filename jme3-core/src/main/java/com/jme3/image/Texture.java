@@ -8,14 +8,32 @@ package com.jme3.image;
  */
 public interface Texture {
 
+    /**
+     * Returns the sampler.
+     *
+     * @return sampler
+     */
     Sampler getSampler();
 
+    /**
+     * Returns the image view.
+     *
+     * @return image view
+     */
     ImageView getView();
 
+    /**
+     * Returns the image of the view.
+     *
+     * @return image
+     */
     default GpuImage getImage() {
         return getView().getImage();
     }
 
+    /**
+     * Destroys the sampler and the view.
+     */
     default void destroy() {
         getSampler().destroy();
         getView().destroy();

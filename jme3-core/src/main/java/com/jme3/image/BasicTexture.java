@@ -11,6 +11,12 @@ public class BasicTexture implements Texture {
     private final ImageView view;
     private final Sampler sampler;
 
+    /**
+     * Creates a texture.
+     *
+     * @param view image view to sample
+     * @param sampler sampler to sample the view with
+     */
     public BasicTexture(ImageView view, Sampler sampler) {
         this.view = Objects.requireNonNull(view);
         this.sampler = Objects.requireNonNull(sampler);

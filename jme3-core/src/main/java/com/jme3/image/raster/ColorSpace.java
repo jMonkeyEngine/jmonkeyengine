@@ -32,9 +32,14 @@
 package com.jme3.image.raster;
 
 
+/**
+ * Color space of image data.
+ */
 public enum ColorSpace{
     
+    /** sRGB encoded colors. */
     sRGB,
+    /** Linear data. */
     Linear
     
 }
