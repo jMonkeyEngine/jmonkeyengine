@@ -34,6 +34,9 @@ package com.jme3.collision;
 
 import com.jme3.math.Vector3f;
 
+/**
+ * Adjusts motion that would not be allowed.
+ */
 public interface MotionAllowedListener {
 
     /**

@@ -34,10 +34,18 @@ package com.jme3.collision.bih;
 import com.jme3.math.Vector3f;
 import java.util.Comparator;
 
+/**
+ * Orders triangles by the coordinate of their center along an axis.
+ */
 public class TriangleAxisComparator implements Comparator<BIHTriangle> {
 
     private final int axis;
 
+    /**
+     * Creates a comparator.
+     *
+     * @param axis 0, 1 or 2 for x, y or z
+     */
     public TriangleAxisComparator(int axis) {
         this.axis = axis;
     }

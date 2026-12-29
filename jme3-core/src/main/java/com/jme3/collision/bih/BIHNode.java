@@ -66,12 +66,23 @@ public final class BIHNode implements Savable {
     //
     //private Triangle tmpTriangle = new Triangle();
 
+    /**
+     * Creates a leaf node over a range of triangles.
+     *
+     * @param l index of the first triangle
+     * @param r index of the last triangle
+     */
     public BIHNode(int l, int r) {
         leftIndex = l;
         rightIndex = r;
         axis = 3; // indicates leaf
     }
 
+    /**
+     * Creates an inner node splitting along an axis.
+     *
+     * @param axis 0, 1 or 2 for x, y or z
+     */
     public BIHNode(int axis) {
         this.axis = axis;
     }
@@ -178,6 +189,9 @@ public final class BIHNode implements Savable {
         right = (BIHNode) ic.readSavable("right_node", null);
     }
 
+    /**
+     * Node on the traversal stack, with its interval along the ray.
+     */
     public static final class BIHStackData {
 
         private final BIHNode node;
@@ -190,6 +204,16 @@ public final class BIHNode implements Savable {
         }
     }
 
+    /**
+     * Collides a bounding volume with the triangles under this node.
+     *
+     * @param col bounding volume
+     * @param box world bound of the volume
+     * @param worldMatrix world transform of the mesh
+     * @param tree tree holding the triangles
+     * @param results collection the collisions are added to
+     * @return number of collisions
+     */
     public final int intersectWhere(Collidable col,
             BoundingBox box,
             Matrix4f worldMatrix,
@@ -278,6 +302,17 @@ public final class BIHNode implements Savable {
         return cols;
     }
 
+    /**
+     * Collides a ray with every triangle under this node, without culling.
+     *
+     * @param r ray
+     * @param worldMatrix world transform of the mesh
+     * @param tree tree holding the triangles
+     * @param sceneMin start of the ray's interval within the tree's bounds
+     * @param sceneMax end of the ray's interval within the tree's bounds
+     * @param results collection the collisions are added to
+     * @return number of collisions
+     */
     public final int intersectBrute(Ray r,
             Matrix4f worldMatrix,
             BIHTree tree,
@@ -338,6 +373,17 @@ public final class BIHNode implements Savable {
         return cols;
     }
 
+    /**
+     * Collides a ray with the triangles under this node.
+     *
+     * @param r ray
+     * @param worldMatrix world transform of the mesh
+     * @param tree tree holding the triangles
+     * @param sceneMin start of the ray's interval within the tree's bounds
+     * @param sceneMax end of the ray's interval within the tree's bounds
+     * @param results collection the collisions are added to
+     * @return number of collisions
+     */
     public final int intersectWhere(Ray r,
             Matrix4f worldMatrix,
             BIHTree tree,

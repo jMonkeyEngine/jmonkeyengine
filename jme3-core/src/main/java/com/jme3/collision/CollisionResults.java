@@ -76,6 +76,11 @@ public class CollisionResults implements Iterable<CollisionResult> {
         return results.iterator();
     }
 
+    /**
+     * Adds a result.
+     *
+     * @param result result
+     */
     public void addCollision(CollisionResult result) {
         if (results == null) {
             results = new ArrayList<CollisionResult>();
@@ -84,6 +89,11 @@ public class CollisionResults implements Iterable<CollisionResult> {
         sorted = false;
     }
 
+    /**
+     * Returns the number of results.
+     *
+     * @return size
+     */
     public int size() {
         if (results == null) {
             return 0;
@@ -91,6 +101,11 @@ public class CollisionResults implements Iterable<CollisionResult> {
         return results.size();
     }
 
+    /**
+     * Returns the result closest to the origin.
+     *
+     * @return closest result, or null if none
+     */
     public CollisionResult getClosestCollision() {
         if (results == null || size() == 0)
             return null;
@@ -103,6 +118,11 @@ public class CollisionResults implements Iterable<CollisionResult> {
         return results.get(0);
     }
 
+    /**
+     * Returns the result farthest from the origin.
+     *
+     * @return farthest result, or null if none
+     */
     public CollisionResult getFarthestCollision() {
         if (results == null || size() == 0)
             return null;
@@ -115,6 +135,13 @@ public class CollisionResults implements Iterable<CollisionResult> {
         return results.get(size() - 1);
     }
 
+    /**
+     * Returns a result, sorted by distance.
+     *
+     * @param index index
+     * @return result
+     * @throws IndexOutOfBoundsException if out of range
+     */
     public CollisionResult getCollision(int index) {
         if (results == null) {
             throw new IndexOutOfBoundsException("Index: " + index + ", Size: 0");

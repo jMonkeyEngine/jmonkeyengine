@@ -51,6 +51,14 @@ public class CollisionResult implements Comparable<CollisionResult> {
     private float distance;
     private int triangleIndex;
 
+    /**
+     * Creates a result of a collision with a triangle of a node's mesh.
+     *
+     * @param geometry node with a mesh
+     * @param contactPoint contact point
+     * @param distance distance to the contact
+     * @param triangleIndex index of the triangle hit
+     */
     public CollisionResult(Node geometry, Vector3f contactPoint, float distance, int triangleIndex) {
         assert geometry.hasMesh();
         this.geometry = geometry;
@@ -59,6 +67,12 @@ public class CollisionResult implements Comparable<CollisionResult> {
         this.triangleIndex = triangleIndex;
     }
 
+    /**
+     * Creates a result without a node.
+     *
+     * @param contactPoint contact point
+     * @param distance distance to the contact
+     */
     public CollisionResult(Vector3f contactPoint, float distance) {
         this.contactPoint = contactPoint;
         this.distance = distance;
@@ -70,6 +84,11 @@ public class CollisionResult implements Comparable<CollisionResult> {
     public CollisionResult() {
     }
 
+    /**
+     * Sets the node collided with.
+     *
+     * @param geom node with a mesh
+     */
     public void setGeometry(Node geom) {
         assert geom.hasMesh();
         this.geometry = geom;
@@ -111,6 +130,12 @@ public class CollisionResult implements Comparable<CollisionResult> {
         this.triangleIndex = index;
     }
 
+    /**
+     * Returns the triangle hit, in model space.
+     *
+     * @param store triangle to store the result in, or null for a new one
+     * @return the triangle
+     */
     public Triangle getTriangle(Triangle store) {
         if (store == null)
             store = new Triangle();

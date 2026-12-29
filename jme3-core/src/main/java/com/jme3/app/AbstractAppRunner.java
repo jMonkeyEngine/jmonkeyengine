@@ -106,6 +106,8 @@ public abstract class AbstractAppRunner implements AppRunner, Runnable {
     private final AtomicBoolean needRestart = new AtomicBoolean(false);
 
     /**
+     * Creates a runner.
+     *
      * @param clients the clients to run, in the order they are initialized and updated
      */
     protected AbstractAppRunner(App... clients) {
