@@ -39,17 +39,31 @@ import com.jme3.image.Texture;
 
 import java.io.IOException;
 
+/**
+ * Key of a texture asset, with options for loading it.
+ */
 public class TextureKey extends AssetKey<Texture> {
 
     private boolean generateMips;
     private boolean flipY;
     private int anisotropy;
 
+    /**
+     * Creates a key.
+     *
+     * @param name asset path
+     * @param flipY true to flip the image vertically
+     */
     public TextureKey(String name, boolean flipY) {
         super(name);
         this.flipY = flipY;
     }
 
+    /**
+     * Creates a key that flips the image vertically.
+     *
+     * @param name asset path
+     */
     public TextureKey(String name) {
         super(name);
         this.flipY = true;

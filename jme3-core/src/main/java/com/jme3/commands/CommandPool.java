@@ -14,10 +14,16 @@ import java.util.function.Consumer;
  */
 public interface CommandPool extends Destructable {
 
+    /**
+     * Flags a pool is created with.
+     */
     enum Create implements Flag<Create> {
 
+        /** Command buffers are short-lived. */
         Transient,
+        /** Command buffers can be reset individually. */
         ResetCommandBuffer,
+        /** Command buffers are protected. */
         Protected;
 
         @Override
@@ -27,8 +33,12 @@ public interface CommandPool extends Destructable {
 
     }
 
+    /**
+     * Flags for resetting a pool.
+     */
     enum Reset implements Flag<Reset> {
 
+        /** Release the pool's memory back to the system. */
         ReleaseResources;
 
         @Override
@@ -39,6 +49,8 @@ public interface CommandPool extends Destructable {
     }
 
     /**
+     * Returns the native handle.
+     *
      * @return native pool handle
      */
     long getHandle();
@@ -89,6 +101,8 @@ public interface CommandPool extends Destructable {
     }
 
     /**
+     * Returns the creation flags.
+     *
      * @return flags this pool was created with
      */
     Flag<Create> getFlags();

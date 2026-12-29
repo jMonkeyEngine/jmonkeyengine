@@ -39,10 +39,21 @@ package com.jme3.asset;
  * @author Kirill Vainer
  */
 public class AssetNotFoundException extends RuntimeException {
+    /**
+     * Creates an exception.
+     *
+     * @param message detail message
+     */
     public AssetNotFoundException(String message) {
         super(message);
     }
 
+    /**
+     * Creates an exception.
+     *
+     * @param message detail message
+     * @param ex cause
+     */
     public AssetNotFoundException(String message, Exception ex) {
         super(message, ex);
     }

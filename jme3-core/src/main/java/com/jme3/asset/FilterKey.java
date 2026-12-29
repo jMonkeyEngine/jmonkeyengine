@@ -40,6 +40,11 @@ import com.jme3.post.FilterPostProcessor;
  */
 public class FilterKey extends AssetKey<FilterPostProcessor> {
 
+    /**
+     * Creates a key.
+     *
+     * @param name asset path
+     */
     public FilterKey(String name) {
         super(name);
     }

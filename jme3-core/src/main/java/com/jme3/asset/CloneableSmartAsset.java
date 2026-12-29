@@ -39,7 +39,7 @@ import com.jme3.asset.cache.WeakRefCloneAssetCache;
  * <p>
  * Smart asset management requires cooperation from the {@link AssetKey}. 
  * In particular, the AssetKey should return {@link WeakRefCloneAssetCache} in its 
- * {@link AssetKey#getCacheType()} method. Also smart assets MUST
+ * {@code getCacheType()} method. Also smart assets MUST
  * create a clone of the asset and cannot return the same reference,
  * e.g. {@link AssetProcessor#createClone(java.lang.Object) createClone(someAsset)} <code>!= someAsset</code>.
  * <p>

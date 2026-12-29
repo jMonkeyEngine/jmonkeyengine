@@ -41,9 +41,17 @@ import java.io.InputStream;
  */
 public abstract class AssetInfo {
 
+    /** Asset manager loading the asset. */
     protected AssetManager manager;
+    /** Key of the asset. */
     protected AssetKey key;
 
+    /**
+     * Creates asset info.
+     *
+     * @param manager asset manager loading the asset
+     * @param key key of the asset
+     */
     public AssetInfo(AssetManager manager, AssetKey key) {
         this.manager = manager;
         this.key = key;

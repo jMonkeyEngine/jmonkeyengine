@@ -298,6 +298,8 @@ public abstract class KTXLoader<T> implements AssetLoader {
     }
 
     /**
+     * Tests whether a key asks for a vertical flip.
+     *
      * @param key key the texture is loaded with
      * @return true if the image is to be flipped vertically, relative to rows from the top
      */

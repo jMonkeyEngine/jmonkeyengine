@@ -39,10 +39,21 @@ package com.jme3.asset;
  * @author Kirill Vainer
  */
 public class AssetLoadException extends RuntimeException {
+    /**
+     * Creates an exception.
+     *
+     * @param message detail message
+     */
     public AssetLoadException(String message) {
         super(message);
     }
 
+    /**
+     * Creates an exception.
+     *
+     * @param message detail message
+     * @param cause cause
+     */
     public AssetLoadException(String message, Throwable cause) {
         super(message, cause);
     }

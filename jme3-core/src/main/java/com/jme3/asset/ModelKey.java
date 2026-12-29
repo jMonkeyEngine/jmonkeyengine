@@ -44,6 +44,11 @@ import com.jme3.scene.Scene;
  */
 public class ModelKey extends AssetKey<Scene> {
 
+    /**
+     * Creates a key.
+     *
+     * @param name asset path
+     */
     public ModelKey(String name) {
         super(name);
     }
