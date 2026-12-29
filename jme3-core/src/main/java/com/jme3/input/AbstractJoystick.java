@@ -85,10 +85,20 @@ public abstract class AbstractJoystick implements Joystick {
         return joyInput;
     }
 
+    /**
+     * Adds an axis.
+     *
+     * @param axis axis to add
+     */
     protected void addAxis(JoystickAxis axis) {
         axes.add(axis);
     }
 
+    /**
+     * Adds a button.
+     *
+     * @param button button to add
+     */
     protected void addButton(JoystickButton button) {
         buttons.add(button);
     }

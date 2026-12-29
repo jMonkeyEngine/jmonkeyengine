@@ -98,6 +98,13 @@ public class VirtualJoystick extends AbstractJoystick {
     private VirtualJoystickLayout visualLayout; // layout whose elements own visuals
     private BitmapFont font;
 
+    /**
+     * Creates a virtual joystick.
+     *
+     * @param inputManager input manager it reports to
+     * @param joyInput joystick input it belongs to
+     * @param joyId joystick id
+     */
     public VirtualJoystick(InputManager inputManager, JoyInput joyInput, int joyId) {
         super(inputManager, joyInput, joyId, "Virtual Joystick");
         addAxes();
@@ -137,6 +144,11 @@ public class VirtualJoystick extends AbstractJoystick {
         return theme;
     }
 
+    /**
+     * Sets the theme.
+     *
+     * @param theme theme, or null for the default
+     */
     public void setTheme(VirtualJoystickTheme theme) {
         this.theme = theme == null ? new VirtualJoystickTheme() : theme;
         this.theme.markUpdateNeeded();
@@ -151,6 +163,11 @@ public class VirtualJoystick extends AbstractJoystick {
         return layout;
     }
 
+    /**
+     * Sets the layout.
+     *
+     * @param layout layout
+     */
     public void setLayout(VirtualJoystickLayout layout) {
         synchronized (inputLock) {
             releaseAllLocked(0L);
@@ -159,6 +176,12 @@ public class VirtualJoystick extends AbstractJoystick {
         }
     }
 
+    /**
+     * Creates a layout by name.
+     *
+     * @param layout layout name, such as {@link AppSettings#VIRTUAL_JOYSTICK_LAYOUT_XBOX}
+     * @return layout
+     */
     @Deprecated
     public static VirtualJoystickLayout createLayout(String layout) {
         if (AppSettings.VIRTUAL_JOYSTICK_LAYOUT_XBOX.equalsIgnoreCase(layout)) {
@@ -182,6 +205,10 @@ public class VirtualJoystick extends AbstractJoystick {
     /**
      * Processes a pointer-down event.
      *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
      * @return true if the pointer was captured by a virtual control
      */
     public boolean onPointerDown(int pointerId, float x, float y, long time) {
@@ -234,6 +261,10 @@ public class VirtualJoystick extends AbstractJoystick {
     /**
      * Processes a pointer-move event.
      *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
      * @return true if the pointer is captured by a virtual control
      */
     public boolean onPointerMove(int pointerId, float x, float y, long time) {
@@ -267,6 +298,10 @@ public class VirtualJoystick extends AbstractJoystick {
     /**
      * Processes a pointer-up event.
      *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
      * @return true if the pointer was captured by a virtual control
      */
     public boolean onPointerUp(int pointerId, float x, float y, long time) {
@@ -322,6 +357,7 @@ public class VirtualJoystick extends AbstractJoystick {
     /**
      * Releases all active pointer captures.
      *
+     * @param time event time
      * @return true if at least one pointer was captured
      */
     public boolean onPointerCancel(long time) {
@@ -482,6 +518,11 @@ public class VirtualJoystick extends AbstractJoystick {
         return null;
     }
 
+    /**
+     * Tests whether any axis or button is mapped.
+     *
+     * @return true if something is mapped
+     */
     public boolean hasInputBindings() {
         for (JoystickAxis axis : getAxes()) {
             if (isAxisBound(axis.getLogicalId())) {
@@ -496,6 +537,12 @@ public class VirtualJoystick extends AbstractJoystick {
         return false;
     }
 
+    /**
+     * Tests whether an axis is mapped.
+     *
+     * @param logicalId logical id of the axis
+     * @return true if mapped
+     */
     public boolean isAxisBound(String logicalId) {
         JoystickAxis axis = axesByLogicalId.get(logicalId);
         if (axis == null) {
@@ -507,6 +554,12 @@ public class VirtualJoystick extends AbstractJoystick {
                 || manager.hasTriggerMapping(JoyAxisTrigger.joyAxisHash(getJoyId(), axis.getAxisId(), true)));
     }
 
+    /**
+     * Tests whether a button is mapped.
+     *
+     * @param logicalId logical id of the button
+     * @return true if mapped
+     */
     public boolean isButtonBound(String logicalId) {
         JoystickButton button = buttonsByLogicalId.get(logicalId);
         if (button == null) {
@@ -517,6 +570,11 @@ public class VirtualJoystick extends AbstractJoystick {
                 && manager.hasTriggerMapping(JoyButtonTrigger.joyButtonHash(getJoyId(), button.getButtonId()));
     }
 
+    /**
+     * Tests whether touch, or simulated mouse movement, is mapped for looking around.
+     *
+     * @return true if mapped
+     */
     public boolean hasPointerLookBindings() {
         InputManager manager = getInputManager();
         if (manager == null) {

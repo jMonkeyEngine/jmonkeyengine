@@ -42,6 +42,16 @@ public class MouseMotionEvent extends InputEvent {
 
     private final int x, y, dx, dy, wheel, deltaWheel;
 
+    /**
+     * Creates an event.
+     *
+     * @param x cursor x
+     * @param y cursor y
+     * @param dx change in x
+     * @param dy change in y
+     * @param wheel wheel position
+     * @param deltaWheel change in wheel position
+     */
     public MouseMotionEvent(int x, int y, int dx, int dy, int wheel, int deltaWheel) {
         this.x = x;
         this.y = y;

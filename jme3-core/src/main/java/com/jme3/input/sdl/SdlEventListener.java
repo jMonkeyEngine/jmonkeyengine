@@ -40,6 +40,11 @@ import org.lwjgl.sdl.SDL_Event;
  */
 public interface SdlEventListener {
 
+    /**
+     * Called for each SDL event.
+     *
+     * @param event event
+     */
     void onSDLEvent(SDL_Event event);
 
 }

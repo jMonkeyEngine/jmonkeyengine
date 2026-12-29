@@ -37,6 +37,9 @@ package com.jme3.input.event;
  */
 public class TouchEvent extends InputEvent {
 
+    /**
+     * Kinds of touch event.
+     */
     public enum Type {
 
         /**
@@ -60,9 +63,13 @@ public class TouchEvent extends InputEvent {
          */
         KEY_UP,
         // Single finger gestures
+        /** Fling gesture. */
         FLING,
+        /** Tap gesture. */
         TAP,
+        /** Double tap gesture. */
         DOUBLETAP,
+        /** Long press gesture. */
         LONGPRESSED,
         /**
          * Finger started hovering over the screen without touching
@@ -102,7 +109,9 @@ public class TouchEvent extends InputEvent {
          */
         SHOWPRESS,
         // Others
+        /** Touch outside the window. */
         OUTSIDE,
+        /** No event. */
         IDLE,
         /**
          * Virtual keyboard or hardware key event up, fields: keyCode, characters
@@ -126,18 +135,44 @@ public class TouchEvent extends InputEvent {
     private float deltaScaleSpan;
     private boolean scaleSpanInProgress;
 
+    /**
+     * Creates an idle event.
+     */
     public TouchEvent() {
         set(Type.IDLE, 0f, 0f, 0f, 0f);
     }
 
+    /**
+     * Creates an event.
+     *
+     * @param type event type
+     * @param x x position
+     * @param y y position
+     * @param deltax change in x
+     * @param deltay change in y
+     */
     public TouchEvent(Type type, float x, float y, float deltax, float deltay) {
         set(type, x, y, deltax, deltay);
     }
 
+    /**
+     * Resets the event to a type, at the origin.
+     *
+     * @param type event type
+     */
     public void set(Type type) {
         set(type, 0f, 0f, 0f, 0f);
     }
 
+    /**
+     * Sets the event.
+     *
+     * @param type event type
+     * @param x x position
+     * @param y y position
+     * @param deltax change in x
+     * @param deltay change in y
+     */
     public void set(Type type, float x, float y, float deltax, float deltay) {
         this.type = type;
         this.posX = x;

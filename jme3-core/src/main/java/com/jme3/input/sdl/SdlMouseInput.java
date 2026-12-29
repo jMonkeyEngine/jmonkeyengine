@@ -102,6 +102,11 @@ public class SdlMouseInput implements MouseInput, SdlEventListener {
     private boolean protonCursorRestorePending;
     private boolean initialized;
 
+    /**
+     * Creates mouse input for a window.
+     *
+     * @param context window
+     */
     public SdlMouseInput(final SdlWindow context) {
         this.context = context;
     }
@@ -123,6 +128,9 @@ public class SdlMouseInput implements MouseInput, SdlEventListener {
         LOGGER.fine("SDL mouse created.");
     }
 
+    /**
+     * Resets the input state after the window context changes.
+     */
     public void resetContext() {
         if (!context.isRenderable()) {
             return;

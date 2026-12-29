@@ -36,7 +36,7 @@ package com.jme3.input;
  * 
  * @see MouseInput
  * @see KeyInput
- * @see JoystickInput
+ * @see JoyInput
  */
 public interface InputType {
 
@@ -59,9 +59,11 @@ public interface InputType {
     void destroy();
 
     /**
+     * Tests whether the input is initialized.
+     *
      * @return True if the device has been initialized and not destroyed.
      * @see #initialize()
-     * @see #destroy() 
+     * @see #destroy()
      */
     boolean isInitialized();
 
@@ -75,6 +77,8 @@ public interface InputType {
     void setInputListener(RawInputListener listener);
 
     /**
+     * Returns the current time of the input's clock.
+     *
      * @return The current absolute time as nanoseconds. This time is expected
      * to be relative to the time given in InputEvents time property.
      */

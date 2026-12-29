@@ -40,6 +40,9 @@ import com.jme3.input.virtual.VirtualJoystickTheme.TextureKey;
  */
 public class VirtualJoystickXboxLayout extends VirtualJoystickLayout {
 
+    /**
+     * Creates the Xbox layout.
+     */
     public VirtualJoystickXboxLayout() {
         float leftStickColumn = 0.145f;
         float dpadColumn = 0.255f;

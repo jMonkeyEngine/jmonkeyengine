@@ -89,6 +89,13 @@ public class MouseAxisTrigger implements Trigger {
         }
     }
 
+    /**
+     * Computes the hash identifying a mouse axis trigger.
+     *
+     * @param mouseAxis axis, from 0 to 255
+     * @param negative true for the negative direction
+     * @return hash
+     */
     public static int mouseAxisHash(int mouseAxis, boolean negative){
         assert mouseAxis >= 0 && mouseAxis <= 255;
         return (negative ? 768 : 512) | (mouseAxis & 0xff);

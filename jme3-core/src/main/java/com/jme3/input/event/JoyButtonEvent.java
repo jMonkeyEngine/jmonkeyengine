@@ -44,6 +44,12 @@ public class JoyButtonEvent extends InputEvent {
     private final JoystickButton button;
     private final boolean pressed;
 
+    /**
+     * Creates an event.
+     *
+     * @param button button
+     * @param pressed true if pressed
+     */
     public JoyButtonEvent(JoystickButton button, boolean pressed) {
         this.button = button;
         this.pressed = pressed;

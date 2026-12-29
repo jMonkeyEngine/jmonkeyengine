@@ -41,6 +41,12 @@ import com.jme3.input.KeyInput;
  */
 public class DummyKeyInput extends DummyInput implements KeyInput {
 
+    /**
+     * Returns the number of key codes.
+     *
+     * @return 0
+     * @throws IllegalStateException if not initialized
+     */
     public int getKeyCount() {
         if (!inited)
             throw new IllegalStateException("Input not initialized.");

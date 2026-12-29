@@ -122,6 +122,11 @@ public class InputManager implements App, RawInputListener {
         }
     }
 
+    /**
+     * Creates an input manager reading the inputs of a window.
+     *
+     * @param window window to read input from
+     */
     public InputManager(Window window) {
         this(window.getMouseInput(), window.getKeyInput(), window.getJoyInput(), window.getTouchInput());
     }
@@ -129,7 +134,7 @@ public class InputManager implements App, RawInputListener {
     /**
      * Initializes the InputManager.
      *
-     * <p>This should only be called internally in {@link Application}.
+     * <p>This should only be called internally by the application.
      *
      * @param mouse (not null, alias created)
      * @param keys (not null, alias created)
@@ -205,6 +210,12 @@ public class InputManager implements App, RawInputListener {
 
     }
 
+    /**
+     * Returns the name of a key.
+     *
+     * @param key key code
+     * @return key name
+     */
     public String getKeyName(int key){
         return keys.getKeyName(key);
     }

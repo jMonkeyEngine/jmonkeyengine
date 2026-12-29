@@ -42,6 +42,7 @@ import com.jme3.input.RawInputListener;
  */
 public class DummyInput implements InputType {
 
+    /** True once initialized. */
     protected boolean inited = false;
 
     @Override

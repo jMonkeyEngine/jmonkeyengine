@@ -32,13 +32,22 @@
 package com.jme3.input.controls;
 
 /**
+ * Notified when a soft text dialog closes.
  *
  * @author potterec (aka iwgeric)
  */
 public interface SoftTextDialogInputListener {
 
+    /** Action: the text was entered. */
     public static int COMPLETE = 0;
+    /** Action: the dialog was cancelled. */
     public static int CANCEL = 1;
 
+    /**
+     * Called when the dialog closes.
+     *
+     * @param action {@link #COMPLETE} or {@link #CANCEL}
+     * @param text text entered
+     */
     public void onSoftText(int action, String text);
 }

@@ -544,6 +544,7 @@ public interface KeyInput extends InputType {
      */
     int KEY_RMETA = 0xDC;
 
+    /** Applications (menu) key. */
     int KEY_APPS = 0xDD;
     /**
      * power key.

@@ -73,6 +73,11 @@ public class AwtKeyInput implements KeyInput, KeyListener {
     public void destroy() {
     }
 
+    /**
+     * Sets the AWT component to read key events from.
+     *
+     * @param comp component
+     */
     public void setInputSource(Component comp){
         synchronized (eventQueue){
             if (component != null){
@@ -90,6 +95,11 @@ public class AwtKeyInput implements KeyInput, KeyListener {
         return System.nanoTime();
     }
 
+    /**
+     * Returns the number of key codes.
+     *
+     * @return key count
+     */
     public int getKeyCount() {
         return KeyEvent.KEY_LAST+1;
     }

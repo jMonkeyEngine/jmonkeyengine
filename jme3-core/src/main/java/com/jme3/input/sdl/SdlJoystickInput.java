@@ -51,11 +51,18 @@ public class SdlJoystickInput implements JoyInput, SdlEventListener {
 
     private RawInputListener listener;
 
+    /**
+     * Creates joystick input.
+     *
+     * @param settings application settings
+     */
     public SdlJoystickInput(AppSettings settings) {
         this(() -> settings);
     }
 
     /**
+     * Creates joystick input.
+     *
      * @param settings supplies the settings when the input is initialized, so the
      *                 input can be created before the settings are known, as by a
      *                 window that is not created yet
@@ -300,16 +307,43 @@ public class SdlJoystickInput implements JoyInput, SdlEventListener {
         }
     }
 
+    /**
+     * Forwards a pointer-down event to the virtual joystick.
+     *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
+     * @return true if the virtual joystick used the event
+     */
     public boolean onPointerDown(int pointerId, float x, float y, long time) {
         VirtualJoystick joystick = virtualJoystick;
         return joystick != null && joystick.onPointerDown(pointerId, x, y, time);
     }
 
+    /**
+     * Forwards a pointer-move event to the virtual joystick.
+     *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
+     * @return true if the virtual joystick used the event
+     */
     public boolean onPointerMove(int pointerId, float x, float y, long time) {
         VirtualJoystick joystick = virtualJoystick;
         return joystick != null && joystick.onPointerMove(pointerId, x, y, time);
     }
 
+    /**
+     * Forwards a pointer-up event to the virtual joystick.
+     *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
+     * @return true if the virtual joystick used the event
+     */
     public boolean onPointerUp(int pointerId, float x, float y, long time) {
         VirtualJoystick joystick = virtualJoystick;
         return joystick != null && joystick.onPointerUp(pointerId, x, y, time);

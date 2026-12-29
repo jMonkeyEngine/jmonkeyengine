@@ -40,8 +40,11 @@ package com.jme3.input;
  * @author iwgeric
  */
 public interface SensorJoystickAxis {
+    /** Name of the x orientation axis. */
     public static String ORIENTATION_X = "Orientation_X";
+    /** Name of the y orientation axis. */
     public static String ORIENTATION_Y = "Orientation_Y";
+    /** Name of the z orientation axis. */
     public static String ORIENTATION_Z = "Orientation_Z";
     
 

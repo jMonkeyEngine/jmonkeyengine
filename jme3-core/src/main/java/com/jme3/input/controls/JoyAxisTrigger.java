@@ -33,6 +33,9 @@ package com.jme3.input.controls;
 
 import com.jme3.input.Joystick;
 
+/**
+ * Trigger fired by a joystick axis moving in one direction.
+ */
 public class JoyAxisTrigger implements Trigger {
 
     private final int joyId, axisId;
@@ -52,6 +55,14 @@ public class JoyAxisTrigger implements Trigger {
         this.negative = negative;
     }
 
+    /**
+     * Computes the hash identifying an axis trigger.
+     *
+     * @param joyId joystick id
+     * @param joyAxis axis id, from 0 to 255
+     * @param negative true for the negative direction
+     * @return hash
+     */
     public static int joyAxisHash(int joyId, int joyAxis, boolean negative) {
         assert joyAxis >= 0 && joyAxis <= 255;
         return (2048 * joyId) | (negative ? 1280 : 1024) | (joyAxis & 0xff);
