@@ -51,14 +51,19 @@ public class PBR extends InstancedShader {
      * A node's material, both as declared in the shader and as written by the technique.
      */
     public static class Material extends Std430Struct {
+        /** Base color. */
         public final ColorField baseColor = add(new ColorField());
         /**
          * Emitted color, only read if {@link #EMISSIVE} is true.
          */
         public final ColorField emissive = add(new ColorField());
+        /** Metallic factor. */
         public final FloatField metallic = add(new FloatField());
+        /** Roughness factor. */
         public final FloatField roughness = add(new FloatField());
+        /** Exponent applied to the emissive alpha. */
         public final FloatField emissivePower = add(new FloatField());
+        /** Multiplier of the emitted light. */
         public final FloatField emissiveIntensity = add(new FloatField());
         /**
          * Alpha below which fragments are discarded, only read if {@link #DISCARD_ALPHA} is true.
@@ -74,6 +79,7 @@ public class PBR extends InstancedShader {
      * Every material, indexed by {@link #materialIndex material index}.
      */
     public static class MaterialBlock extends Std430Struct {
+        /** Materials, indexed by material index. */
         public final RuntimeArrayField<Material> materials = add(new RuntimeArrayField<>(new Material()));
     }
 
@@ -81,21 +87,31 @@ public class PBR extends InstancedShader {
     private final Storage<PackedLightBuffer.Block> lights = Global.storage(INSTANCE_SET, new PackedLightBuffer.Block());
     private final Lighting lighting = new Lighting();
 
+    /** Base color texture. */
     public final Sampler<Sampler2D> baseColorMap = Global.sampler(TEXTURE_SET, new Sampler2D());
+    /** Normal map. */
     public final Sampler<Sampler2D> normalMap = Global.sampler(TEXTURE_SET, new Sampler2D());
+    /** Metallic and roughness texture. */
     public final Sampler<Sampler2D> metallicRoughnessMap = Global.sampler(TEXTURE_SET, new Sampler2D());
+    /** Emissive texture. */
     public final Sampler<Sampler2D> emissiveMap = Global.sampler(TEXTURE_SET, new Sampler2D());
 
+    /** True to multiply the base color by the vertex color. */
     public final Specialization<Bool> VERTEX_COLOR = Global.specialization(False());
+    /** True to multiply the base color by the {@link #baseColorMap base color map}. */
     public final Specialization<Bool> BASECOLORMAP = Global.specialization(False());
+    /** True to apply the {@link #normalMap normal map}. */
     public final Specialization<Bool> NORMALMAP = Global.specialization(False());
     /**
      * True to scale roughness and metallic by the green and blue channels of the
      * {@link #metallicRoughnessMap metallic/roughness map}.
      */
     public final Specialization<Bool> METALLICROUGHNESSMAP = Global.specialization(False());
+    /** True to emit the material's emissive color. */
     public final Specialization<Bool> EMISSIVE = Global.specialization(False());
+    /** True to emit the {@link #emissiveMap emissive map}'s color. */
     public final Specialization<Bool> EMISSIVEMAP = Global.specialization(False());
+    /** True to discard fragments whose alpha is below the material's alpha discard threshold. */
     public final Specialization<Bool> DISCARD_ALPHA = Global.specialization(False());
     /**
      * True to widen specular highlights where normals change quickly across the screen, keeping
@@ -111,6 +127,8 @@ public class PBR extends InstancedShader {
     }
 
     /**
+     * Creates a shader.
+     *
      * @param name tag of the entry points to compile
      */
     public PBR(String name) {
@@ -120,6 +138,20 @@ public class PBR extends InstancedShader {
     /**
      * Transforms vertices into clip space, skinning them first if the mesh is skinned. The
      * normal, tangent, and position passed on are in world space.
+     *
+     * @param position model space position
+     * @param texCoord texture coordinate
+     * @param normal model space normal
+     * @param tangent model space tangent, with the handedness in w
+     * @param boneIndex bone indices
+     * @param boneWeight bone weights
+     * @param color vertex color
+     * @param outTexCoord texture coordinate passed on
+     * @param outNormal world space normal passed on
+     * @param outTangent world space tangent passed on
+     * @param outWorldPosition world space position passed on
+     * @param outColor vertex color passed on
+     * @param outMaterial material index passed on
      */
     @EntryPoint(stage = ShaderStage.Vertex)
     public void vertex(@Attr(loc=0, name="position") Vec3 position,
@@ -149,6 +181,14 @@ public class PBR extends InstancedShader {
 
     /**
      * Lights the fragment's surface with every light of the light buffer.
+     *
+     * @param texCoord texture coordinate
+     * @param normal world space normal
+     * @param tangent world space tangent
+     * @param worldPosition world space position
+     * @param vertColor vertex color
+     * @param material material index
+     * @param fragColor lit color
      */
     @EntryPoint(stage = ShaderStage.Fragment)
     public void fragment(@In(0) Vec2 texCoord,
@@ -166,6 +206,10 @@ public class PBR extends InstancedShader {
     /**
      * Transforms vertices into the clip space of the {@link DrawConstants#viewProjection view
      * projection}, with the same expression as the default vertex stage, so they meet its depth.
+     *
+     * @param position model space position
+     * @param boneIndex bone indices
+     * @param boneWeight bone weights
      */
     @EntryPoint(stage = ShaderStage.Vertex, tags = DEPTH)
     public void depthVertex(@Attr(loc=0, name="position") Vec3 position,
@@ -269,6 +313,8 @@ public class PBR extends InstancedShader {
     }
 
     /**
+     * Returns a material.
+     *
      * @param index index of the material, passed on from the vertex stage
      * @return the material at {@code index} of the material buffer
      */

@@ -116,6 +116,15 @@ public class PipelineKey {
         return key;
     }
 
+    /**
+     * Creates the key a node needs to be drawn with a shader into a framebuffer.
+     *
+     * @param node node to read render state from
+     * @param shader shader to draw with
+     * @param layout pipeline layout, providing the push constant ranges
+     * @param frameBuffer framebuffer providing the attachment formats
+     * @return the key
+     */
     public static PipelineKey create(Node node, Shader shader, PipelineLayout layout, FrameBuffer frameBuffer) {
         PipelineKey key = new PipelineKey();
         key.populate(node, shader.getVertexAttributeLocations()::get, shader.getNullAttributeFormats());
@@ -418,6 +427,11 @@ public class PipelineKey {
         return vertexInput;
     }
 
+    /**
+     * Sets the vertex input layout.
+     *
+     * @param vertexInput layout, never null
+     */
     public void setVertexInput(VertexInput vertexInput) {
         this.vertexInput = Objects.requireNonNull(vertexInput, "Use VertexInput.empty() instead of null.");
     }
@@ -434,6 +448,8 @@ public class PipelineKey {
     }
 
     /**
+     * Sets the push constant ranges.
+     *
      * @param pushConstants push constant ranges the pipeline's layout must have, copied
      */
     public void setPushConstants(List<PushConstantRange> pushConstants) {
@@ -453,6 +469,11 @@ public class PipelineKey {
         return specialization;
     }
 
+    /**
+     * Sets the specialization constant values.
+     *
+     * @param specialization values, never null
+     */
     public void setSpecialization(SpecializationConstants specialization) {
         this.specialization = Objects.requireNonNull(specialization, "Use SpecializationConstants.empty() instead of null.");
     }
@@ -476,6 +497,8 @@ public class PipelineKey {
     }
 
     /**
+     * Tests whether the depth bounds test is enabled.
+     *
      * @return true if fragments outside the depth bounds are discarded; the bounds themselves
      *         are dynamic state
      */
@@ -511,6 +534,8 @@ public class PipelineKey {
     }
 
     /**
+     * Returns the logic op.
+     *
      * @return logic op applied to color attachments instead of blending, or null if disabled
      */
     public LogicOp getLogicOp() {
@@ -527,6 +552,8 @@ public class PipelineKey {
     }
 
     /**
+     * Returns the sample count.
+     *
      * @return number of samples per pixel of the attachments rendered to
      */
     public int getSamples() {
@@ -534,7 +561,10 @@ public class PipelineKey {
     }
 
     /**
+     * Sets the sample count.
+     *
      * @param samples number of samples per pixel of the attachments rendered to: 1, 2, 4, 8, 16, 32 or 64
+     * @throws IllegalArgumentException if not a power of two from 1 to 64
      */
     public void setSamples(int samples) {
         if (samples < 1 || samples > 64 || Integer.bitCount(samples) != 1) {
@@ -553,12 +583,19 @@ public class PipelineKey {
         return colorFormats;
     }
 
+    /**
+     * Sets the color attachment formats.
+     *
+     * @param colorFormats formats, copied
+     */
     public void setColorFormats(List<Format> colorFormats) {
         this.colorFormats = colorFormats.isEmpty() ? Collections.emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(colorFormats));
     }
 
     /**
+     * Returns the depth format.
+     *
      * @return format of the depth attachment rendered to, or null if there is none
      */
     public Format getDepthFormat() {
@@ -575,6 +612,8 @@ public class PipelineKey {
     }
 
     /**
+     * Returns the stencil format.
+     *
      * @return format of the stencil attachment rendered to, or null if there is none
      */
     public Format getStencilFormat() {
@@ -643,6 +682,11 @@ public class PipelineKey {
         return dynamicStates;
     }
 
+    /**
+     * Sets additional dynamic states.
+     *
+     * @param dynamicStates states, copied
+     */
     public void setDynamicStates(Set<DynamicState> dynamicStates) {
         this.dynamicStates = dynamicStates.isEmpty() ? Collections.emptySet()
                 : Collections.unmodifiableSet(EnumSet.copyOf(dynamicStates));

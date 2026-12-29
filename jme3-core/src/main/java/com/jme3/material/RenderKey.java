@@ -51,6 +51,8 @@ public class RenderKey implements SpecializationTarget {
     private int hash;
 
     /**
+     * Creates an unsealed key.
+     *
      * @param shader shader drawn with, which numbers its specialization constants
      * @param pipeline key of the pipeline to draw with, whose specialization is replaced by the
      *                 constants set on this key when it is sealed
@@ -129,6 +131,8 @@ public class RenderKey implements SpecializationTarget {
     }
 
     /**
+     * Tests whether the key is sealed.
+     *
      * @return true if this key is sealed
      */
     public boolean isSealed() {
@@ -190,6 +194,7 @@ public class RenderKey implements SpecializationTarget {
      *
      * @param set descriptor set number
      * @param type exact class of the part
+     * @param <T> part type
      * @return the part, or null if none of {@code type} was added to {@code set}
      */
     public <T> T getDescriptor(int set, Class<T> type) {

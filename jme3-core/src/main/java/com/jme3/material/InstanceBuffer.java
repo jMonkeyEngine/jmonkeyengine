@@ -18,7 +18,7 @@ import java.util.List;
  * std430, for shaders to read from a storage buffer by instance index.
  * <p>
  * Each frame-in-flight slot of a {@link FrameCycle} has its own buffer, so writing this frame's
- * instances never races the device reading an earlier frame's. Elements are {@link #reserve(int)
+ * instances never races the device reading an earlier frame's. Elements are {@link #reserve(CommandBuffer, int)
  * reserved} in runs, and the first reservation of a frame discards the elements of the frame that
  * last used the slot. If a reservation does not fit, the slot moves to a larger buffer and the
  * reservation starts at its beginning; draws recorded earlier in the frame keep reading the old
@@ -39,6 +39,8 @@ public class InstanceBuffer <T extends Std430Struct> implements BufferDescriptio
     private final Slot[] slots;
 
     /**
+     * Creates an instance buffer.
+     *
      * @param allocator allocates the buffers
      * @param frames cycle of frames in flight; the buffer of the current slot is written
      * @param struct reusable view bound to whichever element {@link #get(int)} is asked for; also
@@ -68,6 +70,7 @@ public class InstanceBuffer <T extends Std430Struct> implements BufferDescriptio
      * Reserves {@code count} consecutive elements in the current frame's buffer.
      *
      * @param count number of elements to reserve
+     * @param cmd command buffer the elements are used by
      * @return index of the first reserved element
      */
     public int reserve(CommandBuffer cmd, int count) {
@@ -102,6 +105,8 @@ public class InstanceBuffer <T extends Std430Struct> implements BufferDescriptio
 
     /**
      * Makes the elements written this frame visible to the device.
+     *
+     * @param cmd command buffer the elements are used by
      */
     public void flush(CommandBuffer cmd) {
         slot().buffer.flushCache(cmd);

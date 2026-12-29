@@ -47,6 +47,7 @@ public abstract class InstancedShader extends Shader {
      * Values shared by every instance of a draw. Subclasses may add fields after these.
      */
     public static class DrawConstants extends Std140Struct {
+        /** View projection matrix of the draw. */
         public final Mat4Field viewProjection = add(new Mat4Field());
         /**
          * Index of the draw's first instance in the instance buffers. Pushed rather than given as
@@ -59,7 +60,11 @@ public abstract class InstancedShader extends Shader {
         public final Vec3Field cameraPosition = add(new Vec3Field());
     }
 
+    /**
+     * World matrix of each instance.
+     */
     public static class WorldMatrixBlock extends Std430Struct {
+        /** World matrices, indexed by instance. */
         public final RuntimeArrayField<Mat4Field> matrices = add(new RuntimeArrayField<>(new Mat4Field()));
     }
 
@@ -68,6 +73,7 @@ public abstract class InstancedShader extends Shader {
      * matrix (only read if the mesh is skinned).
      */
     public static class InstanceIndexBlock extends Std430Struct {
+        /** Index pairs, indexed by instance. */
         public final RuntimeArrayField<Vec2iField> indices = add(new RuntimeArrayField<>(new Vec2iField()));
     }
 
@@ -78,6 +84,8 @@ public abstract class InstancedShader extends Shader {
     private final Specialization<Bool> skinning = Global.specialization(False());
 
     /**
+     * Creates a shader.
+     *
      * @param name tag of the entry points to compile
      */
     protected InstancedShader(String name) {
@@ -132,6 +140,8 @@ public abstract class InstancedShader extends Shader {
     }
 
     /**
+     * Returns the camera position.
+     *
      * @return the world location of the camera rendering the draw
      */
     protected Vec3 cameraPosition() {
@@ -140,6 +150,8 @@ public abstract class InstancedShader extends Shader {
     }
 
     /**
+     * Returns the view projection matrix.
+     *
      * @return the view projection matrix shared by the draw's instances
      */
     protected Mat4 viewProjection() {
@@ -207,6 +219,8 @@ public abstract class InstancedShader extends Shader {
     }
 
     /**
+     * Returns the skinning constant.
+     *
      * @return specialization constant that is true if vertices are skinned
      */
     public Specialization<Bool> getSkinning() {

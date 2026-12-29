@@ -141,6 +141,8 @@ public final class RenderKeyCache implements Component {
         private Table() {}
 
         /**
+         * Returns the key of a node.
+         *
          * @param node node id
          * @return key of {@code node}, or null if it has none
          */

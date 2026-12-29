@@ -17,11 +17,21 @@ public final class RenderBucket {
 
     RenderBucket() {}
 
+    /**
+     * Empties the bucket and sets its key.
+     *
+     * @param key key of the nodes to add
+     */
     public void reset(RenderKey key) {
         this.key = key;
         size = 0;
     }
 
+    /**
+     * Adds a node.
+     *
+     * @param node node id
+     */
     public void add(int node) {
         if (size == nodes.length) {
             nodes = Arrays.copyOf(nodes, size * 2);
@@ -30,6 +40,8 @@ public final class RenderBucket {
     }
 
     /**
+     * Returns the key.
+     *
      * @return key every node of this bucket is drawn with
      */
     public RenderKey getKey() {
@@ -37,6 +49,8 @@ public final class RenderBucket {
     }
 
     /**
+     * Returns the number of nodes.
+     *
      * @return number of nodes in this bucket
      */
     public int size() {
@@ -44,8 +58,11 @@ public final class RenderBucket {
     }
 
     /**
+     * Returns a node.
+     *
      * @param index index of the node, less than {@link #size()}
      * @return node id
+     * @throws IndexOutOfBoundsException if the index is out of range
      */
     public int get(int index) {
         if (index < 0 || index >= size) {

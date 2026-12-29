@@ -28,9 +28,12 @@ import com.jme3.util.struct.StructList;
  */
 public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
 
+    /** Tag of the nodes this technique renders by default. */
     public static final String TAG = "unshaded";
 
     /**
+     * Creates a technique rendering the default entry points.
+     *
      * @param scene scene to render
      * @param engine engine to create resources with
      * @param frames cycle of frames in flight
@@ -104,6 +107,11 @@ public class UnshadedTechnique extends InstancedTechnique<Unshaded> {
 
         private final Texture colorMap; // add more texture fields as needed
 
+        /**
+         * Creates a key.
+         *
+         * @param colorMap color map, compared by identity
+         */
         public Key(Texture colorMap) {
             this.colorMap = colorMap;
         }
