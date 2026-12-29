@@ -8,7 +8,6 @@ import com.jme3.network.kernel.Envelope;
 import com.jme3.network.kernel.KernelException;
 import com.jme3.network.message.ClientRegistrationMessage;
 import java.net.InetSocketAddress;
-import java.net.URI;
 import java.nio.ByteBuffer;
 import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
@@ -125,24 +124,6 @@ public final class WebSocketKernel extends AbstractKernel {
         }
     }
 
-    private boolean acceptsOrigin(ClientHandshake request) {
-        String origin = request.getFieldValue("Origin");
-        if (originFilter != null) {
-            return originFilter.apply(origin);
-        }
-        if (origin.isEmpty()) {
-            return true;
-        }
-        try {
-            URI source = URI.create(origin);
-            String host = URI.create("http://" + request.getFieldValue("Host")).getHost();
-            return host != null && host.equalsIgnoreCase(source.getHost())
-                    && ("http".equals(source.getScheme()) || "https".equals(source.getScheme()));
-        } catch (IllegalArgumentException invalid) {
-            return false;
-        }
-    }
-
     private final class Listener extends WebSocketServer {
         private Listener(int port) {
             super(new InetSocketAddress(port), 1, Collections.singletonList(new Draft_6455(
@@ -172,7 +153,7 @@ public final class WebSocketKernel extends AbstractKernel {
             if (!hasCapacity.getAsBoolean()) {
                 throw new InvalidDataException(CloseFrame.TRY_AGAIN_LATER, "Server full");
             }
-            if (!acceptsOrigin(request)) {
+            if (originFilter != null && !originFilter.apply(request.getFieldValue("Origin"))) {
                 throw new InvalidDataException(CloseFrame.POLICY_VALIDATION, "Origin not allowed");
             }
             return super.onWebsocketHandshakeReceivedAsServer(socket, draft, request);

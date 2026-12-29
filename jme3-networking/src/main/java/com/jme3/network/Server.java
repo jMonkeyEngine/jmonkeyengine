@@ -89,7 +89,10 @@ public interface Server
     }
 
     /**
-     * Sets the allowed browser origins before start. By default the host names must match.
+     * Sets the WebSocket origin filter before the server starts. By default, the server
+     * accepts all origins. Set a filter to restrict which websites can connect.
+     *
+     * @param filter checks the Origin header (empty if absent), or null to allow all origins
      */
     default void setWebSocketOriginFilter(Filter<String> filter) {
         throw new UnsupportedOperationException("WebSocket transport unavailable");
