@@ -46,6 +46,8 @@ public interface SavableClassFilter {
     };
 
     /**
+     * Tests whether a class may be instantiated.
+     *
      * @param className fully-qualified binary class name after legacy remapping
      * @return true if the class may be instantiated
      */

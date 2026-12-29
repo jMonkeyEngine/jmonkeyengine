@@ -31,8 +31,16 @@
  */
 package com.jme3.export;
 
+/**
+ * Notified of import progress.
+ */
 public interface ReadListener {
 
+    /**
+     * Called after bytes are read.
+     *
+     * @param bytes number of bytes read
+     */
     public void readBytes(int bytes);
     
 }

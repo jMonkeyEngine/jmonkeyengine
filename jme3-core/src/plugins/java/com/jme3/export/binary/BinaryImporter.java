@@ -45,6 +45,11 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
+ * Imports savables from the J3O binary format written by {@link BinaryExporter}.
+ *
+ * <p>Use {@link #setClassFilter(SavableClassFilter)} to restrict which classes a file may
+ * instantiate when loading untrusted data.
+ *
  * @author Joshua Slack
  * @author Kirill Vainer - Version number, Fast buffer reading
  */
@@ -64,6 +69,7 @@ public final class BinaryImporter implements JmeImporter {
     //Key - id, object - location in the file
     private final HashMap<Integer, Integer> locationTable = new HashMap<>();
 
+    /** True to print debug information while loading. */
     public static boolean debug = false;
 
     private byte[] dataArray;
@@ -85,11 +91,18 @@ public final class BinaryImporter implements JmeImporter {
     
     /**
      * Tests whether this can use fast buffers.
+     *
+     * @return true on little-endian platforms
      */
     public static boolean canUseFastBuffers(){
         return fastRead;
     }
 
+    /**
+     * Creates an importer.
+     *
+     * @return new importer
+     */
     public static BinaryImporter getInstance() {
         return new BinaryImporter();
     }
@@ -123,6 +136,8 @@ public final class BinaryImporter implements JmeImporter {
     }
 
     /**
+     * Returns the class filter.
+     *
      * @return the current class filter
      */
     public SavableClassFilter getClassFilter() {
@@ -144,14 +159,38 @@ public final class BinaryImporter implements JmeImporter {
         return null;
     }
 
+    /**
+     * Loads a savable from a stream.
+     *
+     * @param is stream
+     * @return root savable
+     * @throws IOException if reading fails
+     */
     public Savable load(InputStream is) throws IOException {
         return load(is, null, null);
     }
 
+    /**
+     * Loads a savable from a stream.
+     *
+     * @param is stream
+     * @param listener progress listener, or null
+     * @return root savable
+     * @throws IOException if reading fails
+     */
     public Savable load(InputStream is, ReadListener listener) throws IOException {
         return load(is, listener, null);
     }
 
+    /**
+     * Loads a savable from a stream.
+     *
+     * @param is stream
+     * @param listener progress listener, or null
+     * @param baos buffer to reuse for the data, or null
+     * @return root savable
+     * @throws IOException if reading fails
+     */
     public Savable load(InputStream is, ReadListener listener, ByteArrayOutputStream baos) throws IOException {
         contentTable.clear();
         BufferedInputStream bis = new BufferedInputStream(is);
@@ -285,10 +324,25 @@ public final class BinaryImporter implements JmeImporter {
         return rVal;
     }
 
+    /**
+     * Loads a savable from a URL.
+     *
+     * @param f URL
+     * @return root savable
+     * @throws IOException if reading fails
+     */
     public Savable load(URL f) throws IOException {
         return load(f, null);
     }
 
+    /**
+     * Loads a savable from a URL.
+     *
+     * @param f URL
+     * @param listener progress listener, or null
+     * @return root savable
+     * @throws IOException if reading fails
+     */
     public Savable load(URL f, ReadListener listener) throws IOException {
         InputStream is = f.openStream();
         Savable rVal = load(is, listener);
@@ -296,10 +350,25 @@ public final class BinaryImporter implements JmeImporter {
         return rVal;
     }
 
+    /**
+     * Loads a savable from a file.
+     *
+     * @param f file
+     * @return root savable
+     * @throws IOException if reading fails
+     */
     public Savable load(File f) throws IOException {
         return load(f, null);
     }
 
+    /**
+     * Loads a savable from a file.
+     *
+     * @param f file
+     * @param listener progress listener, or null
+     * @return root savable
+     * @throws IOException if reading fails
+     */
     public Savable load(File f, ReadListener listener) throws IOException {
         FileInputStream fis = new FileInputStream(f);
         try {
@@ -309,6 +378,13 @@ public final class BinaryImporter implements JmeImporter {
         }
     }
 
+    /**
+     * Loads a savable from bytes.
+     *
+     * @param data J3O data
+     * @return root savable
+     * @throws IOException if reading fails
+     */
     public Savable load(byte[] data) throws IOException {
         ByteArrayInputStream bais = new ByteArrayInputStream(data);
         Savable rVal = load(bais);
@@ -370,6 +446,12 @@ public final class BinaryImporter implements JmeImporter {
         return value;
     }
 
+    /**
+     * Reads the object with an id, or returns it if already read.
+     *
+     * @param id object id
+     * @return savable, or null if it cannot be read
+     */
     public Savable readObject(int id) {
 
         if (contentTable.get(id) != null) {
