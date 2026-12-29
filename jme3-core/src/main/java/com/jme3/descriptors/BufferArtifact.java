@@ -9,6 +9,13 @@ public final class BufferArtifact {
 
     private final long handle, offset, range;
 
+    /**
+     * Creates an artifact.
+     *
+     * @param handle native buffer handle
+     * @param offset byte offset of the region
+     * @param range byte size of the region
+     */
     public BufferArtifact(long handle, long offset, long range) {
         this.handle = handle;
         this.offset = offset;

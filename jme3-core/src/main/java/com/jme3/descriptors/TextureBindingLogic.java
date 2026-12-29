@@ -21,6 +21,8 @@ public class TextureBindingLogic implements BindingLogic<Texture, ImageArtifact>
     }
 
     /**
+     * Creates logic writing a placeholder to descriptors without a texture.
+     *
      * @param placeholder texture written to descriptors without a texture, or null to write nulls
      */
     public TextureBindingLogic(Texture placeholder) {

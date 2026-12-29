@@ -3,11 +3,19 @@ package com.jme3.memory;
 import java.util.BitSet;
 import java.util.Iterator;
 
+/**
+ * {@link MemoryTracker} that marks whole pages of a fixed size.
+ */
 public class PagedMemoryTracker implements MemoryTracker {
 
     private final int stride;
     private final BitSet pages = new BitSet();
 
+    /**
+     * Creates a tracker.
+     *
+     * @param pageSize page size in bytes
+     */
     public PagedMemoryTracker(int pageSize) {
         stride = pageSize;
     }

@@ -17,8 +17,12 @@ import java.util.Optional;
  */
 public interface DescriptorPool extends Destructable {
 
+    /**
+     * Flags a pool is created with.
+     */
     enum Create implements Flag<Create> {
 
+        /** Allows sets to be freed individually. */
         FreeDescriptorSets;
 
         @Override
@@ -29,10 +33,18 @@ public interface DescriptorPool extends Destructable {
     }
 
     /**
+     * Returns the native handle.
+     *
      * @return native pool handle, or 0 if the graphics API has no such object
      */
     long getHandle();
 
+    /**
+     * Allocates a set.
+     *
+     * @param layout layout of the set
+     * @return the set, or empty if the pool is out of space
+     */
     default Optional<DescriptorSet> allocateSet(DescriptorSetLayout layout) {
         return allocateSets(Collections.singletonList(layout)).map(s -> s[0]);
     }
@@ -82,6 +94,8 @@ public interface DescriptorPool extends Destructable {
     }
 
     /**
+     * Returns the creation flags.
+     *
      * @return flags this pool was created with
      */
     Flag<Create> getFlags();

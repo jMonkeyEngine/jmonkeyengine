@@ -1,8 +1,16 @@
 package com.jme3.memory;
 
+/**
+ * Whether memory is read, written, or both.
+ */
 public enum MemAccess {
 
-    Read(true, false), Write(false, true), ReadWrite(true, true);
+    /** Read only. */
+    Read(true, false),
+    /** Write only. */
+    Write(false, true),
+    /** Read and written. */
+    ReadWrite(true, true);
 
     private final boolean read, write;
 

@@ -2,6 +2,9 @@ package com.jme3.memory;
 
 import java.util.Iterator;
 
+/**
+ * {@link MemoryTracker} that marks a single range covering everything added.
+ */
 public class RangeMemoryTracker implements MemoryTracker, MemoryTracker.Island {
 
     private int min = Integer.MAX_VALUE;
@@ -12,6 +15,12 @@ public class RangeMemoryTracker implements MemoryTracker, MemoryTracker.Island {
      */
     public RangeMemoryTracker() {}
 
+    /**
+     * Creates a tracker with a range marked.
+     *
+     * @param start first byte
+     * @param size number of bytes
+     */
     public RangeMemoryTracker(int start, int size) {
         add(start, size);
     }

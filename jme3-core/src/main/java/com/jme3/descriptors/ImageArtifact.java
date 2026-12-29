@@ -12,6 +12,13 @@ public final class ImageArtifact {
     private final long view, sampler;
     private final GpuImage.Layout layout;
 
+    /**
+     * Creates an artifact.
+     *
+     * @param view native image view handle
+     * @param sampler native sampler handle
+     * @param layout image layout
+     */
     public ImageArtifact(long view, long sampler, GpuImage.Layout layout) {
         this.view = view;
         this.sampler = sampler;

@@ -85,6 +85,8 @@ public class DescriptorPlaceholders {
     }
 
     /**
+     * Returns the placeholder buffer.
+     *
      * @return zero-filled buffer usable as a uniform or storage buffer
      */
     public GpuBuffer getBuffer() {
@@ -92,6 +94,8 @@ public class DescriptorPlaceholders {
     }
 
     /**
+     * Returns the placeholder texture.
+     *
      * @return 1x1 opaque white texture in {@link GpuImage.Layout#ShaderReadOnlyOptimal}
      */
     public Texture getTexture() {
