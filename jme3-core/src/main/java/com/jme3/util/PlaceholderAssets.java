@@ -48,6 +48,9 @@ import com.jme3.scene.properties.BaseColor;
 
 import java.nio.ByteBuffer;
 
+/**
+ * Placeholder assets used when an asset fails to load.
+ */
 public class PlaceholderAssets {
     
     /**
@@ -106,6 +109,13 @@ public class PlaceholderAssets {
         return assetManager.loadImmutable(new TextureKey("Common/Textures/MissingTexture.png")).getImage();
     }
     
+    /**
+     * Creates a magenta unshaded box node.
+     *
+     * @param allocator allocates the box mesh
+     * @param scene scene to create the node in
+     * @return node
+     */
     public static Node getPlaceholderModel(MemoryAllocator allocator, Scene scene) {
         Node node = scene.createNode();
         node.setTag(UnshadedTechnique.TAG);
@@ -114,6 +124,11 @@ public class PlaceholderAssets {
         return node;
     }
     
+    /**
+     * Creates a silent one-sample audio clip.
+     *
+     * @return audio data
+     */
     public static AudioData getPlaceholderAudio(){
         AudioBuffer audioBuf = new AudioBuffer();
         audioBuf.setupFormat(1, 8, 44100);

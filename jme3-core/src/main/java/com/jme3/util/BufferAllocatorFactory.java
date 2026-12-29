@@ -12,6 +12,7 @@ import java.util.logging.Logger;
 @Internal
 public class BufferAllocatorFactory {
 
+    /** System property naming the {@link BufferAllocator} implementation class. */
     public static final String PROPERTY_BUFFER_ALLOCATOR_IMPLEMENTATION = "com.jme3.BufferAllocatorImplementation";
 
     private static final Logger LOGGER = Logger.getLogger(BufferAllocatorFactory.class.getName());
@@ -22,6 +23,12 @@ public class BufferAllocatorFactory {
     private BufferAllocatorFactory() {
     }
 
+    /**
+     * Creates the buffer allocator named by {@link #PROPERTY_BUFFER_ALLOCATOR_IMPLEMENTATION},
+     * defaulting to {@link ReflectionAllocator}.
+     *
+     * @return buffer allocator
+     */
     @Internal
     protected static BufferAllocator create() {
 

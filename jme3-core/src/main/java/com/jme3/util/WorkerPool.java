@@ -25,6 +25,8 @@ public final class WorkerPool {
     public interface RangeTask {
 
         /**
+         * Processes a range of work items.
+         *
          * @param from first index of the chunk
          * @param to index after the last index of the chunk
          */
@@ -44,6 +46,8 @@ public final class WorkerPool {
     private final int workers;
 
     /**
+     * Creates a worker pool.
+     *
      * @param workers number of worker threads, besides the calling thread; zero or less runs
      *                everything on the calling thread
      */
@@ -73,6 +77,8 @@ public final class WorkerPool {
     }
 
     /**
+     * Returns the parallelism.
+     *
      * @return number of threads that work on a range, counting the calling thread
      */
     public int getParallelism() {

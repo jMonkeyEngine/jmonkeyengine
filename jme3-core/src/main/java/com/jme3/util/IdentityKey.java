@@ -5,12 +5,17 @@ package com.jme3.util;
  * the enclosed object's identity rather than the enclosed object's equals
  * and hashcode methods.
  *
- * @param <T>
+ * @param <T> type of the enclosed object
  */
 public class IdentityKey<T> {
 
     private final T key;
 
+    /**
+     * Creates a key.
+     *
+     * @param key enclosed object
+     */
     public IdentityKey(T key) {
         this.key = key;
     }
@@ -27,6 +32,11 @@ public class IdentityKey<T> {
         return System.identityHashCode(key);
     }
 
+    /**
+     * Returns the enclosed object.
+     *
+     * @return enclosed object
+     */
     public T get() {
         return key;
     }

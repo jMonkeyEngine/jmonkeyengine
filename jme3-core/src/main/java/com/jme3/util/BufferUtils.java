@@ -1014,6 +1014,12 @@ public final class BufferUtils {
         return buf;
     }
 
+    /**
+     * Creates a direct byte buffer holding the given bytes.
+     *
+     * @param data bytes
+     * @return new buffer, flipped for reading
+     */
     public static ByteBuffer createByteBuffer(byte... data) {
         ByteBuffer bb = createByteBuffer(data.length);
         bb.put(data);
@@ -1021,6 +1027,12 @@ public final class BufferUtils {
         return bb;
     }
 
+    /**
+     * Creates a direct byte buffer holding a string encoded as UTF-8.
+     *
+     * @param data string
+     * @return new buffer, flipped for reading
+     */
     public static ByteBuffer createByteBuffer(String data) {
         try {
             byte[] bytes = data.getBytes("UTF-8");
@@ -1033,34 +1045,84 @@ public final class BufferUtils {
         }
     }
 
+    /**
+     * Creates a byte buffer viewing the same memory as a direct buffer, up to its limit.
+     *
+     * @param buffer direct buffer
+     * @param bytesPerElement size of the buffer's elements in bytes
+     * @return byte buffer over the same memory
+     */
     public static ByteBuffer interfaceByteBuffer(Buffer buffer, int bytesPerElement) {
         return MemoryUtil.memByteBuffer(MemoryUtil.memAddress(buffer), buffer.limit() * bytesPerElement);
     }
 
+    /**
+     * Returns the buffer itself.
+     *
+     * @param buffer byte buffer
+     * @return {@code buffer}
+     */
     public static ByteBuffer interfaceByteBuffer(ByteBuffer buffer) {
         return interfaceByteBuffer(buffer, Byte.BYTES);
     }
 
+    /**
+     * Creates a byte buffer viewing the same memory as a direct buffer, up to its limit.
+     *
+     * @param buffer direct buffer
+     * @return byte buffer over the same memory
+     */
     public static ByteBuffer interfaceByteBuffer(ShortBuffer buffer) {
         return interfaceByteBuffer(buffer, Short.BYTES);
     }
 
+    /**
+     * Creates a byte buffer viewing the same memory as a direct buffer, up to its limit.
+     *
+     * @param buffer direct buffer
+     * @return byte buffer over the same memory
+     */
     public static ByteBuffer interfaceByteBuffer(IntBuffer buffer) {
         return interfaceByteBuffer(buffer, Integer.BYTES);
     }
 
+    /**
+     * Creates a byte buffer viewing the same memory as a direct buffer, up to its limit.
+     *
+     * @param buffer direct buffer
+     * @return byte buffer over the same memory
+     */
     public static ByteBuffer interfaceByteBuffer(FloatBuffer buffer) {
         return interfaceByteBuffer(buffer, Float.BYTES);
     }
 
+    /**
+     * Creates a byte buffer viewing the same memory as a direct buffer, up to its limit.
+     *
+     * @param buffer direct buffer
+     * @return byte buffer over the same memory
+     */
     public static ByteBuffer interfaceByteBuffer(DoubleBuffer buffer) {
         return interfaceByteBuffer(buffer, Double.BYTES);
     }
 
+    /**
+     * Creates a byte buffer viewing the same memory as a direct buffer, up to its limit.
+     *
+     * @param buffer direct buffer
+     * @return byte buffer over the same memory
+     */
     public static ByteBuffer interfaceByteBuffer(LongBuffer buffer) {
         return interfaceByteBuffer(buffer, Long.BYTES);
     }
 
+    /**
+     * Creates a byte buffer viewing the same memory as a direct buffer of any type, up to its
+     * limit.
+     *
+     * @param buffer direct buffer
+     * @return byte buffer over the same memory
+     */
     public static ByteBuffer interfaceByteBuffer(Buffer buffer) {
         if (buffer instanceof ByteBuffer) return interfaceByteBuffer((ByteBuffer)buffer);
         if (buffer instanceof ShortBuffer) return interfaceByteBuffer((ShortBuffer)buffer);
@@ -1071,6 +1133,12 @@ public final class BufferUtils {
         throw new UnsupportedOperationException("Buffer cannot be interfaced: " + buffer);
     }
 
+    /**
+     * Returns the size of a buffer's elements.
+     *
+     * @param buffer buffer
+     * @return element size in bytes
+     */
     public static int getBytesPerElement(Buffer buffer) {
         if (buffer instanceof ByteBuffer) return Byte.BYTES;
         if (buffer instanceof ShortBuffer) return Short.BYTES;
@@ -1144,6 +1212,12 @@ public final class BufferUtils {
         return buf;
     }
 
+    /**
+     * Creates a direct short buffer holding the given values.
+     *
+     * @param data values, or null
+     * @return new buffer, flipped for reading, or null if {@code data} is null
+     */
     public static ShortBuffer createShortBuffer(short... data) {
         if (data == null) {
             return null;
@@ -1244,6 +1318,13 @@ public final class BufferUtils {
         return buffer;
     }
 
+    /**
+     * Ensures a buffer has room for more values, replacing it with a larger copy if needed.
+     *
+     * @param buffer buffer, or null
+     * @param required number of values needed after the position
+     * @return {@code buffer} or a larger copy with the same position
+     */
     public static IntBuffer ensureLargeEnough(IntBuffer buffer, int required) {
         if (buffer != null) {
             buffer.limit(buffer.capacity());
@@ -1261,6 +1342,13 @@ public final class BufferUtils {
         return buffer;
     }
 
+    /**
+     * Ensures a buffer has room for more values, replacing it with a larger copy if needed.
+     *
+     * @param buffer buffer, or null
+     * @param required number of values needed after the position
+     * @return {@code buffer} or a larger copy with the same position
+     */
     public static ShortBuffer ensureLargeEnough(ShortBuffer buffer, int required) {
         if (buffer != null) {
             buffer.limit(buffer.capacity());
@@ -1278,6 +1366,13 @@ public final class BufferUtils {
         return buffer;
     }
 
+    /**
+     * Ensures a buffer has room for more values, replacing it with a larger copy if needed.
+     *
+     * @param buffer buffer, or null
+     * @param required number of values needed after the position
+     * @return {@code buffer} or a larger copy with the same position
+     */
     public static ByteBuffer ensureLargeEnough(ByteBuffer buffer, int required) {
         if (buffer != null) {
             buffer.limit(buffer.capacity());
@@ -1295,6 +1390,11 @@ public final class BufferUtils {
         return buffer;
     }
 
+    /**
+     * Writes a summary of direct and heap memory use.
+     *
+     * @param store builder to append to, or null to print to standard output
+     */
     public static void printCurrentDirectMemory(StringBuilder store) {
         long totalHeld = 0;
         long heapMem = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
