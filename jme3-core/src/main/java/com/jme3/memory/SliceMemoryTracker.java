@@ -32,7 +32,7 @@ public class SliceMemoryTracker implements MemoryTracker {
 
     @Override
     public void remove(int start, int size) {
-        tracker.add(offset + start, size);
+        tracker.remove(offset + start, size);
     }
 
     @Override

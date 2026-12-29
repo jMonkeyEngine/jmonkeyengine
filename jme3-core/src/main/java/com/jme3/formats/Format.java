@@ -12,7 +12,7 @@ public enum Format {
     RGBA32_SFloat(16, 4, Space.SFloat, Aspects.Color, GL_FLOAT),
     RGBA16_SFloat(8, 4, Space.SFloat, Aspects.Color, GL_HALF_FLOAT),
     RGB32_SFloat(12, 3, Space.SFloat, Aspects.Color, GL_FLOAT),
-    RGB16_SFloat(6, 3, Space.SFloat, Aspects.Color, GL_FLOAT),
+    RGB16_SFloat(6, 3, Space.SFloat, Aspects.Color, GL_HALF_FLOAT),
     RG32_SFloat(8, 2, Space.SFloat, Aspects.Color, GL_FLOAT),
     R32_SFloat(4, 1, Space.SFloat, Aspects.Color, GL_FLOAT),
     RGBA32_SInt(16, 4, Space.SInt, Aspects.Color, GL_INT),

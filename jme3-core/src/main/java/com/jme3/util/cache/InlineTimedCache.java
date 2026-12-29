@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Deprecated
 public class InlineTimedCache<K, E> implements Cache<K, E> {
 
     private final Map<K, Entry<K, E>> entries;

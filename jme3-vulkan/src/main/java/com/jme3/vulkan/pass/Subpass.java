@@ -98,7 +98,7 @@ public class Subpass {
     }
 
     public void addPreserveAttachment(AttachmentReference ref) {
-        resolve.add(ref);
+        preserve.add(ref);
     }
 
     public void setDepthStencilAttachment(AttachmentReference depthStencil) {

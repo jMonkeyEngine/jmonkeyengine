@@ -229,7 +229,6 @@ public class ParallelCamera extends ExtensionCamera {
         protected float bottom = -0.5f;
 
         protected final Plane[] planes = new Plane[NUM_PLANES];
-        protected int planeState = 0;
 
         protected final float[] coeffLeft = new float[2];
         protected final float[] coeffRight = new float[2];

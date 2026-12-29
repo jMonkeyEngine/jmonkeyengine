@@ -518,9 +518,9 @@ public class Swapchain implements Destructable {
 
         public VkSurfaceFormatKHR selectFormat(FormatColorSpace... preferredFormats) {
             for (VkSurfaceFormatKHR f : formats) {
-                for (int i = 0; i < preferredFormats.length; i += 2) {
-                    if (f.format() == preferredFormats[i].format.getEnum(VulkanEnums.instance)
-                            && f.colorSpace() == preferredFormats[i].colorSpace.getEnum()) {
+                for (FormatColorSpace pref : preferredFormats) {
+                    if (f.format() == pref.format.getEnum(VulkanEnums.instance)
+                            && f.colorSpace() == pref.colorSpace.getEnum()) {
                         return (selectedFormat = f);
                     }
                 }

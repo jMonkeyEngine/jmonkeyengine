@@ -184,7 +184,7 @@ public class DataBuffer implements GpuBuffer {
     }
 
     public DataBuffer markLimit() {
-        markedLim = buffer.position();
+        markedLim = buffer.limit();
         return this;
     }
 
