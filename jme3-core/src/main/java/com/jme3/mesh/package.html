@@ -7,19 +7,20 @@
 </head>
 <body>
 
-The <code>com.jme3.scene.mesh</code> package contains utilities
-for reading from {@link com.jme3.scene.mesh.IndexBuffer index buffers}.
-Several implementations are provided of the {@link com.jme3.scene.mesh.IndexBuffer}
-class:
+The <code>com.jme3.mesh</code> package contains the {@link com.jme3.mesh.Mesh} interface,
+which stores the vertex, index and instance data for drawing indexed meshes, and the
+types it is built from:
 <ul>
-    <li>{@link com.jme3.scene.mesh.IndexByteBuffer} - For reading 8-bit index buffers</li>
-    <li>{@link com.jme3.scene.mesh.IndexShortBuffer} - For reading 16-bit index buffers</li>
-    <li>{@link com.jme3.scene.mesh.IndexIntBuffer} - For reading 32-bit index buffers</li>
-    <li>{@link com.jme3.scene.mesh.VirtualIndexBuffer} - For reading "virtual indices", for
-    those meshes that do not have an index buffer</li>
-    <li>{@link com.jme3.scene.mesh.WrappedIndexBuffer} - For converting from 
-    non-list based mode indices to list based</li>
+    <li>{@link com.jme3.mesh.BasicMesh} - General-purpose mesh storing its buffers and draw state in fields</li>
+    <li>{@link com.jme3.mesh.IdxBuffer} - Index data divided into levels of detail, with the
+    {@link com.jme3.mesh.BasicIndexBuffer} and {@link com.jme3.mesh.LodIndexBuffer} implementations</li>
+    <li>{@link com.jme3.mesh.VertexAttr} and {@link com.jme3.mesh.CommonAttributes} - Named vertex attributes</li>
+    <li>{@link com.jme3.mesh.VertexInput} - Vertex input layout of a graphics pipeline</li>
+    <li>{@link com.jme3.mesh.MorphTarget} - Per-vertex deltas blended onto a mesh</li>
+    <li>{@link com.jme3.mesh.MeshBuffers} - Creates the buffers of procedurally generated meshes</li>
 </ul>
+Level of detail selection is in <code>com.jme3.mesh.lod</code>, and procedural shapes are in
+<code>com.jme3.mesh.shape</code>.
 
 </body>
 </html>
