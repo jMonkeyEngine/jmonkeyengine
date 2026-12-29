@@ -369,6 +369,11 @@ public class SdlDisplayWindow implements Window, SdlWindow {
         windowSizeListeners.remove(listener);
     }
 
+    /**
+     * Sets the window title.
+     *
+     * @param title title
+     */
     public void setTitle(String title) {
         if (window != NULL) {
             SDL_SetWindowTitle(window, title);
@@ -393,10 +398,20 @@ public class SdlDisplayWindow implements Window, SdlWindow {
         return getWindowSize()[1];
     }
 
+    /**
+     * Returns the width of the framebuffer.
+     *
+     * @return width in pixels
+     */
     public int getFramebufferWidth() {
         return getFramebufferSize()[0];
     }
 
+    /**
+     * Returns the height of the framebuffer.
+     *
+     * @return height in pixels
+     */
     public int getFramebufferHeight() {
         return getFramebufferSize()[1];
     }

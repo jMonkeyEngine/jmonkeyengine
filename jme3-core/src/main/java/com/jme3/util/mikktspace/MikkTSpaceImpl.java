@@ -40,6 +40,8 @@ import com.jme3.mesh.IdxBuffer;
 import com.jme3.mesh.CommonAttributes;
 
 /**
+ * {@link MikkTSpaceContext} over the triangles of an indexed mesh, writing to its tangent
+ * attribute.
  *
  * @author Nehon
  */
@@ -54,6 +56,11 @@ public class MikkTSpaceImpl implements MikkTSpaceContext {
     private final Vector3f tempVec3 = new Vector3f();
     private final Vector4f tempVec4 = new Vector4f();
 
+    /**
+     * Creates a context.
+     *
+     * @param mesh indexed triangle mesh with positions, normals, texture coordinates and tangents
+     */
     public MikkTSpaceImpl(Mesh mesh) {
 
         // todo: if the mesh lacks indices, generate a virtual index buffer.

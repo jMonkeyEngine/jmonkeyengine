@@ -68,6 +68,11 @@ public interface Window {
      */
     void destroy();
 
+    /**
+     * Adds a listener.
+     *
+     * @param listener listener
+     */
     void addListener(WindowListener listener);
 
     /**
@@ -100,14 +105,34 @@ public interface Window {
      */
     TouchInput getTouchInput();
 
+    /**
+     * Returns the width.
+     *
+     * @return width
+     */
     int getWidth();
 
+    /**
+     * Returns the height.
+     *
+     * @return height
+     */
     int getHeight();
 
+    /**
+     * Returns the width divided by the height.
+     *
+     * @return aspect ratio
+     */
     default float getAspectRatio() {
         return (float)getWidth() / getHeight();
     }
 
+    /**
+     * Creates a viewport area covering the window.
+     *
+     * @return new area
+     */
     default ViewPortArea createArea() {
         return new ViewPortArea(getWidth(), getHeight());
     }

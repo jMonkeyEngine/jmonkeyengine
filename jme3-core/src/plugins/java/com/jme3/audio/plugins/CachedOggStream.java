@@ -64,6 +64,12 @@ public class CachedOggStream implements PhysicalOggStream {
     private int pageNumber;
     private int serialNumber;
     
+    /**
+     * Reads every page of an OGG stream.
+     *
+     * @param in stream to read
+     * @throws IOException if reading fails
+     */
     public CachedOggStream(InputStream in) throws IOException {
         sourceStream = in;
 
@@ -113,6 +119,11 @@ public class CachedOggStream implements PhysicalOggStream {
        }
    }
 
+    /**
+     * Recreates the logical stream, to play it again from the start.
+     *
+     * @return new logical stream
+     */
     public LogicalOggStream reloadLogicalOggStream() {
         logicalStreams.clear();
         LogicalOggStreamImpl los = new LogicalOggStreamImpl(this, serialNumber);

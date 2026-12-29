@@ -172,8 +172,6 @@ public class Resources {
      *
      * @throws IOException
      *             If I/O errors occur
-     *
-     * @throws IOException
      */
     public static Enumeration<URL> getResources(String path) throws IOException {
         return getResourceLoader().getResources(path);

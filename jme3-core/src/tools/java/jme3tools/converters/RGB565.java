@@ -33,6 +33,7 @@
 package jme3tools.converters;
 
 /**
+ * Converts colors between 32-bit ARGB and 16-bit RGB565.
  *
  * @author Kirill
  */
@@ -44,6 +45,12 @@ public class RGB565 {
     private RGB565() {
     }
 
+    /**
+     * Converts a color to RGB565, dropping alpha.
+     *
+     * @param argb 32-bit ARGB color
+     * @return RGB565 color
+     */
     public static short ARGB8_to_RGB565(int argb){
         int a = (argb & 0xFF000000) >> 24;
         int r = (argb & 0x00FF0000) >> 16;
@@ -57,6 +64,12 @@ public class RGB565 {
         return (short) (b | (g << 5) | (r << (5 + 6)));
     }
 
+    /**
+     * Converts an RGB565 color to opaque ARGB.
+     *
+     * @param rgb565 RGB565 color
+     * @return 32-bit ARGB color
+     */
     public static int RGB565_to_ARGB8(short rgb565){
         int a = 0xff;
         int r = (rgb565 & 0xf800) >> 11;

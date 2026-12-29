@@ -396,12 +396,22 @@ public class AwtCanvasWindow implements Window {
         return canvas.getHeight();
     }
 
+    /**
+     * Returns the width of the framebuffer.
+     *
+     * @return width in pixels
+     */
     public int getFramebufferWidth() {
         synchronized (lock) {
             return framebufferWidth;
         }
     }
 
+    /**
+     * Returns the height of the framebuffer.
+     *
+     * @return height in pixels
+     */
     public int getFramebufferHeight() {
         synchronized (lock) {
             return framebufferHeight;

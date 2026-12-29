@@ -47,6 +47,9 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.util.Collection;
 
+/**
+ * Loads OGG Vorbis audio.
+ */
 public class OGGLoader implements AssetLoader {
 
 //    private static int BLOCK_SIZE = 4096*64;

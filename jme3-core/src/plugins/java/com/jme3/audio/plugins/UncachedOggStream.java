@@ -54,6 +54,13 @@ public class UncachedOggStream implements PhysicalOggStream {
             = new HashMap<>();
     private OggPage lastPage = null;
 
+    /**
+     * Reads an OGG stream up to its first page.
+     *
+     * @param in stream to read
+     * @throws OggFormatException if the stream is not valid OGG
+     * @throws IOException if reading fails
+     */
     public UncachedOggStream(InputStream in) throws OggFormatException, IOException {
         this.sourceStream = in;
 
