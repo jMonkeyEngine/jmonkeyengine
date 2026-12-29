@@ -34,6 +34,9 @@ public abstract class StbImageLoader<T> implements AssetLoader {
 
     private final StbImage stbImage = new StbImage(BufferUtils::createByteBuffer);
 
+    /**
+     * Creates a loader.
+     */
     protected StbImageLoader() {
         stbImage.setConvertIphonePngToRgb(true);
         stbImage.setUnpremultiplyOnLoad(true);
@@ -133,12 +136,16 @@ public abstract class StbImageLoader<T> implements AssetLoader {
     }
 
     /**
+     * Tests whether a key asks for a vertical flip.
+     *
      * @param key key the image is loaded with
      * @return true if the image is to be flipped vertically
      */
     protected abstract boolean isFlipY(AssetKey<?> key);
 
     /**
+     * Tests whether a key's image is sRGB encoded.
+     *
      * @param key key the image is loaded with
      * @return true if 8 bit color images hold sRGB encoded colors (the default), false if they
      * hold linear data such as normals

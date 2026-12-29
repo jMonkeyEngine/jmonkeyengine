@@ -78,9 +78,13 @@ public abstract class GenericEnvBaker implements EnvBaker {
             Vector3f.UNIT_Z, Vector3f.UNIT_Y, Vector3f.UNIT_Y
     };
 
+    /** Engine rendering and creating resources. */
     protected final Engine engine;
+    /** Cycle of frames in flight the baker renders in. */
     protected final FrameCycle frames;
+    /** Format of the cube maps. */
     protected final Format colorFormat;
+    /** Format of the depth buffer. */
     protected final Format depthFormat;
 
     /**
@@ -99,6 +103,8 @@ public abstract class GenericEnvBaker implements EnvBaker {
     private BakePass resolvePass, specularPass;
 
     /**
+     * Creates a baker.
+     *
      * @param engine engine to render with and create resources with
      * @param frames cycle of frames in flight the baker renders in
      * @param colorFormat format of the cube maps, or null for the
@@ -106,6 +112,7 @@ public abstract class GenericEnvBaker implements EnvBaker {
      * @param depthFormat format of the depth buffer the environment is rendered with, or null for
      *                    the {@link #getBestDepthFormat(Engine) best} the device supports
      * @param envSize width and height of a face of the environment map (e.g. 1024)
+     * @throws IllegalArgumentException if {@code envSize} is less than 1
      */
     protected GenericEnvBaker(Engine engine, FrameCycle frames, Format colorFormat, Format depthFormat, int envSize) {
         if (envSize < 1) {
@@ -199,6 +206,11 @@ public abstract class GenericEnvBaker implements EnvBaker {
         }
     }
 
+    /**
+     * Returns the background color.
+     *
+     * @return background color
+     */
     public ColorRGBA getBackgroundColor() {
         return backgroundColor;
     }
@@ -209,6 +221,8 @@ public abstract class GenericEnvBaker implements EnvBaker {
     }
 
     /**
+     * Returns the cube map format.
+     *
      * @return format of the cube maps
      */
     public Format getColorFormat() {
@@ -216,6 +230,8 @@ public abstract class GenericEnvBaker implements EnvBaker {
     }
 
     /**
+     * Returns the depth buffer format.
+     *
      * @return format of the depth buffer the environment is rendered with
      */
     public Format getDepthFormat() {
@@ -316,6 +332,8 @@ public abstract class GenericEnvBaker implements EnvBaker {
     }
 
     /**
+     * Checks that the environment map was baked.
+     *
      * @throws IllegalStateException if the environment map was never baked
      */
     protected void checkEnvironmentBaked() {

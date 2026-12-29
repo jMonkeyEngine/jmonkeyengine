@@ -195,6 +195,8 @@ public class SkinningControl implements Control {
     }
 
     /**
+     * Tests whether hardware skinning is preferred.
+     *
      * @return True if hardware skinning is preferable to software skinning.
      * Set to true by default.
      * @see #setHardwareSkinningPreferred(boolean)
@@ -204,6 +206,8 @@ public class SkinningControl implements Control {
     }
 
     /**
+     * Tests whether hardware skinning is in use.
+     *
      * @return True is hardware skinning is activated and is currently used, false otherwise.
      */
     public boolean isHardwareSkinningUsed() {

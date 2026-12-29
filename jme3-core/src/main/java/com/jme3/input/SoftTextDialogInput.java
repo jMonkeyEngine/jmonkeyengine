@@ -33,12 +33,26 @@ package com.jme3.input;
 
 import com.jme3.input.controls.SoftTextDialogInputListener;
 
+/**
+ * Shows an on-screen dialog for entering text, on devices without a keyboard.
+ */
 public interface SoftTextDialogInput {
 
+    /** Dialog id for entering text. */
     public static int TEXT_ENTRY_DIALOG = 0;
+    /** Dialog id for entering a number. */
     public static int NUMERIC_ENTRY_DIALOG = 1;
+    /** Dialog id for a numeric keypad. */
     public static int NUMERIC_KEYPAD_DIALOG = 2;
 
+    /**
+     * Requests a dialog.
+     *
+     * @param id dialog id, such as {@link #TEXT_ENTRY_DIALOG}
+     * @param title dialog title
+     * @param initialValue initial text
+     * @param listener notified when the dialog closes
+     */
     public void requestDialog(int id, String title, String initialValue, SoftTextDialogInputListener listener);
 
 }

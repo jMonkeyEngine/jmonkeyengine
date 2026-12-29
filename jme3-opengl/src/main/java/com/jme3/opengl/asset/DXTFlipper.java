@@ -205,6 +205,17 @@ public class DXTFlipper {
         }
     }
 
+    /**
+     * Flips BC1 to BC5 (DXT) compressed image data vertically, block by block. ETC formats are
+     * passed to {@link ETCFlipper}.
+     *
+     * @param img image data
+     * @param w width in pixels
+     * @param h height in pixels
+     * @param format compressed format
+     * @return flipped image data, in a new buffer
+     * @throws IllegalArgumentException if the format cannot be flipped
+     */
     public static ByteBuffer flipDXT(ByteBuffer img, int w, int h, Format format) {
         if (format == Format.ETC2_RGB8_UNorm || format == Format.ETC2_RGBA8_UNorm || format == Format.ETC2_RGB8A1_UNorm) {
             logger.warning("This is not a DXT format, but ETC. Use flipETC instead.");

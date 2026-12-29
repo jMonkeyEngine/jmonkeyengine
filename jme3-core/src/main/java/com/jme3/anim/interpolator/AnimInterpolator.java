@@ -36,9 +36,21 @@ import static com.jme3.anim.interpolator.FrameInterpolator.TrackTimeReader;
 
 /**
  * Created by nehon on 15/04/17.
+ *
+ * @param <T> type of the interpolated values
  */
 public abstract class AnimInterpolator<T> {
 
+    /**
+     * Interpolates the value at a point between a keyframe and the next.
+     *
+     * @param t fraction of the way to the next keyframe, from 0 to 1
+     * @param currentIndex index of the keyframe
+     * @param data reads the keyframe values
+     * @param times reads the keyframe times
+     * @param store value to store the result in
+     * @return the interpolated value
+     */
     public abstract T interpolate(float t, int currentIndex, TrackDataReader<T> data, TrackTimeReader times, T store);
 
 }

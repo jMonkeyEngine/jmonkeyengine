@@ -21,6 +21,8 @@ public class GlImageView extends AbstractImageView {
     private final Backing backing;
 
     /**
+     * Creates a view of part of an image.
+     *
      * @param engine engine that created {@code image}
      * @param image image to view, a {@link GlGpuImage} of {@code engine} or a {@link GlImage}
      * @param type view type

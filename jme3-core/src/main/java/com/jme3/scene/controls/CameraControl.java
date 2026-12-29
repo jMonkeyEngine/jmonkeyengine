@@ -47,6 +47,9 @@ import com.jme3.scene.Scene;
  */
 public class CameraControl implements Control {
 
+    /**
+     * Direction in which transforms are synced.
+     */
     public static enum ControlDirection {
 
         /**
@@ -64,10 +67,15 @@ public class CameraControl implements Control {
     private ControlDirection controlDir = ControlDirection.SpatialToCamera;
     private final Transform parentWorld = new Transform();
 
+    /**
+     * Creates a camera control.
+     */
     public CameraControl() {
     }
 
     /**
+     * Creates a control syncing the camera to the node.
+     *
      * @param camera The Camera to be synced.
      */
     public CameraControl(Camera camera) {
@@ -75,6 +83,8 @@ public class CameraControl implements Control {
     }
 
     /**
+     * Creates a control.
+     *
      * @param camera The Camera to be synced.
      * @param controlDir SpatialToCamera or CameraToSpatial
      */
@@ -83,18 +93,38 @@ public class CameraControl implements Control {
         this.controlDir = controlDir;
     }
 
+    /**
+     * Returns the camera.
+     *
+     * @return camera
+     */
     public Camera getCamera() {
         return camera;
     }
 
+    /**
+     * Sets the camera.
+     *
+     * @param camera camera
+     */
     public void setCamera(Camera camera) {
         this.camera = camera;
     }
 
+    /**
+     * Returns the control dir.
+     *
+     * @return control dir
+     */
     public ControlDirection getControlDir() {
         return controlDir;
     }
 
+    /**
+     * Sets the control dir.
+     *
+     * @param controlDir control dir
+     */
     public void setControlDir(ControlDirection controlDir) {
         this.controlDir = controlDir;
     }

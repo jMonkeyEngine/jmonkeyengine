@@ -44,7 +44,9 @@ import java.io.IOException;
 public class HighPassFilter extends AudioFilter {
 
     // Default values based on OpenAL EFX specification defaults
+    /** Overall volume. */
     protected float volume = 1.0f;
+    /** Volume of low frequencies. */
     protected float lowFreqVolume = 1.0f;
 
     /**
@@ -53,12 +55,23 @@ public class HighPassFilter extends AudioFilter {
      */
     public HighPassFilter(){}
 
+    /**
+     * Creates a high pass filter.
+     *
+     * @param volume overall volume
+     * @param lowFreqVolume volume of low frequencies
+     */
     public HighPassFilter(float volume, float lowFreqVolume) {
         super();
         setVolume(volume);
         setLowFreqVolume(lowFreqVolume);
     }
 
+    /**
+     * Returns the volume.
+     *
+     * @return volume
+     */
     public float getVolume() {
         return volume;
     }
@@ -76,6 +89,11 @@ public class HighPassFilter extends AudioFilter {
         this.updateNeeded = true;
     }
 
+    /**
+     * Returns the low freq volume.
+     *
+     * @return low freq volume
+     */
     public float getLowFreqVolume() {
         return lowFreqVolume;
     }

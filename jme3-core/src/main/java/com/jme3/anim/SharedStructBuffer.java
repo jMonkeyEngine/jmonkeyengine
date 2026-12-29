@@ -27,6 +27,13 @@ public class SharedStructBuffer <T extends Struct> {
      */
     private final MemoryTracker used = new ExactMemoryTracker();
 
+    /**
+     * Creates a buffer.
+     *
+     * @param struct element struct, which determines the layout
+     * @param initialCapacity number of elements initially allocated
+     * @param allocator allocates the device buffers
+     */
     public SharedStructBuffer(T struct, int initialCapacity, MemoryAllocator allocator) {
         list = StructArray.list(struct, initialCapacity,
                 bytes -> allocator.createBuffer(BufferType.Dynamic, bytes, GpuBuffer.Role.Storage));

@@ -32,6 +32,7 @@
 package com.jme3.anim.util;
 
 /**
+ * Animation utilities.
  *
  * @author Nehon
  */

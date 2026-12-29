@@ -54,13 +54,18 @@ public class EnvMapUtils {
     private static final float sqrt5Pi = sqrt(5f / PI);
     private static final float sqrt15Pi = sqrt(15f / PI);
 
+    /** Number of spherical harmonics coefficients, 3 bands. */
     public final static int NUM_SH_COEFFICIENT = 9;
     // See Peter-Pike Sloan paper for these coefficients
     //http://www.ppsloan.org/publications/StupidSH36.pdf
+    /** Factor of each spherical harmonics band, applied to irradiance. */
     public static float[] shBandFactor = {1.0f,
         2.0f / 3.0f, 2.0f / 3.0f, 2.0f / 3.0f,
         1.0f / 4.0f, 1.0f / 4.0f, 1.0f / 4.0f, 1.0f / 4.0f, 1.0f / 4.0f};
 
+    /**
+     * How seams between cube map faces are handled.
+     */
     public static enum FixSeamsMethod {
 
         /**
@@ -77,8 +82,13 @@ public class EnvMapUtils {
         None
     }
 
+    /**
+     * Quality of environment map generation.
+     */
     public static enum GenerationType {
+        /** Fast generation. */
         Fast,
+        /** High-quality generation. */
         HighQuality
     }
 
@@ -303,6 +313,13 @@ public class EnvMapUtils {
         return face;
     }
 
+    /**
+     * Returns the number of samples used to prefilter a mip level.
+     *
+     * @param mipLevel mip level
+     * @param miptot number of mip levels
+     * @return sample count, at most 8192
+     */
     public static int getSampleFromMip(int mipLevel, int miptot) {
         return mipLevel == 0 ? 1 : Math.min(1 << (miptot - 1 + (mipLevel) * 2), 8192);
     }
@@ -310,12 +327,26 @@ public class EnvMapUtils {
 
     //see Lagarde's paper https://seblagarde.files.wordpress.com/2015/07/course_notes_moving_frostbite_to_pbr_v32.pdf
     //linear roughness
+    /**
+     * Returns the roughness a mip level is prefiltered for.
+     *
+     * @param mipLevel mip level
+     * @param miptot number of mip levels
+     * @return roughness
+     */
     public static float getRoughnessFromMip(int mipLevel, int miptot) {
         float step = 1f / ((float) miptot - 1);
         step *= mipLevel;
         return step * step;
     }
 
+    /**
+     * Returns the mip level prefiltered for a roughness.
+     *
+     * @param roughness roughness
+     * @param miptot number of mip levels
+     * @return fractional mip level
+     */
     public static float getMipFromRoughness(float roughness, int miptot) {
         return FastMath.sqrt(roughness) * (miptot - 1);
     }
@@ -432,6 +463,11 @@ public class EnvMapUtils {
         shDir[8] = sqrt15Pi * (x2 - y2) / 4f;
     }
 
+    /**
+     * Scales spherical harmonics coefficients for irradiance lookups, in place.
+     *
+     * @param shCoefs coefficients, modified
+     */
     public static void prepareShCoefs(Vector3f[] shCoefs) {
 
         float coef0 = (1f / (2f * sqrtPi));
@@ -456,6 +492,14 @@ public class EnvMapUtils {
     }
 
 
+    /**
+     * Returns a point of a Hammersley sequence.
+     *
+     * @param i point index
+     * @param nbrSample number of points
+     * @param store vector to store the result in, or null for a new one
+     * @return (i / n, radical inverse, cos(phi), sin(phi))
+     */
     public static Vector4f getHammersleyPoint(int i, final int nbrSample, Vector4f store) {
         if (store == null) {
             store = new Vector4f();
@@ -482,6 +526,16 @@ public class EnvMapUtils {
         return store;
     }
 
+    /**
+     * Importance samples the GGX distribution around a normal.
+     *
+     * @param xi Hammersley point
+     * @param a2 squared roughness
+     * @param normal normal
+     * @param store vector to store the result in, or null for a new one
+     * @param vars temporary storage
+     * @return sampled direction
+     */
     public static Vector3f importanceSampleGGX(Vector4f xi, float a2, Vector3f normal, Vector3f store, TempVars vars) {
         if (store == null) {
             store = new Vector3f();

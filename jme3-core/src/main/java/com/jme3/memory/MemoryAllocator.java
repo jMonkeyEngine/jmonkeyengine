@@ -16,6 +16,9 @@ import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 
+/**
+ * Allocates device buffers, images and staging memory.
+ */
 public interface MemoryAllocator {
 
     /**
@@ -29,6 +32,12 @@ public interface MemoryAllocator {
      */
     GpuBuffer createBuffer(BufferType type, int capacity, Flag<GpuBuffer.Role> roles);
 
+    /**
+     * Allocates an image.
+     *
+     * @param info image description
+     * @return the image
+     */
     GpuImage createImage(ImageInfo info);
 
     /**
@@ -75,6 +84,7 @@ public interface MemoryAllocator {
      *
      * @param cmd command buffer, being recorded, whose next submission uses {@code resource}
      * @param resource resource to destroy, which the caller hands over
+     * @param <T> resource type
      * @return {@code resource}
      * @throws IllegalStateException if {@code cmd} is not recording
      */
@@ -94,6 +104,13 @@ public interface MemoryAllocator {
         return resource;
     }
 
+    /**
+     * Binds a struct to new host memory, freed when the memory is garbage collected.
+     *
+     * @param struct struct to bind
+     * @param <T> struct type
+     * @return {@code struct}
+     */
     static <T extends BufferDescription> T malloc(T struct) {
         ByteBuffer data = MemoryUtil.memAlloc(struct.size());
         struct.bind(new DataBuffer(data));
@@ -101,6 +118,13 @@ public interface MemoryAllocator {
         return struct;
     }
 
+    /**
+     * Binds a struct to new zeroed host memory, freed when the memory is garbage collected.
+     *
+     * @param struct struct to bind
+     * @param <T> struct type
+     * @return {@code struct}
+     */
     static <T extends BufferDescription> T calloc(T struct) {
         ByteBuffer data = MemoryUtil.memCalloc(struct.size());
         struct.bind(new DataBuffer(data));

@@ -36,7 +36,9 @@ public interface Engine extends MemoryAllocator {
      */
     enum Queue {
 
+        /** Graphics queue. */
         Graphics,
+        /** Compute queue. */
         Compute
 
     }
@@ -51,6 +53,13 @@ public interface Engine extends MemoryAllocator {
      */
     boolean isSupported();
 
+    /**
+     * Creates a presenter showing frames in a window.
+     *
+     * @param scheduler scheduler of the frames
+     * @param window window to present to
+     * @return new presenter
+     */
     Presenter createPresenter(FrameScheduler scheduler, Window window);
 
     /**
@@ -64,27 +73,53 @@ public interface Engine extends MemoryAllocator {
     CommandPool createCommandPool(Queue queue, Flag<CommandPool.Create> flags);
 
     /**
+     * Creates a binary semaphore.
+     *
      * @return new binary semaphore
      */
     BinarySemaphore createSemaphore();
 
     /**
+     * Creates a timeline semaphore.
+     *
      * @param initialPayload initial payload value, which is also the initial target payload
      * @return new timeline semaphore
      */
     TimelineSemaphore createTimelineSemaphore(long initialPayload);
 
     /**
+     * Creates a fence.
+     *
      * @param signaled true to create the fence already signaled, so the first wait on it returns
      *                 immediately
      * @return new fence
      */
     Fence createFence(boolean signaled);
 
+    /**
+     * Creates a descriptor set layout builder.
+     *
+     * @return new builder
+     */
     DescriptorSetLayout.Builder createDescriptorSetLayout();
 
+    /**
+     * Creates a descriptor pool.
+     *
+     * @param sets maximum number of sets
+     * @param flags creation flags
+     * @param sizes number of descriptors of each type
+     * @return new pool
+     */
     DescriptorPool createDescriptorPool(int sets, Flag<DescriptorPool.Create> flags, PoolSize... sizes);
 
+    /**
+     * Creates a descriptor pool without flags.
+     *
+     * @param sets maximum number of sets
+     * @param sizes number of descriptors of each type
+     * @return new pool
+     */
     default DescriptorPool createDescriptorPool(int sets, PoolSize... sizes) {
         return createDescriptorPool(sets, Flag.empty(), sizes);
     }
@@ -97,8 +132,21 @@ public interface Engine extends MemoryAllocator {
      */
     DescriptorPlaceholders getDescriptorPlaceholders();
 
+    /**
+     * Creates a pipeline layout.
+     *
+     * @param descriptors descriptor set layouts, by set number
+     * @param pushConstants push constant ranges
+     * @return new layout
+     */
     PipelineLayout createPipelineLayout(List<DescriptorSetLayout> descriptors, List<PushConstantRange> pushConstants);
 
+    /**
+     * Creates the pipeline layout of a shader.
+     *
+     * @param shader shader
+     * @return new layout
+     */
     default PipelineLayout createPipelineLayout(Shader shader) {
         return createPipelineLayout(shader.getSetLayouts(), shader.getPushConstantRanges());
     }
@@ -180,6 +228,14 @@ public interface Engine extends MemoryAllocator {
                 0, image.getMipLevels(), 0, image.getArrayLayers());
     }
 
+    /**
+     * Finds the first format supporting features.
+     *
+     * @param tiling image tiling
+     * @param features required features
+     * @param options formats to try, in order of preference
+     * @return first supported format, or empty
+     */
     Optional<Format> findSupportedFormat(GpuImage.Tiling tiling, Flag<FormatFeature> features, Format... options);
 
     /**

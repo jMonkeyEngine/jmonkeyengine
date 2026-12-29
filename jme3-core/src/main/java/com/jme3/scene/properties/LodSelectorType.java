@@ -17,6 +17,11 @@ import com.jme3.scene.Scene;
  */
 public class LodSelectorType extends Property<LodSelector> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public LodSelectorType(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }

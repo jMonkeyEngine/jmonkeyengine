@@ -2,21 +2,37 @@ package com.jme3.image;
 
 import com.jme3.asset.AssetKey;
 
+/**
+ * Asset key of an image, with options for how it is loaded.
+ */
 public class ImageKey extends AssetKey<GpuImage> {
 
     private boolean flip;
     private boolean srgb = true;
 
+    /**
+     * Creates a key for an sRGB image, loaded unflipped.
+     *
+     * @param name path of the image
+     */
     public ImageKey(String name) {
         this(name, false);
     }
 
+    /**
+     * Creates a key for an sRGB image.
+     *
+     * @param name path of the image
+     * @param flip true to flip the image vertically
+     */
     public ImageKey(String name, boolean flip) {
         super(name);
         this.flip = flip;
     }
 
     /**
+     * Creates a key.
+     *
      * @param name path of the image
      * @param flip true to flip the image vertically
      * @param srgb true if the image holds sRGB encoded colors, false if it holds linear data
@@ -28,10 +44,20 @@ public class ImageKey extends AssetKey<GpuImage> {
         this.srgb = srgb;
     }
 
+    /**
+     * Sets the flip.
+     *
+     * @param flip flip
+     */
     public void setFlip(boolean flip) {
         this.flip = flip;
     }
 
+    /**
+     * Returns the flip flag.
+     *
+     * @return flip flag
+     */
     public boolean isFlip() {
         return flip;
     }
@@ -47,6 +73,11 @@ public class ImageKey extends AssetKey<GpuImage> {
         this.srgb = srgb;
     }
 
+    /**
+     * Returns the srgb flag.
+     *
+     * @return srgb flag
+     */
     public boolean isSrgb() {
         return srgb;
     }

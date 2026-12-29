@@ -38,6 +38,14 @@ import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Parses text made of statements and brace-delimited blocks into a tree of {@link Statement
+ * statements}.
+ *
+ * <p>Statements end at a semicolon, a newline or a brace, and a statement followed by an opening
+ * brace has the statements up to the matching closing brace as its contents. Line comments ({@code
+ * //}) are skipped.
+ */
 public class BlockLanguageParser {
 
     private Reader reader;
@@ -116,6 +124,13 @@ public class BlockLanguageParser {
         }
     }
 
+    /**
+     * Parses a stream.
+     *
+     * @param in UTF-8 stream to read
+     * @return top-level statements
+     * @throws IOException if reading fails
+     */
     public static List<Statement> parse(InputStream in) throws IOException {
         BlockLanguageParser parser = new BlockLanguageParser();
         parser.load(in);

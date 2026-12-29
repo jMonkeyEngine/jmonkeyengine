@@ -44,17 +44,27 @@ import com.jme3.util.destruction.ResourceLifecycle;
  */
 public abstract class AudioData implements Destructable {
 
+    /** Samples per second. */
     protected int sampleRate;
+    /** Number of channels. */
     protected int channels;
+    /** Bits per sample of one channel. */
     protected int bitsPerSample;
+    /** Native id, or -1 if no native object exists. */
     protected int id = -1;
+    /** True if the native object needs updating. */
     protected boolean updateNeeded = true;
     private final Handle handle = new Handle();
     // the destroyer must not reference this, or the leak backstop could never see it
     private final ResourceLifecycle lifecycle = new ResourceLifecycle(this, handle::delete);
 
+    /**
+     * Whether audio data is fully buffered or streamed.
+     */
     public enum DataType {
+        /** Fully buffered in memory. */
         Buffer,
+        /** Streamed from an input stream. */
         Stream
     }
 
@@ -75,6 +85,9 @@ public abstract class AudioData implements Destructable {
 
     }
 
+    /**
+     * Creates an audio data.
+     */
     public AudioData() {}
 
     @Override
@@ -104,6 +117,8 @@ public abstract class AudioData implements Destructable {
     }
 
     /**
+     * Returns the native id.
+     *
      * @return the native id, or -1 if no native object is created yet
      */
     public int getId() {
@@ -134,6 +149,8 @@ public abstract class AudioData implements Destructable {
     }
 
     /**
+     * Tests whether the native object needs updating.
+     *
      * @return true if the native objects need to be updated from this data
      */
     public boolean isUpdateNeeded() {
@@ -141,16 +158,22 @@ public abstract class AudioData implements Destructable {
     }
 
     /**
+     * Returns the data type.
+     *
      * @return The data type, either <code>Buffer</code> or <code>Stream</code>.
      */
     public abstract DataType getDataType();
 
     /**
+     * Returns the duration.
+     *
      * @return the duration in seconds of the audio clip.
      */
     public abstract float getDuration();
 
     /**
+     * Returns the bits per sample.
+     *
      * @return Bits per single sample from a channel.
      */
     public int getBitsPerSample() {
@@ -158,6 +181,8 @@ public abstract class AudioData implements Destructable {
     }
 
     /**
+     * Returns the channels.
+     *
      * @return Number of channels. 1 for mono, 2 for stereo, etc.
      */
     public int getChannels() {
@@ -165,6 +190,8 @@ public abstract class AudioData implements Destructable {
     }
 
     /**
+     * Returns the sample rate.
+     *
      * @return The sample rate, or how many samples per second.
      */
     public int getSampleRate() {

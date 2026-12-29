@@ -29,6 +29,8 @@ public class VulkanStbImageLoader extends StbImageLoader<GpuImage> {
     private final ImageUploader uploader;
 
     /**
+     * Creates a loader.
+     *
      * @param allocator allocates the images and the staging memory to upload them through
      */
     public VulkanStbImageLoader(MemoryAllocator allocator) {

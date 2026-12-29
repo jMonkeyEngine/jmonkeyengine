@@ -9,9 +9,19 @@ import java.nio.ByteBuffer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Loads the SDL game controller database.
+ */
 public class SdlGameControllerDb {
     private static final Logger LOGGER = Logger.getLogger(SdlGameControllerDb.class.getName());
 
+    /**
+     * Loads a game controller database resource into a direct buffer.
+     *
+     * @param path resource path
+     * @return buffer holding the database
+     * @throws Exception if the resource cannot be read
+     */
     public static ByteBuffer getGamecontrollerDb(String path) throws Exception {
         try ( InputStream gamecontrollerdbIs = Resources.getResourceAsStream(path)) {
             if(gamecontrollerdbIs == null) throw new Exception("Resource not found");

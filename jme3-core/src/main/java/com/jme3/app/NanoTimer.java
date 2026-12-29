@@ -47,6 +47,9 @@ public class NanoTimer implements SystemTimer {
     private double tpf;
     private double fps;
     
+    /**
+     * Creates a timer starting now.
+     */
     public NanoTimer() {
         startTime = System.nanoTime();
     }

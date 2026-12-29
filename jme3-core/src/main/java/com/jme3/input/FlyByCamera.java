@@ -109,6 +109,7 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
      * zoom-rate multiplier (1=default)
      */
     protected float zoomSpeed = 1f;
+    /** Decides whether a motion is allowed, or null to allow all. */
     protected MotionAllowedListener motionAllowed = null;
     /**
      * enable flag for controller (false&rarr;ignoring input)
@@ -118,8 +119,11 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
      * drag-to-rotate mode flag
      */
     protected boolean dragToRotate = false;
+    /** True while the camera may rotate. */
     protected boolean canRotate = false;
+    /** True to invert vertical rotation. */
     protected boolean invertY = false;
+    /** Input manager the camera's mappings are registered with. */
     protected InputManager inputManager;
     private boolean inputMappingsRegistered;
 
@@ -151,6 +155,11 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
         initialUpVec.set(upVec);
     }
 
+    /**
+     * Sets the motion allowed listener.
+     *
+     * @param listener motion allowed listener
+     */
     public void setMotionAllowedListener(MotionAllowedListener listener) {
         this.motionAllowed = listener;
     }

@@ -46,10 +46,20 @@ public class AudioContext {
     private AudioContext() {
     }
 
+    /**
+     * Sets the audio renderer of the current thread.
+     *
+     * @param ar audio renderer
+     */
     public static void setAudioRenderer(AudioRenderer ar) {
         audioRenderer.set(ar);
     }
 
+    /**
+     * Returns the audio renderer of the current thread.
+     *
+     * @return audio renderer, or null
+     */
     public static AudioRenderer getAudioRenderer() {
         return audioRenderer.get();
     }

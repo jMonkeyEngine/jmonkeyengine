@@ -273,6 +273,8 @@ public class MorphControl implements Control {
     }
 
     /**
+     * Returns the weights.
+     *
      * @return the weights applied by this control
      */
     public MorphWeights getWeights() {

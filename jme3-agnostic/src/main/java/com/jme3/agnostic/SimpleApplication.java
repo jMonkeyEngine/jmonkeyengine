@@ -56,11 +56,17 @@ public abstract class SimpleApplication implements App {
 
     private static final Logger logger = Logger.getLogger(SimpleApplication.class.getName());
 
+    /** Engine the application draws with; created when the application starts. */
     protected Engine engine;
+    /** Viewport rendering {@link #scene} from {@link #cam}. */
     protected ViewPort viewPort;
+    /** Camera of {@link #viewPort}, moved by the fly camera. */
     protected PerspectiveCamera cam;
+    /** Scene drawn each frame by {@link #simpleRender(CommandBuffer)}. */
     protected Scene scene;
+    /** Input manager reading the window's input. */
     protected InputManager inputManager;
+    /** Asset manager, with a classpath locator and the engine's loaders registered. */
     protected final AssetManager assetManager = new DesktopAssetManager();
 
     private GraphicsAPI api;
@@ -144,6 +150,8 @@ public abstract class SimpleApplication implements App {
     }
 
     /**
+     * Returns the graphics API in use.
+     *
      * @return graphics API the application draws with, or null before it is started
      */
     public GraphicsAPI getGraphicsAPI() {
@@ -223,10 +231,27 @@ public abstract class SimpleApplication implements App {
         runner.stop(false);
     }
 
+    /**
+     * Called once at the end of initialization, after the engine, scene, camera and viewport are
+     * created.
+     *
+     * @param runner runner of the application
+     */
     protected abstract void simpleInit(AppRunner runner);
 
+    /**
+     * Called once per frame, before the frame is rendered.
+     *
+     * @param runner runner of the application
+     */
     protected abstract void simpleUpdate(AppRunner runner);
 
+    /**
+     * Records the commands that draw a frame. By default renders {@link #viewPort} with the PBR and
+     * unshaded techniques.
+     *
+     * @param cmd command buffer to record to
+     */
     protected void simpleRender(CommandBuffer cmd) {
         viewPort.render(cmd, PBRTechnique.class, UnshadedTechnique.class);
     }

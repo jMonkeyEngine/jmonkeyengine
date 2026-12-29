@@ -9,8 +9,19 @@ import com.jme3.buffer.BufferDescription;
  */
 public interface StructField extends BufferDescription {
 
+    /**
+     * Makes this field a member of a root struct, positioned by the root's binding.
+     *
+     * @param root root struct
+     * @param offset byte offset added to the field's offset within the root
+     */
     void bindToRoot(Struct root, int offset);
 
+    /**
+     * Returns the offset of this field within its root struct.
+     *
+     * @return byte offset
+     */
     int rootStructOffset();
 
     /**

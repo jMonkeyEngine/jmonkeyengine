@@ -21,6 +21,22 @@ public final class KTXData {
     private final ByteBuffer data;
     private final int[] levelOffsets, imageSizes;
 
+    /**
+     * Creates texture data.
+     *
+     * @param format texel format
+     * @param dimensions number of dimensions: 1, 2 or 3
+     * @param width width of mip level 0
+     * @param height height of mip level 0
+     * @param depth depth of mip level 0
+     * @param levels number of mip levels
+     * @param layers number of array layers
+     * @param faces number of faces, 6 for cube maps
+     * @param array true if an array texture
+     * @param data texel data
+     * @param levelOffsets offset of each mip level in {@code data}
+     * @param imageSizes size of one image of each mip level
+     */
     public KTXData(Format format, int dimensions, int width, int height, int depth, int levels, int layers, int faces,
                    boolean array, ByteBuffer data, int[] levelOffsets, int[] imageSizes) {
         this.format = format;
@@ -38,6 +54,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the format.
+     *
      * @return format of the texels
      */
     public Format getFormat() {
@@ -45,6 +63,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the number of dimensions.
+     *
      * @return number of dimensions of the texture: 1, 2 or 3
      */
     public int getDimensions() {
@@ -52,6 +72,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the width.
+     *
      * @return width of mip level 0 in texels
      */
     public int getWidth() {
@@ -59,6 +81,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the height.
+     *
      * @return height of mip level 0 in texels, 1 for 1D textures
      */
     public int getHeight() {
@@ -66,6 +90,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the depth.
+     *
      * @return depth of mip level 0 in texels, 1 for 1D and 2D textures
      */
     public int getDepth() {
@@ -73,6 +99,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the width of a mip level.
+     *
      * @param level mip level
      * @return width of {@code level} in texels
      */
@@ -81,6 +109,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the height of a mip level.
+     *
      * @param level mip level
      * @return height of {@code level} in texels
      */
@@ -89,6 +119,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the depth of a mip level.
+     *
      * @param level mip level
      * @return depth of {@code level} in texels
      */
@@ -97,6 +129,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the number of mip levels.
+     *
      * @return number of mip levels
      */
     public int getMipLevels() {
@@ -104,6 +138,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the number of array layers.
+     *
      * @return number of array layers, 1 if the texture is not an array
      */
     public int getLayers() {
@@ -111,6 +147,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the number of faces.
+     *
      * @return number of faces: 6 for cube maps, otherwise 1
      */
     public int getFaces() {
@@ -118,6 +156,8 @@ public final class KTXData {
     }
 
     /**
+     * Tests whether the texture is a cube map.
+     *
      * @return true if the texture is a cube map or cube map array
      */
     public boolean isCube() {
@@ -125,6 +165,8 @@ public final class KTXData {
     }
 
     /**
+     * Tests whether the texture is an array.
+     *
      * @return true if the texture is an array texture, even of a single layer
      */
     public boolean isArray() {
@@ -132,6 +174,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the number of images per mip level.
+     *
      * @return number of images in each mip level: layers times faces
      */
     public int getImageCount() {
@@ -150,6 +194,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the size of a mip level.
+     *
      * @param level mip level
      * @return size of every image of {@code level} in bytes
      */
@@ -158,6 +204,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the offset of a mip level.
+     *
      * @param level mip level
      * @return offset of the first image of {@code level} in {@link #getData()}
      */
@@ -166,6 +214,8 @@ public final class KTXData {
     }
 
     /**
+     * Returns the texel data.
+     *
      * @return every texel, from position 0 to the limit, which is the total size
      */
     public ByteBuffer getData() {

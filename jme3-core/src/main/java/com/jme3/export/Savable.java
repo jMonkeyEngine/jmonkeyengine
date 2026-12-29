@@ -40,6 +40,18 @@ import java.io.IOException;
  * @author Kirill Vainer
  */
 public interface Savable {
+    /**
+     * Writes this object's fields.
+     *
+     * @param ex exporter
+     * @throws IOException if writing fails
+     */
     void write(JmeExporter ex) throws IOException;
+    /**
+     * Reads this object's fields.
+     *
+     * @param im importer
+     * @throws IOException if reading fails
+     */
     void read(JmeImporter im) throws IOException;
 }

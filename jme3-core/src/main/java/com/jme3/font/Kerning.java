@@ -43,18 +43,38 @@ public class Kerning implements Savable {
     private int second;
     private int amount;
 
+    /**
+     * Returns the second.
+     *
+     * @return second
+     */
     public int getSecond() {
         return second;
     }
 
+    /**
+     * Sets the second.
+     *
+     * @param second second
+     */
     public void setSecond(int second) {
         this.second = second;
     }
 
+    /**
+     * Returns the amount.
+     *
+     * @return amount
+     */
     public int getAmount() {
         return amount;
     }
 
+    /**
+     * Sets the amount.
+     *
+     * @param amount amount
+     */
     public void setAmount(int amount) {
         this.amount = amount;
     }

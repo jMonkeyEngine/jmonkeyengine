@@ -102,12 +102,16 @@ public abstract class WebpImageLoader<T> implements AssetLoader {
     }
 
     /**
+     * Tests whether a key asks for a vertical flip.
+     *
      * @param key key the image is loaded with
      * @return true if the image is to be flipped vertically
      */
     protected abstract boolean isFlipY(AssetKey<?> key);
 
     /**
+     * Tests whether a key's image is sRGB encoded.
+     *
      * @param key key the image is loaded with
      * @return true if the image holds sRGB encoded colors (the default), false if it holds
      * linear data such as normals

@@ -81,6 +81,12 @@ public class CompactFloatArray extends CompactArray<Float> implements Savable {
         index = in.readIntArray("index", null);
     }
 
+    /**
+     * Reads consecutive elements.
+     *
+     * @param startIndex index of the first element
+     * @param store array to fill
+     */
     public void fill(int startIndex, float[] store) {
         for (int i = 0; i < store.length; i++) {
             store[i] = get(startIndex + i, null);

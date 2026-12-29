@@ -96,18 +96,41 @@ public class Quad extends BasicMesh {
         updateGeometry(width, height, flipCoords);
     }
 
+    /**
+     * Returns the height.
+     *
+     * @return height
+     */
     public float getHeight() {
         return height;
     }
 
+    /**
+     * Returns the width.
+     *
+     * @return width
+     */
     public float getWidth() {
         return width;
     }
 
+    /**
+     * Resizes the quad.
+     *
+     * @param width width
+     * @param height height, negative to mirror
+     */
     public void updateGeometry(float width, float height) {
         updateGeometry(width, height, false);
     }
 
+    /**
+     * Resizes the quad.
+     *
+     * @param width width
+     * @param height height, negative to mirror
+     * @param flipCoords true to flip the texture coordinates vertically
+     */
     public void updateGeometry(float width, float height, boolean flipCoords) {
         // a negative height mirrors the quad, so the winding is reversed to keep it front facing
         boolean wasMirrored = getIndexBuffer() != null && this.height < 0;

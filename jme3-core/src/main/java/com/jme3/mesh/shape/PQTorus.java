@@ -88,26 +88,56 @@ public class PQTorus extends BasicMesh {
         updateGeometry(p, q, radius, width, steps, radialSamples);
     }
 
+    /**
+     * Returns {@code p}.
+     *
+     * @return p
+     */
     public float getP() {
         return p;
     }
 
+    /**
+     * Returns {@code q}.
+     *
+     * @return q
+     */
     public float getQ() {
         return q;
     }
 
+    /**
+     * Returns the radial samples.
+     *
+     * @return radial samples
+     */
     public int getRadialSamples() {
         return radialSamples;
     }
 
+    /**
+     * Returns the radius.
+     *
+     * @return radius
+     */
     public float getRadius() {
         return radius;
     }
 
+    /**
+     * Returns the steps.
+     *
+     * @return steps
+     */
     public int getSteps() {
         return steps;
     }
 
+    /**
+     * Returns the width.
+     *
+     * @return width
+     */
     public float getWidth() {
         return width;
     }

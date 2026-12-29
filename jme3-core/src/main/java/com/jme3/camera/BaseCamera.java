@@ -5,6 +5,10 @@ import com.jme3.math.Matrix4f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 
+/**
+ * Plain {@link Camera} holding only a location, rotation and near and far distances. Extension
+ * cameras build their projections on top of one.
+ */
 public class BaseCamera implements Camera {
 
     private final Vector3f location = new Vector3f();

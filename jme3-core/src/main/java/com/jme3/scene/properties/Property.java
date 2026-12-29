@@ -12,6 +12,16 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.function.Supplier;
 
+/**
+ * Scene component holding a value of type {@code T} for each node.
+ *
+ * <p>Each node has a local value, set with {@link #set(int, Object)}, and a world value, read with
+ * {@link #get(int)}. The world value is the local value, unless the node inherits its parent's
+ * world value through the {@link InheritMode inherit modes} of the node and its parent. Listeners
+ * are told whenever a world value changes.
+ *
+ * @param <T> value type
+ */
 public abstract class Property <T> implements Component {
 
     private static final int PUSH = 0;
@@ -25,16 +35,35 @@ public abstract class Property <T> implements Component {
     private final BitSet flags = new BitSet();
     private final Collection<PropertyListener<T>> listeners = new ArrayList<>();
 
+    /**
+     * Creates a property.
+     *
+     * @param scene scene of the nodes
+     * @param localValues storage of the local values
+     * @param worldValues storage of the world values
+     */
     public Property(Scene scene, DynamicArray<T> localValues, DynamicArray<T> worldValues) {
         this.scene = scene;
         this.localValues = localValues;
         this.worldValues = worldValues;
     }
 
+    /**
+     * Creates a property.
+     *
+     * @param scene scene of the nodes
+     * @param arraySupplier creates the storage of the local and world values
+     */
     public Property(Scene scene, Supplier<DynamicArray<T>> arraySupplier) {
         this(scene, arraySupplier.get(), arraySupplier.get());
     }
 
+    /**
+     * Sets the local value of a node, updating the world values of it and its descendants.
+     *
+     * @param node node id
+     * @param value value, or null
+     */
     public void set(int node, T value) {
         if (!Objects.equals(localValues.get(node), value)) {
             localValues.set(node, value);
@@ -53,10 +82,23 @@ public abstract class Property <T> implements Component {
         return worldValues.get(node);
     }
 
+    /**
+     * Tests whether a node has no world value.
+     *
+     * @param node node id
+     * @return true if null
+     */
     public boolean isNull(int node) {
         return worldValues.isNull(node);
     }
 
+    /**
+     * Sets how a node inherits values from, and passes them to, its relatives.
+     *
+     * @param node node id
+     * @param mode inherit mode
+     * @return {@code mode}
+     */
     public InheritMode setInheritMode(int node, InheritMode mode) {
         int n = node * FLAG_COUNT;
         switch (mode) {
@@ -90,6 +132,11 @@ public abstract class Property <T> implements Component {
         return mode;
     }
 
+    /**
+     * Adds a listener told when a world value changes.
+     *
+     * @param listener listener
+     */
     public void addListener(PropertyListener<T> listener) {
         listeners.add(listener);
     }

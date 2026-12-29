@@ -23,8 +23,16 @@ import java.util.Map;
  */
 public class VertexAttr <F extends StructField> implements StructField {
 
+    /** Default formats of each field type, used when an attribute is created without formats. */
     public static final Map<Class, Format[]> implicitFormats = new HashMap<>();
 
+    /**
+     * Registers the default formats of a field type.
+     *
+     * @param type field class
+     * @param formats formats, at least one
+     * @throws IllegalArgumentException if no formats are given
+     */
     public static void addImplicitFormat(Class type, Format... formats) {
         if (formats.length == 0) {
             throw new IllegalArgumentException("At least one format must be specified.");
@@ -84,6 +92,13 @@ public class VertexAttr <F extends StructField> implements StructField {
                 "Specify formats manually or register implicit formats";
     }
 
+    /**
+     * Creates an attribute with explicit formats.
+     *
+     * @param name attribute name
+     * @param field field carried
+     * @param formats formats, at least one
+     */
     public VertexAttr(String name, F field, Format... formats) {
         this.field = field;
         assert name != null : "Name cannot be null.";
@@ -189,6 +204,11 @@ public class VertexAttr <F extends StructField> implements StructField {
         return name;
     }
 
+    /**
+     * Returns the formats.
+     *
+     * @return formats
+     */
     public Format[] getFormats() {
         return formats;
     }

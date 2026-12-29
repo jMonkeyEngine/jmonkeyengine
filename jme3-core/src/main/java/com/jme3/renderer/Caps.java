@@ -37,6 +37,9 @@ import com.jme3.shader.Shader;
 
 import java.util.Collection;
 
+/**
+ * Capabilities a renderer may support.
+ */
 @Deprecated
 public enum Caps {
 
@@ -429,6 +432,7 @@ public enum Caps {
      */
     IntegerIndexBuffer,
 
+    /** Supports non-power-of-two textures with restrictions, such as no mipmaps. */
     PartialNonPowerOfTwoTextures,
 
     /**

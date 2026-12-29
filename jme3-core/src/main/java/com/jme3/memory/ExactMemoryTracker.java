@@ -2,6 +2,9 @@ package com.jme3.memory;
 
 import java.util.Iterator;
 
+/**
+ * {@link MemoryTracker} that tracks exact byte ranges as a sorted list of disjoint islands.
+ */
 public class ExactMemoryTracker implements MemoryTracker {
 
     private final Island head = new Island(0, 0);
@@ -62,6 +65,9 @@ public class ExactMemoryTracker implements MemoryTracker {
         return new IteratorImpl(head);
     }
 
+    /**
+     * Covered range, linked to its neighbors.
+     */
     protected class Island implements MemoryTracker.Island {
 
         private int start, end;
@@ -99,6 +105,13 @@ public class ExactMemoryTracker implements MemoryTracker {
             return next.start - end;
         }
 
+        /**
+         * Merges a range into this island, or inserts a copy before it if the range is wholly
+         * below.
+         *
+         * @param i range
+         * @return true if merged or inserted
+         */
         public boolean mergeOrCopyBelowUnchecked(Island i) {
             if (i.end < start) {
                 insertBeforeUnchecked(new Island(i));
@@ -112,6 +125,11 @@ public class ExactMemoryTracker implements MemoryTracker {
             return false;
         }
 
+        /**
+         * Inserts an island before this one.
+         *
+         * @param i island
+         */
         public void insertBeforeUnchecked(Island i) {
             i.prev = prev;
             i.next = this;
@@ -120,6 +138,11 @@ public class ExactMemoryTracker implements MemoryTracker {
             count++;
         }
 
+        /**
+         * Inserts an island after this one.
+         *
+         * @param i island
+         */
         public void insertAfterUnchecked(Island i) {
             if (next != null) {
                 i.next = next;
@@ -130,12 +153,21 @@ public class ExactMemoryTracker implements MemoryTracker {
             count++;
         }
 
+        /**
+         * Unlinks this island.
+         */
         public void remove() {
             prev.next = next;
             if (next != null) next.prev = prev;
             count--;
         }
 
+        /**
+         * Removes a range from this island, splitting it if needed.
+         *
+         * @param i range to remove
+         * @return true if they overlapped
+         */
         public boolean remove(Island i) {
             if (i.end <= start || i.start >= end) {
                 return false; // no overlap
@@ -152,12 +184,24 @@ public class ExactMemoryTracker implements MemoryTracker {
             return true;
         }
 
+        /**
+         * Splits this island around a gap.
+         *
+         * @param lowerEnd end of the lower part
+         * @param upperStart start of the upper part
+         */
         public void splitUnchecked(int lowerEnd, int upperStart) {
             Island i = new Island(upperStart, end);
             end = lowerEnd;
             insertAfterUnchecked(i);
         }
 
+        /**
+         * Merges an overlapping range into this island, then absorbs following islands it reaches.
+         *
+         * @param i range
+         * @return true if they overlapped
+         */
         public boolean addAndMergeUp(Island i) {
             if (i.start <= end && i.end >= start) {
                 start = Math.min(start, i.start);

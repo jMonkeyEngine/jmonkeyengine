@@ -38,10 +38,25 @@ public class VulkanDescriptorPool implements DescriptorPool {
     private final long object;
     private final ResourceLifecycle lifecycle;
 
+    /**
+     * Creates a pool.
+     *
+     * @param device logical device
+     * @param sets most sets that can be allocated
+     * @param sizes descriptors available of each type
+     */
     public VulkanDescriptorPool(LogicalDevice<?> device, int sets, PoolSize... sizes) {
         this(device, sets, Flag.empty(), sizes);
     }
 
+    /**
+     * Creates a pool.
+     *
+     * @param device logical device
+     * @param sets most sets that can be allocated
+     * @param flags creation flags
+     * @param sizes descriptors available of each type
+     */
     public VulkanDescriptorPool(LogicalDevice<?> device, int sets, Flag<Create> flags, PoolSize... sizes) {
         this.device = device;
         this.flags = flags;
@@ -161,6 +176,11 @@ public class VulkanDescriptorPool implements DescriptorPool {
         return flags;
     }
 
+    /**
+     * Returns the device of the pool.
+     *
+     * @return logical device
+     */
     public LogicalDevice<?> getDevice() {
         return device;
     }

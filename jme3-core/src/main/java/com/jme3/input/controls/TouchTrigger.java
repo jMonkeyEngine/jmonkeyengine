@@ -57,6 +57,12 @@ public class TouchTrigger implements Trigger {
             return "TouchInput KeyCode " + keyCode;
     }
 
+    /**
+     * Computes the hash identifying a touch trigger.
+     *
+     * @param keyCode touch key code
+     * @return hash
+     */
     public static int touchHash(int keyCode) {
         int result = 0xfedcba98 + keyCode;
         return result;
@@ -67,6 +73,11 @@ public class TouchTrigger implements Trigger {
         return touchHash(keyCode);
     }
     
+    /**
+     * Returns the key code.
+     *
+     * @return key code
+     */
     public int getKeyCode(){
         return keyCode;
     }

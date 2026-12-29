@@ -12,6 +12,13 @@ public final class ImageArtifact {
     private final long view, sampler;
     private final GpuImage.Layout layout;
 
+    /**
+     * Creates an artifact.
+     *
+     * @param view native image view handle
+     * @param sampler native sampler handle
+     * @param layout image layout
+     */
     public ImageArtifact(long view, long sampler, GpuImage.Layout layout) {
         this.view = view;
         this.sampler = sampler;
@@ -30,14 +37,29 @@ public final class ImageArtifact {
         return Objects.hash(view, sampler, layout);
     }
 
+    /**
+     * Returns the view.
+     *
+     * @return view
+     */
     public long getView() {
         return view;
     }
 
+    /**
+     * Returns the sampler.
+     *
+     * @return sampler
+     */
     public long getSampler() {
         return sampler;
     }
 
+    /**
+     * Returns the layout.
+     *
+     * @return layout
+     */
     public GpuImage.Layout getLayout() {
         return layout;
     }

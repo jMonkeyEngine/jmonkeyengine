@@ -84,6 +84,8 @@ public class VulkanShaderModule implements ShaderModule {
     }
 
     /**
+     * Returns the shader module handle.
+     *
      * @return {@code VkShaderModule} handle
      */
     public long getHandle() {

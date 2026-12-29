@@ -35,6 +35,12 @@ import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetProcessor;
 import com.jme3.asset.TextureKey;
 
+/**
+ * Asset processor for texture keys. Creating textures as assets is not supported yet, so loading a
+ * texture through it fails.
+ *
+ * @deprecated textures need GPU objects that asset processors have no access to
+ */
 @Deprecated
 public class TextureProcessor implements AssetProcessor {
 

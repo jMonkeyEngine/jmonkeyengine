@@ -75,6 +75,13 @@ public final class AssetConfig {
         }
     }
 
+    /**
+     * Registers the loaders and locators a config file lists.
+     *
+     * @param assetManager asset manager to configure
+     * @param configUrl config file
+     * @throws IOException if the file cannot be read or is malformed
+     */
     @SuppressWarnings("unchecked")
     public static void loadText(AssetManager assetManager, URL configUrl) throws IOException {
         InputStream in = configUrl.openStream();

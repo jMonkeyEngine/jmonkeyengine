@@ -4,12 +4,23 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 import com.jme3.util.TempVars;
 
+/**
+ * Camera with a perspective projection.
+ */
 public class PerspectiveCamera extends ParallelCamera {
 
+    /**
+     * Creates a perspective camera.
+     */
     public PerspectiveCamera() {
         super();
     }
 
+    /**
+     * Creates a perspective extension of a camera.
+     *
+     * @param base camera to extend
+     */
     public PerspectiveCamera(Camera base) {
         super(base);
     }
@@ -125,6 +136,13 @@ public class PerspectiveCamera extends ParallelCamera {
         viewProjChanged = true;
     }
 
+    /**
+     * Sets the field of view, keeping the near and far distances.
+     *
+     * @param fov vertical field of view in degrees
+     * @param aspect width divided by height
+     * @throws IllegalArgumentException if {@code fov} is not positive
+     */
     public void setFov(float fov, float aspect) {
         if (fov <= 0) {
             throw new IllegalArgumentException("Field of view must be greater than 0");
@@ -138,6 +156,11 @@ public class PerspectiveCamera extends ParallelCamera {
         projectionChanged = true;
     }
 
+    /**
+     * Returns the vertical field of view.
+     *
+     * @return field of view in degrees
+     */
     public float getFov() {
         float fovY = frustum.top / getNearDistance();
         fovY = FastMath.atan(fovY);
@@ -145,6 +168,14 @@ public class PerspectiveCamera extends ParallelCamera {
         return fovY;
     }
 
+    /**
+     * Sets the perspective projection.
+     *
+     * @param fov vertical field of view in degrees
+     * @param aspect width divided by height
+     * @param near near distance
+     * @param far far distance
+     */
     public void setPerspective(float fov, float aspect, float near, float far) {
         float h = FastMath.tan(fov * FastMath.DEG_TO_RAD * .5f) * near;
         float w = h * aspect;
@@ -157,6 +188,11 @@ public class PerspectiveCamera extends ParallelCamera {
         projectionChanged = true;
     }
 
+    /**
+     * Sets the aspect ratio, keeping the field of view.
+     *
+     * @param aspect width divided by height
+     */
     public void setAspectRatio(float aspect) {
         setPerspective(getFov(), aspect, getNearDistance(), getFarDistance());
     }

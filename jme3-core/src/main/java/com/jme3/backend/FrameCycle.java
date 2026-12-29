@@ -20,6 +20,12 @@ public class FrameCycle {
     private long frame = 0;
     private long completed = -1;
 
+    /**
+     * Creates a cycle.
+     *
+     * @param count number of frames in flight
+     * @throws IllegalArgumentException if not positive
+     */
     public FrameCycle(int count) {
         if (count <= 0) {
             throw new IllegalArgumentException("Frame count must be positive.");
@@ -70,6 +76,11 @@ public class FrameCycle {
         return count;
     }
 
+    /**
+     * Returns the number of the current frame.
+     *
+     * @return frame number
+     */
     public long frame() {
         return frame;
     }

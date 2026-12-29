@@ -43,6 +43,8 @@ import java.util.Objects;
  * <code>AssetKey</code> is a key that is used to
  * look up a resource from a cache.
  * This class should be immutable.
+ *
+ * @param <T> type of the asset
  */
 public class AssetKey<T> implements Savable, Cloneable {
 
@@ -50,8 +52,16 @@ public class AssetKey<T> implements Savable, Cloneable {
     private transient String folder;
     private transient String extension;
 
+    /**
+     * Creates an asset key.
+     */
     protected AssetKey() {}
 
+    /**
+     * Creates a key.
+     *
+     * @param path asset path, normalized
+     */
     public AssetKey(String path) {
         this.path = sanitizePath(path);
     }
@@ -100,6 +110,12 @@ public class AssetKey<T> implements Savable, Cloneable {
         return URI.create(path).normalize().toString();
     }
 
+    /**
+     * Returns the extension of a path's file name.
+     *
+     * @param path path
+     * @return extension without the dot, or an empty string if none
+     */
     protected static String extractExtensionFromPath(String path) {
         int slash = path.lastIndexOf('/');
         String name = path.substring(slash + 1);
@@ -118,6 +134,8 @@ public class AssetKey<T> implements Savable, Cloneable {
     }
 
     /**
+     * Returns the asset path.
+     *
      * @return The asset path
      */
     public String getPath() {
@@ -135,6 +153,8 @@ public class AssetKey<T> implements Savable, Cloneable {
     }
 
     /**
+     * Returns the extension of the file name.
+     *
      * @return The extension of the <code>AssetKey</code>'s name. For example,
      * the name "Interface/Logo/Monkey.png" has an extension of "png".
      */
@@ -146,6 +166,8 @@ public class AssetKey<T> implements Savable, Cloneable {
     }
 
     /**
+     * Returns the folder of the asset.
+     *
      * @return The folder in which the asset is located in.
      * E.g. if the {@link #getPath() name} is "Models/MyModel/MyModel.j3o"
      * then "Models/MyModel/" is returned.

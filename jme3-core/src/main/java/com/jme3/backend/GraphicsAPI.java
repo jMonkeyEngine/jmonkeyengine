@@ -5,6 +5,13 @@ package com.jme3.backend;
  */
 public enum GraphicsAPI {
 
-    OpenGL, Vulkan;
+    /**
+     * OpenGL backend.
+     */
+    OpenGL,
+    /**
+     * Vulkan backend.
+     */
+    Vulkan;
 
 }

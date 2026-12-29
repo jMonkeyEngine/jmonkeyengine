@@ -257,6 +257,11 @@ public class Surface extends BasicMesh {
         this.updateBound();
     }
 
+    /**
+     * Returns the control points.
+     *
+     * @return control points
+     */
     public List<List<Vector4f>> getControlPoints() {
         return controlPoints;
     }

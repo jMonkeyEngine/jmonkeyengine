@@ -117,6 +117,8 @@ public class Circle extends BasicMesh {
     }
 
     /**
+     * Returns the number of radial samples.
+     *
      * @return the number of segments approximating the circle
      */
     public int getRadialSamples() {

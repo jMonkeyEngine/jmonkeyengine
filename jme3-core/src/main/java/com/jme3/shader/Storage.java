@@ -4,6 +4,12 @@ import com.jme3.descriptors.DescriptorType;
 import com.jme3.util.struct.ShadeableStruct;
 import com.jme3.shader.struct.ShaderStructs;
 
+/**
+ * Storage buffer global, declared as a GLSL {@code buffer} block whose contents are described by a
+ * struct.
+ *
+ * @param <T> type of the struct
+ */
 public class Storage <T extends ShadeableStruct> extends DescriptorGlobal<T> {
 
     private final boolean writable;
@@ -20,9 +26,14 @@ public class Storage <T extends ShadeableStruct> extends DescriptorGlobal<T> {
     }
 
     /**
+     * Creates a storage buffer.
+     *
      * @param writable true if shaders write to the buffer; a read-only buffer is declared
      *                 {@code readonly}, which vertex, tessellation and geometry shaders need unless
      *                 the {@code vertexPipelineStoresAndAtomics} feature is enabled
+     * @param set descriptor set number
+     * @param binding binding within the set, or {@link #AUTO_BINDING} to have one assigned
+     * @param value struct describing the buffer contents
      */
     public Storage(int set, int binding, T value, boolean writable) {
         super(DescriptorType.StorageBuffer, 1, set, binding, value);
@@ -33,6 +44,9 @@ public class Storage <T extends ShadeableStruct> extends DescriptorGlobal<T> {
      * Creates a storage buffer replacing {@code original} in shaders declaring both.
      *
      * @param writable true if shaders write to the buffer
+     * @param original global to replace
+     * @param set descriptor set number
+     * @param value struct describing the buffer contents
      * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Object)
      */
     public Storage(DescriptorGlobal<T> original, int set, T value, boolean writable) {
@@ -41,6 +55,11 @@ public class Storage <T extends ShadeableStruct> extends DescriptorGlobal<T> {
     }
 
 
+    /**
+     * Tests whether this is writable.
+     *
+     * @return true if writable
+     */
     public boolean isWritable() {
         return writable;
     }

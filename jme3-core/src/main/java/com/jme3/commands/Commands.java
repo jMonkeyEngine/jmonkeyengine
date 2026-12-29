@@ -114,6 +114,8 @@ public final class Commands {
     }
 
     /**
+     * Tests whether the current thread has a session.
+     *
      * @return true if the current thread has an open session
      */
     public static boolean isActive() {
@@ -202,6 +204,8 @@ public final class Commands {
         }
 
         /**
+         * Returns the command buffer.
+         *
          * @return command buffer to record into
          */
         public CommandBuffer get() {
@@ -210,6 +214,8 @@ public final class Commands {
         }
 
         /**
+         * Tests whether the command buffer is temporary.
+         *
          * @return true if this session records into a temporary command buffer, which it
          *         submits when closed
          */

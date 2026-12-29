@@ -232,6 +232,7 @@ public class AnimComposer implements Control {
     }
 
     /**
+     * Returns an action, making and registering it if absent.
      *
      * @param name The name of the action to return.
      * @return The action registered with specified name. It will make a new
@@ -248,6 +249,7 @@ public class AnimComposer implements Control {
     }
 
     /**
+     * Returns a registered action.
      *
      * @param name The name of the action to return.
      * @return The action registered with specified name or null if nothing is

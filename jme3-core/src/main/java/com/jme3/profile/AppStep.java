@@ -40,17 +40,29 @@ package com.jme3.profile;
  *  @author    Paul Speed
  */
 public enum AppStep {
+    /** Start of the frame. */
     BeginFrame,
+    /** Running queued tasks. */
     QueuedTasks,
+    /** Processing input. */
     ProcessInput,
+    /** Processing audio. */
     ProcessAudio,
+    /** Updating app states. */
     StateManagerUpdate,
+    /** Updating spatials. */
     SpatialUpdate,
+    /** Rendering app states. */
     StateManagerRender,
+    /** Rendering the frame. */
     RenderFrame,
+    /** Rendering pre view ports. */
     RenderPreviewViewPorts,
+    /** Rendering main view ports. */
     RenderMainViewPorts,
+    /** Rendering post view ports. */
     RenderPostViewPorts,
+    /** End of the frame. */
     EndFrame
 }    
 

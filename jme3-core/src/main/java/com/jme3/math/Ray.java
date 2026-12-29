@@ -272,6 +272,15 @@ public final class Ray implements Savable, Cloneable, Collidable, java.io.Serial
         return false;
     }
 
+    /**
+     * Computes where this ray intersects a triangle.
+     *
+     * @param v0 first triangle vertex
+     * @param v1 second triangle vertex
+     * @param v2 third triangle vertex
+     * @return distance along the ray to the intersection, or {@link Float#POSITIVE_INFINITY} if
+     *     there is none
+     */
     public float intersects(Vector3f v0, Vector3f v1, Vector3f v2) {
         float edge1X = v1.x - v0.x;
         float edge1Y = v1.y - v0.y;
@@ -364,6 +373,8 @@ public final class Ray implements Savable, Cloneable, Collidable, java.io.Serial
     }
 
     /**
+     * Tests whether the ray collides with the given Plane.
+     *
      * @param p the Plane to test for collision (not null, unaffected)
      * @param loc storage for the location of the intersection (not null,
      * modified when returning true)

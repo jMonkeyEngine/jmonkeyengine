@@ -79,6 +79,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
  */
 public class BasicProfilerState implements App {
 
+    /** Input mapping name of the toggle key. */
     public static final String INPUT_MAPPING_PROFILER_TOGGLE = "BasicProfilerState_Toggle";
 
     private final Scene scene;
@@ -110,6 +111,8 @@ public class BasicProfilerState implements App {
     }
 
     /**
+     * Creates the state.
+     *
      * @param scene scene to display the chart in
      * @param allocator allocates the buffers of the chart's meshes
      * @param screen area the scene is rendered to; the chart shows as many frames as it is
@@ -127,10 +130,18 @@ public class BasicProfilerState implements App {
         this.profiler = new BasicProfiler(allocator);
     }
 
+    /**
+     * Shows or hides the chart.
+     */
     public void toggleProfiler() {
         setEnabled(!isEnabled());
     }
 
+    /**
+     * Returns the profiler.
+     *
+     * @return profiler
+     */
     public BasicProfiler getProfiler() {
         return profiler;
     }
@@ -154,6 +165,11 @@ public class BasicProfilerState implements App {
         root.setCullHint(enabled ? CullHint.Inherit : CullHint.Always);
     }
 
+    /**
+     * Tests whether this is enabled.
+     *
+     * @return true if enabled
+     */
     public boolean isEnabled() {
         return enabled;
     }
@@ -175,6 +191,11 @@ public class BasicProfilerState implements App {
         }
     }
 
+    /**
+     * Returns the graph scale.
+     *
+     * @return graph scale
+     */
     public float getGraphScale() {
         return scale;
     }
@@ -191,10 +212,18 @@ public class BasicProfilerState implements App {
         refreshBackground();
     }
 
+    /**
+     * Returns the number of frames tracked.
+     *
+     * @return frame count
+     */
     public int getFrameCount() {
         return profiler.getFrameCount();
     }
 
+    /**
+     * Rebuilds the background behind the chart.
+     */
     protected void refreshBackground() {
         if (backgroundMesh == null) {
             return;

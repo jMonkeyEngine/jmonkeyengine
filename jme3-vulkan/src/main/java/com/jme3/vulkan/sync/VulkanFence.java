@@ -20,10 +20,21 @@ public class VulkanFence implements Fence {
     private final long object;
     private ResourceLifecycle lifecycle;
 
+    /**
+     * Creates an unsignaled fence.
+     *
+     * @param device logical device
+     */
     public VulkanFence(LogicalDevice<?> device) {
         this(device, false);
     }
 
+    /**
+     * Creates a fence.
+     *
+     * @param device logical device
+     * @param signal true to create the fence signaled
+     */
     public VulkanFence(LogicalDevice<?> device, boolean signal) {
         this.device = device;
         try (MemoryStack stack = MemoryStack.stackPush()) {

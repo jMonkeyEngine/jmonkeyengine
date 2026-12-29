@@ -55,6 +55,8 @@ public interface TimelineSemaphore extends Semaphore, Destructable {
     interface SignalEvent extends Semaphore {
 
         /**
+         * Returns the semaphore.
+         *
          * @return semaphore this event is a payload of
          */
         TimelineSemaphore getSemaphore();

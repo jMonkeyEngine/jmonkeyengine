@@ -34,11 +34,24 @@ public class BufferStream {
     private final Collection<StreamingPage> pages = new ConcurrentLinkedQueue<>();
     private final int pageByteSize;
 
+    /**
+     * Creates a stream.
+     *
+     * @param allocator allocator of the streaming pages
+     * @param pageByteSize smallest size of each streaming page, in bytes
+     */
     public BufferStream(MemoryAllocator allocator, int pageByteSize) {
         this.allocator = allocator;
         this.pageByteSize = pageByteSize;
     }
 
+    /**
+     * Streams the regions of a data buffer its tracker marks to a device buffer.
+     *
+     * @param cmd command buffer to record the copy to
+     * @param local buffer to stream from
+     * @param remote buffer to stream to
+     */
     public void streamToRemote(CommandBuffer cmd, DataBuffer local, GpuBuffer remote) {
         streamToRemote(cmd, local.getBytes(), remote, local.getTracker());
     }
@@ -49,6 +62,8 @@ public class BufferStream {
      *
      * @param local buffer to stream from
      * @param remote vulkan buffer to stream to (must be created with the {@link GpuBuffer.Role#TransferDst} flag set)
+     * @param cmd command buffer to record the copy to
+     * @param regions regions of {@code local} to stream
      * @throws IllegalArgumentException if {@code remote} to not a transfer destination
      * @throws IllegalStateException if {@code regions} gives a region not fully within {@code src}
      */
@@ -77,10 +92,26 @@ public class BufferStream {
         cmd.addListener(partition);
     }
 
+    /**
+     * Streams a device buffer to a local buffer once the commands complete.
+     *
+     * @param cmd command buffer to record the copy to
+     * @param remote buffer to stream from
+     * @param local buffer to stream to
+     */
     public void streamFromRemoteAsync(CommandBuffer cmd, GpuBuffer remote, ByteBuffer local) {
         streamFromRemoteAsync(cmd, remote, local, null);
     }
 
+    /**
+     * Streams a device buffer to a local buffer once the commands complete.
+     *
+     * @param cmd command buffer to record the copy to
+     * @param remote buffer to stream from, a transfer source
+     * @param local buffer to stream to
+     * @param callback run once the data is copied, or null
+     * @throws IllegalArgumentException if {@code remote} is not a transfer source
+     */
     public void streamFromRemoteAsync(CommandBuffer cmd, GpuBuffer remote, ByteBuffer local, Runnable callback) {
         if (!remote.getRoles().contains(GpuBuffer.Role.TransferSrc)) {
             throw new IllegalArgumentException("Cannot stream from " + remote + ": not a transfer source.");

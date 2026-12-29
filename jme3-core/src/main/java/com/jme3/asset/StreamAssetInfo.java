@@ -43,6 +43,13 @@ public class StreamAssetInfo extends AssetInfo {
     private boolean alreadyOpened;
     private final InputStream inputStream;
     
+    /**
+     * Creates asset info reading from a stream.
+     *
+     * @param assetManager asset manager loading the asset
+     * @param assetKey key of the asset
+     * @param inputStream stream holding the asset
+     */
     public StreamAssetInfo(AssetManager assetManager, AssetKey<?> assetKey, InputStream inputStream) {
         super(assetManager, assetKey);
         this.inputStream = inputStream;

@@ -5,6 +5,15 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * Cache whose entries expire a fixed time after they were last put or accessed.
+ *
+ * <p>Expired entries are evicted inline, during later calls on the cache, rather than by a
+ * background thread. Values implementing {@link Freeable} are notified when evicted.
+ *
+ * @param <K> key type
+ * @param <E> element type
+ */
 @Deprecated
 public class InlineTimedCache<K, E> implements Cache<K, E> {
 
@@ -12,19 +21,46 @@ public class InlineTimedCache<K, E> implements Cache<K, E> {
     private final Queue<Entry<K, E>> evictionQueue = new ArrayDeque<>();
     private long duration;
 
+    /**
+     * Creates a cache backed by a hash map.
+     *
+     * @param durationMillis time in milliseconds an entry lives after its last access
+     */
     public InlineTimedCache(long durationMillis) {
         this(new HashMap<>(), durationMillis);
     }
 
+    /**
+     * Creates a cache backed by a map.
+     *
+     * @param entryMap backing map
+     * @param durationMillis time in milliseconds an entry lives after its last access
+     */
     protected InlineTimedCache(Map<K, Entry<K, E>> entryMap, long durationMillis) {
         this.entries = entryMap;
         this.duration = durationMillis;
     }
 
+    /**
+     * Creates a cache that compares keys by identity.
+     *
+     * @param durationMillis time in milliseconds an entry lives after its last access
+     * @param <K> key type
+     * @param <E> element type
+     * @return new cache
+     */
     public static <K, E> InlineTimedCache<K, E> identity(long durationMillis) {
         return new InlineTimedCache<>(new IdentityHashMap<>(), durationMillis);
     }
 
+    /**
+     * Creates a cache backed by a concurrent map.
+     *
+     * @param durationMillis time in milliseconds an entry lives after its last access
+     * @param <K> key type
+     * @param <E> element type
+     * @return new cache
+     */
     public static <K, E> InlineTimedCache<K, E> concurrent(long durationMillis) {
         return new InlineTimedCache<>(new ConcurrentHashMap<>(), durationMillis);
     }
@@ -184,6 +220,12 @@ public class InlineTimedCache<K, E> implements Cache<K, E> {
         return duration;
     }
 
+    /**
+     * Entry of the cache with its eviction time.
+     *
+     * @param <K> key type
+     * @param <E> element type
+     */
     protected static class Entry <K, E> implements Map.Entry<K, E> {
 
         private final K key;
@@ -192,20 +234,43 @@ public class InlineTimedCache<K, E> implements Cache<K, E> {
         private int duplicated = 0;
         private boolean dead = false;
 
+        /**
+         * Creates an entry.
+         *
+         * @param key key
+         * @param value value
+         * @param duration time in milliseconds until it expires
+         */
         protected Entry(K key, E value, long duration) {
             this.key = key;
             this.value = value;
             this.evictionTime = System.currentTimeMillis() + duration;
         }
 
+        /**
+         * Resets the expiry time.
+         *
+         * @param duration time in milliseconds until it expires
+         */
         public void refresh(long duration) {
             evictionTime = System.currentTimeMillis() + duration;
         }
 
+        /**
+         * Tests whether the entry is due to leave the eviction queue.
+         *
+         * @param time current time in milliseconds
+         * @return true if expired, dead, or queued more than once
+         */
         public boolean expired(long time) {
             return time >= evictionTime || duplicated > 0 || dead;
         }
 
+        /**
+         * Evicts the entry, notifying a {@link Freeable} value the first time.
+         *
+         * @param cache cache evicting it
+         */
         public void evict(InlineTimedCache<?, ?> cache) {
             if (!dead && value instanceof Freeable) {
                 ((Freeable)value).onCacheEviction(cache, key);

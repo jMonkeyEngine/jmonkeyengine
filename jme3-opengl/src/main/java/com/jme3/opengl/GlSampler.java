@@ -79,6 +79,8 @@ public class GlSampler implements Sampler {
     }
 
     /**
+     * Returns the OpenGL sampler object.
+     *
      * @return the sampler object, or 0 if the engine does not use them
      */
     public int getObject() {
@@ -86,6 +88,8 @@ public class GlSampler implements Sampler {
     }
 
     /**
+     * Returns the sampler state.
+     *
      * @return immutable copy of the state of the sampler
      */
     public State getState() {
@@ -185,6 +189,8 @@ public class GlSampler implements Sampler {
         }
 
         /**
+         * Returns the state of a sampler.
+         *
          * @param s any sampler
          * @return copy of its current state
          */

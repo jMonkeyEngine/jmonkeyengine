@@ -1620,6 +1620,8 @@ public final class Quaternion implements Savable, Cloneable, java.io.Serializabl
     }
 
     /**
+     * Returns a quaternion rotating in the opposite direction.
+     *
      * @return A new quaternion that describes a rotation that would point you
      *         in the exact opposite direction of this Quaternion.
      */
@@ -1698,6 +1700,12 @@ public final class Quaternion implements Savable, Cloneable, java.io.Serializabl
                 && !Float.isInfinite(quaternion.w);
     }
 
+    /**
+     * Returns {@code store}, or a new quaternion if it is null.
+     *
+     * @param store quaternion to return, or null
+     * @return {@code store} or a new quaternion
+     */
     public static Quaternion storage(Quaternion store) {
         return store != null ? store : new Quaternion();
     }
@@ -1732,11 +1740,11 @@ public final class Quaternion implements Savable, Cloneable, java.io.Serializabl
     /**
      * Multiplies quaternion {@code i1} by {@code q} to produce quaternion {@code i2}.
      *
-     * @param d1
-     * @param i1
-     * @param d2
-     * @param i2
-     * @param q
+     * @param d1 input quaternion data array
+     * @param i1 input quaternion index
+     * @param d2 output quaternion data array
+     * @param i2 output quaternion index
+     * @param q quaternion to multiply by
      */
     public static void multQuat(float[] d1, int i1, float[] d2, int i2, Quaternion q) {
         float x  = d1[i1];
@@ -1827,6 +1835,13 @@ public final class Quaternion implements Savable, Cloneable, java.io.Serializabl
         return store;
     }
 
+    /**
+     * Writes a quaternion into an array as x, y, z, w.
+     *
+     * @param d data array
+     * @param i index of the first component
+     * @param quat quaternion to write
+     */
     public static void inject(float[] d, int i, Quaternion quat) {
         d[i] = quat.getX();
         d[i + 1] = quat.getY();
@@ -1834,6 +1849,14 @@ public final class Quaternion implements Savable, Cloneable, java.io.Serializabl
         d[i + 3] = quat.getW();
     }
 
+    /**
+     * Reads a quaternion from an array of x, y, z, w.
+     *
+     * @param d data array
+     * @param i index of the first component
+     * @param store quaternion to store the result in, or null for a new one
+     * @return the quaternion read
+     */
     public static Quaternion extract(float[] d, int i, Quaternion store) {
         return Quaternion.storage(store).set(d[i], d[i + 1], d[i + 2], d[i + 3]);
     }

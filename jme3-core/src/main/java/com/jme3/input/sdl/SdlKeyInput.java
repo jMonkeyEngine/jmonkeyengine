@@ -60,6 +60,11 @@ public class SdlKeyInput implements KeyInput, SdlEventListener {
     private RawInputListener listener;
     private boolean initialized;
 
+    /**
+     * Creates key input for a window.
+     *
+     * @param context window
+     */
     public SdlKeyInput(final SdlWindow context) {
         this.context = context;
     }
@@ -73,6 +78,9 @@ public class SdlKeyInput implements KeyInput, SdlEventListener {
         LOGGER.fine("SDL keyboard created.");
     }
 
+    /**
+     * Resets the input state after the window context changes.
+     */
     public void resetContext() {
         if (!context.isRenderable()) {
             return;
@@ -107,6 +115,11 @@ public class SdlKeyInput implements KeyInput, SdlEventListener {
         return SDL_GetScancodeName(sdlScancode);
     }
 
+    /**
+     * Returns the key count.
+     *
+     * @return key count
+     */
     public int getKeyCount() {
         return SDL_SCANCODE_COUNT;
     }

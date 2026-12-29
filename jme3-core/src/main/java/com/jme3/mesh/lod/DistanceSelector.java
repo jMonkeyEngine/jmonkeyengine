@@ -14,6 +14,8 @@ public class DistanceSelector implements LodSelector {
     private final float[] maxDistances;
 
     /**
+     * Creates a selector choosing LODs by camera distance.
+     *
      * @param maxDistances maximum distance of each LOD, from LOD 0 on, not decreasing; e.g.
      *                     {@code 20f, 50f, 100f} draws LOD 0 within 20 units of the camera.
      *                     LODs past the last value are used at any distance, and any distance

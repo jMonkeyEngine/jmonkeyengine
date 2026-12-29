@@ -44,6 +44,13 @@ public interface AppRunner extends Executor {
      */
     void removeApp(App client);
 
+    /**
+     * Removes the app of a type.
+     *
+     * @param type class of the app
+     * @param <T> type of the app
+     * @return removed app, or null
+     */
     default <T extends App> T removeApp(Class<T> type) {
         T app = getApp(type);
         removeApp(app);
@@ -132,6 +139,11 @@ public interface AppRunner extends Executor {
      */
     SystemTimer getTimer();
 
+    /**
+     * Returns the time per frame.
+     *
+     * @return time in seconds
+     */
     default float tpf() {
         return getTimer().getTimePerFrame();
     }

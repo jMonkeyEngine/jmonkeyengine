@@ -40,9 +40,14 @@ import com.jme3.util.destruction.ResourceLifecycle;
 
 import java.io.IOException;
 
+/**
+ * Filter applied to an audio source, such as a low pass filter.
+ */
 public abstract class AudioFilter implements Destructable, Savable {
 
+    /** Native id, or -1 if no native filter exists. */
     protected int id = -1;
+    /** True if the native filter needs updating. */
     protected boolean updateNeeded = true;
     private final Handle handle = new Handle();
     // the destroyer must not reference this, or the leak backstop could never see it
@@ -65,6 +70,9 @@ public abstract class AudioFilter implements Destructable, Savable {
 
     }
 
+    /**
+     * Creates an audio filter.
+     */
     public AudioFilter() {
         super();
     }
@@ -86,6 +94,8 @@ public abstract class AudioFilter implements Destructable, Savable {
     }
 
     /**
+     * Returns the native id.
+     *
      * @return the native id, or -1 if no native filter is created yet
      */
     public int getId() {
@@ -116,6 +126,8 @@ public abstract class AudioFilter implements Destructable, Savable {
     }
 
     /**
+     * Tests whether the native filter needs updating.
+     *
      * @return true if the native filter needs to be updated from this filter
      */
     public boolean isUpdateNeeded() {
@@ -134,6 +146,9 @@ public abstract class AudioFilter implements Destructable, Savable {
 
     /**
      * Called internally by com.jme3.util.clone.Cloner. Do not call directly.
+     *
+     * @param cloner cloner doing the cloning
+     * @param original filter this was cloned from
      */
     public void cloneFields(Cloner cloner, Object original) {
         // no-op

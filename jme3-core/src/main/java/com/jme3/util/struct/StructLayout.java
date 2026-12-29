@@ -7,13 +7,28 @@ import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Layout rules of structs: alignment and size of structs, array elements and field types.
+ *
+ * @deprecated superseded by {@link Std140Struct}, {@link Std430Struct} and {@link OptimalStruct}
+ */
 @Deprecated
 public abstract class StructLayout {
 
+    /**
+     * Names of the built-in layouts.
+     *
+     * @deprecated superseded by the struct classes
+     */
     @Deprecated
     public enum Type {
 
-        std140, std430, optimal
+        /** GLSL std140 layout. */
+        std140,
+        /** GLSL std430 layout. */
+        std430,
+        /** Tightly packed layout. */
+        optimal
 
     }
     
@@ -26,6 +41,7 @@ public abstract class StructLayout {
     // declared before the layouts below, whose constructors register them here
     private static final Map<String, StructLayout> layouts = new HashMap<>();
 
+    /** GLSL std140 layout. */
     public static final StructLayout std140 = new StructLayout("std140") {
         @Override
         public int getStructAlignment(int minAlignment) {
@@ -44,6 +60,7 @@ public abstract class StructLayout {
             return FastMath.toMultipleOfPow2(minSize, VEC4_WIDTH);
         }
     };
+    /** GLSL std430 layout. */
     public static final StructLayout std430 = new StructLayout("std430") {
         @Override
         public int getStructAlignment(int minAlignment) {
@@ -62,6 +79,7 @@ public abstract class StructLayout {
             return FastMath.toMultipleOfPow2(minSize, elementAlignment);
         }
     };
+    /** Tightly packed layout. */
     public static final StructLayout optimal = new StructLayout("optimal") {
         @Override
         public int getStructAlignment(int minAlignment) {
@@ -94,6 +112,12 @@ public abstract class StructLayout {
         }
     }
     
+    /**
+     * Finds a layout by identifier.
+     *
+     * @param identifier layout identifier
+     * @return layout, or null
+     */
     public static StructLayout getLayoutByIdentifier(String identifier) {
         return layouts.get(identifier);
     }
@@ -294,6 +318,11 @@ public abstract class StructLayout {
     private final String identifier;
     private final Map<Class, FieldDescription> fields = new HashMap<>();
 
+    /**
+     * Creates and registers a layout.
+     *
+     * @param identifier layout identifier
+     */
     public StructLayout(String identifier) {
         this.identifier = identifier;
         if (layouts.put(identifier, this) != null) {
@@ -301,10 +330,22 @@ public abstract class StructLayout {
         }
     }
     
+    /**
+     * Returns the identifier.
+     *
+     * @return identifier
+     */
     public String getIdentifier() {
         return identifier;
     }
 
+    /**
+     * Adds the description of field types.
+     *
+     * @param desc field description
+     * @param types classes described
+     * @throws IllegalArgumentException if a class is already described
+     */
     public void addFieldDescription(FieldDescription desc, Class... types) {
         for (Class t : types) {
             if (fields.putIfAbsent(t, desc) != null) {
@@ -313,14 +354,47 @@ public abstract class StructLayout {
         }
     }
 
+    /**
+     * Returns the alignment of a struct.
+     *
+     * @param minAlignment largest alignment of its fields
+     * @return struct alignment
+     */
     public abstract int getStructAlignment(int minAlignment);
 
+    /**
+     * Returns the size of a struct.
+     *
+     * @param alignment struct alignment
+     * @param minSize size of its fields
+     * @return struct size
+     */
     public abstract int getStructSize(int alignment, int minSize);
 
+    /**
+     * Returns the alignment of array elements.
+     *
+     * @param minAlignment alignment of the element type
+     * @return element alignment
+     */
     public abstract int getArrayElementAlignment(int minAlignment);
 
+    /**
+     * Returns the size of array elements.
+     *
+     * @param elementAlignment element alignment
+     * @param minSize size of the element type
+     * @return element size
+     */
     public abstract int getArrayElementSize(int elementAlignment, int minSize);
 
+    /**
+     * Returns the description of a field type.
+     *
+     * @param <T> value type
+     * @param type field class
+     * @return field description, or null
+     */
     @SuppressWarnings("unchecked")
     public <T> FieldDescription<T> getFieldDescription(Class type) {
         return fields.get(type);
@@ -423,10 +497,21 @@ public abstract class StructLayout {
 
     }
 
+    /**
+     * Description of an object field type with a fixed size and alignment.
+     *
+     * @param <T> value type
+     */
     public static abstract class ObjectDesc <T> implements FieldDescription<T> {
 
         private final int size, alignment;
 
+        /**
+         * Creates an object desc.
+         *
+         * @param size size in bytes
+         * @param alignment alignment in bytes
+         */
         public ObjectDesc(int size, int alignment) {
             this.size = size;
             this.alignment = alignment;

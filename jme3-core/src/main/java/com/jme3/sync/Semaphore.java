@@ -7,6 +7,8 @@ package com.jme3.sync;
 public interface Semaphore {
 
     /**
+     * Returns the native handle.
+     *
      * @return native semaphore handle
      */
     long getSemaphoreObject();

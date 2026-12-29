@@ -37,6 +37,9 @@ package com.jme3.input.event;
  */
 public class TouchEvent extends InputEvent {
 
+    /**
+     * Kinds of touch event.
+     */
     public enum Type {
 
         /**
@@ -60,9 +63,13 @@ public class TouchEvent extends InputEvent {
          */
         KEY_UP,
         // Single finger gestures
+        /** Fling gesture. */
         FLING,
+        /** Tap gesture. */
         TAP,
+        /** Double tap gesture. */
         DOUBLETAP,
+        /** Long press gesture. */
         LONGPRESSED,
         /**
          * Finger started hovering over the screen without touching
@@ -102,7 +109,9 @@ public class TouchEvent extends InputEvent {
          */
         SHOWPRESS,
         // Others
+        /** Touch outside the window. */
         OUTSIDE,
+        /** No event. */
         IDLE,
         /**
          * Virtual keyboard or hardware key event up, fields: keyCode, characters
@@ -126,18 +135,44 @@ public class TouchEvent extends InputEvent {
     private float deltaScaleSpan;
     private boolean scaleSpanInProgress;
 
+    /**
+     * Creates an idle event.
+     */
     public TouchEvent() {
         set(Type.IDLE, 0f, 0f, 0f, 0f);
     }
 
+    /**
+     * Creates an event.
+     *
+     * @param type event type
+     * @param x x position
+     * @param y y position
+     * @param deltax change in x
+     * @param deltay change in y
+     */
     public TouchEvent(Type type, float x, float y, float deltax, float deltay) {
         set(type, x, y, deltax, deltay);
     }
 
+    /**
+     * Resets the event to a type, at the origin.
+     *
+     * @param type event type
+     */
     public void set(Type type) {
         set(type, 0f, 0f, 0f, 0f);
     }
 
+    /**
+     * Sets the event.
+     *
+     * @param type event type
+     * @param x x position
+     * @param y y position
+     * @param deltax change in x
+     * @param deltay change in y
+     */
     public void set(Type type, float x, float y, float deltax, float deltay) {
         this.type = type;
         this.posX = x;
@@ -164,85 +199,185 @@ public class TouchEvent extends InputEvent {
         return type;
     }
 
+    /**
+     * Returns {@code x}.
+     *
+     * @return x
+     */
     public float getX() {
         return posX;
     }
 
+    /**
+     * Returns {@code y}.
+     *
+     * @return y
+     */
     public float getY() {
         return posY;
     }
 
+    /**
+     * Returns the delta x.
+     *
+     * @return delta x
+     */
     public float getDeltaX() {
         return deltaX;
     }
 
+    /**
+     * Returns the delta y.
+     *
+     * @return delta y
+     */
     public float getDeltaY() {
         return deltaY;
     }
     
+    /**
+     * Returns the pressure.
+     *
+     * @return pressure
+     */
     public float getPressure() 
     {
         return pressure;
     }
     
+    /**
+     * Sets the pressure.
+     *
+     * @param pressure pressure
+     */
     public void setPressure(float pressure) 
     {
         this.pressure = pressure;
     }
     
+    /**
+     * Returns the pointer ID.
+     *
+     * @return pointer ID
+     */
     public int getPointerId() 
     {
         return pointerId;
     }
 
+    /**
+     * Sets the pointer ID.
+     *
+     * @param pointerId pointer ID
+     */
     public void setPointerId(int pointerId) {
         this.pointerId = pointerId;
     }
 
+    /**
+     * Returns the key code.
+     *
+     * @return key code
+     */
     public int getKeyCode() {
         return keyCode;
     }
 
+    /**
+     * Sets the key code.
+     *
+     * @param keyCode key code
+     */
     public void setKeyCode(int keyCode) {
         this.keyCode = keyCode;
     }
 
+    /**
+     * Returns the characters.
+     *
+     * @return characters
+     */
     public String getCharacters() {
         return characters;
     }
 
+    /**
+     * Sets the characters.
+     *
+     * @param characters characters
+     */
     public void setCharacters(String characters) {
         this.characters = characters;
     }
 
+    /**
+     * Returns the scale factor.
+     *
+     * @return scale factor
+     */
     public float getScaleFactor() {
         return scaleFactor;
     }
 
+    /**
+     * Sets the scale factor.
+     *
+     * @param scaleFactor scale factor
+     */
     public void setScaleFactor(float scaleFactor) {
         this.scaleFactor = scaleFactor;
     }
 
+    /**
+     * Returns the scale span.
+     *
+     * @return scale span
+     */
     public float getScaleSpan() {
         return scaleSpan;
     }
 
+    /**
+     * Sets the scale span.
+     *
+     * @param scaleSpan scale span
+     */
     public void setScaleSpan(float scaleSpan) {
         this.scaleSpan = scaleSpan;
     }
     
+    /**
+     * Returns the delta scale span.
+     *
+     * @return delta scale span
+     */
     public float getDeltaScaleSpan() {
         return deltaScaleSpan;
     }
     
+    /**
+     * Sets the delta scale span.
+     *
+     * @param deltaScaleSpan delta scale span
+     */
     public void setDeltaScaleSpan(float deltaScaleSpan) {
         this.deltaScaleSpan = deltaScaleSpan;
     }
     
+    /**
+     * Returns the scale span in progress flag.
+     *
+     * @return scale span in progress flag
+     */
     public boolean isScaleSpanInProgress() {
         return scaleSpanInProgress;
     }
     
+    /**
+     * Sets the scale span in progress.
+     *
+     * @param scaleSpanInProgress scale span in progress
+     */
     public void setScaleSpanInProgress(boolean scaleSpanInProgress) {
         this.scaleSpanInProgress = scaleSpanInProgress;
     }

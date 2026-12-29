@@ -12,6 +12,11 @@ import com.jme3.util.Flag;
  */
 public class ColorWriteMask extends Property<Flag<ColorComponent>> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public ColorWriteMask(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }

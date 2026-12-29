@@ -26,6 +26,8 @@ public class VulkanWebpImageLoader extends WebpImageLoader<GpuImage> {
     private final ImageUploader uploader;
 
     /**
+     * Creates a loader.
+     *
      * @param allocator allocates the images and the staging memory to upload them through
      */
     public VulkanWebpImageLoader(MemoryAllocator allocator) {

@@ -40,6 +40,12 @@ import java.util.Comparator;
  */
 public class SortUtil {
 
+    /**
+     * Gnome sort: sorts an array in place by swapping out-of-order neighbors.
+     *
+     * @param a array to sort
+     * @param comp comparator
+     */
     @SuppressWarnings("unchecked")
     public static void gsort(Object[] a, Comparator comp) {
         int pos = 1;
@@ -120,6 +126,11 @@ public class SortUtil {
         System.out.println("ASort " + (dt/1000000.0) + " ms");
     }
 
+    /**
+     * Tests the sorting methods.
+     *
+     * @param args unused
+     */
     public static void main(String[] args) {
         Comparator<Float> ic = new Comparator<Float>() {
 
@@ -214,6 +225,14 @@ public class SortUtil {
         }
     }
 
+    /**
+     * Quick sort of part of an int array.
+     *
+     * @param a array to sort
+     * @param lo0 first index to sort
+     * @param hi0 last index to sort
+     * @param comp comparator of the values
+     */
     @SuppressWarnings("unchecked")
     public static void qsort(int[] a, int lo0, int hi0, Comparator comp) {
         // bail out if we're already done

@@ -50,6 +50,9 @@ public class AudioBuffer extends AudioData {
      */
     protected ByteBuffer audioData;
 
+    /**
+     * Creates an audio buffer.
+     */
     public AudioBuffer() {
         super();
     }
@@ -96,6 +99,8 @@ public class AudioBuffer extends AudioData {
     }
 
     /**
+     * Returns the audio data.
+     *
      * @return The buffered audio data.
      */
     public ByteBuffer getData() {

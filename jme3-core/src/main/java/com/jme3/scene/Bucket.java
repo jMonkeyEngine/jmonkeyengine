@@ -7,10 +7,23 @@ import com.jme3.material.ShadingTechnique;
 
 import java.util.List;
 
+/**
+ * Renders a section of a {@link RenderList} with a list of shading techniques, in an order of its
+ * own.
+ */
 public interface Bucket {
 
+    /**
+     * Renders the available nodes.
+     *
+     * @param cmd command buffer to record to
+     * @param vp viewport being rendered
+     * @param available nodes to render
+     * @param techniques techniques that may render the nodes, in order of preference
+     */
     void render(CommandBuffer cmd, ViewPort vp, RenderList.Section available, List<ShadingTechnique> techniques);
 
+    /** Sorts nodes front to back, then lets each technique take and render the nodes it selects. */
     Bucket OPAQUE = (cmd, vp, available, techniques) -> {
         Vector3f vec1 = new Vector3f();
         Vector3f vec2 = new Vector3f();
@@ -28,6 +41,10 @@ public interface Bucket {
         }
     };
 
+    /**
+     * Sorts nodes back to front, and renders them one at a time, each with the first technique that
+     * selects it.
+     */
     Bucket TRANSPARENT = (cmd, vp, available, techniques) -> {
         Vector3f vec1 = new Vector3f();
         Vector3f vec2 = new Vector3f();

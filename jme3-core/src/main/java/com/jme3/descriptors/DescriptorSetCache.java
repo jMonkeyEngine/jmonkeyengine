@@ -12,7 +12,7 @@ import java.util.*;
  * A technique assigns a node's values directly to the node's {@link #get(Object) current set}. Assigning
  * values only touches CPU-side state, so this is allowed even while the device is reading the set;
  * only {@link DescriptorSet#update() writing} them to the device is restricted, and that is left to
- * {@link #bind(Object)}. When the current set may still be read by a frame in flight and
+ * {@link #update(Object)}. When the current set may still be read by a frame in flight and
  * {@link DescriptorSet#updateNeeded()} reports its descriptors would change, its resources are
  * transferred to another set, which becomes the node's current set, and the old one is kept aside
  * until the device is done with it. A node whose descriptors change every frame therefore cycles
@@ -37,6 +37,8 @@ public class DescriptorSetCache <K> {
     private final Queue<DescriptorSet> free = new ArrayDeque<>();
 
     /**
+     * Creates a cache.
+     *
      * @param pool pool to allocate sets from
      * @param layout layout of every set
      * @param frames frame tracker, advanced once per frame after the upcoming slot's fence is waited on
@@ -50,7 +52,7 @@ public class DescriptorSetCache <K> {
     /**
      * Gets {@code key}'s current set, acquiring one if {@code key} has none. Resources may be
      * {@link DescriptorSet#set assigned} to the returned set at any time, but it may be in use by
-     * the device, so it must not be {@link DescriptorSet#update() updated} directly; {@link #bind(Object)}
+     * the device, so it must not be {@link DescriptorSet#update() updated} directly; {@link #update(Object)}
      * does that. A newly acquired set may hold another key's resources, so every binding the
      * technique relies on should be assigned.
      *
@@ -138,14 +140,30 @@ public class DescriptorSetCache <K> {
         }
     }
 
+    /**
+     * Tests whether a key has a set.
+     *
+     * @param key key
+     * @return true if cached
+     */
     public boolean contains(K key) {
         return entries.containsKey(key);
     }
 
+    /**
+     * Returns the layout.
+     *
+     * @return layout
+     */
     public DescriptorSetLayout getLayout() {
         return layout;
     }
 
+    /**
+     * Returns the pool.
+     *
+     * @return pool
+     */
     public DescriptorPool getPool() {
         return pool;
     }

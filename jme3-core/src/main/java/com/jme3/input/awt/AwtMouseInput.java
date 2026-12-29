@@ -60,6 +60,7 @@ import javax.swing.SwingUtilities;
  */
 public class AwtMouseInput implements MouseInput, MouseListener, MouseWheelListener, MouseMotionListener {
 
+    /** Factor applied to AWT mouse wheel rotations. */
     public static int WHEEL_AMP = 40;   // arbitrary...  Java's mouse wheel seems to report something a lot lower than lwjgl's
 
     private static final Logger logger = Logger.getLogger(AwtMouseInput.class.getName());
@@ -90,6 +91,9 @@ public class AwtMouseInput implements MouseInput, MouseListener, MouseWheelListe
     private boolean cursorMoved;
     private int eventsSinceRecenter;
 
+    /**
+     * Creates an AWT mouse input.
+     */
     public AwtMouseInput() {
         location = new Point();
         centerLocation = new Point();
@@ -104,6 +108,11 @@ public class AwtMouseInput implements MouseInput, MouseListener, MouseWheelListe
         }
     }
 
+    /**
+     * Sets the AWT component to read mouse events from.
+     *
+     * @param comp component
+     */
     public void setInputSource(Component comp) {
         if (component != null) {
             component.removeMouseListener(this);

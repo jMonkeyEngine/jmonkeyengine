@@ -46,6 +46,10 @@ public class GlDescriptorSet extends AbstractDescriptorSet {
     }
 
     /**
+     * Returns the value of a descriptor.
+     *
+     * @param binding binding index
+     * @param element array element of the binding
      * @return value descriptor {@code element} of {@code binding} was last updated to
      */
     public Object getValue(int binding, int element) {
@@ -54,6 +58,10 @@ public class GlDescriptorSet extends AbstractDescriptorSet {
     }
 
     /**
+     * Returns the artifact of a descriptor.
+     *
+     * @param binding binding index
+     * @param element array element of the binding
      * @return artifact descriptor {@code element} of {@code binding} was last updated to
      */
     public Object getArtifact(int binding, int element) {
@@ -62,6 +70,8 @@ public class GlDescriptorSet extends AbstractDescriptorSet {
     }
 
     /**
+     * Returns the version of the set's contents.
+     *
      * @return number that changes with every update writing descriptors
      */
     public int getVersion() {

@@ -1,16 +1,20 @@
 package com.jme3.util.collections;
 
+/**
+ * Stable merge sort of int arrays with a custom comparator, using the powersort run-merging policy.
+ */
 public class PowerSort {
 
     private static final int MIN_MERGE = 32;
     private static final int MAX_RUNS = 64;
 
     /**
+     * Sorts a range of an array.
      *
-     * @param array
+     * @param array array to sort
      * @param fromIndex first element to sort
      * @param toIndex index after the last element to sort
-     * @param comparator
+     * @param comparator order of the elements
      */
     public static void sort(int[] array, int fromIndex, int toIndex, IntComparator comparator) {
         sort(array, fromIndex, toIndex, comparator, null);
@@ -22,6 +26,10 @@ public class PowerSort {
      *
      * @param scratch working memory of at least {@link #scratchLength(int) scratchLength(toIndex - fromIndex)}
      *                elements, or null to allocate it if needed. Its contents are overwritten.
+     * @param array array to sort
+     * @param fromIndex first element to sort
+     * @param toIndex index after the last element to sort
+     * @param comparator order of the elements
      * @throws IllegalArgumentException if {@code scratch} is too short
      */
     public static void sort(int[] array, int fromIndex, int toIndex, IntComparator comparator, int[] scratch) {

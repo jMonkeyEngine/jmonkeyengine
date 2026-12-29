@@ -37,6 +37,12 @@ public interface SdlWindow {
      */
     JoyInput getJoyInput();
 
+    /**
+     * Returns the window's content scale.
+     *
+     * @param store vector to store the result in, or null for a new one
+     * @return the scale
+     */
     Vector2f getWindowContentScale(Vector2f store);
 
     /**
@@ -51,8 +57,18 @@ public interface SdlWindow {
         return getWindowContentScale(store);
     }
 
+    /**
+     * Registers a window size listener.
+     *
+     * @param listener listener
+     */
     void registerWindowSizeListener(WindowSizeListener listener);
 
+    /**
+     * Removes a window size listener.
+     *
+     * @param listener listener
+     */
     void removeWindowSizeListener(WindowSizeListener listener);
 
     /**

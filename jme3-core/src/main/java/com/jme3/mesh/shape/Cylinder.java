@@ -150,6 +150,18 @@ public class Cylinder extends BasicMesh {
         this(allocator, axisSamples, radialSamples, radius, radius, height, closed, inverted);
     }
 
+    /**
+     * Creates a cylinder whose ends may have different radii.
+     *
+     * @param allocator allocates the cylinder's buffers
+     * @param axisSamples number of samples along the axis
+     * @param radialSamples number of samples around the axis
+     * @param radius radius of the first end
+     * @param radius2 radius of the second end
+     * @param height height
+     * @param closed true to add end caps
+     * @param inverted true to face the inside
+     */
     public Cylinder(MemoryAllocator allocator, int axisSamples, int radialSamples,
             float radius, float radius2, float height, boolean closed, boolean inverted) {
         this.allocator = allocator;
@@ -159,6 +171,8 @@ public class Cylinder extends BasicMesh {
     }
 
     /**
+     * Returns the number of samples along the axis.
+     *
      * @return the number of samples along the cylinder axis
      */
     public int getAxisSamples() {
@@ -166,6 +180,8 @@ public class Cylinder extends BasicMesh {
     }
 
     /**
+     * Returns the height.
+     *
      * @return Returns the height.
      */
     public float getHeight() {
@@ -173,6 +189,8 @@ public class Cylinder extends BasicMesh {
     }
 
     /**
+     * Returns the number of samples around the axis.
+     *
      * @return number of samples around cylinder
      */
     public int getRadialSamples() {
@@ -180,17 +198,26 @@ public class Cylinder extends BasicMesh {
     }
 
     /**
+     * Returns the radius.
+     *
      * @return Returns the radius.
      */
     public float getRadius() {
         return radius;
     }
 
+    /**
+     * Returns the radius2.
+     *
+     * @return radius2
+     */
     public float getRadius2() {
         return radius2;
     }
 
     /**
+     * Tests whether the ends are capped.
+     *
      * @return true if end caps are used.
      */
     public boolean isClosed() {
@@ -198,6 +225,8 @@ public class Cylinder extends BasicMesh {
     }
 
     /**
+     * Tests whether the cylinder faces the inside.
+     *
      * @return true if normals and uvs are created for interior use
      */
     public boolean isInverted() {

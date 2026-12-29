@@ -6,6 +6,10 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector3f;
 
+/**
+ * Camera for rendering a GUI with an orthographic projection, where one unit is one pixel and (0,
+ * 0) is the bottom left corner.
+ */
 public class GuiCamera extends ExtensionCamera {
 
     private final float width, height;
@@ -14,12 +18,25 @@ public class GuiCamera extends ExtensionCamera {
     private boolean orthoChanged = true;
     private boolean boundChanged = true;
 
+    /**
+     * Creates a GUI camera over a new base camera.
+     *
+     * @param width screen width in pixels
+     * @param height screen height in pixels
+     */
     public GuiCamera(float width, float height) {
         super();
         this.width = width;
         this.height = height;
     }
 
+    /**
+     * Creates a GUI camera.
+     *
+     * @param base camera to extend
+     * @param width screen width in pixels
+     * @param height screen height in pixels
+     */
     public GuiCamera(Camera base, float width, float height) {
         super(base);
         this.width = width;
@@ -73,6 +90,9 @@ public class GuiCamera extends ExtensionCamera {
         return FastMath.clamp((x - min) / (max - min), 0, 1);
     }
 
+    /**
+     * Recomputes the orthographic matrix if it is out of date.
+     */
     public void updateOrtho() {
         if (!orthoChanged) return;
         orthoMatrix.loadIdentity();
@@ -81,6 +101,9 @@ public class GuiCamera extends ExtensionCamera {
         orthoChanged = false;
     }
 
+    /**
+     * Recomputes the bounds of the screen if they are out of date.
+     */
     public void updateBound() {
         if (!boundChanged) return;
         float xExtent = Math.max(0f, width / 2f);

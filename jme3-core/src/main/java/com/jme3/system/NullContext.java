@@ -44,19 +44,31 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Headless context that runs the application loop without a display.
+ */
 public class NullContext implements JmeContext, Runnable {
 
+    /** Logger. */
     protected static final Logger logger = Logger.getLogger(NullContext.class.getName());
 
+    /** Name of the loop thread. */
     protected static final String THREAD_NAME = "jME3 Headless Main";
 
+    /** True once created. */
     protected AtomicBoolean created = new AtomicBoolean(false);
+    /** True once a close is requested. */
     protected AtomicBoolean needClose = new AtomicBoolean(false);
+    /** Lock notified when the created state changes. */
     protected final Object createdLock = new Object();
 
+    /** Frame rate limit, or non-positive for none. */
     protected int frameRate;
+    /** Settings. */
     protected AppSettings settings = new AppSettings(true);
+    /** Timer. */
     protected SystemTimer timer;
+    /** Listener notified of the context's lifecycle. */
     protected SystemListener listener;
 
     @Override
@@ -79,6 +91,9 @@ public class NullContext implements JmeContext, Runnable {
         this.listener = listener;
     }
 
+    /**
+     * Initializes the context on its thread.
+     */
     protected void initInThread() {
         logger.fine("NullContext created.");
         if (logger.isLoggable(Level.FINE)) {
@@ -103,6 +118,9 @@ public class NullContext implements JmeContext, Runnable {
         listener.initialize();
     }
 
+    /**
+     * Destroys the context on its thread.
+     */
     protected void deinitInThread() {
         listener.destroy();
         timer = null;
@@ -115,6 +133,11 @@ public class NullContext implements JmeContext, Runnable {
     private long timeThen;
     private long timeLate;
 
+    /**
+     * Sleeps to keep to a frame rate.
+     *
+     * @param fps frame rate
+     */
     public void sync(int fps) {
         long timeNow;
         long gapTo;
@@ -205,14 +228,25 @@ public class NullContext implements JmeContext, Runnable {
     @Override
     public void setTitle(String title) {}
 
+    /**
+     * Creates the context without waiting.
+     */
     public void create() {
         create(false);
     }
 
+    /**
+     * Destroys the context without waiting.
+     */
     public void destroy() {
         destroy(false);
     }
 
+    /**
+     * Waits until the created state changes to a value.
+     *
+     * @param createdVal value to wait for
+     */
     protected void waitFor(boolean createdVal) {
         synchronized (createdLock) {
             while (created.get() != createdVal) {
@@ -248,7 +282,7 @@ public class NullContext implements JmeContext, Runnable {
     /**
      * Returns the height of the framebuffer.
      *
-     * @throws UnsupportedOperationException
+     * @throws UnsupportedOperationException always
      */
     @Override
     public int getFramebufferHeight() {
@@ -258,7 +292,7 @@ public class NullContext implements JmeContext, Runnable {
     /**
      * Returns the width of the framebuffer.
      *
-     * @throws UnsupportedOperationException
+     * @throws UnsupportedOperationException always
      */
     @Override
     public int getFramebufferWidth() {
@@ -268,7 +302,7 @@ public class NullContext implements JmeContext, Runnable {
     /**
      * Returns the screen X coordinate of the left edge of the content area.
      *
-     * @throws UnsupportedOperationException
+     * @throws UnsupportedOperationException always
      */
     @Override
     public int getWindowXPosition() {
@@ -278,7 +312,7 @@ public class NullContext implements JmeContext, Runnable {
     /**
      * Returns the screen Y coordinate of the top edge of the content area.
      *
-     * @throws UnsupportedOperationException
+     * @throws UnsupportedOperationException always
      */
     @Override
     public int getWindowYPosition() {

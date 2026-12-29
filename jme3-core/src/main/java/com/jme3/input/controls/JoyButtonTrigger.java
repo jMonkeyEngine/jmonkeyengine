@@ -33,6 +33,9 @@ package com.jme3.input.controls;
 
 import com.jme3.input.Joystick;
 
+/**
+ * Trigger fired by a joystick button.
+ */
 public class JoyButtonTrigger implements Trigger {
 
     private final int joyId, buttonId;
@@ -48,15 +51,32 @@ public class JoyButtonTrigger implements Trigger {
         this.buttonId = buttonId;
     }
 
+    /**
+     * Computes the hash identifying a button trigger.
+     *
+     * @param joyId joystick id
+     * @param joyButton button id, from 0 to 255
+     * @return hash
+     */
     public static int joyButtonHash(int joyId, int joyButton) {
         assert joyButton >= 0 && joyButton <= 255;
         return (2048 * joyId) | 1536 | (joyButton & 0xff);
     }
 
+    /**
+     * Returns the axis ID.
+     *
+     * @return axis ID
+     */
     public int getAxisId() {
         return buttonId;
     }
 
+    /**
+     * Returns the joy ID.
+     *
+     * @return joy ID
+     */
     public int getJoyId() {
         return joyId;
     }

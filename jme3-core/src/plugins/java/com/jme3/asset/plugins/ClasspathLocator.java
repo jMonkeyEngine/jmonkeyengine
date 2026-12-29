@@ -45,7 +45,7 @@ import java.util.logging.Logger;
  * The <code>ClasspathLocator</code> looks up an asset in the classpath.
  * 
  * This locator is used by default in all jME3 projects (unless 
- * {@link AssetManager#unregisterLocator(java.lang.String, java.lang.Class) unregistered}).
+ * unregistered).
  * Unlike Java's default resource loading mechanism, the <code>ClasspathLocator</code>
  * enforces case-sensitivity on platforms which do not have it such as Windows.
  * Therefore, it is critical to provide a path matching the case of the file on
@@ -59,6 +59,9 @@ public class ClasspathLocator implements AssetLocator {
     private static final Logger logger = Logger.getLogger(ClasspathLocator.class.getName());
     private String root = "";
 
+    /**
+     * Creates a classpath locator.
+     */
     public ClasspathLocator(){
     }
 

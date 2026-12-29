@@ -35,10 +35,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 
+/**
+ * {@link java.io.InputStream} reading from the remaining bytes of a {@link ByteBuffer}.
+ */
 public class BufferInputStream extends InputStream {
 
     ByteBuffer input;
 
+    /**
+     * Creates a stream over a buffer.
+     *
+     * @param input buffer to read, from its position
+     */
     public BufferInputStream(ByteBuffer input) {
         this.input = input;
     }

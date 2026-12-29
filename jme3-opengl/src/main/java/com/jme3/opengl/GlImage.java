@@ -74,17 +74,29 @@ import static org.lwjgl.opengl.GL45.*;
 public class GlImage implements GpuImage, Savable, Cloneable {
 
     // image attributes
+    /** Format of the image data. */
     protected Format format;
+    /** Size of the base level, in pixels. */
     protected int width, height, depth;
+    /**
+     * Size in bytes of each mip level within the data buffers, or null if there is only the base
+     * level.
+     */
     protected int[] mipMapSizes;
+    /** Data buffers, one per array layer or cube face. */
     protected ArrayList<ByteBuffer> data;
+    /** Samples per pixel; greater than 1 for multisampled images. */
     protected int multiSamples = 1;
+    /** Color space of the data, or null if not color data. */
     protected ColorSpace colorSpace = null;
 //    protected int mipOffset = 0;
 
     // attributes relating to GL object
+    /** Whether mipmaps were generated on upload. */
     protected boolean mipsWereGenerated = false;
+    /** Whether a texture using the image requires generated mipmaps. */
     protected boolean needGeneratedMips = false;
+    /** Sampler state last applied to the texture, so unchanged state is not set again. */
     protected LastTextureState lastTextureState = new LastTextureState();
     private boolean updateNeeded = true;
     private Handle handle;
@@ -300,6 +312,8 @@ public class GlImage implements GpuImage, Savable, Cloneable {
     }
 
     /**
+     * Tests whether the data needs uploading.
+     *
      * @return true if the image data is uploaded on the next {@link #update(int)}
      */
     public boolean isUpdateNeeded() {
@@ -400,7 +414,7 @@ public class GlImage implements GpuImage, Savable, Cloneable {
 
     /**
      * The mip levels of this image are generated from its host data, by
-     * {@link com.jme3.util.MipMapGenerator#generateMipMaps(GlImage)}, or by OpenGL when the texture
+     * {@link GlMipMapGenerator#generateMipMaps(GlImage)}, or by OpenGL when the texture
      * is uploaded if a texture {@link #isGeneratedMipmapsRequired() requires} them, not by
      * command buffers.
      *
@@ -454,6 +468,8 @@ public class GlImage implements GpuImage, Savable, Cloneable {
     }
     
     /**
+     * Tests whether generated mipmaps are required.
+     *
      * @return True if the image needs to have mipmaps generated
      * for it (as requested by the texture). This stays true even
      * after mipmaps have been generated.
@@ -701,6 +717,8 @@ public class GlImage implements GpuImage, Savable, Cloneable {
 
 
     /**
+     * Returns the number of samples per pixel.
+     *
      * @return The number of samples (for multisampled textures).
      * @see GlImage#setMultiSamples(int)
      */
@@ -709,9 +727,12 @@ public class GlImage implements GpuImage, Savable, Cloneable {
     }
 
     /**
+     * Sets the number of samples per pixel.
+     *
      * @param multiSamples Set the number of samples to use for this image,
      * setting this to a value higher than 1 turns this image/texture
      * into a multisample texture (on OpenGL3.1 and higher).
+     * @throws IllegalArgumentException if {@code multiSamples} is not positive
      */
     public void setMultiSamples(int multiSamples) {
         if (multiSamples <= 0) {
@@ -756,6 +777,11 @@ public class GlImage implements GpuImage, Savable, Cloneable {
         setUpdateNeeded();
     }
 
+    /**
+     * Adds a data buffer, such as another array layer, and marks the image for upload.
+     *
+     * @param data data buffer to add
+     */
     public void addData(ByteBuffer data) {
         if (this.data == null)
             this.data = new ArrayList<ByteBuffer>(1);
@@ -763,6 +789,12 @@ public class GlImage implements GpuImage, Savable, Cloneable {
         setUpdateNeeded();
     }
 
+    /**
+     * Sets the data buffer at an index, growing the list if needed, and marks the image for upload.
+     *
+     * @param index index of the buffer
+     * @param data data buffer
+     */
     public void setData(int index, ByteBuffer data) {
         if (index >= 0) {
             while (this.data.size() <= index) {
@@ -883,6 +915,8 @@ public class GlImage implements GpuImage, Savable, Cloneable {
     }
 
     /**
+     * Returns the OpenGL texture name.
+     *
      * @return OpenGL texture id, or 0 if the texture is not created yet
      */
     public long getId() {
@@ -958,10 +992,20 @@ public class GlImage implements GpuImage, Savable, Cloneable {
         return mipMapSizes;
     }
 
+    /**
+     * Sets the color space of the data.
+     *
+     * @param colorSpace color space, or null
+     */
     public void setColorSpace(ColorSpace colorSpace) {
         this.colorSpace = colorSpace;
     }
 
+    /**
+     * Returns the color space of the data.
+     *
+     * @return color space, or null
+     */
     public ColorSpace getColorSpace() {
         return colorSpace;
     }

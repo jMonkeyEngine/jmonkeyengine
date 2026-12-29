@@ -17,6 +17,11 @@ import com.jme3.scene.Scene;
  */
 public class BoneMatrices extends Property<Vector2i> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public BoneMatrices(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }

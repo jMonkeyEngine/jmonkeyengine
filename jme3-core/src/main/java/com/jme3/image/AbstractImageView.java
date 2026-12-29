@@ -23,6 +23,8 @@ public abstract class AbstractImageView implements ImageView {
     private ResourceLifecycle lifecycle;
 
     /**
+     * Creates an image view.
+     *
      * @param image image to view
      * @param type view type
      * @param format format to interpret the image as, which must be compatible with the image's

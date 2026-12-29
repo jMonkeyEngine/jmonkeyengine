@@ -34,6 +34,9 @@ package com.jme3.collision.bih;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 
+/**
+ * Triangle with its center, used while building a {@link BIHTree}.
+ */
 public final class BIHTriangle {
 
     private final Vector3f pointA = new Vector3f();
@@ -41,6 +44,13 @@ public final class BIHTriangle {
     private final Vector3f pointC = new Vector3f();
     private final Vector3f center = new Vector3f();
 
+    /**
+     * Creates a triangle.
+     *
+     * @param p1 first vertex
+     * @param p2 second vertex
+     * @param p3 third vertex
+     */
     public BIHTriangle(Vector3f p1, Vector3f p2, Vector3f p3) {
         pointA.set(p1);
         pointB.set(p2);
@@ -49,22 +59,47 @@ public final class BIHTriangle {
         center.addLocal(pointB).addLocal(pointC).multLocal(FastMath.ONE_THIRD);
     }
 
+    /**
+     * Returns the first vertex.
+     *
+     * @return vertex
+     */
     public Vector3f get1() {
         return pointA;
     }
 
+    /**
+     * Returns the second vertex.
+     *
+     * @return vertex
+     */
     public Vector3f get2() {
         return pointB;
     }
 
+    /**
+     * Returns the third vertex.
+     *
+     * @return vertex
+     */
     public Vector3f get3() {
         return pointC;
     }
 
+    /**
+     * Returns the center.
+     *
+     * @return center
+     */
     public Vector3f getCenter() {
         return center;
     }
 
+    /**
+     * Computes the normal.
+     *
+     * @return new normal
+     */
     public Vector3f getNormal() {
         Vector3f normal = new Vector3f(pointB);
         normal.subtractLocal(pointA)
@@ -73,6 +108,13 @@ public final class BIHTriangle {
         return normal;
     }
 
+    /**
+     * Returns the minimum or maximum coordinate along an axis.
+     *
+     * @param axis 0, 1 or 2 for x, y or z
+     * @param left true for the minimum, false for the maximum
+     * @return coordinate
+     */
     public float getExtreme(int axis, boolean left) {
         float v1, v2, v3;
         switch (axis) {

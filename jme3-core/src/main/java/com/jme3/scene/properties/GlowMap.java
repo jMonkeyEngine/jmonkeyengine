@@ -9,6 +9,11 @@ import com.jme3.scene.Scene;
  */
 public class GlowMap extends Property<Texture> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public GlowMap(Scene scene) {
         super(scene, () -> new DynamicObjectArray<>(scene.getNodeCapacity()));
     }

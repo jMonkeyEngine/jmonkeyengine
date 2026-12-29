@@ -42,6 +42,8 @@ public class GraphicsPipeline implements Pipeline {
     private final ResourceLifecycle lifecycle;
 
     /**
+     * Creates a graphics pipeline.
+     *
      * @param layout layout to create the pipeline against, whose push constant ranges must equal
      *               {@code key}'s
      * @param shaders {@link VulkanShaderModule Vulkan} shader modules, at most one per stage, including a vertex stage
@@ -302,6 +304,8 @@ public class GraphicsPipeline implements Pipeline {
     }
 
     /**
+     * Returns the dynamic states.
+     *
      * @return every state of this pipeline that must be set on the command buffer
      */
     public Set<DynamicState> getDynamicStates() {

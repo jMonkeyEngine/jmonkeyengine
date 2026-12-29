@@ -43,7 +43,9 @@ public class Eigen3f implements java.io.Serializable {
     private static final Logger logger = Logger.getLogger(Eigen3f.class
             .getName());
 
+    /** Eigenvalues of the last calculation. */
     float[] eigenValues = new float[3];
+    /** Eigenvectors of the last calculation, matching {@link #eigenValues}. */
     Vector3f[] eigenVectors = new Vector3f[3];
 
     static final double ONE_THIRD_DOUBLE = 1.0 / 3.0;

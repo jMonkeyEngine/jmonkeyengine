@@ -68,6 +68,9 @@ public class DesktopAssetManager implements AssetManager {
     private final Map<String, Supplier<AssetLoader>> loaders = new ConcurrentHashMap<>();
     private final Map<AssetKey, Object> cache = new ConcurrentHashMap<>();
 
+    /**
+     * Creates an asset manager that locates assets on the classpath.
+     */
     public DesktopAssetManager() {
         registerLocator(ClasspathLocator::new);
         registerLoader(WAVLoader::new, "wav");

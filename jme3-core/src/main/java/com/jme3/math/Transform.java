@@ -48,15 +48,25 @@ import java.io.IOException;
  */
 public final class Transform implements Savable, Cloneable, java.io.Serializable {
 
+    /** Offset of the x translation in an array-packed transform. */
     public static final int TRANSLATION_X = 0;
+    /** Offset of the y translation in an array-packed transform. */
     public static final int TRANSLATION_Y = 1;
+    /** Offset of the z translation in an array-packed transform. */
     public static final int TRANSLATION_Z = 2;
+    /** Offset of the rotation's x in an array-packed transform. */
     public static final int ROTATION_X = 3;
+    /** Offset of the rotation's y in an array-packed transform. */
     public static final int ROTATION_Y = 4;
+    /** Offset of the rotation's z in an array-packed transform. */
     public static final int ROTATION_Z = 5;
+    /** Offset of the rotation's w in an array-packed transform. */
     public static final int ROTATION_W = 6;
+    /** Offset of the x scale in an array-packed transform. */
     public static final int SCALE_X = 7;
+    /** Offset of the y scale in an array-packed transform. */
     public static final int SCALE_Y = 8;
+    /** Offset of the z scale in an array-packed transform. */
     public static final int SCALE_Z = 9;
 
     static final long serialVersionUID = 1;
@@ -603,6 +613,12 @@ public final class Transform implements Savable, Cloneable, java.io.Serializable
         }
     }
 
+    /**
+     * Returns {@code store}, or a new transform if it is null.
+     *
+     * @param store transform to return, or null
+     * @return {@code store} or a new transform
+     */
     public static Transform storage(Transform store) {
         return store != null ? store : new Transform();
     }
@@ -637,6 +653,14 @@ public final class Transform implements Savable, Cloneable, java.io.Serializable
         System.arraycopy(d1, i1, d2, i2, 10);
     }
 
+    /**
+     * Reads an array-packed transform.
+     *
+     * @param d data array
+     * @param i index of the transform
+     * @param store transform to store the result in, or null for a new one
+     * @return the transform read
+     */
     public static Transform extract(float[] d, int i, @Nullable Transform store) {
         store = storage(store);
         Vector3f.extract(d, i, store.getTranslation());
@@ -645,6 +669,13 @@ public final class Transform implements Savable, Cloneable, java.io.Serializable
         return store;
     }
 
+    /**
+     * Writes a transform into an array.
+     *
+     * @param d data array
+     * @param i index of the transform
+     * @param t transform to write
+     */
     public static void inject(float[] d, int i, Transform t) {
         Vector3f.inject(d, i, t.translation);
         Quaternion.inject(d, i + ROTATION_X, t.rot);

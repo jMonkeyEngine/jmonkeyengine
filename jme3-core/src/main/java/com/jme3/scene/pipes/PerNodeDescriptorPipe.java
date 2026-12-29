@@ -13,6 +13,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Queue;
 
+/**
+ * Scene component keeping a descriptor set per node, updated from node properties.
+ *
+ * <p>Subclasses create each set with {@link #createDescriptorSet(int)} and map properties to its
+ * descriptors with {@code map}. The sets of destroyed nodes are recycled.
+ */
 public abstract class PerNodeDescriptorPipe implements Component {
 
     private final Scene scene;
@@ -20,6 +26,11 @@ public abstract class PerNodeDescriptorPipe implements Component {
     private final Collection<PropertyReceiver<?>> receivers = new ArrayList<>();
     private final Queue<DescriptorSet> recycle = new ArrayDeque<>();
 
+    /**
+     * Creates the pipe.
+     *
+     * @param scene scene the pipe belongs to
+     */
     protected PerNodeDescriptorPipe(Scene scene) {
         this.scene = scene;
     }
@@ -32,6 +43,8 @@ public abstract class PerNodeDescriptorPipe implements Component {
      * @param type property type to map
      * @param binding binding slot
      * @param descriptor descriptor index within the binding
+     * @param <E> property value type
+     * @param <P> property type
      */
     protected final <E, P extends Property<E>> void map(Class<P> type, int binding, int descriptor) {
         receivers.add(new PropertyReceiver<>(type, binding, descriptor).register());
@@ -49,6 +62,12 @@ public abstract class PerNodeDescriptorPipe implements Component {
         return set;
     }
 
+    /**
+     * Creates a descriptor set for a node.
+     *
+     * @param node node id
+     * @return new descriptor set
+     */
     protected abstract DescriptorSet createDescriptorSet(int node);
 
     /**

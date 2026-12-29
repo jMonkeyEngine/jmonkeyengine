@@ -16,11 +16,15 @@ import java.util.Map;
 public interface DescriptorSetLayout extends Destructable {
 
     /**
+     * Returns the native handle.
+     *
      * @return native layout handle, or 0 if the graphics API has no such object
      */
     long getHandle();
 
     /**
+     * Returns the bindings.
+     *
      * @return the bindings of this layout, by binding slot
      */
     Map<Integer, Binding> getBindings();
@@ -30,10 +34,30 @@ public interface DescriptorSetLayout extends Destructable {
      */
     interface Builder {
 
+        /**
+         * Adds a binding of one descriptor.
+         *
+         * @param type descriptor type
+         * @param bindingSlot binding slot
+         * @param stages shader stages reading the binding
+         * @param logic converts resources to written artifacts
+         * @return this builder
+         */
         default Builder addBinding(DescriptorType type, int bindingSlot, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
             return addBinding(type, bindingSlot, 1, stages, logic);
         }
 
+        /**
+         * Adds a binding.
+         *
+         * @param type descriptor type
+         * @param bindingSlot binding slot
+         * @param descriptors number of descriptors
+         * @param stages shader stages reading the binding
+         * @param logic converts resources to written artifacts
+         * @return this builder
+         * @throws IllegalStateException if the layout is already built
+         */
         Builder addBinding(DescriptorType type, int bindingSlot, int descriptors, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic);
 
         /**
@@ -82,6 +106,9 @@ public interface DescriptorSetLayout extends Destructable {
 
     }
 
+    /**
+     * Binding of a layout.
+     */
     class Binding {
 
         private final DescriptorType type;
@@ -89,6 +116,14 @@ public interface DescriptorSetLayout extends Destructable {
         private final Flag<ShaderStage> stages;
         private final BindingLogic<Object, Object> logic;
 
+        /**
+         * Creates a binding.
+         *
+         * @param type descriptor type
+         * @param descriptors number of descriptors
+         * @param stages shader stages reading the binding
+         * @param logic converts resources to written artifacts
+         */
         public Binding(DescriptorType type, int descriptors, Flag<ShaderStage> stages, BindingLogic<Object, Object> logic) {
             this.type = type;
             this.descriptors = descriptors;
@@ -96,18 +131,38 @@ public interface DescriptorSetLayout extends Destructable {
             this.logic = logic;
         }
 
+        /**
+         * Returns the type.
+         *
+         * @return type
+         */
         public DescriptorType getType() {
             return type;
         }
 
+        /**
+         * Returns the descriptors.
+         *
+         * @return descriptors
+         */
         public int getDescriptors() {
             return descriptors;
         }
 
+        /**
+         * Returns the stages.
+         *
+         * @return stages
+         */
         public Flag<ShaderStage> getStages() {
             return stages;
         }
 
+        /**
+         * Returns the logic.
+         *
+         * @return logic
+         */
         public BindingLogic<Object, ?> getLogic() {
             return logic;
         }

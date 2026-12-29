@@ -153,6 +153,8 @@ public class GlBuffer implements GpuBuffer {
     }
 
     /**
+     * Returns the host copy of the contents.
+     *
      * @return host copy of the contents, or null if the buffer keeps none
      */
     public ByteBuffer getShadow() {
@@ -160,12 +162,19 @@ public class GlBuffer implements GpuBuffer {
     }
 
     /**
+     * Returns the version of the contents.
+     *
      * @return number that changes whenever the contents may have changed
      */
     public long getVersion() {
         return version;
     }
 
+    /**
+     * Returns the OpenGL buffer name.
+     *
+     * @return buffer name
+     */
     public int getName() {
         return name.get();
     }

@@ -44,8 +44,11 @@ import java.io.IOException;
 public class BandPassFilter extends AudioFilter {
 
     // Default values based on OpenAL EFX specification defaults
+    /** Overall volume. */
     protected float volume = 1.0f;
+    /** Volume of high frequencies. */
     protected float highFreqVolume = 1.0f;
+    /** Volume of low frequencies. */
     protected float lowFreqVolume = 1.0f;
 
     /**
@@ -54,6 +57,13 @@ public class BandPassFilter extends AudioFilter {
      */
     public BandPassFilter() {}
 
+    /**
+     * Creates a band pass filter.
+     *
+     * @param volume overall volume
+     * @param highFreqVolume volume of high frequencies
+     * @param lowFreqVolume volume of low frequencies
+     */
     public BandPassFilter(float volume, float highFreqVolume, float lowFreqVolume) {
         super();
         setVolume(volume);
@@ -61,6 +71,11 @@ public class BandPassFilter extends AudioFilter {
         setLowFreqVolume(lowFreqVolume);
     }
 
+    /**
+     * Returns the volume.
+     *
+     * @return volume
+     */
     public float getVolume() {
         return volume;
     }
@@ -78,6 +93,11 @@ public class BandPassFilter extends AudioFilter {
         this.updateNeeded = true;
     }
 
+    /**
+     * Returns the high freq volume.
+     *
+     * @return high freq volume
+     */
     public float getHighFreqVolume() {
         return highFreqVolume;
     }
@@ -95,6 +115,11 @@ public class BandPassFilter extends AudioFilter {
         this.updateNeeded = true;
     }
 
+    /**
+     * Returns the low freq volume.
+     *
+     * @return low freq volume
+     */
     public float getLowFreqVolume() {
         return lowFreqVolume;
     }

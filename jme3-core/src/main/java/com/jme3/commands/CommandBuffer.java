@@ -39,7 +39,7 @@ import java.util.function.Function;
 /**
  * Records and submits a sequence of GPU commands.
  * <p>
- * A command buffer moves through a simple lifecycle: {@link #beginRecording(EngineStats)} opens it
+ * A command buffer moves through a simple lifecycle: {@link #beginRecording()} opens it
  * for recording {@code cmd*} commands, {@link #endRecording()} closes it,
  * {@link #submit()} sends it to the device, and once the device finishes executing it,
  * it becomes eligible to be {@link #reset()} and recorded again. {@link #isRecording()}
@@ -50,6 +50,15 @@ import java.util.function.Function;
  */
 public interface CommandBuffer {
 
+    /**
+     * Decides whether a buffer copy runs on the host.
+     *
+     * @param src source buffer
+     * @param dst destination buffer
+     * @param location where the copy is asked to run
+     * @return true to copy on the host
+     * @throws IllegalArgumentException if the copy cannot run where required
+     */
     static boolean isPerformHostBufferCopy(GpuBuffer src, GpuBuffer dst, OpLocation location) {
         boolean hostAble = src.isHostAccessible() && dst.isHostAccessible();
         boolean hostOp = hostAble && (location.isHostBiased() || (location == OpLocation.DontCare
@@ -79,6 +88,12 @@ public interface CommandBuffer {
          */
         Secondary;
 
+        /**
+         * Translates this level to an API value.
+         *
+         * @param interpreter API interpreter
+         * @return API value
+         */
         public int getEnum(EnumInterpreter interpreter) {
             return interpreter.getCommandBufferLevelEnum(this);
         }
@@ -282,6 +297,11 @@ public interface CommandBuffer {
      */
     void cmdGenerateMipmaps(GpuImage image);
 
+    /**
+     * Binds a pipeline.
+     *
+     * @param pipeline pipeline
+     */
     void cmdBindPipeline(Pipeline pipeline);
 
     /**
@@ -307,6 +327,7 @@ public interface CommandBuffer {
      * to a host-accessible buffer, through which its fields are written.
      *
      * @param constants push constants to record
+     * @param <T> push constant struct type
      * @throws IllegalStateException if no pipeline has been bound since recording began, or the
      *                               values are not bound to a buffer
      */
@@ -454,10 +475,18 @@ public interface CommandBuffer {
      */
     void cmdSetDepthBias(float constantFactor, float clamp, float slopeFactor);
 
+    /**
+     * Sets the scissor.
+     *
+     * @param scissor x, y, width and height
+     */
     default void cmdSetScissor(Vector4i scissor) {
         cmdSetScissor(scissor.x, scissor.y, scissor.z, scissor.w);
     }
 
+    /**
+     * Disables the scissor by covering everything.
+     */
     default void cmdDisableScissor() {
         cmdSetScissor(0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE);
     }
@@ -478,6 +507,12 @@ public interface CommandBuffer {
         cmdSetScissor((int)area.getViewX(), (int)area.getViewY(), (int)area.getViewWidth(), (int)area.getViewHeight());
     }
 
+    /**
+     * Begins rendering to a frame buffer with dynamic rendering.
+     *
+     * @param fb frame buffer
+     * @param loadStore load and store operations of the attachments
+     */
     void cmdBeginFrameBufferDynamic(FrameBuffer fb, LoadStorePolicy loadStore);
 
     /**
@@ -542,6 +577,11 @@ public interface CommandBuffer {
         submit(null);
     }
 
+    /**
+     * Waits for the last submission to complete.
+     *
+     * @param millis maximum time to wait, in milliseconds
+     */
     void awaitCompletion(long millis);
 
     /**
@@ -621,6 +661,11 @@ public interface CommandBuffer {
      */
     boolean isExecuting();
 
+    /**
+     * Returns the native handle.
+     *
+     * @return handle
+     */
     long getHandle();
 
 }

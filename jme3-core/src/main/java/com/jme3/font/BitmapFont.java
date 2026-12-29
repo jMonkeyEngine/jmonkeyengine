@@ -220,6 +220,8 @@ public class BitmapFont implements Savable {
     }
 
     /**
+     * Returns the glyph parser.
+     *
      * @return The GlyphParser set on the font, or null if it has no glyph parser.
      */
     public GlyphParser getGlyphParser() {
@@ -236,6 +238,14 @@ public class BitmapFont implements Savable {
         return charSet.getLineHeight() * (sb.getSize() / charSet.getRenderedSize());
     }
 
+    /**
+     * Returns the horizontal advance after a character, including kerning.
+     *
+     * @param curChar character
+     * @param nextChar following character
+     * @param size font size scale
+     * @return advance, or 0 if the character is missing
+     */
     public float getCharacterAdvance(char curChar, char nextChar, float size) {
         BitmapCharacter c = charSet.getCharacter(curChar);
         if (c == null)

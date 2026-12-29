@@ -8,12 +8,21 @@ import com.jme3.image.SamplerInfo;
  */
 public class Sampler2DShadow extends AbstractVar<Sampler2DShadow> {
 
+    /** GLSL name of the type. */
     public static final String TYPE = "sampler2DShadow";
 
+    /**
+     * Creates a var with an empty expression.
+     */
     public Sampler2DShadow() {
         this("");
     }
 
+    /**
+     * Creates a var naming a GLSL expression, which is written as given wherever the var is used.
+     *
+     * @param exp GLSL expression
+     */
     public Sampler2DShadow(String exp) {
         super(TYPE, exp);
     }
@@ -34,6 +43,12 @@ public class Sampler2DShadow extends AbstractVar<Sampler2DShadow> {
         return value(new Flt(fmt("texture(%s, %s)", exp, coord)));
     }
 
+    /**
+     * Returns {@code textureSize(this,lod)}.
+     *
+     * @param lod level of detail
+     * @return result
+     */
     public IVec2 size(Int lod) {
         return value(new IVec2(fmt("textureSize(%s,%s)", exp, lod)));
     }
@@ -46,10 +61,22 @@ public class Sampler2DShadow extends AbstractVar<Sampler2DShadow> {
     // Groovy 6 also calls the ...Assign methods for compound assignments, which earlier Groovy
     // versions write as a = a.plus(b) instead. Results are values, as those of the named methods.
 
+    /**
+     * Kotlin and Groovy operator; same as {@link #compare}.
+     *
+     * @param coord texture coordinates
+     * @return result
+     */
     public Flt invoke(Vec3 coord) {
         return compare(coord);
     }
 
+    /**
+     * Kotlin and Groovy operator; same as {@link #compare}.
+     *
+     * @param coord texture coordinates
+     * @return result
+     */
     public Flt call(Vec3 coord) {
         return compare(coord);
     }

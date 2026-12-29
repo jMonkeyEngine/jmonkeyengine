@@ -38,6 +38,8 @@ import java.util.*;
  * Implementation of a Map that favors iteration speed rather than
  * get/put speed.
  *
+ * @param <K> key type
+ * @param <V> value type
  * @author Kirill Vainer
  */
 public final class ListMap<K, V> extends AbstractMap<K, V> implements Cloneable, Serializable {
@@ -103,6 +105,9 @@ public final class ListMap<K, V> extends AbstractMap<K, V> implements Cloneable,
     
 //    private final ArrayList<ListMapEntry<K,V>> entries;
 
+    /**
+     * Creates an empty map.
+     */
     @SuppressWarnings("unchecked")
     public ListMap(){
         entries = new ListMapEntry[4];
@@ -110,6 +115,11 @@ public final class ListMap<K, V> extends AbstractMap<K, V> implements Cloneable,
 //       entries = new ArrayList<ListMapEntry<K,V>>();
     }
 
+    /**
+     * Creates an empty map.
+     *
+     * @param initialCapacity initial capacity
+     */
     @SuppressWarnings("unchecked")
     public ListMap(int initialCapacity){
         entries = new ListMapEntry[initialCapacity];
@@ -117,6 +127,11 @@ public final class ListMap<K, V> extends AbstractMap<K, V> implements Cloneable,
 //        entries = new ArrayList<ListMapEntry<K, V>>(initialCapacity);
     }
 
+    /**
+     * Creates a map holding the entries of another.
+     *
+     * @param map entries to copy
+     */
     @SuppressWarnings("unchecked")
     public ListMap(Map<? extends K, ? extends V> map){
         entries = new ListMapEntry[map.size()];
@@ -131,16 +146,34 @@ public final class ListMap<K, V> extends AbstractMap<K, V> implements Cloneable,
         return backingMap.size();
     }
 
+    /**
+     * Returns the entry at an index.
+     *
+     * @param index index
+     * @return entry
+     */
     public Entry<K, V> getEntry(int index){
 //        return entries.get(index);
         return entries[index];
     }
 
+    /**
+     * Returns the value at an index.
+     *
+     * @param index index
+     * @return value
+     */
     public V getValue(int index){
 //        return entries.get(index).value;
         return entries[index].value;
     }
 
+    /**
+     * Returns the key at an index.
+     *
+     * @param index index
+     * @return key
+     */
     public K getKey(int index){
 //        return entries.get(index).key;
         return entries[index].key;

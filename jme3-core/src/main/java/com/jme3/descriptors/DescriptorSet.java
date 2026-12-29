@@ -12,21 +12,53 @@ import java.util.Collection;
  */
 public interface DescriptorSet {
 
+    /**
+     * Assigns a resource to the first descriptor of a binding.
+     *
+     * @param binding binding slot
+     * @param value resource
+     */
     default void set(int binding, Object value) {
         set(binding, 0, value);
     }
 
+    /**
+     * Assigns a resource to a descriptor of a binding.
+     *
+     * @param binding binding slot
+     * @param element descriptor index within the binding
+     * @param value resource
+     */
     void set(int binding, int element, Object value);
 
+    /**
+     * Assigns resources to consecutive descriptors of a binding.
+     *
+     * @param binding binding slot
+     * @param firstElement index of the first descriptor
+     * @param values resources
+     */
     void set(int binding, int firstElement, Collection<Object> values);
 
+    /**
+     * Assigns resources to consecutive descriptors of a binding.
+     *
+     * @param binding binding slot
+     * @param firstElement index of the first descriptor
+     * @param values resources
+     */
     default void set(int binding, int firstElement, Object... values) {
         set(binding, firstElement, Arrays.asList(values));
     }
 
+    /**
+     * Writes the descriptors whose resources changed to the device.
+     */
     void update();
 
     /**
+     * Tests whether an update is needed.
+     *
      * @return true if {@link #update()} would write any descriptor
      */
     boolean updateNeeded();
@@ -83,12 +115,24 @@ public interface DescriptorSet {
     }
 
     /**
+     * Returns the native handle.
+     *
      * @return native set handle, or 0 if the graphics API has no such object
      */
     long getHandle();
 
+    /**
+     * Returns the pool the set was allocated from.
+     *
+     * @return pool
+     */
     DescriptorPool getPool();
 
+    /**
+     * Returns the layout.
+     *
+     * @return layout
+     */
     DescriptorSetLayout getLayout();
 
 }

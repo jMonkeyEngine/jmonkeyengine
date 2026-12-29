@@ -38,22 +38,36 @@ package com.jme3.input;
  */
 public interface JoystickAxis {
 
+    /** Logical id of the x axis. */
     public static final String X_AXIS = "x";
+    /** Logical id of the y axis. */
     public static final String Y_AXIS = "y";
+    /** Logical id of the z axis. */
     public static final String Z_AXIS = "z";
+    /** Logical id of the z rotation axis. */
     public static final String Z_ROTATION = "rz";
+    /** Logical id of the left trigger axis. */
     public static final String LEFT_TRIGGER = "rx";
+    /** Logical id of the right trigger axis. */
     public static final String RIGHT_TRIGGER = "ry";
 
+    /** Logical id of the Xbox controller left trigger. */
     public static final String AXIS_XBOX_LEFT_TRIGGER = LEFT_TRIGGER;
+    /** Logical id of the Xbox controller right trigger. */
     public static final String AXIS_XBOX_RIGHT_TRIGGER = RIGHT_TRIGGER;
+    /** Logical id of the Xbox controller left stick x axis. */
     public static final String AXIS_XBOX_LEFT_THUMB_STICK_X = X_AXIS;
+    /** Logical id of the Xbox controller left stick y axis. */
     public static final String AXIS_XBOX_LEFT_THUMB_STICK_Y = Y_AXIS;
+    /** Logical id of the Xbox controller right stick x axis. */
     public static final String AXIS_XBOX_RIGHT_THUMB_STICK_X = Z_AXIS;
+    /** Logical id of the Xbox controller right stick y axis. */
     public static final String AXIS_XBOX_RIGHT_THUMB_STICK_Y = Z_ROTATION;
 
 
+    /** Logical id of the point-of-view hat x axis. */
     public static final String POV_X = "pov_x";
+    /** Logical id of the point-of-view hat y axis. */
     public static final String POV_Y = "pov_y";
 
     /**

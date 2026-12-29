@@ -61,6 +61,8 @@ public interface IBLEnvBakerLight extends EnvBaker {
     void bakeSphericalHarmonicsCoefficients(CommandBuffer cmd);
 
     /**
+     * Returns the specular cube map.
+     *
      * @return the prefiltered specular cube map
      * @see IBLEnvBaker#getSpecularIBL()
      */

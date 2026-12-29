@@ -47,9 +47,13 @@ import java.util.*;
  */
 public abstract class AbstractShadingTechnique <S extends Shader> implements ShadingTechnique {
 
+    /** Scene rendered. */
     protected final Scene scene;
+    /** Engine creating the technique's resources. */
     protected final Engine engine;
+    /** Shader rendered with. */
     protected final S shader;
+    /** Pipeline layout of the shader. */
     protected final PipelineLayout layout;
     private final String tag;
     // read by every vertex attribute a mesh lacks; null attributes read 4 bytes at offset zero
@@ -341,11 +345,18 @@ public abstract class AbstractShadingTechnique <S extends Shader> implements Sha
         lodContext.setLodBias(lodBias);
     }
 
+    /**
+     * Returns the LOD bias.
+     *
+     * @return LOD bias
+     */
     public int getLodBias() {
         return lodContext.getLodBias();
     }
 
     /**
+     * Returns the tag.
+     *
      * @return tag of the nodes this technique renders
      */
     public String getTag() {

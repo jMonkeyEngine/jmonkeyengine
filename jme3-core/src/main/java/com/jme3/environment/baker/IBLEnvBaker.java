@@ -74,6 +74,8 @@ public interface IBLEnvBaker extends EnvBaker {
     Texture getSpecularIBL();
 
     /**
+     * Returns the irradiance cube map.
+     *
      * @return the diffuse irradiance cube map
      */
     Texture getIrradiance();

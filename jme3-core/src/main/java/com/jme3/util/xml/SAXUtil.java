@@ -68,6 +68,13 @@ public final class SAXUtil {
         }
     }
 
+    /**
+     * Parses a required integer.
+     *
+     * @param i text
+     * @return integer
+     * @throws SAXException if null or not an integer
+     */
     public static int parseInt(String i) throws SAXException {
         if (i == null)
             throw new SAXException("Expected an integer");
@@ -80,6 +87,14 @@ public final class SAXUtil {
         }
     }
 
+    /**
+     * Parses an optional decimal.
+     *
+     * @param f text, or null
+     * @param def default value
+     * @return number, or {@code def} if null
+     * @throws SAXException if not a decimal
+     */
     public static float parseFloat(String f, float def) throws SAXException {
         if (f == null)
             return def;
@@ -92,6 +107,13 @@ public final class SAXUtil {
         }
     }
 
+    /**
+     * Parses a required decimal.
+     *
+     * @param f text
+     * @return number
+     * @throws SAXException if null or not a decimal
+     */
     public static float parseFloat(String f) throws SAXException {
         if (f == null)
             throw new SAXException("Expected a decimal");
@@ -104,6 +126,14 @@ public final class SAXUtil {
         }
     }
 
+    /**
+     * Parses an optional boolean.
+     *
+     * @param bool text, or null
+     * @param def default value
+     * @return true if {@code bool} is "true", ignoring case, or {@code def} if null or empty
+     * @throws SAXException not thrown
+     */
     public static boolean parseBool(String bool, boolean def) throws SAXException {
         if (bool == null || bool.equals(""))
             return def;
@@ -113,6 +143,13 @@ public final class SAXUtil {
         //    throw new SAXException("Expected a boolean, got'"+bool+"'");
     }
 
+    /**
+     * Returns an optional string.
+     *
+     * @param str text, or null
+     * @param def default value
+     * @return {@code str}, or {@code def} if null
+     */
     public static String parseString(String str, String def){
         if (str == null)
             return def;
@@ -120,6 +157,13 @@ public final class SAXUtil {
             return str;
     }
 
+    /**
+     * Returns a required string.
+     *
+     * @param str text
+     * @return {@code str}
+     * @throws SAXException if null
+     */
     public static String parseString(String str) throws SAXException {
         if (str == null)
             throw new SAXException("Expected a string");
@@ -127,6 +171,13 @@ public final class SAXUtil {
             return str;
     }
 
+    /**
+     * Parses a vector from x, y and z attributes.
+     *
+     * @param attribs attributes
+     * @return new vector
+     * @throws SAXException if an attribute is missing or not a decimal
+     */
     public static Vector3f parseVector3(Attributes attribs) throws SAXException {
         float x = parseFloat(attribs.getValue("x"));
         float y = parseFloat(attribs.getValue("y"));
@@ -134,6 +185,13 @@ public final class SAXUtil {
         return new Vector3f(x,y,z);
     }
 
+    /**
+     * Parses an opaque color from r, g and b attributes.
+     *
+     * @param attribs attributes
+     * @return new color
+     * @throws SAXException if an attribute is missing or not a decimal
+     */
     public static ColorRGBA parseColor(Attributes attribs) throws SAXException {
         float r = parseFloat(attribs.getValue("r"));
         float g = parseFloat(attribs.getValue("g"));

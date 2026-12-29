@@ -30,6 +30,11 @@ public class GlState {
     private int logicOp;
     private final Map<Integer, Object> textureParams = new HashMap<>();
 
+    /**
+     * Creates state for a context, with everything unknown.
+     *
+     * @param caps capabilities of the context
+     */
     public GlState(GlCaps caps) {
         this.caps = caps;
         invalidate();
@@ -57,6 +62,12 @@ public class GlState {
         Arrays.fill(stencilBack, UNKNOWN);
     }
 
+    /**
+     * Enables or disables a capability.
+     *
+     * @param cap capability, such as {@code GL_DEPTH_TEST}
+     * @param enable true to enable
+     */
     public void enable(int cap, boolean enable) {
         Boolean last = enabled.put(cap, enable);
         if (last == null || last != enable) {
@@ -65,6 +76,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Uses a program.
+     *
+     * @param id program name
+     */
     public void useProgram(int id) {
         if (program != id) {
             glUseProgram(id);
@@ -72,10 +88,20 @@ public class GlState {
         }
     }
 
+    /**
+     * Returns the program in use.
+     *
+     * @return program name
+     */
     public int getProgram() {
         return program;
     }
 
+    /**
+     * Binds a vertex array object.
+     *
+     * @param id vertex array name
+     */
     public void bindVertexArray(int id) {
         if (vertexArray != id) {
             glBindVertexArray(id);
@@ -83,6 +109,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Binds the draw framebuffer.
+     *
+     * @param id framebuffer name
+     */
     public void bindDrawFramebuffer(int id) {
         if (drawFramebuffer != id) {
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, id);
@@ -90,6 +121,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Binds the read framebuffer.
+     *
+     * @param id framebuffer name
+     */
     public void bindReadFramebuffer(int id) {
         if (readFramebuffer != id) {
             glBindFramebuffer(GL_READ_FRAMEBUFFER, id);
@@ -99,6 +135,8 @@ public class GlState {
 
     /**
      * Binds both the draw and read framebuffer.
+     *
+     * @param id framebuffer name
      */
     public void bindFramebuffer(int id) {
         if (drawFramebuffer != id || readFramebuffer != id) {
@@ -114,6 +152,11 @@ public class GlState {
         drawFramebuffer = readFramebuffer = UNKNOWN;
     }
 
+    /**
+     * Makes a texture unit active.
+     *
+     * @param unit texture unit index
+     */
     public void activeTexture(int unit) {
         if (activeUnit != unit) {
             glActiveTexture(GL_TEXTURE0 + unit);
@@ -123,6 +166,10 @@ public class GlState {
 
     /**
      * Binds a texture to a texture unit.
+     *
+     * @param unit texture unit index
+     * @param target texture target
+     * @param texture texture name
      */
     public void bindTexture(int unit, int target, int texture) {
         if (textures[unit] != texture || textureTargets[unit] != target) {
@@ -136,6 +183,10 @@ public class GlState {
     /**
      * Records that the texture of a unit was changed by a call outside this class, such as
      * {@code GlImage.update}, which binds to the active unit.
+     *
+     * @param unit texture unit index
+     * @param target texture target
+     * @param texture texture name
      */
     public void textureBoundExternally(int unit, int target, int texture) {
         activeUnit = unit;
@@ -143,6 +194,11 @@ public class GlState {
         textureTargets[unit] = target;
     }
 
+    /**
+     * Forgets a texture that is being deleted, so its name can be reused.
+     *
+     * @param texture texture name
+     */
     public void forgetTexture(int texture) {
         for (int i = 0; i < textures.length; i++) {
             if (textures[i] == texture) textures[i] = UNKNOWN;
@@ -163,6 +219,12 @@ public class GlState {
         return !params.equals(textureParams.put(texture, params));
     }
 
+    /**
+     * Binds a sampler object to a texture unit.
+     *
+     * @param unit texture unit index
+     * @param sampler sampler name
+     */
     public void bindSampler(int unit, int sampler) {
         if (samplers[unit] != sampler) {
             glBindSampler(unit, sampler);
@@ -170,12 +232,25 @@ public class GlState {
         }
     }
 
+    /**
+     * Forgets a sampler that is being deleted.
+     *
+     * @param sampler sampler name
+     */
     public void forgetSampler(int sampler) {
         for (int i = 0; i < samplers.length; i++) {
             if (samplers[i] == sampler) samplers[i] = UNKNOWN;
         }
     }
 
+    /**
+     * Sets the viewport.
+     *
+     * @param x left edge, in pixels
+     * @param y bottom edge, in pixels
+     * @param w width, in pixels
+     * @param h height, in pixels
+     */
     public void viewport(int x, int y, int w, int h) {
         if (viewport[0] != x || viewport[1] != y || viewport[2] != w || viewport[3] != h) {
             glViewport(x, y, w, h);
@@ -183,6 +258,14 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets the scissor rectangle.
+     *
+     * @param x left edge, in pixels
+     * @param y bottom edge, in pixels
+     * @param w width, in pixels
+     * @param h height, in pixels
+     */
     public void scissor(int x, int y, int w, int h) {
         if (scissor[0] != x || scissor[1] != y || scissor[2] != w || scissor[3] != h) {
             glScissor(x, y, w, h);
@@ -190,6 +273,12 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets the depth range.
+     *
+     * @param near depth of the near plane
+     * @param far depth of the far plane
+     */
     public void depthRange(float near, float far) {
         if (depthNear != near || depthFar != far) {
             glDepthRange(near, far);
@@ -201,6 +290,8 @@ public class GlState {
     /**
      * Sets the clip control origin, with a [0, 1] depth range. Only called if clip control is
      * supported.
+     *
+     * @param origin {@code GL_LOWER_LEFT} or {@code GL_UPPER_LEFT}
      */
     public void clipOrigin(int origin) {
         if (clipOrigin != origin) {
@@ -209,6 +300,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets the front face winding.
+     *
+     * @param mode {@code GL_CW} or {@code GL_CCW}
+     */
     public void frontFace(int mode) {
         if (frontFace != mode) {
             glFrontFace(mode);
@@ -217,6 +313,8 @@ public class GlState {
     }
 
     /**
+     * Sets the face to cull.
+     *
      * @param face face to cull, or 0 to disable culling
      */
     public void cullFace(int face) {
@@ -227,6 +325,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets the polygon mode of both faces.
+     *
+     * @param mode {@code GL_FILL}, {@code GL_LINE} or {@code GL_POINT}
+     */
     public void polygonMode(int mode) {
         if (polygonMode != mode) {
             glPolygonMode(GL_FRONT_AND_BACK, mode);
@@ -234,6 +337,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets the depth comparison function.
+     *
+     * @param func comparison function
+     */
     public void depthFunc(int func) {
         if (depthFunc != func) {
             glDepthFunc(func);
@@ -241,6 +349,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Enables or disables depth writes.
+     *
+     * @param mask true to write depth
+     */
     public void depthMask(boolean mask) {
         if (depthMask == null || depthMask != mask) {
             glDepthMask(mask);
@@ -249,6 +362,8 @@ public class GlState {
     }
 
     /**
+     * Sets which color channels are written.
+     *
      * @param mask bits 0 to 3 enable writing red, green, blue and alpha
      */
     public void colorMask(int mask) {
@@ -258,6 +373,14 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets separate RGB and alpha blend factors.
+     *
+     * @param srcRgb source RGB factor
+     * @param dstRgb destination RGB factor
+     * @param srcA source alpha factor
+     * @param dstA destination alpha factor
+     */
     public void blendFunc(int srcRgb, int dstRgb, int srcA, int dstA) {
         if (blendSrcRgb != srcRgb || blendDstRgb != dstRgb || blendSrcA != srcA || blendDstA != dstA) {
             glBlendFuncSeparate(srcRgb, dstRgb, srcA, dstA);
@@ -265,6 +388,12 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets separate RGB and alpha blend equations.
+     *
+     * @param rgb RGB equation
+     * @param a alpha equation
+     */
     public void blendEquation(int rgb, int a) {
         if (blendEqRgb != rgb || blendEqA != a) {
             glBlendEquationSeparate(rgb, a);
@@ -273,6 +402,13 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets the polygon offset. The clamp is applied only on OpenGL 4.6.
+     *
+     * @param factor slope factor
+     * @param units constant offset
+     * @param clamp largest offset, or 0 for none
+     */
     public void polygonOffset(float factor, float units, float clamp) {
         if (offsetFactor != factor || offsetUnits != units || offsetClamp != clamp) {
             if (clamp != 0f && caps.gl.OpenGL46) {
@@ -286,6 +422,15 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets the stencil function and operations of a face.
+     *
+     * @param face {@code GL_FRONT} or {@code GL_BACK}
+     * @param func comparison function
+     * @param sfail operation when the stencil test fails
+     * @param dpfail operation when the depth test fails
+     * @param dppass operation when both tests pass
+     */
     public void stencil(int face, int func, int sfail, int dpfail, int dppass) {
         int[] s = face == GL_FRONT ? stencilFront : stencilBack;
         if (s[0] != func) {
@@ -299,6 +444,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Sets the logic operation.
+     *
+     * @param op logic operation
+     */
     public void logicOp(int op) {
         if (logicOp != op) {
             glLogicOp(op);
@@ -306,6 +456,11 @@ public class GlState {
         }
     }
 
+    /**
+     * Returns the capabilities of the context.
+     *
+     * @return capabilities
+     */
     public GlCaps getCaps() {
         return caps;
     }

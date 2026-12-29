@@ -32,10 +32,21 @@ public class VulkanCommandPool implements CommandPool {
     private final long handle;
     private final ResourceLifecycle lifecycle;
 
+    /**
+     * Creates a pool whose command buffers can be reset individually.
+     *
+     * @param queue queue the command buffers are submitted to
+     */
     public VulkanCommandPool(CommandQueue queue) {
         this(queue, Create.ResetCommandBuffer);
     }
 
+    /**
+     * Creates a pool.
+     *
+     * @param queue queue the command buffers are submitted to
+     * @param flags creation flags
+     */
     public VulkanCommandPool(CommandQueue queue, Flag<Create> flags) {
         this.queue = queue;
         this.flags = flags;
@@ -116,10 +127,20 @@ public class VulkanCommandPool implements CommandPool {
         vkResetCommandPool(queue.getDevice().getHandle(), handle, VulkanEnums.instance.getCommandPoolResetFlag(Flag.<Reset>empty().addIf(releaseResources, Reset.ReleaseResources)));
     }
 
+    /**
+     * Returns the device of the pool.
+     *
+     * @return logical device
+     */
     public LogicalDevice<?> getDevice() {
         return queue.getDevice();
     }
 
+    /**
+     * Returns the queue the command buffers are submitted to.
+     *
+     * @return command queue
+     */
     public CommandQueue getQueue() {
         return queue;
     }

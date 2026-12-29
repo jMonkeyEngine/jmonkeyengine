@@ -34,6 +34,11 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
     private PNextChain enabledFeatures;
     private T physical;
 
+    /**
+     * Creates a device that is not built yet.
+     *
+     * @param instance Vulkan instance
+     */
     protected LogicalDevice(VulkanInstance instance) {
         this.instance = instance;
     }
@@ -66,46 +71,95 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
     }
 
     /**
+     * Returns the device handle.
+     *
      * @return device handle, or null if the device is not built
      */
     public VkDevice getHandle() {
         return object;
     }
 
+    /**
+     * Waits until the device is idle.
+     */
     public void waitIdle() {
         vkDeviceWaitIdle(object);
     }
 
+    /**
+     * Returns the instance of the device.
+     *
+     * @return Vulkan instance
+     */
     public VulkanInstance getInstance() {
         return instance;
     }
 
+    /**
+     * Returns the physical device.
+     *
+     * @return physical device, or null if not built
+     */
     public T getPhysicalDevice() {
         return physical;
     }
 
+    /**
+     * Returns the physical device's properties.
+     *
+     * @return physical device properties
+     */
     public VkPhysicalDeviceProperties getPhysicalProperties() {
         return physical.getProperties();
     }
 
+    /**
+     * Returns the physical device's limits.
+     *
+     * @return physical device limits
+     */
     public VkPhysicalDeviceLimits getPhysicalLimits() {
         return physical.getProperties().limits();
     }
 
+    /**
+     * Returns the enabled extensions.
+     *
+     * @return unmodifiable set of extension names
+     */
     public Set<String> getEnabledExtensions() {
         return Collections.unmodifiableSet(enabledExtensions);
     }
 
+    /**
+     * Returns the enabled features.
+     *
+     * @return read-only feature chain
+     */
     public PNextChain getEnabledFeatures() {
         return enabledFeatures.getReadOnly();
     }
 
+    /**
+     * Creates and builds a device on the most suitable physical device.
+     *
+     * @param <T> type of the physical device
+     * @param instance Vulkan instance
+     * @param deviceFactory creates a physical device from its handle
+     * @param config configures the builder
+     * @return built device
+     */
     public static <T extends PhysicalDevice> LogicalDevice<T> build(VulkanInstance instance, Function<Long, T> deviceFactory, Consumer<LogicalDevice<T>.Builder> config) {
         LogicalDevice<T>.Builder b = new LogicalDevice<T>(instance).new Builder(deviceFactory);
         config.accept(b);
         return b.build();
     }
 
+    /**
+     * Builds the device. Every physical device is weighed by the requested features, filters and
+     * extensions; devices missing a critical one are rejected, and the device with the highest
+     * weight is chosen. Supported requested features and extensions are then enabled.
+     */
     public class Builder extends AbstractNativeBuilder<LogicalDevice<T>> {
 
         private final Function<Long, T> deviceFactory;
@@ -115,6 +169,11 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
         private final Collection<DeviceFilter> filters = new ArrayList<>();
         private boolean enableAllFeatures = false;
 
+        /**
+         * Creates a builder.
+         *
+         * @param deviceFactory creates a physical device from its handle
+         */
         public Builder(Function<Long, T> deviceFactory) {
             this.deviceFactory = deviceFactory;
         }
@@ -269,30 +328,67 @@ public class LogicalDevice <T extends PhysicalDevice> implements Destructable {
                     .collect(Collectors.toCollection(HashSet::new));
         }
 
+        /**
+         * Adds an extension to request.
+         *
+         * @param extension extension
+         */
         public void addExtension(DeviceExtension extension) {
             extensions.add(extension);
         }
 
+        /**
+         * Adds an extension that devices must support.
+         *
+         * @param name extension name
+         */
         public void addCriticalExtension(String name) {
             addExtension(DeviceExtension.critical(name));
         }
 
+        /**
+         * Adds an extension that is enabled if supported.
+         *
+         * @param name extension name
+         * @param successWeight weight added to devices that support it
+         */
         public void addOptionalExtension(String name, float successWeight) {
             addExtension(DeviceExtension.optional(name, successWeight));
         }
 
+        /**
+         * Adds a feature struct to query and enable features through.
+         *
+         * @param generator creates the struct, given the pNext pointer
+         */
         public void addFeatureContainer(LongFunction<Struct> generator) {
             featureChain.add(generator);
         }
 
+        /**
+         * Adds a feature to request.
+         *
+         * @param feature feature
+         */
         public void addFeature(DeviceFeature feature) {
             features.add(feature);
         }
 
+        /**
+         * Adds a filter weighing physical devices.
+         *
+         * @param filter device filter
+         */
         public void addFilter(DeviceFilter filter) {
             filters.add(filter);
         }
 
+        /**
+         * Sets whether to enable every feature the device supports, instead of only those
+         * requested.
+         *
+         * @param enableAllFeatures true to enable every supported feature
+         */
         public void setEnableAllFeatures(boolean enableAllFeatures) {
             this.enableAllFeatures = enableAllFeatures;
         }

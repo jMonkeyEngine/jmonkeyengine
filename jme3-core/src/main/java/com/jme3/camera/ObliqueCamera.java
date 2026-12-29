@@ -22,10 +22,18 @@ public class ObliqueCamera extends ExtensionCamera {
     private final Matrix4f projOverride = new Matrix4f();
     private final Matrix4f viewProjOverride = new Matrix4f();
 
+    /**
+     * Creates an oblique camera.
+     */
     public ObliqueCamera() {
         super();
     }
 
+    /**
+     * Creates an oblique extension of a camera.
+     *
+     * @param base camera to extend
+     */
     public ObliqueCamera(Camera base) {
         super(base);
     }
@@ -114,6 +122,11 @@ public class ObliqueCamera extends ExtensionCamera {
         clipChanged = true;
     }
 
+    /**
+     * Sets which side of the clip plane is kept.
+     *
+     * @param side side kept
+     */
     public void setClipPlaneSide(Plane.Side side) {
         if (side != this.side) {
             this.side = side;
@@ -121,10 +134,20 @@ public class ObliqueCamera extends ExtensionCamera {
         }
     }
 
+    /**
+     * Returns the clip plane.
+     *
+     * @return clip plane
+     */
     public Plane getClipPlane() {
         return clipPlane;
     }
 
+    /**
+     * Returns the clip plane side.
+     *
+     * @return clip plane side
+     */
     public Plane.Side getClipPlaneSide() {
         return side;
     }

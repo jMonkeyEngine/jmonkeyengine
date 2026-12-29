@@ -51,6 +51,15 @@ import java.util.logging.Logger;
 import static com.jme3.vulkan.VulkanUtils.check;
 import static org.lwjgl.vulkan.VK14.*;
 
+/**
+ * Vulkan {@link CommandBuffer}, allocated from a {@link VulkanCommandPool}.
+ *
+ * <p>Each submission signals a timeline semaphore of the buffer, which tells when the submission
+ * completes. Resources used by the recorded commands are kept alive until then, and {@link
+ * CommandCycleListener}s are notified on a shared notifier thread once it completes. Buffer and
+ * image accesses are ordered between submissions with semaphores; barriers within one command
+ * buffer must be recorded explicitly.
+ */
 public class VulkanCommandBuffer implements CommandBuffer {
 
     private static final Logger LOGGER = Logger.getLogger(VulkanCommandBuffer.class.getName());
@@ -82,6 +91,12 @@ public class VulkanCommandBuffer implements CommandBuffer {
      */
     private boolean executing = false;
 
+    /**
+     * Wraps an allocated command buffer.
+     *
+     * @param pool pool the buffer was allocated from
+     * @param buffer Vulkan command buffer
+     */
     public VulkanCommandBuffer(VulkanCommandPool pool, VkCommandBuffer buffer) {
         this.pool = pool;
         this.buffer = buffer;
@@ -675,6 +690,14 @@ public class VulkanCommandBuffer implements CommandBuffer {
         completionEvent.awaitSignal(millis);
     }
 
+    /**
+     * Fills a submit info with the buffer, its waits and its signals, including the completion
+     * signal.
+     *
+     * @param stack memory stack to allocate on
+     * @param info submit info to fill
+     * @return {@code info}
+     */
     protected VkSubmitInfo populateSubmitInfo(MemoryStack stack, VkSubmitInfo info) {
         VkTimelineSemaphoreSubmitInfo timelineSubmit = VkTimelineSemaphoreSubmitInfo.calloc(stack).sType$Default();
         info.sType$Default().pCommandBuffers(stack.pointers(buffer)).pNext(timelineSubmit);

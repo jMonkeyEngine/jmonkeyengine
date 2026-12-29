@@ -144,6 +144,11 @@ public class Dome extends BasicMesh {
         updateGeometry(center, planes, radialSamples, radius, insideView);
     }
 
+    /**
+     * Returns the center.
+     *
+     * @return center
+     */
     public Vector3f getCenter() {
         return center;
     }

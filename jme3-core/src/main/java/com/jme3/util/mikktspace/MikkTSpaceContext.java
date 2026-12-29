@@ -32,6 +32,8 @@
 package com.jme3.util.mikktspace;
 
 /**
+ * Mesh data read and written by {@link MikktspaceTangentGenerator}: faces, vertex attributes and
+ * the tangents generated.
  *
  * @author Nehon
  */
@@ -65,8 +67,22 @@ public interface MikkTSpaceContext {
      */
     void getPosition(float[] posOut, int face, int vert);
 
+    /**
+     * Returns the normal of a vertex of a face.
+     *
+     * @param normOut storage for the results (modified)
+     * @param face which face (&ge;0, &lt;numFaces)
+     * @param vert which vertex in the face (&ge;0, &lt;numVertices)
+     */
     void getNormal(float[] normOut, int face, int vert);
 
+    /**
+     * Returns the texture coordinates of a vertex of a face.
+     *
+     * @param texOut storage for the results (modified)
+     * @param face which face (&ge;0, &lt;numFaces)
+     * @param vert which vertex in the face (&ge;0, &lt;numVertices)
+     */
     void getTexCoord(float[] texOut, int face, int vert);
 
     /**

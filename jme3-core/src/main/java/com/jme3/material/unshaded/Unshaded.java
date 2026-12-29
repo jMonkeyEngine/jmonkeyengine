@@ -31,9 +31,13 @@ public class Unshaded extends InstancedShader {
      * A node's material, both as declared in the shader and as written by the technique.
      */
     public static class Material extends Std430Struct {
+        /** Color, multiplied in if {@link #COLOR} is true. */
         public final ColorField color = add(new ColorField());
+        /** Glow color, used if {@link #GLOWCOLOR} is true. */
         public final ColorField glow = add(new ColorField());
+        /** Alpha below which fragments are discarded, if {@link #DISCARD_ALPHA} is true. */
         public final FloatField alphaDiscard = add(new FloatField());
+        /** Amount the color is desaturated, from 0 to 1, if {@link #DESATURATE} is true. */
         public final FloatField desaturation = add(new FloatField());
     }
 
@@ -41,33 +45,60 @@ public class Unshaded extends InstancedShader {
      * Every material, indexed by {@link #materialIndex material index}.
      */
     public static class MaterialBlock extends Std430Struct {
+        /** Materials, indexed by material index. */
         public final RuntimeArrayField<Material> materials = add(new RuntimeArrayField<>(new Material()));
     }
 
     private final Storage<MaterialBlock> materials = Global.storage(INSTANCE_SET, new MaterialBlock());
 
+    /** Color texture. */
     public final Sampler<Sampler2D> colorMap = Global.sampler(1, new Sampler2D());
+    /** Glow texture. */
     public final Sampler<Sampler2D> glowMap = Global.sampler(1, new Sampler2D());
 
+    /** True to discard fragments whose alpha is below the material's alpha discard threshold. */
     public final Specialization<Bool> DISCARD_ALPHA = Global.specialization(False());
+    /** True to multiply the glow by the material's glow color. */
     public final Specialization<Bool> GLOWCOLOR = Global.specialization(False());
+    /** True to multiply the glow by the {@link #glowMap glow map}. */
     public final Specialization<Bool> GLOWMAP = Global.specialization(False());
+    /** True to multiply the color by the vertex color. */
     public final Specialization<Bool> VERTEX_COLOR = Global.specialization(False());
+    /** True to multiply the color by the material's color. */
     public final Specialization<Bool> COLOR = Global.specialization(False());
+    /** True to desaturate the color. */
     public final Specialization<Bool> DESATURATE = Global.specialization(False());
+    /** True to multiply the color by the {@link #colorMap color map}. */
     public final Specialization<Bool> COLORMAP = Global.specialization(False());
 
+    /**
+     * Creates an unshaded.
+     */
     public Unshaded() {
         this("default");
     }
 
     /**
+     * Creates a shader.
+     *
      * @param name tag of the entry points to compile
      */
     public Unshaded(String name) {
         super(name);
     }
 
+    /**
+     * Transforms vertices into clip space, skinning them first if the mesh is skinned.
+     *
+     * @param position model space position
+     * @param texCoord texture coordinate
+     * @param boneIndex bone indices
+     * @param boneWeight bone weights
+     * @param color vertex color
+     * @param outTexCoord texture coordinate passed on
+     * @param outColor vertex color passed on
+     * @param outMaterial material index passed on
+     */
     @EntryPoint(stage = ShaderStage.Vertex)
     public void vertex(@Attr(loc=0, name=CommonAttributes.position) Vec3 position,
                        @Attr(loc=1, name="texCoord") Vec2 texCoord,
@@ -84,6 +115,14 @@ public class Unshaded extends InstancedShader {
         outMaterial.set(materialIndex(instance));
     }
 
+    /**
+     * Computes the fragment color, desaturating it if enabled.
+     *
+     * @param texCoord texture coordinate
+     * @param vertColor vertex color
+     * @param material material index
+     * @param fragColor resulting color
+     */
     @EntryPoint(stage = ShaderStage.Fragment)
     public void fragment(@In(0) Vec2 texCoord,
                          @In(1) Vec4 vertColor,
@@ -97,6 +136,16 @@ public class Unshaded extends InstancedShader {
         fragColor.set(color);
     }
 
+    /**
+     * Transforms vertices for the glow pass.
+     *
+     * @param position model space position
+     * @param texCoord texture coordinate
+     * @param boneIndex bone indices
+     * @param boneWeight bone weights
+     * @param outTexCoord texture coordinate passed on
+     * @param outMaterial material index passed on
+     */
     @EntryPoint(stage = ShaderStage.Vertex, tags = "glow")
     public void glowVertex(@Attr(loc=0, name="position") Vec3 position,
                            @Attr(loc=1, name="texCoord") Vec2 texCoord,
@@ -110,6 +159,13 @@ public class Unshaded extends InstancedShader {
         outMaterial.set(materialIndex(instance));
     }
 
+    /**
+     * Computes the glow color.
+     *
+     * @param texCoord texture coordinate
+     * @param material material index
+     * @param fragColor resulting glow
+     */
     @EntryPoint(stage = ShaderStage.Fragment, tags = "glow")
     public void glow(@In(0) Vec2 texCoord, @In(1) Int material, @Out(0) Vec4 fragColor) {
         Vec4 color = new Vec4(1f, 1f, 1f, 1f);
@@ -124,6 +180,15 @@ public class Unshaded extends InstancedShader {
 
     /**
      * Transforms vertices as the default vertex stage does, so they meet its depth.
+     *
+     * @param position model space position
+     * @param texCoord texture coordinate
+     * @param boneIndex bone indices
+     * @param boneWeight bone weights
+     * @param color vertex color
+     * @param outTexCoord texture coordinate passed on
+     * @param outColor vertex color passed on
+     * @param outMaterial material index passed on
      */
     @EntryPoint(stage = ShaderStage.Vertex, tags = DEPTH)
     public void depthVertex(@Attr(loc=0, name="position") Vec3 position,
@@ -139,6 +204,10 @@ public class Unshaded extends InstancedShader {
 
     /**
      * Writes only depth, discarding the fragments the default fragment stage discards.
+     *
+     * @param texCoord texture coordinate
+     * @param vertColor vertex color
+     * @param material material index
      */
     @EntryPoint(stage = ShaderStage.Fragment, tags = DEPTH)
     public void depthFragment(@In(0) Vec2 texCoord, @In(1) Vec4 vertColor, @In(2) Int material) {
@@ -153,6 +222,8 @@ public class Unshaded extends InstancedShader {
     }
 
     /**
+     * Returns a material.
+     *
      * @param index index of the material, passed on from the vertex stage
      * @return the material at {@code index} of the material buffer
      */

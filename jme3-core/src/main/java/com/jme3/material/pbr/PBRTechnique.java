@@ -44,6 +44,7 @@ import java.util.List;
  */
 public class PBRTechnique extends InstancedTechnique<PBR> {
 
+    /** Tag of the nodes this technique renders by default. */
     public static final String TAG = "pbr";
 
     private static final int INITIAL_LIGHT_CAPACITY = 8;
@@ -52,6 +53,8 @@ public class PBRTechnique extends InstancedTechnique<PBR> {
     private final PackedLightBuffer lights;
 
     /**
+     * Creates a technique rendering the default entry points.
+     *
      * @param scene scene to render
      * @param engine engine to create resources with
      * @param frames cycle of frames in flight

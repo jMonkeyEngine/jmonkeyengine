@@ -1,5 +1,8 @@
 package com.jme3.buffer;
 
+/**
+ * Typed view of a range of a {@link GpuBuffer}, bound to a buffer at an offset.
+ */
 public interface BufferDescription {
 
     /**
@@ -11,6 +14,11 @@ public interface BufferDescription {
      */
     void bind(GpuBuffer buffer, int offset);
 
+    /**
+     * Binds this description to the start of a buffer.
+     *
+     * @param buffer buffer to bind to
+     */
     default void bind(GpuBuffer buffer) {
         bind(buffer, 0);
     }
@@ -50,6 +58,12 @@ public interface BufferDescription {
      */
     int offset();
 
+    /**
+     * Returns the offset of this description from the start of the buffer's memory, including the
+     * buffer's own offset.
+     *
+     * @return offset in bytes
+     */
     default int absoluteOffset() {
         return offset() + getBuffer().offset();
     }

@@ -72,24 +72,34 @@ public class StatsAppState implements App {
     private final MemoryAllocator allocator;
     private final AssetManager assetManager;
     private final Statistics statistics;
+    /** Completes once the font is loaded. */
     protected CompletableFuture<Void> loadingComplete;
 
     private boolean enabled = true;
+    /** Unused. */
     protected boolean showSettings = true;
     private boolean showFps = true;
     private boolean showStats = true;
     private boolean darkenBehind = true;
 
+    /** Time since the frame rate was last updated, in seconds. */
     protected float secondCounter = 0.0f;
+    /** Frames since the frame rate was last updated. */
     protected int frameCounter = 0;
     private Node root;
+    /** Frame rate text. */
     protected BitmapText fpsText;
+    /** Statistics view. */
     protected StatsView statsView;
+    /** Background behind the frame rate. */
     protected Node darkenFps;
+    /** Background behind the statistics. */
     protected Node darkenStats;
     private Quad darkenMesh;
 
     /**
+     * Creates the state.
+     *
      * @param guiScene scene to display the statistics in
      * @param allocator allocates the buffers of the text and background meshes
      * @param assetManager loads the fonts
@@ -103,6 +113,8 @@ public class StatsAppState implements App {
     }
 
     /**
+     * Returns the frame rate text.
+     *
      * @return the frame rate text, or null if the state is not initialized
      */
     public BitmapText getFpsText() {
@@ -110,36 +122,66 @@ public class StatsAppState implements App {
     }
 
     /**
+     * Returns the statistics view.
+     *
      * @return the statistics view, or null if the state is not initialized
      */
     public StatsView getStatsView() {
         return statsView;
     }
 
+    /**
+     * Returns the second counter.
+     *
+     * @return second counter
+     */
     public float getSecondCounter() {
         return secondCounter;
     }
 
+    /**
+     * Toggles the frame rate and statistics displays.
+     */
     public void toggleStats() {
         setDisplayFps(!showFps);
         setDisplayStatView(!showStats);
     }
 
+    /**
+     * Shows or hides the frame rate.
+     *
+     * @param show true to show
+     */
     public void setDisplayFps(boolean show) {
         showFps = show;
         refreshVisibility();
     }
 
+    /**
+     * Shows or hides the statistics.
+     *
+     * @param show true to show
+     */
     public void setDisplayStatView(boolean show) {
         showStats = show;
         refreshVisibility();
     }
 
+    /**
+     * Sets whether a dark background is drawn behind the text.
+     *
+     * @param darkenBehind true to darken
+     */
     public void setDarkenBehind(boolean darkenBehind) {
         this.darkenBehind = darkenBehind;
         refreshVisibility();
     }
 
+    /**
+     * Returns the darken behind flag.
+     *
+     * @return darken behind flag
+     */
     public boolean isDarkenBehind() {
         return darkenBehind;
     }
@@ -154,6 +196,11 @@ public class StatsAppState implements App {
         refreshVisibility();
     }
 
+    /**
+     * Tests whether this is enabled.
+     *
+     * @return true if enabled
+     */
     public boolean isEnabled() {
         return enabled;
     }
@@ -174,6 +221,8 @@ public class StatsAppState implements App {
 
     /**
      * Attaches the frame rate text to the statistics' root.
+     *
+     * @param f font
      */
     protected void loadFpsText(BitmapFont f) {
         fpsText = guiScene.createNode(new BitmapText(f, allocator));

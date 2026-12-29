@@ -34,11 +34,15 @@ public interface Fence extends Destructable {
     void reset();
 
     /**
+     * Tests whether the fence is unsignaled.
+     *
      * @return true if this fence is not signaled, so {@link #block(long)} would wait
      */
     boolean isBlocking();
 
     /**
+     * Returns the native handle.
+     *
      * @return native fence handle
      */
     long getId();

@@ -24,7 +24,14 @@ public class GlPipelineLayout implements PipelineLayout {
      * Kind of OpenGL binding point a descriptor uses.
      */
     public enum Kind {
-        UniformBuffer, StorageBuffer, Texture, Image
+        /** Uniform buffer binding point. */
+        UniformBuffer,
+        /** Shader storage buffer binding point. */
+        StorageBuffer,
+        /** Texture unit. */
+        Texture,
+        /** Image unit. */
+        Image
     }
 
     /**
@@ -32,8 +39,14 @@ public class GlPipelineLayout implements PipelineLayout {
      */
     public static final class Slot {
 
+        /**
+         * Set and binding of the descriptor, its descriptor count, and the first binding point of
+         * its kind.
+         */
         public final int set, binding, count, unit;
+        /** Kind of binding point. */
         public final Kind kind;
+        /** Descriptor type of the binding. */
         public final DescriptorType type;
 
         Slot(int set, int binding, int count, int unit, Kind kind, DescriptorType type) {
@@ -104,6 +117,8 @@ public class GlPipelineLayout implements PipelineLayout {
     }
 
     /**
+     * Returns the kind of binding point a descriptor type uses.
+     *
      * @param type descriptor type
      * @return kind of binding point the type uses
      * @throws UnsupportedOperationException for types OpenGL cannot bind
@@ -128,6 +143,10 @@ public class GlPipelineLayout implements PipelineLayout {
     }
 
     /**
+     * Returns the binding points of a binding.
+     *
+     * @param set set index
+     * @param binding binding index
      * @return binding points of {@code binding} of {@code set}, or null if the layout has no such
      * binding
      */
@@ -136,6 +155,9 @@ public class GlPipelineLayout implements PipelineLayout {
     }
 
     /**
+     * Returns the binding points of each binding of a set.
+     *
+     * @param set set index
      * @return binding points of each binding of {@code set}, in binding order
      */
     public List<Slot> getSlots(int set) {
@@ -143,12 +165,19 @@ public class GlPipelineLayout implements PipelineLayout {
     }
 
     /**
+     * Returns the push constant size.
+     *
      * @return size in bytes covering every push constant range
      */
     public int getPushConstantSize() {
         return pushConstantSize;
     }
 
+    /**
+     * Returns the engine the layout belongs to.
+     *
+     * @return engine
+     */
     public GlEngine getEngine() {
         return engine;
     }

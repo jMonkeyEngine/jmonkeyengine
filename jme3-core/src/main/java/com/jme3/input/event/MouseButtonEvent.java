@@ -45,6 +45,14 @@ public class MouseButtonEvent extends InputEvent {
     private final int btnIndex;
     private final boolean pressed;
 
+    /**
+     * Creates an event.
+     *
+     * @param btnIndex button index
+     * @param pressed true if pressed
+     * @param x cursor x
+     * @param y cursor y
+     */
     public MouseButtonEvent(int btnIndex, boolean pressed, int x, int y) {
         this.btnIndex = btnIndex;
         this.pressed = pressed;

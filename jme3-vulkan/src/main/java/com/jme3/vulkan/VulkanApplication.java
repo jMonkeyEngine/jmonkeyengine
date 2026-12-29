@@ -64,12 +64,19 @@ public abstract class VulkanApplication implements App {
      */
     private static final int FRAMES_IN_FLIGHT = 3;
 
+    /** Vulkan instance; created when the application starts. */
     protected VulkanInstance instance;
+    /** Engine the application draws with; created when the application starts. */
     protected VulkanEngine engine;
+    /** Viewport rendering {@link #scene} from {@link #cam}. */
     protected ViewPort viewPort;
+    /** Camera of {@link #viewPort}. */
     protected PerspectiveCamera cam;
+    /** Scene drawn each frame. */
     protected Scene scene;
+    /** Input manager reading the window's input. */
     protected InputManager inputManager;
+    /** Asset manager of the application. */
     protected final AssetManager assetManager = new DesktopAssetManager();
 
     private SdlVulkanWindow window;
@@ -233,6 +240,8 @@ public abstract class VulkanApplication implements App {
     }
 
     /**
+     * Returns the Vulkan instance.
+     *
      * @return Vulkan instance, or null before the application is started
      */
     public VulkanInstance getInstance() {
@@ -240,6 +249,8 @@ public abstract class VulkanApplication implements App {
     }
 
     /**
+     * Returns the engine.
+     *
      * @return engine, or null before the application is started
      */
     public VulkanEngine getEngine() {
@@ -247,6 +258,8 @@ public abstract class VulkanApplication implements App {
     }
 
     /**
+     * Returns the window.
+     *
      * @return window, or null before the application is started
      */
     public SdlVulkanWindow getWindow() {

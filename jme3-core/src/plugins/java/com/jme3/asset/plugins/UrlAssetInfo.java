@@ -50,6 +50,15 @@ public class UrlAssetInfo extends AssetInfo {
     private final URL url;
     private InputStream in;
     
+    /**
+     * Creates asset info for a URL, connecting to it.
+     *
+     * @param assetManager asset manager loading the asset
+     * @param key key of the asset
+     * @param url URL of the asset
+     * @return asset info, or null if the URL gives no stream
+     * @throws IOException if the URL cannot be reached
+     */
     public static UrlAssetInfo create(AssetManager assetManager, AssetKey key, URL url) throws IOException {
         // Check if URL can be reached. This will throw
         // IOException which calling code will handle.
@@ -71,6 +80,11 @@ public class UrlAssetInfo extends AssetInfo {
         this.in = in;
     }
     
+    /**
+     * Tests whether the initial connection is still unread.
+     *
+     * @return true if open
+     */
     public boolean hasInitialConnection(){
         return in != null;
     }

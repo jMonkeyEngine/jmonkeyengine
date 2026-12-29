@@ -7,8 +7,17 @@ import com.jme3.mesh.shape.Box;
 import com.jme3.scene.Node;
 import com.jme3.scene.properties.BaseColor;
 
+/**
+ * Minimal example of {@link SimpleApplication}: shows a single blue, unshaded box, drawn with
+ * Vulkan where supported and with OpenGL elsewhere.
+ */
 public class HelloJme4 extends SimpleApplication {
 
+    /**
+     * Starts the example.
+     *
+     * @param args ignored
+     */
     public static void main(String[] args) {
         HelloJme4 app = new HelloJme4();
         app.start();

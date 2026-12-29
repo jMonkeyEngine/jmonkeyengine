@@ -45,6 +45,11 @@ public abstract class AbstractTween implements Tween {
 
     private double length;
 
+    /**
+     * Creates a tween.
+     *
+     * @param length length in seconds
+     */
     protected AbstractTween(double length) {
         this.length = length;
     }
@@ -54,6 +59,12 @@ public abstract class AbstractTween implements Tween {
         return length;
     }
 
+    /**
+     * Sets the length.
+     *
+     * @param length length in seconds, at least 0
+     * @throws IllegalArgumentException if negative
+     */
     public void setLength(double length) {
         if (length < 0.0) {
             throw new IllegalArgumentException("length must be greater than or equal to 0");
@@ -87,6 +98,11 @@ public abstract class AbstractTween implements Tween {
         return !done;
     }
 
+    /**
+     * Interpolates at a fraction of the length.
+     *
+     * @param t fraction from 0 to 1
+     */
     protected abstract void doInterpolate(double t);
 
 }

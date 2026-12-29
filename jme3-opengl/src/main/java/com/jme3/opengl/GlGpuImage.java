@@ -313,6 +313,8 @@ public class GlGpuImage implements GpuImage {
     }
 
     /**
+     * Returns the texture target.
+     *
      * @return texture target of the image's texture
      */
     public int getTarget() {
@@ -320,6 +322,8 @@ public class GlGpuImage implements GpuImage {
     }
 
     /**
+     * Returns the texture formats.
+     *
      * @return OpenGL storage and transfer formats of the image
      */
     public GlEnums.TexFormat getTexFormat() {

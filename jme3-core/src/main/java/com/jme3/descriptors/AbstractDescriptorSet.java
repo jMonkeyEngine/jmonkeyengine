@@ -29,6 +29,12 @@ public abstract class AbstractDescriptorSet implements DescriptorSet {
     private final int[] dynamicIndices;
     private final int dynamicOffsetCount;
 
+    /**
+     * Creates a set.
+     *
+     * @param pool pool the set is allocated from
+     * @param layout layout of the set
+     */
     protected AbstractDescriptorSet(DescriptorPool pool, DescriptorSetLayout layout) {
         this.pool = pool;
         this.layout = layout;

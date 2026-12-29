@@ -34,6 +34,8 @@ public class GlShaderModule implements ShaderModule {
     }
 
     /**
+     * Returns the SPIR-V code.
+     *
      * @return SPIR-V code of the module, which must not be modified
      */
     public ByteBuffer getSpirv() {

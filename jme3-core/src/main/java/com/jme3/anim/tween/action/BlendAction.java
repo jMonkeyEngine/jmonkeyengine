@@ -42,6 +42,12 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Action blending between child actions by the value of a {@link BlendSpace}.
+ *
+ * <p>Children of different lengths are stretched to the same length; see {@link
+ * #setSpeedFactors(double...)} to compensate.
+ */
 public class BlendAction extends BlendableAction {
 
     private int firstActiveIndex;
@@ -52,6 +58,12 @@ public class BlendAction extends BlendableAction {
     private double[] speedFactors;
     private Map<HasLocalTransform, Transform> targetMap = new HashMap<>();
 
+    /**
+     * Creates a blend action.
+     *
+     * @param blendSpace blend space choosing the children and weight
+     * @param actions child actions
+     */
     public BlendAction(BlendSpace blendSpace, BlendableAction... actions) {
         super(actions);
         timeFactor = new double[actions.length];
@@ -117,10 +129,20 @@ public class BlendAction extends BlendableAction {
 
     }
 
+    /**
+     * Returns the actions.
+     *
+     * @return actions
+     */
     protected Action[] getActions() {
         return actions;
     }
 
+    /**
+     * Returns the blend space.
+     *
+     * @return blend space
+     */
     public BlendSpace getBlendSpace() {
         return blendSpace;
     }
@@ -137,6 +159,8 @@ public class BlendAction extends BlendableAction {
     }
 
     /**
+     * Returns the speed factors.
+     *
      * @return The speed factor or null if there is none
      */
     public double[] getSpeedFactors() {
@@ -159,6 +183,9 @@ public class BlendAction extends BlendableAction {
         this.speedFactors = speedFactors;
     }
 
+    /**
+     * Removes the speed factors.
+     */
     public void clearSpeedFactors() {
         this.speedFactors = null;
     }
@@ -177,10 +204,20 @@ public class BlendAction extends BlendableAction {
         setSpeedFactors(factors);
     }
 
+    /**
+     * Sets the first active index.
+     *
+     * @param index first active index
+     */
     protected void setFirstActiveIndex(int index) {
         this.firstActiveIndex = index;
     }
 
+    /**
+     * Sets the second active index.
+     *
+     * @param index second active index
+     */
     protected void setSecondActiveIndex(int index) {
         this.secondActiveIndex = index;
     }

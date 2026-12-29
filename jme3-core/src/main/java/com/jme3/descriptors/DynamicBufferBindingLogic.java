@@ -21,6 +21,8 @@ public class DynamicBufferBindingLogic extends BufferBindingLogic implements Dyn
     private final int alignment;
 
     /**
+     * Creates logic for a binding with dynamic offsets.
+     *
      * @param placeholder buffer written to descriptors without a buffer, or null to write null buffers
      * @param alignment alignment in bytes the device requires of dynamic offsets of the binding's
      *                  type, e.g. {@link MemoryAllocator#getMinUniformOffsetAlignment()}
@@ -54,6 +56,8 @@ public class DynamicBufferBindingLogic extends BufferBindingLogic implements Dyn
     }
 
     /**
+     * Returns the alignment of dynamic offsets.
+     *
      * @return alignment in bytes required of dynamic offsets
      */
     public int getAlignment() {

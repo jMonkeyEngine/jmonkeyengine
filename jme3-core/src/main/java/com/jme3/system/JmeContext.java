@@ -80,11 +80,15 @@ public interface JmeContext {
     }
 
     /**
+     * Returns the context type.
+     *
      * @return The type of the context.
      */
     Type getType();
 
     /**
+     * Sets the settings.
+     *
      * @param settings the display settings to use for the created context. If
      * the context has already been created, then <code>restart()</code> must be called
      * for the changes to be applied.
@@ -107,6 +111,8 @@ public interface JmeContext {
     void setSystemListener(SystemListener listener);
 
     /**
+     * Returns the settings.
+     *
      * @return The current display settings. Note that they might be
      * different from the ones set with setDisplaySettings() if the context
      * was restarted or the settings changed internally.
@@ -114,26 +120,36 @@ public interface JmeContext {
     AppSettings getSettings();
 
     /**
+     * Returns the mouse input.
+     *
      * @return Mouse input implementation. May be null if not available.
      */
     MouseInput getMouseInput();
 
     /**
+     * Returns the key input.
+     *
      * @return Keyboard input implementation. May be null if not available.
      */
     KeyInput getKeyInput();
 
     /**
+     * Returns the joystick input.
+     *
      * @return Joystick input implementation. May be null if not available.
      */
     JoyInput getJoyInput();
 
     /**
+     * Returns the touch input.
+     *
      * @return Touch device input implementation. May be null if not available.
      */
     TouchInput getTouchInput();
 
     /**
+     * Returns the timer.
+     *
      * @return The timer for this context, or null if not created yet.
      */
     SystemTimer getTimer();
@@ -146,11 +162,15 @@ public interface JmeContext {
     void setTitle(String title);
 
     /**
+     * Tests whether the context is created.
+     *
      * @return True if the context has been created but not yet destroyed.
      */
     boolean isCreated();
 
     /**
+     * Sets whether frames are presented automatically after each update.
+     *
      * @param enabled If enabled, the context will automatically flush
      * frames to the video card (swap buffers) after an update cycle.
      */

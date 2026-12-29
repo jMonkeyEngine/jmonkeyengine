@@ -126,17 +126,22 @@ public class BinaryExporter implements JmeExporter {
 
     private static final Logger logger = Logger.getLogger(BinaryExporter.class.getName());
 
+    /** Next class alias to assign. */
     protected int aliasCount = 1;
+    /** Next object id to assign. */
     protected int idCount = 1;
 
     private final IdentityHashMap<Savable, BinaryIdContentPair> contentTable = new IdentityHashMap<>();
+    /** Location of each object's data, by id. */
     protected HashMap<Integer, Integer> locationTable = new HashMap<>();
 
     // key - class name, value = bco
     private final HashMap<String, BinaryClassObject> classes = new HashMap<>();
     private final ArrayList<Savable> contentKeys = new ArrayList<>();
 
+    /** True to print debug information while saving. */
     public static boolean debug = false;
+    /** Unused. */
     public static boolean useFastBufs = true;
 
     /**
@@ -319,6 +324,13 @@ public class BinaryExporter implements JmeExporter {
         return -1;
     }
 
+    /**
+     * Pads a class alias with leading zeros to a width.
+     *
+     * @param bytes alias
+     * @param width width in bytes
+     * @return padded alias
+     */
     protected byte[] fixClassAlias(byte[] bytes, int width) {
         if (bytes.length != width) {
             byte[] newAlias = new byte[width];
@@ -358,6 +370,13 @@ public class BinaryExporter implements JmeExporter {
         return bco;
     }
 
+    /**
+     * Writes a savable if it is not written yet.
+     *
+     * @param object savable, or null
+     * @return id of the savable, or -1 if null
+     * @throws IOException if writing fails
+     */
     public int processBinarySavable(Savable object) throws IOException {
         if (object == null) {
             return -1;
@@ -383,6 +402,11 @@ public class BinaryExporter implements JmeExporter {
         return newPair.getId();
     }
 
+    /**
+     * Generates the next class alias.
+     *
+     * @return alias bytes
+     */
     protected byte[] generateTag() {
         int width = ((int) FastMath.log(aliasCount, 256) + 1);
         int count = aliasCount;

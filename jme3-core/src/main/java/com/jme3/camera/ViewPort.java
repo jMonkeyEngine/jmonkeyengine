@@ -46,6 +46,12 @@ import com.jme3.scene.properties.BucketHint;
 
 import java.util.*;
 
+/**
+ * Renders a {@link Scene} from a {@link Camera} into a {@link FrameBuffer}.
+ *
+ * <p>Nodes are sorted into named {@link Bucket buckets}, such as {@link #OPAQUE_BUCKET} and {@link
+ * #TRANSPARENT_BUCKET}, each of which renders its nodes with the scene's shading techniques.
+ */
 public class ViewPort {
 
     /**
@@ -58,10 +64,14 @@ public class ViewPort {
      */
     public static final String TRANSPARENT_BUCKET = "transparent";
 
+    /** Camera rendered from. */
     protected final Camera cam;
+    /** Scene rendered. */
     protected Scene scene;
+    /** Frame buffer rendered to. */
     protected FrameBuffer out;
 
+    /** Color the frame buffer is cleared to. */
     protected final ColorRGBA backColor = new ColorRGBA(0, 0, 0, 0);
     private boolean enabled = true;
     private final LoadStorePolicy loadStore = new LoadStorePolicy();
@@ -98,6 +108,12 @@ public class ViewPort {
         buckets.put(TRANSPARENT_BUCKET, Bucket.TRANSPARENT);
     }
 
+    /**
+     * Renders the scene with the given shading techniques.
+     *
+     * @param cmd command buffer to record to
+     * @param techniqueTypes types of the techniques to render with, in order of preference
+     */
     @SafeVarargs
     public final void render(CommandBuffer cmd, Class<? extends ShadingTechnique>... techniqueTypes) {
         render(cmd, Arrays.asList(techniqueTypes));
@@ -195,6 +211,8 @@ public class ViewPort {
     }
 
     /**
+     * Returns the scene.
+     *
      * @return scene rendered by {@link #render(CommandBuffer, Collection)}, or null
      */
     public Scene getScene() {
@@ -257,14 +275,30 @@ public class ViewPort {
         return area;
     }
 
+    /**
+     * Returns the scissor.
+     *
+     * @return scissor
+     */
     public Vector4i getScissor() {
         return scissor;
     }
 
+    /**
+     * Sets the scissor rectangle.
+     *
+     * @param x left edge in pixels
+     * @param y top edge in pixels
+     * @param w width in pixels
+     * @param h height in pixels
+     */
     public void setScissor(int x, int y, int w, int h) {
         scissor.set(x, y, w, h);
     }
 
+    /**
+     * Disables the scissor test.
+     */
     public void disableScissor() {
         scissor.set(0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE);
     }

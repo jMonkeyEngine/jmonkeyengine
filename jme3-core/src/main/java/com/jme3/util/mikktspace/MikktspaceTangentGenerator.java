@@ -103,6 +103,11 @@ public class MikktspaceTangentGenerator {
         return tsRes;
     }
 
+    /**
+     * Generates tangents for every mesh under a node, logging failures.
+     *
+     * @param n root node
+     */
     public static void generate(Node n) {
         for (int c : n.depthFirst()) {
             if (n.getScene().hasMesh(c) && !generateTangents(n.getScene().getMesh(c))) {
@@ -111,6 +116,11 @@ public class MikktspaceTangentGenerator {
         }
     }
 
+    /**
+     * Generates tangents for a mesh, logging failure.
+     *
+     * @param mesh mesh
+     */
     public static void generate(Mesh mesh) {
         boolean success = generateTangents(mesh);
         if (!success) {
@@ -128,10 +138,23 @@ public class MikktspaceTangentGenerator {
         return false;
     }
     
+    /**
+     * Generates tangents with the default angular threshold of 180 degrees.
+     *
+     * @param mikkTSpace mesh data
+     * @return true if successful
+     */
     public static boolean genTangSpaceDefault(MikkTSpaceContext mikkTSpace) {
         return genTangSpace(mikkTSpace, 180.0f);
     }
 
+    /**
+     * Generates tangents.
+     *
+     * @param mikkTSpace mesh data
+     * @param angularThreshold maximum angle in degrees between tangents that are merged
+     * @return true if successful
+     */
     public static boolean genTangSpace(MikkTSpaceContext mikkTSpace, final float angularThreshold) {
 
         // count nr_triangles

@@ -52,6 +52,7 @@ public interface AssetLoader {
      */
     Object load(AssetInfo assetInfo) throws IOException;
 
+    /** Loader that throws for extensions with no registered loader. */
     AssetLoader ERROR_NO_LOADER = a -> {
         throw new UnsupportedOperationException("No loader registered for extension: " + a.getKey().getExtension());
     };

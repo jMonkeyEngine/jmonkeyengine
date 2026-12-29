@@ -52,9 +52,16 @@ import java.util.List;
  */
 public interface Mesh {
 
+    /**
+     * Sets the index buffer.
+     *
+     * @param buffer index buffer, or null to draw without indices
+     */
     void setIndexBuffer(IdxBuffer buffer);
 
     /**
+     * Returns the index buffer.
+     *
      * @return index buffer, or null if this mesh is drawn without indices
      */
     IdxBuffer getIndexBuffer();
@@ -69,17 +76,39 @@ public interface Mesh {
     void setLodSelector(@Nullable LodSelector selector);
 
     /**
+     * Returns the default LOD selector.
+     *
      * @return default LOD selector, or null if nodes without their own selector draw LOD 0
      * @see #setLodSelector(LodSelector)
      */
     LodSelector getLodSelector();
 
+    /**
+     * Adds a buffer advancing per vertex.
+     *
+     * @param vertexBuffer buffer
+     */
     void addVertexBuffer(StructArray<? extends Struct> vertexBuffer);
 
+    /**
+     * Adds a buffer advancing per instance.
+     *
+     * @param instanceBuffer buffer
+     */
     void addInstanceBuffer(StructArray<? extends Struct> instanceBuffer);
 
+    /**
+     * Returns the per-vertex buffers.
+     *
+     * @return vertex buffers
+     */
     Collection<StructArray<? extends Struct>> getVertexBuffers();
 
+    /**
+     * Returns the per-instance buffers.
+     *
+     * @return instance buffers
+     */
     Collection<StructArray<? extends Struct>> getInstanceBuffers();
 
     /**
@@ -132,6 +161,12 @@ public interface Mesh {
         throw new NullPointerException("Attribute not found: " + name);
     }
 
+    /**
+     * Tests whether a vertex buffer has an attribute.
+     *
+     * @param name attribute name
+     * @return true if found
+     */
     default boolean containsVertexAttribute(String name) {
         for (StructArray<? extends Struct> vb : getVertexBuffers()) {
             for (StructField f : vb.getStruct().getFields()) {
@@ -142,6 +177,12 @@ public interface Mesh {
         return false;
     }
 
+    /**
+     * Tests whether an instance buffer has an attribute.
+     *
+     * @param name attribute name
+     * @return true if found
+     */
     default boolean containsInstanceAttribute(String name) {
         for (StructArray<? extends Struct> vb : getInstanceBuffers()) {
             for (StructField f : vb.getStruct().getFields()) {
@@ -152,14 +193,29 @@ public interface Mesh {
         return false;
     }
 
+    /**
+     * Returns the number of vertices, the length of any vertex buffer.
+     *
+     * @return vertex count, or 0 without vertex buffers
+     */
     default int getVertexCount() {
         return getVertexBuffers().stream().findAny().map(StructArray::length).orElse(0);
     }
 
+    /**
+     * Returns the number of instances, the length of any instance buffer.
+     *
+     * @return instance count, or 0 without instance buffers
+     */
     default int getInstanceCount() {
         return getInstanceBuffers().stream().findAny().map(StructArray::length).orElse(0);
     }
 
+    /**
+     * Returns the number of triangles, assuming a triangle list.
+     *
+     * @return index count, or vertex count without indices, divided by 3
+     */
     default int getTriangleCount() {
         IdxBuffer idx = getIndexBuffer();
         return idx != null ? idx.getIndexCount() / 3 : getVertexCount() / 3;
@@ -175,20 +231,60 @@ public interface Mesh {
      */
     FieldArray<? extends ValueField<Vector3f>> getPosition();
 
+    /**
+     * Sets the primitive topology.
+     *
+     * @param topology topology
+     */
     void setTopology(Topology topology);
 
+    /**
+     * Sets which winding is front facing.
+     *
+     * @param winding winding
+     */
     void setFaceWinding(FaceWinding winding);
 
+    /**
+     * Sets whether a special index value restarts strip primitives.
+     *
+     * @param primitiveRestart true to enable
+     */
     void setPrimitiveRestart(boolean primitiveRestart);
 
+    /**
+     * Returns the model space bounds.
+     *
+     * @return bounds
+     */
     BoundingVolume getBounds();
 
+    /**
+     * Returns the primitive topology.
+     *
+     * @return topology
+     */
     Topology getTopology();
 
+    /**
+     * Returns which winding is front facing.
+     *
+     * @return winding
+     */
     FaceWinding getFaceWinding();
 
+    /**
+     * Tests whether primitive restart is enabled.
+     *
+     * @return true if enabled
+     */
     boolean isPrimitiveRestart();
 
+    /**
+     * Returns the number of LOD levels of the index buffer.
+     *
+     * @return LOD count
+     */
     int getNumLodLevels();
 
     /**
@@ -216,14 +312,28 @@ public interface Mesh {
     default void clearMorphTargets() {}
 
     /**
+     * Tests whether this mesh has morph targets.
+     *
      * @return true if this mesh has at least one morph target
      */
     default boolean hasMorphTargets() {
         return !getMorphTargets().isEmpty();
     }
 
+    /**
+     * Reads a triangle.
+     *
+     * @param triangleIndex triangle index
+     * @param store triangle to store the result in, or null for a new one
+     * @return the triangle
+     */
     Triangle getTriangle(int triangleIndex, Triangle store);
 
+    /**
+     * Tests whether the mesh has bone indices for skinning.
+     *
+     * @return true if bone animated
+     */
     default boolean isBoneAnimated() {
         return containsVertexAttribute(CommonAttributes.boneIndex) || containsVertexAttribute(CommonAttributes.HWBoneIndex);
     }

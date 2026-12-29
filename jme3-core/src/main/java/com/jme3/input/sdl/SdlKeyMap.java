@@ -163,6 +163,12 @@ public final class SdlKeyMap {
         reg(KEY_RMETA, SDL_SCANCODE_RGUI);
     }
 
+    /**
+     * Converts an SDL scancode to a jME key code.
+     *
+     * @param sdlScancode SDL scancode
+     * @return jME key code, or {@link com.jme3.input.KeyInput#KEY_UNKNOWN}
+     */
     public static int toJmeKeyCode(final int sdlScancode) {
         if (sdlScancode < 0 || sdlScancode >= SDL_TO_JME_KEY_MAP.length) {
             return KEY_UNKNOWN;
@@ -170,6 +176,12 @@ public final class SdlKeyMap {
         return SDL_TO_JME_KEY_MAP[sdlScancode];
     }
 
+    /**
+     * Converts a jME key code to an SDL scancode.
+     *
+     * @param jmeKey jME key code
+     * @return SDL scancode, or {@code SDL_SCANCODE_UNKNOWN} if none maps to it
+     */
     public static int fromJmeKeyCode(final int jmeKey) {
         for (int i = 0; i < SDL_TO_JME_KEY_MAP.length; i++) {
             if (SDL_TO_JME_KEY_MAP[i] == jmeKey) {
@@ -179,6 +191,13 @@ public final class SdlKeyMap {
         return SDL_SCANCODE_UNKNOWN;
     }
 
+    /**
+     * Returns the character a scancode types.
+     *
+     * @param scancode SDL scancode
+     * @param modifiers active key modifiers
+     * @return character
+     */
     public static char getKeyChar(int scancode, short modifiers) {
         final int sdlKey = SDL_GetKeyFromScancode(scancode, modifiers, false);
         if (sdlKey > 0

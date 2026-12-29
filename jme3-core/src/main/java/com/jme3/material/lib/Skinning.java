@@ -5,6 +5,9 @@ import com.jme3.shader.vars.*;
 
 import static com.jme3.shader.struct.ShaderStructs.*;
 
+/**
+ * Shader library skinning vertices by a bone matrix buffer.
+ */
 public class Skinning extends Shader {
 
     private final Storage<BoneMatrixBlock> bones = Global.storage(1, new BoneMatrixBlock());

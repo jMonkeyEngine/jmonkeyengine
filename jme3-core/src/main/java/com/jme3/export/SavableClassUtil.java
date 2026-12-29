@@ -73,6 +73,12 @@ public class SavableClassUtil {
     private SavableClassUtil() {
     }
 
+    /**
+     * Maps a legacy class name to its current name.
+     *
+     * @param className class name
+     * @return current class name, or {@code className} if not remapped
+     */
     public static String remapClass(String className) {
         String result = CLASS_REMAPPINGS.get(className);
         if (result == null) {
@@ -82,11 +88,24 @@ public class SavableClassUtil {
         }
     }
 
+    /**
+     * Tests whether a class implements {@link Savable}.
+     *
+     * @param clazz class
+     * @return true if it implements Savable
+     */
     public static boolean isImplementingSavable(Class clazz) {
         boolean result = Savable.class.isAssignableFrom(clazz);
         return result;
     }
 
+    /**
+     * Returns the versions of a class and each savable superclass, starting with the class.
+     *
+     * @param clazz class
+     * @return versions
+     * @throws IOException if a version field cannot be read
+     */
     @SuppressWarnings("unchecked")
     public static int[] getSavableVersions(Class<? extends Savable> clazz) throws IOException {
         ArrayList<Integer> versionList = new ArrayList<>();
@@ -103,6 +122,13 @@ public class SavableClassUtil {
         return versions;
     }
 
+    /**
+     * Returns the version a class declares in its {@code SAVABLE_VERSION} field.
+     *
+     * @param clazz class
+     * @return version, or 0 if the class does not declare one
+     * @throws IOException if the field cannot be read
+     */
     @SuppressWarnings("unchecked")
     public static int getSavableVersion(Class<? extends Savable> clazz) throws IOException {
         try {
@@ -124,6 +150,15 @@ public class SavableClassUtil {
         }
     }
 
+    /**
+     * Returns the version of a class in a savable's hierarchy that it was saved with.
+     *
+     * @param savable savable
+     * @param desiredClass class in the hierarchy
+     * @param versions saved versions of the classes in the hierarchy
+     * @param formatVersion version of the format the savable was saved in
+     * @return saved version
+     */
     public static int getSavedSavableVersion(Object savable,
             Class<? extends Savable> desiredClass, int[] versions, int formatVersion) {
         return getSavedSavableVersion(savable.getClass(), desiredClass, versions, formatVersion);
@@ -205,6 +240,19 @@ public class SavableClassUtil {
         return fromName(className, classFilter, null);
     }
 
+    /**
+     * Creates a savable from a class name, after checking it against a filter.
+     *
+     * @param className class name, remapped if legacy
+     * @param classFilter filter the class must pass
+     * @param additionalClassLoaders extra class loaders to search, or null
+     * @return new savable
+     * @throws ClassNotFoundException if the class is not found
+     * @throws IllegalAccessException if the constructor is inaccessible
+     * @throws InstantiationException if the class cannot be instantiated
+     * @throws InvocationTargetException if the constructor throws
+     * @throws SecurityException if the filter rejects the class
+     */
     public static Savable fromName(String className, SavableClassFilter classFilter, Collection<ClassLoader> additionalClassLoaders) 
         throws ClassNotFoundException, IllegalAccessException, InstantiationException, InvocationTargetException {
         className = remapClass(className);
@@ -234,7 +282,16 @@ public class SavableClassUtil {
 
 
     /**
-     * @deprecated use {@link #fromName(java.lang.String)} instead 
+     * @param className class name, remapped if legacy
+     * @param loaders class loaders to search, or null for the default
+     * @return new savable
+     * @throws InstantiationException if the class cannot be instantiated
+     * @throws InvocationTargetException if the constructor throws
+     * @throws NoSuchMethodException if there is no no-argument constructor
+     * @throws IllegalAccessException if the constructor is inaccessible
+     * @throws ClassNotFoundException if the class is not found
+     * @throws IOException not thrown; declared for compatibility
+     * @deprecated use {@link #fromName(java.lang.String)} instead
      */
     @Deprecated
     public static Savable fromName(String className, List<ClassLoader> loaders) throws InstantiationException,

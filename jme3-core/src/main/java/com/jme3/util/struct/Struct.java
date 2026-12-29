@@ -59,6 +59,8 @@ public abstract class Struct implements StructField {
     }
 
     /**
+     * Tests whether this is a root struct.
+     *
      * @return true if this struct is not nested in another, so it can be bound to buffers
      */
     public boolean isRoot() {
@@ -123,12 +125,25 @@ public abstract class Struct implements StructField {
         return size;
     }
 
+    /**
+     * Adds fields to the struct, in order.
+     *
+     * @param fields fields to add
+     */
     protected final void add(StructField... fields) {
         for (StructField f : fields) {
             add(f);
         }
     }
 
+    /**
+     * Adds a field to the struct, after those added before it.
+     *
+     * @param <F> field type
+     * @param field field to add
+     * @return {@code field}
+     * @throws IllegalStateException if the struct is bound
+     */
     protected final <F extends StructField> F add(F field) {
         if (binding.isBound()) {
             throw new IllegalStateException("Unable to add fields while bound.");
@@ -159,10 +174,22 @@ public abstract class Struct implements StructField {
         return false;
     }
 
+    /**
+     * Returns the fields.
+     *
+     * @return unmodifiable list of fields
+     */
     public List<StructField> getFields() {
         return Collections.unmodifiableList(fields);
     }
 
+    /**
+     * Returns the fields of a type.
+     *
+     * @param <T> field type
+     * @param type field class
+     * @return unmodifiable list of matching fields
+     */
     @SuppressWarnings("unchecked")
     public <T extends StructField> List<T> getFields(Class<T> type) {
         return fields.stream()
@@ -216,11 +243,14 @@ public abstract class Struct implements StructField {
      */
     public static abstract class Field <T> implements ValueField<T> {
 
+        /** Root struct the field belongs to, or null. */
         protected Struct root;
         private int rootOffset;
         private T alias;
 
         /**
+         * Creates a field.
+         *
          * @param alias object {@link #get()} reads into and returns (not null)
          */
         protected Field(T alias) {

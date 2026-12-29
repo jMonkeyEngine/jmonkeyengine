@@ -30,6 +30,13 @@ public class VulkanDescriptorSet extends AbstractDescriptorSet {
     private final long handle;
     private final Collection<Write> writes = new ArrayList<>();
 
+    /**
+     * Wraps an allocated descriptor set.
+     *
+     * @param pool pool the set was allocated from
+     * @param layout layout of the set
+     * @param id {@code VkDescriptorSet} handle
+     */
     public VulkanDescriptorSet(VulkanDescriptorPool pool, DescriptorSetLayout layout, long id) {
         super(pool, layout);
         this.handle = id;

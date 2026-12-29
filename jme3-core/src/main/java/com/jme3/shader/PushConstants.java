@@ -33,11 +33,18 @@ public class PushConstants <T extends ShadeableStruct> extends BlockGlobal<Class
 
     private final int glBinding;
 
+    /**
+     * Creates push constants declared on OpenGL at {@link #DEFAULT_GL_BINDING}.
+     *
+     * @param value struct describing the push constant contents
+     */
     public PushConstants(T value) {
         this(DEFAULT_GL_BINDING, value);
     }
 
     /**
+     * Creates push constants declared on OpenGL at a chosen uniform block binding.
+     *
      * @param glBinding uniform buffer binding to declare the block at on OpenGL
      * @param value struct of the push constant values
      */
@@ -76,11 +83,19 @@ public class PushConstants <T extends ShadeableStruct> extends BlockGlobal<Class
         logic.add("}%s;", ShaderStructs.expression(ref));
     }
 
+    /**
+     * Records an update of the push constant values.
+     *
+     * @param cmd command buffer to record to
+     * @param buffer new values, from offset 0
+     */
     public void set(CommandBuffer cmd, ByteBuffer buffer) {
         cmd.cmdPushConstants(getStages(), 0, buffer);
     }
 
     /**
+     * Returns the size of the push constants.
+     *
      * @return size of the push constant values in bytes
      */
     public int getSize() {
@@ -88,6 +103,8 @@ public class PushConstants <T extends ShadeableStruct> extends BlockGlobal<Class
     }
 
     /**
+     * Returns the OpenGL uniform block binding.
+     *
      * @return uniform buffer binding the block is declared at on OpenGL
      */
     public int getGlBinding() {

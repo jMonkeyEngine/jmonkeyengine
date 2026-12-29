@@ -125,16 +125,22 @@ public interface ImageRaster {
     }
 
     /**
+     * Returns the format of the underlying texels.
+     *
      * @return the format of the underlying texels
      */
     Format getFormat();
 
     /**
+     * Tests whether the format has an alpha component.
+     *
      * @return true if the format has an alpha component
      */
     boolean hasAlpha();
 
     /**
+     * Tests whether texels are stored as floating point values.
+     *
      * @return true if the format stores floating point components, which are not clamped to
      * [0, 1] when written
      */

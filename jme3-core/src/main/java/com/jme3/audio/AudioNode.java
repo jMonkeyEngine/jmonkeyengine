@@ -72,28 +72,50 @@ import java.util.logging.Logger;
 public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
 
     // Version #1 : AudioKey is now stored into "audio_key" instead of "key"
+    /** Version of the saved format. */
     public static final int SAVABLE_VERSION = 1;
+    /** True to loop. */
     protected boolean loop = false;
+    /** Volume. */
     protected float volume = 1;
+    /** Pitch. */
     protected float pitch = 1;
+    /** Time offset to start playing at, in seconds. */
     protected float timeOffset = 0;
+    /** Filter applied to the direct sound, or null. */
     protected AudioFilter dryFilter;
+    /** Key the audio was loaded with. */
     protected AudioKey audioKey;
+    /** Audio data. */
     protected transient AudioData data = null;
+    /** Playback status. */
     protected transient volatile AudioSource.Status status = AudioSource.Status.Stopped;
+    /** Channel playing the source, or -1. */
     protected transient volatile int channel = -1;
+    /** World translation in the previous update, for computing velocity. */
     protected Vector3f previousWorldTranslation = Vector3f.NAN.clone();
+    /** Velocity. */
     protected Vector3f velocity = new Vector3f();
+    /** True if reverb is enabled. */
     protected boolean reverbEnabled = false;
+    /** Distance beyond which the volume stops decreasing. */
     protected float maxDistance = 200; // 200 meters
+    /** Distance at which the volume is full. */
     protected float refDistance = 10; // 10 meters
+    /** Filter applied to reverb, or null. */
     protected AudioFilter reverbFilter;
     private boolean directional = false;
+    /** Direction of a directional source. */
     protected Vector3f direction = new Vector3f(0, 0, 1);
+    /** Inner cone angle, in degrees. */
     protected float innerAngle = 360;
+    /** Outer cone angle, in degrees. */
     protected float outerAngle = 360;
+    /** True if the source is positional. */
     protected boolean positional = true;
+    /** True to compute the velocity from the change in translation. */
     protected boolean velocityFromTranslation = false;
+    /** Time per frame of the previous update. */
     protected float lastTpf;
     private Node node;
 
@@ -214,6 +236,12 @@ public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
         this(assetManager, name, DataType.Buffer);
     }
 
+    /**
+     * Returns the audio renderer of the current thread.
+     *
+     * @return audio renderer
+     * @throws IllegalStateException if there is none
+     */
     protected AudioRenderer getRenderer() {
         AudioRenderer result = AudioContext.getAudioRenderer();
         if (result == null)
@@ -323,6 +351,11 @@ public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
         this.audioKey = audioKey;
     }
     
+    /**
+     * Returns the audio key.
+     *
+     * @return audio key
+     */
     public AudioKey getAudioKey() {
         return audioKey;
     }
@@ -750,10 +783,20 @@ public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
         }
     }
 
+    /**
+     * Returns the velocity from translation flag.
+     *
+     * @return velocity from translation flag
+     */
     public boolean isVelocityFromTranslation() {
         return velocityFromTranslation;
     }
 
+    /**
+     * Sets the velocity from translation.
+     *
+     * @param velocityFromTranslation velocity from translation
+     */
     public void setVelocityFromTranslation(boolean velocityFromTranslation) {
         this.velocityFromTranslation = velocityFromTranslation;
     }

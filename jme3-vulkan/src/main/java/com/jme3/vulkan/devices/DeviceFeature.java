@@ -3,18 +3,43 @@ package com.jme3.vulkan.devices;
 import com.jme3.vulkan.util.PNextChain;
 import org.lwjgl.vulkan.*;
 
+/**
+ * Feature a {@link LogicalDevice} can request. A feature weighs physical devices by whether they
+ * support it, and is enabled on the chosen device if supported. The factory methods take a weight:
+ * devices supporting the feature gain that weight, and a null weight makes the feature required,
+ * rejecting devices without it.
+ */
 public interface DeviceFeature {
 
+    /**
+     * Enables the feature in a feature chain.
+     *
+     * @param features features to enable on the device
+     */
     void enableFeature(PNextChain features);
 
+    /**
+     * Weighs a device by its support of the feature.
+     *
+     * @param features features the device supports
+     * @return weight to add, or null to reject the device
+     */
     Float evaluateSupport(PNextChain features);
 
     /**
+     * Tests whether a device supports the feature.
+     *
      * @param features features a device supports
      * @return true if the device supports this feature, so it can be enabled
      */
     boolean isSupported(PNextChain features);
 
+    /**
+     * Sampler anisotropy.
+     *
+     * @param pass weight of supporting devices, or null if required
+     * @return feature
+     */
     static DeviceFeature anisotropy(Float pass) {
         return new BooleanDeviceFeature(pass) {
             @Override
@@ -28,6 +53,12 @@ public interface DeviceFeature {
         };
     }
 
+    /**
+     * Null descriptors (VK_EXT_robustness2).
+     *
+     * @param pass weight of supporting devices, or null if required
+     * @return feature
+     */
     static DeviceFeature nullDescriptor(Float pass) {
         return new BooleanDeviceFeature(pass) {
             @Override
@@ -42,6 +73,12 @@ public interface DeviceFeature {
         };
     }
 
+    /**
+     * Dynamic rendering.
+     *
+     * @param pass weight of supporting devices, or null if required
+     * @return feature
+     */
     static DeviceFeature dynamicRendering(Float pass) {
         return new BooleanDeviceFeature(pass) {
             @Override
@@ -57,6 +94,12 @@ public interface DeviceFeature {
         };
     }
 
+    /**
+     * Buffer device addresses.
+     *
+     * @param pass weight of supporting devices, or null if required
+     * @return feature
+     */
     static DeviceFeature bufferAddressing(Float pass) {
         return new BooleanDeviceFeature(pass) {
             @Override
@@ -73,6 +116,12 @@ public interface DeviceFeature {
         };
     }
 
+    /**
+     * Partially bound descriptor bindings.
+     *
+     * @param pass weight of supporting devices, or null if required
+     * @return feature
+     */
     static DeviceFeature partialDescriptorBinding(Float pass) {
         return new BooleanDeviceFeature(pass) {
             @Override
@@ -88,6 +137,12 @@ public interface DeviceFeature {
         };
     }
 
+    /**
+     * Runtime-sized descriptor arrays.
+     *
+     * @param pass weight of supporting devices, or null if required
+     * @return feature
+     */
     static DeviceFeature runtimeDescriptorArray(Float pass) {
         return new BooleanDeviceFeature(pass) {
             @Override
@@ -103,6 +158,12 @@ public interface DeviceFeature {
         };
     }
 
+    /**
+     * Timeline semaphores.
+     *
+     * @param pass weight of supporting devices, or null if required
+     * @return feature
+     */
     static DeviceFeature timelineSemaphore(Float pass) {
         return new BooleanDeviceFeature(pass) {
             @Override
@@ -118,10 +179,18 @@ public interface DeviceFeature {
         };
     }
 
+    /**
+     * Feature that is either supported or not.
+     */
     abstract class BooleanDeviceFeature implements DeviceFeature {
 
         private final Float score;
 
+        /**
+         * Creates a feature.
+         *
+         * @param score weight of supporting devices, or null if required
+         */
         public BooleanDeviceFeature(Float score) {
             this.score = score;
         }
@@ -141,6 +210,12 @@ public interface DeviceFeature {
             return isFeatureSupported(features);
         }
 
+        /**
+         * Tests whether a device supports the feature.
+         *
+         * @param features features the device supports
+         * @return true if supported
+         */
         protected abstract boolean isFeatureSupported(PNextChain features);
 
     }

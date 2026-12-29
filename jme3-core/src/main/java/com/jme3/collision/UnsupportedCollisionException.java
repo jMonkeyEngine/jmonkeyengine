@@ -40,18 +40,37 @@ package com.jme3.collision;
  */
 public class UnsupportedCollisionException extends UnsupportedOperationException {
 
+    /**
+     * Creates an exception.
+     *
+     * @param arg0 cause
+     */
     public UnsupportedCollisionException(Throwable arg0) {
         super(arg0);
     }
 
+    /**
+     * Creates an exception.
+     *
+     * @param arg0 detail message
+     * @param arg1 cause
+     */
     public UnsupportedCollisionException(String arg0, Throwable arg1) {
         super(arg0, arg1);
     }
 
+    /**
+     * Creates an exception.
+     *
+     * @param arg0 detail message
+     */
     public UnsupportedCollisionException(String arg0) {
         super(arg0);
     }
 
+    /**
+     * Creates an unsupported collision exception.
+     */
     public UnsupportedCollisionException() {
         super();
     }

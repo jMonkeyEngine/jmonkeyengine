@@ -36,6 +36,9 @@ import java.io.InputStream;
 import java.net.URL;
 import java.util.Enumeration;
 
+/**
+ * Finds resources on the classpath, or wherever the platform keeps them, for {@link Resources}.
+ */
 public interface ResourceLoader {
     /**
      * Finds the resource with the given name relative to the given parent class
@@ -74,8 +77,6 @@ public interface ResourceLoader {
      *
      * @throws IOException
      *             If I/O errors occur
-     *
-     * @throws IOException
      */
     public Enumeration<URL> getResources(String path) throws IOException;
 }

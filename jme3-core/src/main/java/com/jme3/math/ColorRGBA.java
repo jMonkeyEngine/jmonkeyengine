@@ -846,6 +846,12 @@ public final class ColorRGBA implements Savable, Cloneable, java.io.Serializable
         return stack.floats(r, g, b, a);
     }
 
+    /**
+     * Returns {@code store}, or a new color if it is null.
+     *
+     * @param store color to return, or null
+     * @return {@code store} or a new color
+     */
     public static ColorRGBA storage(ColorRGBA store) {
         return store != null ? store : new ColorRGBA();
     }

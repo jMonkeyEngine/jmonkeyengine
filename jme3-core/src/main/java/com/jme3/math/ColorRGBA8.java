@@ -25,6 +25,8 @@ public final class ColorRGBA8 implements Savable, Cloneable, java.io.Serializabl
     }
 
     /**
+     * Creates a color from 8-bit components.
+     *
      * @param r red component, from 0 to 255
      * @param g green component, from 0 to 255
      * @param b blue component, from 0 to 255
@@ -34,11 +36,18 @@ public final class ColorRGBA8 implements Savable, Cloneable, java.io.Serializabl
         set(r, g, b, a);
     }
 
+    /**
+     * Creates a copy of a color.
+     *
+     * @param color color to copy
+     */
     public ColorRGBA8(ColorRGBA8 color) {
         set(color);
     }
 
     /**
+     * Creates a color by converting a floating point color.
+     *
      * @param color color to convert, with components clamped to [0, 1]
      */
     public ColorRGBA8(ColorRGBA color) {
@@ -62,6 +71,12 @@ public final class ColorRGBA8 implements Savable, Cloneable, java.io.Serializabl
         return this;
     }
 
+    /**
+     * Copies the components of another color.
+     *
+     * @param color color to copy
+     * @return {@code this}
+     */
     public ColorRGBA8 set(ColorRGBA8 color) {
         r = color.r;
         g = color.g;
@@ -81,37 +96,81 @@ public final class ColorRGBA8 implements Savable, Cloneable, java.io.Serializabl
         return set(toByte(color.r), toByte(color.g), toByte(color.b), toByte(color.a));
     }
 
+    /**
+     * Returns the red component.
+     *
+     * @return red, from 0 to 255
+     */
     public int getRed() {
         return r & 0xFF;
     }
 
+    /**
+     * Returns the green component.
+     *
+     * @return green, from 0 to 255
+     */
     public int getGreen() {
         return g & 0xFF;
     }
 
+    /**
+     * Returns the blue component.
+     *
+     * @return blue, from 0 to 255
+     */
     public int getBlue() {
         return b & 0xFF;
     }
 
+    /**
+     * Returns the alpha component.
+     *
+     * @return alpha, from 0 to 255
+     */
     public int getAlpha() {
         return a & 0xFF;
     }
 
+    /**
+     * Sets the red component.
+     *
+     * @param r red, from 0 to 255
+     * @return {@code this}
+     */
     public ColorRGBA8 setRed(int r) {
         this.r = (byte)r;
         return this;
     }
 
+    /**
+     * Sets the green component.
+     *
+     * @param g green, from 0 to 255
+     * @return {@code this}
+     */
     public ColorRGBA8 setGreen(int g) {
         this.g = (byte)g;
         return this;
     }
 
+    /**
+     * Sets the blue component.
+     *
+     * @param b blue, from 0 to 255
+     * @return {@code this}
+     */
     public ColorRGBA8 setBlue(int b) {
         this.b = (byte)b;
         return this;
     }
 
+    /**
+     * Sets the alpha component.
+     *
+     * @param a alpha, from 0 to 255
+     * @return {@code this}
+     */
     public ColorRGBA8 setAlpha(int a) {
         this.a = (byte)a;
         return this;

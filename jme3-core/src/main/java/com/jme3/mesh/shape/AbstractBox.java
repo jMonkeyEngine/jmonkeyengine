@@ -49,10 +49,15 @@ import com.jme3.mesh.BasicMesh;
  */
 public abstract class AbstractBox extends BasicMesh {
 
+    /** Center of the box. */
     public final Vector3f center = new Vector3f(0f, 0f, 0f);
 
+    /** Half extents of the box along the x, y and z axes. */
     public float xExtent, yExtent, zExtent;
 
+    /**
+     * Creates an abstract box.
+     */
     public AbstractBox() {}
 
     /**

@@ -34,8 +34,22 @@ package com.jme3.export;
 import com.jme3.asset.AssetLoader;
 import com.jme3.asset.AssetManager;
 
+/**
+ * Imports {@link Savable} objects, such as from a J3O file.
+ */
 public interface JmeImporter extends AssetLoader {
+    /**
+     * Returns the capsule holding a savable's fields.
+     *
+     * @param id savable being read
+     * @return capsule
+     */
     public InputCapsule getCapsule(Savable id);
+    /**
+     * Returns the asset manager.
+     *
+     * @return asset manager, or null
+     */
     public AssetManager getAssetManager();
     
     /**

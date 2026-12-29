@@ -8,6 +8,11 @@ import com.jme3.scene.Scene;
  */
 public class AlphaDiscardThreshold extends Property<Float> {
 
+    /**
+     * Creates the property for a scene.
+     *
+     * @param scene scene of the nodes
+     */
     public AlphaDiscardThreshold(Scene scene) {
         super(scene, () -> new DynamicFloatArray(scene.getNodeCapacity()));
     }

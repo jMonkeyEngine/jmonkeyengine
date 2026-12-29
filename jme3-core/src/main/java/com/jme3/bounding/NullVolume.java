@@ -9,6 +9,7 @@ import com.jme3.util.struct.ValueField;
  */
 public class NullVolume implements BoundingVolume {
 
+    /** Shared instance. */
     public static final NullVolume INSTANCE = new NullVolume();
 
     @Override

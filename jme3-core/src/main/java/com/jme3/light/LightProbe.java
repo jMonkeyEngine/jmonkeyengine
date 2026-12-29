@@ -68,6 +68,7 @@ import java.io.IOException;
  */
 public class LightProbe implements Savable {
 
+    /** Matrix with every element 0 except the last, which is -1. */
     public static final Matrix4f FALLBACK_MATRIX = new Matrix4f(
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1);
 
@@ -79,6 +80,9 @@ public class LightProbe implements Savable {
     private Vector3f position = new Vector3f();
     private int nbMipMaps;
 
+    /**
+     * Creates a light probe.
+     */
     public LightProbe() {
     }
 
@@ -185,6 +189,11 @@ public class LightProbe implements Savable {
         return new BoundingSphere(area.getRadius(), ((SphereProbeArea) area).getCenter());
     }
 
+    /**
+     * Returns the area.
+     *
+     * @return area
+     */
     public ProbeArea getArea() {
         return area;
     }
@@ -220,10 +229,20 @@ public class LightProbe implements Savable {
         this.ready = ready;
     }
 
+    /**
+     * Tests whether this is enabled.
+     *
+     * @return true if enabled
+     */
     public boolean isEnabled() {
         return enabled;
     }
 
+    /**
+     * Sets the enabled.
+     *
+     * @param enabled enabled
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
@@ -238,6 +257,11 @@ public class LightProbe implements Savable {
         return shCoefficients;
     }
 
+    /**
+     * Sets the sh coeffs.
+     *
+     * @param shCoefficients sh coeffs
+     */
     public void setShCoeffs(Vector3f[] shCoefficients) {
         this.shCoefficients = shCoefficients;
     }
@@ -261,22 +285,53 @@ public class LightProbe implements Savable {
         area.setCenter(position);
     }
 
+    /**
+     * Returns the nb mip maps.
+     *
+     * @return nb mip maps
+     */
     public int getNbMipMaps() {
         return nbMipMaps;
     }
 
+    /**
+     * Sets the nb mip maps.
+     *
+     * @param nbMipMaps nb mip maps
+     */
     public void setNbMipMaps(int nbMipMaps) {
         this.nbMipMaps = nbMipMaps;
     }
 
+    /**
+     * Tests whether the probe's area intersects a box.
+     *
+     * @param box box
+     * @param vars temporary storage
+     * @return true if they intersect
+     */
     public boolean intersectsBox(BoundingBox box, TempVars vars) {
         return area.intersectsBox(box, vars);
     }
 
+    /**
+     * Tests whether the probe's area intersects a camera's frustum.
+     *
+     * @param camera camera
+     * @param vars temporary storage
+     * @return true if they intersect
+     */
     public boolean intersectsFrustum(Camera camera, TempVars vars) {
         return area.intersectsFrustum(camera, vars);
     }
 
+    /**
+     * Tests whether the probe's area intersects a sphere.
+     *
+     * @param sphere sphere
+     * @param vars temporary storage
+     * @return true if they intersect
+     */
     public boolean intersectsSphere(BoundingSphere sphere, TempVars vars) {
         return area.intersectsSphere(sphere, vars);
     }

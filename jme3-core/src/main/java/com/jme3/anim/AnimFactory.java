@@ -191,7 +191,7 @@ public class AnimFactory {
     /**
      * Add a keyframe for the specified rotation at the specified time, based on
      * Tait-Bryan angles. Note that this is NOT equivalent to
-     * {@link com.jme3.animation.AnimationFactory#addTimeRotationAngles(float, float, float, float)}.
+     * {@code com.jme3.animation.AnimationFactory.addTimeRotationAngles(float, float, float, float)}.
      *
      * @param time the animation time when full rotation should be achieved
      * (&ge;0, &le;duration)

@@ -2,12 +2,20 @@ package com.jme3.util.collections;
 
 import java.util.BitSet;
 
+/**
+ * {@link DynamicArray} of floats, stored in a primitive array.
+ */
 public class DynamicFloatArray implements DynamicArray<Float> {
 
     private float[] array;
     private final BitSet nonNull = new BitSet();
     private final int initialSize;
 
+    /**
+     * Creates an empty array.
+     *
+     * @param initialSize size allocated on first use
+     */
     public DynamicFloatArray(int initialSize) {
         this.initialSize = initialSize;
     }

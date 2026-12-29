@@ -51,10 +51,18 @@ public final class RenderList {
     private int[] scratch = EMPTY;
     private long[] members = EMPTY_BITS; // bit per node id
 
+    /**
+     * Creates a render list.
+     */
     public RenderList() {
         this(64);
     }
 
+    /**
+     * Creates a render list.
+     *
+     * @param initialCapacity initial number of nodes it can hold
+     */
     public RenderList(int initialCapacity) {
         nodes = initialCapacity > 0 ? new int[initialCapacity] : EMPTY;
     }
@@ -108,15 +116,31 @@ public final class RenderList {
         return read;
     }
 
+    /**
+     * Returns the node at an index.
+     *
+     * @param index index
+     * @return node id
+     */
     public int get(int index) {
         checkIndex(index, size);
         return nodes[index];
     }
 
+    /**
+     * Returns the number of nodes.
+     *
+     * @return node count
+     */
     public int size() {
         return size;
     }
 
+    /**
+     * Tests whether the list is empty.
+     *
+     * @return true if empty
+     */
     public boolean isEmpty() {
         return size == 0;
     }
@@ -134,6 +158,8 @@ public final class RenderList {
     }
 
     /**
+     * Tests whether a node is in the list.
+     *
      * @param node node id
      * @return true if {@code node} is in the list
      */
@@ -181,6 +207,11 @@ public final class RenderList {
         return new Section(fromIndex, toIndex - fromIndex);
     }
 
+    /**
+     * Opens a section covering the whole list.
+     *
+     * @return section
+     */
     public Section section() {
         return new Section(0, size);
     }
@@ -231,17 +262,26 @@ public final class RenderList {
         }
 
         /**
+         * Returns the size of this section.
+         *
          * @return number of nodes in this section
          */
         public int size() {
             return length;
         }
 
+        /**
+         * Tests whether this section is empty.
+         *
+         * @return true if empty
+         */
         public boolean isEmpty() {
             return length == 0;
         }
 
         /**
+         * Returns a node of this section.
+         *
          * @param index index within this section
          * @return node at {@code index}
          */
@@ -277,6 +317,9 @@ public final class RenderList {
 
         /**
          * Swaps two nodes of this section.
+         *
+         * @param i index of the first node
+         * @param j index of the second node
          */
         public void swap(int i, int j) {
             checkIndex(i, length);
@@ -326,6 +369,12 @@ public final class RenderList {
             return taken;
         }
 
+        /**
+         * Takes the leading nodes for which a predicate holds.
+         *
+         * @param func predicate tested on node ids
+         * @return section of the nodes taken
+         */
         public Section takeWhile(IntPredicate func) {
             int split = 0;
             while (func.test(nodes[from + split])) {
@@ -337,6 +386,12 @@ public final class RenderList {
             return s;
         }
 
+        /**
+         * Takes a number of leading nodes.
+         *
+         * @param nodes number of nodes to take
+         * @return section of the nodes taken
+         */
         public Section take(int nodes) {
             Section s = new Section(from, nodes);
             from += nodes;
@@ -344,6 +399,14 @@ public final class RenderList {
             return s;
         }
 
+        /**
+         * Creates a section of part of this section, without taking its nodes.
+         *
+         * @param fromIndex first index, inclusive
+         * @param toIndex last index, exclusive
+         * @return section
+         * @throws IndexOutOfBoundsException if the range is out of bounds
+         */
         public Section section(int fromIndex, int toIndex) {
             if (fromIndex < 0 || fromIndex > toIndex || toIndex > length) {
                 throw new IndexOutOfBoundsException();

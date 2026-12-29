@@ -59,6 +59,8 @@ public class SdlVulkanWindow extends SdlDisplayWindow implements VulkanWindow {
     private Surface surface;
 
     /**
+     * Creates a window.
+     *
      * @param instance the instance to create the window's surface with; it must
      *                 have the extensions from {@link #getRequiredInstanceExtensions()} enabled
      */
@@ -105,6 +107,11 @@ public class SdlVulkanWindow extends SdlDisplayWindow implements VulkanWindow {
         return surface;
     }
 
+    /**
+     * Returns the instance the window's surface is created with.
+     *
+     * @return Vulkan instance
+     */
     public VulkanInstance getInstance() {
         return instance;
     }

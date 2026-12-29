@@ -59,15 +59,40 @@ public abstract class VirtualJoystickLayout implements Savable {
     private transient volatile boolean updateNeeded = true;
     private transient volatile Element[] buttonSnapshot = new Element[0];
     private transient volatile Element[] axisSnapshot = new Element[0];
+    /**
+     * Creates a virtual joystick layout.
+     */
     protected VirtualJoystickLayout() {
     }
 
+    /**
+     * Adds a button element.
+     *
+     * @param logicalId logical id of the button
+     * @param label label
+     * @param x x position
+     * @param y y position
+     * @param size size
+     * @param textureKey texture of the button
+     */
     protected final synchronized void addButtonElement(String logicalId, String label, float x, float y, float size,
             TextureKey textureKey) {
         buttons.put(logicalId, new Element(logicalId, label, x, y, size, textureKey));
         layoutChanged();
     }
 
+    /**
+     * Adds a button element with an offset applied on short screens.
+     *
+     * @param logicalId logical id of the button
+     * @param label label
+     * @param x x position
+     * @param y y position
+     * @param shortOffsetX x offset on short screens
+     * @param shortOffsetY y offset on short screens
+     * @param size size
+     * @param textureKey texture of the button
+     */
     protected final synchronized void addButtonElement(String logicalId, String label, float x, float y, float shortOffsetX,
             float shortOffsetY, float size, TextureKey textureKey) {
         buttons.put(logicalId, new Element(logicalId, label, x, y, size, textureKey)
@@ -75,6 +100,19 @@ public abstract class VirtualJoystickLayout implements Savable {
         layoutChanged();
     }
 
+    /**
+     * Adds a button element with an icon and an offset applied on short screens.
+     *
+     * @param logicalId logical id of the button
+     * @param label label
+     * @param x x position
+     * @param y y position
+     * @param shortOffsetX x offset on short screens
+     * @param shortOffsetY y offset on short screens
+     * @param size size
+     * @param textureKey texture of the button
+     * @param iconTextureKey texture of the icon
+     */
     protected final synchronized void addButtonElement(String logicalId, String label, float x, float y, float shortOffsetX,
             float shortOffsetY, float size, TextureKey textureKey, TextureKey iconTextureKey) {
         buttons.put(logicalId, new Element(logicalId, label, x, y, size, textureKey)
@@ -83,12 +121,35 @@ public abstract class VirtualJoystickLayout implements Savable {
         layoutChanged();
     }
 
+    /**
+     * Adds a button element with an aspect ratio.
+     *
+     * @param logicalId logical id of the button
+     * @param label label
+     * @param x x position
+     * @param y y position
+     * @param size size
+     * @param aspect width divided by height
+     * @param textureKey texture of the button
+     */
     protected final synchronized void addButtonElement(String logicalId, String label, float x, float y, float size, float aspect,
             TextureKey textureKey) {
         buttons.put(logicalId, new Element(logicalId, label, x, y, size, textureKey).setAspect(aspect));
         layoutChanged();
     }
 
+    /**
+     * Adds a button element with an aspect ratio and an icon.
+     *
+     * @param logicalId logical id of the button
+     * @param label label
+     * @param x x position
+     * @param y y position
+     * @param size size
+     * @param aspect width divided by height
+     * @param textureKey texture of the button
+     * @param iconTextureKey texture of the icon
+     */
     protected final synchronized void addButtonElement(String logicalId, String label, float x, float y, float size, float aspect,
             TextureKey textureKey, TextureKey iconTextureKey) {
         buttons.put(logicalId, new Element(logicalId, label, x, y, size, textureKey)
@@ -97,6 +158,18 @@ public abstract class VirtualJoystickLayout implements Savable {
         layoutChanged();
     }
 
+    /**
+     * Adds a stick element driving two axes.
+     *
+     * @param xAxisLogicalId logical id of the x axis
+     * @param yAxisLogicalId logical id of the y axis
+     * @param label label
+     * @param x x position
+     * @param y y position
+     * @param size size
+     * @param textureKey texture of the pad
+     * @param nubTextureKey texture of the nub
+     */
     protected final synchronized void addAxisElement(String xAxisLogicalId, String yAxisLogicalId, String label, float x, float y,
             float size, TextureKey textureKey, TextureKey nubTextureKey) {
         axisElements.put(xAxisLogicalId, new Element(xAxisLogicalId, label, x, y, size, textureKey)
@@ -105,16 +178,35 @@ public abstract class VirtualJoystickLayout implements Savable {
         layoutChanged();
     }
 
+    /**
+     * Moves a button element.
+     *
+     * @param logicalId logical id of the button
+     * @param x x position
+     * @param y y position
+     */
     protected final synchronized void setButtonPosition(String logicalId, float x, float y) {
         element(buttons, logicalId).setPosition(x, y);
         markUpdateNeeded();
     }
 
+    /**
+     * Returns the position of a button element.
+     *
+     * @param logicalId logical id of the button
+     * @return position
+     */
     public synchronized Vector2f getButtonPosition(String logicalId) {
         Element element = element(buttons, logicalId);
         return new Vector2f(element.positionX, element.positionY);
     }
 
+    /**
+     * Shows or hides a button element.
+     *
+     * @param logicalId logical id of the button
+     * @param visible true to show
+     */
     protected final synchronized void setButtonVisible(String logicalId, boolean visible) {
         Element element = element(buttons, logicalId);
         if (element.visible == visible) {
@@ -124,20 +216,45 @@ public abstract class VirtualJoystickLayout implements Savable {
         markUpdateNeeded();
     }
 
+    /**
+     * Tests whether a button element is visible.
+     *
+     * @param logicalId logical id of the button
+     * @return true if visible
+     */
     public synchronized boolean isButtonVisible(String logicalId) {
         return element(buttons, logicalId).visible;
     }
 
+    /**
+     * Moves a stick element.
+     *
+     * @param logicalId logical id of the x axis
+     * @param x x position
+     * @param y y position
+     */
     protected final synchronized void setAxisPosition(String logicalId, float x, float y) {
         axisElement(logicalId).setPosition(x, y);
         markUpdateNeeded();
     }
 
+    /**
+     * Returns the position of a stick element.
+     *
+     * @param logicalId logical id of the x axis
+     * @return position
+     */
     public synchronized Vector2f getAxisPosition(String logicalId) {
         Element element = axisElement(logicalId);
         return new Vector2f(element.positionX, element.positionY);
     }
 
+    /**
+     * Shows or hides a stick element.
+     *
+     * @param logicalId logical id of the x axis
+     * @param visible true to show
+     */
     protected final synchronized void setAxisVisible(String logicalId, boolean visible) {
         Element element = axisElement(logicalId);
         if (element.visible == visible) {
@@ -147,51 +264,103 @@ public abstract class VirtualJoystickLayout implements Savable {
         markUpdateNeeded();
     }
 
+    /**
+     * Tests whether a stick element is visible.
+     *
+     * @param logicalId logical id of the x axis
+     * @return true if visible
+     */
     public synchronized boolean isAxisVisible(String logicalId) {
         return axisElement(logicalId).visible;
     }
 
+    /**
+     * Sets the size of a button element.
+     *
+     * @param logicalId logical id of the button
+     * @param size size
+     */
     protected final synchronized void setButtonSize(String logicalId, float size) {
         Element element = element(buttons, logicalId);
         element.size = FastMath.clamp(size, 0.01f, 1f);
         markUpdateNeeded();
     }
 
+    /**
+     * Sets the texture of a button element.
+     *
+     * @param logicalId logical id of the button
+     * @param textureKey texture
+     */
     protected final synchronized void setButtonTextureKey(String logicalId, TextureKey textureKey) {
         Element element = element(buttons, logicalId);
         element.textureKey = textureKey;
         markUpdateNeeded();
     }
 
+    /**
+     * Sets the icon of a button element.
+     *
+     * @param logicalId logical id of the button
+     * @param iconTextureKey icon texture
+     */
     protected final synchronized void setButtonIconTextureKey(String logicalId, TextureKey iconTextureKey) {
         Element element = element(buttons, logicalId);
         element.iconTextureKey = iconTextureKey;
         markUpdateNeeded();
     }
 
+    /**
+     * Sets the size of a stick element.
+     *
+     * @param logicalId logical id of the x axis
+     * @param size size
+     */
     protected final synchronized void setAxisSize(String logicalId, float size) {
         Element element = axisElement(logicalId);
         element.size = FastMath.clamp(size, 0.01f, 1f);
         markUpdateNeeded();
     }
 
+    /**
+     * Sets the texture of a stick element's pad.
+     *
+     * @param logicalId logical id of the x axis
+     * @param textureKey texture
+     */
     protected final synchronized void setAxisTextureKey(String logicalId, TextureKey textureKey) {
         Element element = axisElement(logicalId);
         element.textureKey = textureKey;
         markUpdateNeeded();
     }
 
+    /**
+     * Sets the texture of a stick element's nub.
+     *
+     * @param logicalId logical id of the x axis
+     * @param nubTextureKey texture
+     */
     protected final synchronized void setAxisNubTextureKey(String logicalId, TextureKey nubTextureKey) {
         Element element = axisElement(logicalId);
         element.nubTextureKey = nubTextureKey;
         markUpdateNeeded();
     }
 
+    /**
+     * Sets the scale of every element.
+     *
+     * @param scale scale, clamped to [0.25, 3]
+     */
     protected final synchronized void setScale(float scale) {
         this.scale = FastMath.clamp(scale, 0.25f, 3f);
         markUpdateNeeded();
     }
 
+    /**
+     * Returns the scale.
+     *
+     * @return scale
+     */
     public float getScale() {
         return scale;
     }
@@ -216,13 +385,30 @@ public abstract class VirtualJoystickLayout implements Savable {
         return axisSnapshot;
     }
 
+    /**
+     * Updates the layout for the joystick's state. Does nothing by default.
+     *
+     * @param joystick joystick using the layout
+     */
     public void update(VirtualJoystick joystick) {
     }
 
+    /**
+     * Returns a button element.
+     *
+     * @param logicalId logical id of the button
+     * @return element, or null
+     */
     public synchronized Element getButtonElement(String logicalId) {
         return buttons.get(logicalId);
     }
 
+    /**
+     * Returns a stick element.
+     *
+     * @param logicalId logical id of either axis
+     * @return element, or null
+     */
     public synchronized Element getAxisElement(String logicalId) {
         return findAxisElement(logicalId);
     }
@@ -298,6 +484,9 @@ public abstract class VirtualJoystickLayout implements Savable {
         axisSnapshot = axisElements.values().toArray(new Element[0]);
     }
 
+    /**
+     * On-screen element of a layout: a button or a stick.
+     */
     public static class Element implements Savable {
         private static final ColorRGBA DEFAULT_COLOR = new ColorRGBA(1f, 1f, 1f, 0.72f);
 
@@ -343,9 +532,22 @@ public abstract class VirtualJoystickLayout implements Savable {
         private transient float lastNodeX;
         private transient float lastNodeY;
 
+        /**
+         * Creates an element.
+         */
         public Element() {
         }
 
+        /**
+         * Creates an element.
+         *
+         * @param id logical id
+         * @param label label, or null for none
+         * @param x x position
+         * @param y y position
+         * @param size size
+         * @param textureKey texture
+         */
         public Element(String id, String label, float x, float y, float size, TextureKey textureKey) {
             this.id = id;
             this.label = label == null ? "" : label;

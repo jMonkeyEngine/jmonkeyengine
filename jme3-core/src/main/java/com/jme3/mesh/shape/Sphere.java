@@ -54,6 +54,9 @@ import com.jme3.mesh.VertexAttr;
  */
 public class Sphere extends BasicMesh {
 
+    /**
+     * How texture coordinates are mapped onto the sphere.
+     */
     public enum TextureMode {
 
         /** 
@@ -78,14 +81,21 @@ public class Sphere extends BasicMesh {
 
     private final MemoryAllocator allocator;
     private final StructList<Vertex> vertices;
+    /** Number of vertices. */
     protected int vertCount;
+    /** Number of triangles. */
     protected int triCount;
+    /** Number of samples along the z axis. */
     protected int zSamples;
+    /** Number of samples around the z axis. */
     protected int radialSamples;
+    /** True to slice the sphere evenly along the z axis. */
     protected boolean useEvenSlices;
+    /** True to face the inside. */
     protected boolean interior;
     /** the distance from the center point each point falls on */
     public float radius;
+    /** Texture coordinate mapping. */
     protected TextureMode textureMode = TextureMode.Original;
 
     /**
@@ -128,21 +138,38 @@ public class Sphere extends BasicMesh {
         updateGeometry(zSamples, radialSamples, radius, useEvenSlices, interior);
     }
 
+    /**
+     * Returns the radial samples.
+     *
+     * @return radial samples
+     */
     public int getRadialSamples() {
         return radialSamples;
     }
 
+    /**
+     * Returns the radius.
+     *
+     * @return radius
+     */
     public float getRadius() {
         return radius;
     }
 
     /**
+     * Returns the texture coordinate mapping.
+     *
      * @return Returns the textureMode.
      */
     public TextureMode getTextureMode() {
         return textureMode;
     }
 
+    /**
+     * Returns the z samples.
+     *
+     * @return z samples
+     */
     public int getZSamples() {
         return zSamples;
     }
@@ -366,6 +393,8 @@ public class Sphere extends BasicMesh {
     }
 
     /**
+     * Sets the texture coordinate mapping.
+     *
      * @param textureMode
      *            The textureMode to set.
      */
@@ -385,6 +414,16 @@ public class Sphere extends BasicMesh {
         updateGeometry(zSamples, radialSamples, radius, false, false);
     }
 
+    /**
+     * Rebuilds the sphere.
+     *
+     * @param zSamples number of samples along the z axis, at least 3
+     * @param radialSamples number of samples around the z axis
+     * @param radius radius
+     * @param useEvenSlices true to slice evenly along the z axis
+     * @param interior true to face the inside
+     * @throws IllegalArgumentException if {@code zSamples} is below 3
+     */
     public void updateGeometry(int zSamples, int radialSamples, float radius, boolean useEvenSlices, boolean interior) {
         if (zSamples < 3) {
             throw new IllegalArgumentException("zSamples cannot be smaller than 3");

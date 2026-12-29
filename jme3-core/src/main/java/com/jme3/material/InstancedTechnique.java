@@ -54,6 +54,8 @@ public abstract class InstancedTechnique <S extends InstancedShader> extends Abs
 
 
     /**
+     * Creates a technique.
+     *
      * @param scene scene to render
      * @param engine engine to create resources with
      * @param frames cycle of frames in flight
@@ -83,6 +85,8 @@ public abstract class InstancedTechnique <S extends InstancedShader> extends Abs
      * @param type pipe type
      * @param struct material struct, which determines the layout
      * @param factory creates the pipe over the material list
+     * @param <T> material struct type
+     * @param <P> pipe type
      * @return the scene's pipe of {@code type}
      */
     protected static <T extends Struct, P extends StructPipe<T>> P materialPipe(Scene scene, MemoryAllocator allocator, int memberCount,

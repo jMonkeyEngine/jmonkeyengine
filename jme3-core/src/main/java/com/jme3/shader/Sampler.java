@@ -11,6 +11,8 @@ import com.jme3.shader.vars.Var;
 public class Sampler <T extends Var> extends DescriptorGlobal<T> {
 
     /**
+     * Creates a combined image sampler.
+     *
      * @param set descriptor set the sampler is bound in
      * @param binding binding within the set, or {@link #AUTO_BINDING} to have one assigned
      * @param value sampler type
@@ -22,6 +24,9 @@ public class Sampler <T extends Var> extends DescriptorGlobal<T> {
     /**
      * Creates a sampler replacing {@code original} in shaders declaring both.
      *
+     * @param original global to replace
+     * @param set descriptor set number
+     * @param value var of the sampler type
      * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Object)
      */
     public Sampler(DescriptorGlobal<T> original, int set, T value) {

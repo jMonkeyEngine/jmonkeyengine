@@ -42,6 +42,8 @@ public class HeadlessAppRunner extends AbstractAppRunner {
     }
 
     /**
+     * Creates a runner.
+     *
      * @param frameRate the maximum number of frames per second, or zero or
      *                  less for no limit
      * @param clients the clients to run, in the order they are initialized and updated

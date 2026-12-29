@@ -143,10 +143,21 @@ public final class Vector4f implements Savable, Cloneable, java.io.Serializable 
         this.set(copy);
     }
 
+    /**
+     * Converts to a new color, mapping x, y, z, w to r, g, b, a.
+     *
+     * @return new color
+     */
     public ColorRGBA toColor() {
         return toColor(null);
     }
 
+    /**
+     * Converts to a color, mapping x, y, z, w to r, g, b, a.
+     *
+     * @param store color to store the result in, or null for a new one
+     * @return the color
+     */
     public ColorRGBA toColor(ColorRGBA store) {
         store = ColorRGBA.storage(store);
         store.r = x;
@@ -355,6 +366,12 @@ public final class Vector4f implements Savable, Cloneable, java.io.Serializable 
         return x * vec.x + y * vec.y + z * vec.z + w * vec.w;
     }
 
+    /**
+     * Projects this vector onto another.
+     *
+     * @param other vector to project onto
+     * @return new projected vector
+     */
     public Vector4f project(Vector4f other) {
         float n = this.dot(other); // A . B
         float d = other.lengthSquared(); // |B|^2
@@ -1185,6 +1202,8 @@ public final class Vector4f implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Returns a component by index.
+     *
      * @param index which component (&ge;0, &lt;4)
      * @return x value if index == 0, y value if index == 1 or z value if index == 2
      * @throws IllegalArgumentException
@@ -1205,6 +1224,8 @@ public final class Vector4f implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Sets a component by index.
+     *
      * @param index
      *            which field index in this vector to set.
      * @param value
@@ -1230,6 +1251,12 @@ public final class Vector4f implements Savable, Cloneable, java.io.Serializable 
         throw new IllegalArgumentException("index must be either 0, 1, 2 or 3");
     }
 
+    /**
+     * Returns {@code store}, or a new vector if it is null.
+     *
+     * @param store vector to return, or null
+     * @return {@code store} or a new vector
+     */
     public static Vector4f storage(Vector4f store) {
         return store != null ? store : new Vector4f();
     }

@@ -17,6 +17,12 @@ public class ConcurrentElement <T extends Struct> extends Struct implements Auto
     private final Consumer<ConcurrentElement<T>> release;
     private long layoutVersion = -1;
 
+    /**
+     * Creates a concurrent element.
+     *
+     * @param struct struct the element wraps
+     * @param release called when the element is closed
+     */
     public ConcurrentElement(T struct, Consumer<ConcurrentElement<T>> release) {
         this.struct = struct;
         this.release = release;
@@ -87,6 +93,11 @@ public class ConcurrentElement <T extends Struct> extends Struct implements Auto
         return struct.getFields();
     }
 
+    /**
+     * Returns the wrapped struct.
+     *
+     * @return struct
+     */
     public T get() {
         return struct;
     }

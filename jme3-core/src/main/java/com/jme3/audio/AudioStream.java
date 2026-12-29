@@ -46,18 +46,34 @@ import java.util.logging.Logger;
 public class AudioStream extends AudioData implements Closeable {
 
     private final static Logger logger = Logger.getLogger(AudioStream.class.getName());
+    /** Stream the audio is read from. */
     protected InputStream in;
+    /** Duration in seconds, or -1 if unknown. */
     protected float duration = -1f;
+    /** True while the stream is open. */
     protected boolean open = false;
+    /** True once the stream is at its end. */
     protected boolean eof = false;
+    /** Native ids of the buffers the stream is queued in. */
     protected int[] ids;
 
+    /** Bytes of buffers unqueued since the playback position was last computed. */
     protected int unqueuedBuffersBytes = 0;
     
+    /**
+     * Creates an audio stream.
+     */
     public AudioStream() {
         super();
     }
 
+    /**
+     * Sets the stream to read and its duration.
+     *
+     * @param in stream
+     * @param duration duration in seconds, or -1 if unknown
+     * @throws IllegalStateException if the stream is already set
+     */
     public void updateData(InputStream in, float duration) {
         if (id != -1 || this.in != null) {
             throw new IllegalStateException("Data already set!");
@@ -121,22 +137,49 @@ public class AudioStream extends AudioData implements Closeable {
         throw new RuntimeException("Don't use setId() on streams");
     }
 
+    /**
+     * Allocates the native buffer ids.
+     *
+     * @param count number of buffers
+     */
     public void initIds(int count) {
         ids = new int[count];
     }
 
+    /**
+     * Returns a native buffer id.
+     *
+     * @param index buffer index
+     * @return id
+     */
     public int getId(int index) {
         return ids[index];
     }
 
+    /**
+     * Sets a native buffer id.
+     *
+     * @param index buffer index
+     * @param id id
+     */
     public void setId(int index, int id) {
         ids[index] = id;
     }
 
+    /**
+     * Returns the ids.
+     *
+     * @return ids
+     */
     public int[] getIds() {
         return ids;
     }
 
+    /**
+     * Sets the ids.
+     *
+     * @param ids ids
+     */
     public void setIds(int[] ids) {
         this.ids = ids;
     }
@@ -152,6 +195,11 @@ public class AudioStream extends AudioData implements Closeable {
         ids = null;
     }
     
+    /**
+     * Returns the EOF flag.
+     *
+     * @return EOF flag
+     */
     public boolean isEOF() {
         return eof;
     }
@@ -173,18 +221,38 @@ public class AudioStream extends AudioData implements Closeable {
         }
     }
     
+    /**
+     * Tests whether the stream can seek.
+     *
+     * @return true if seekable
+     */
     public boolean isSeekable() {
         return in instanceof SeekableStream;
     }
 
+    /**
+     * Returns the unqueued buffer bytes.
+     *
+     * @return unqueued buffer bytes
+     */
     public int getUnqueuedBufferBytes() {
         return unqueuedBuffersBytes;
     }
 
+    /**
+     * Sets the unqueued buffer bytes.
+     *
+     * @param unqueuedBuffers unqueued buffer bytes
+     */
     public void setUnqueuedBufferBytes(int unqueuedBuffers) {
         this.unqueuedBuffersBytes = unqueuedBuffers;
     }
     
+    /**
+     * Seeks to a time, if the stream can seek.
+     *
+     * @param time time in seconds
+     */
     public void setTime(float time) {
         if (in instanceof SeekableStream) {
             ((SeekableStream) in).setTime(time);

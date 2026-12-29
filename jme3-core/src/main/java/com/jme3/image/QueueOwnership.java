@@ -33,6 +33,8 @@ public final class QueueOwnership {
     private int releasedTo = NONE;
 
     /**
+     * Creates ownership state, initially owned by no family.
+     *
      * @param concurrent true if the image is shared concurrently between queue families,
      *                   so it never changes owner
      */
@@ -41,6 +43,8 @@ public final class QueueOwnership {
     }
 
     /**
+     * Returns the owning queue family.
+     *
      * @return family owning the image, or {@link #NONE} if none does yet, or if the
      *         image is shared concurrently
      */
@@ -49,6 +53,8 @@ public final class QueueOwnership {
     }
 
     /**
+     * Returns the family the image was released to.
+     *
      * @return family the image was released to and has not acquired it yet, or {@link #NONE}
      */
     public int getReleasedTo() {
@@ -56,6 +62,8 @@ public final class QueueOwnership {
     }
 
     /**
+     * Tests whether the image is shared concurrently.
+     *
      * @return true if the image is shared concurrently between queue families
      */
     public boolean isConcurrent() {

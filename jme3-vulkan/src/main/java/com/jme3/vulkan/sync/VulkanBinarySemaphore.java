@@ -19,6 +19,11 @@ public class VulkanBinarySemaphore implements BinarySemaphore {
     private final long handle;
     private final ResourceLifecycle lifecycle;
 
+    /**
+     * Creates a semaphore.
+     *
+     * @param device logical device
+     */
     public VulkanBinarySemaphore(LogicalDevice<?> device) {
         this.device = device;
         VkDevice vkDevice = device.getHandle();
@@ -48,6 +53,11 @@ public class VulkanBinarySemaphore implements BinarySemaphore {
         return 0;
     }
 
+    /**
+     * Returns the device of the semaphore.
+     *
+     * @return logical device
+     */
     public LogicalDevice<?> getDevice() {
         return device;
     }

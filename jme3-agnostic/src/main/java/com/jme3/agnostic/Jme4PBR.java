@@ -52,6 +52,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+/**
+ * Demo of the PBR technique: draws thousands of randomly placed and colored boxes and spheres with
+ * random metallic and roughness values, lit by a directional, an ambient and a moving point light,
+ * with a fly camera.
+ *
+ * <p>Draws with Vulkan by default, or with OpenGL when run with {@code --gl}.
+ */
 public class Jme4PBR implements App {
 
     private static final Logger logger = Logger.getLogger(Jme4PBR.class.getName());
@@ -75,6 +82,11 @@ public class Jme4PBR implements App {
     private PerspectiveCamera cam;
     private ViewPort viewport;
 
+    /**
+     * Starts the demo.
+     *
+     * @param args {@code --gl} to draw with OpenGL instead of Vulkan
+     */
     public static void main(String[] args) {
         if (Arrays.asList(args).contains("--gl")) {
             // OpenGL needs no instance: the engine is created for the window's context
@@ -94,6 +106,12 @@ public class Jme4PBR implements App {
         runner.start(false);
     }
 
+    /**
+     * Creates the demo.
+     *
+     * @param instance Vulkan instance to draw with, or null to draw with OpenGL
+     * @param window window to draw to, made for the API chosen by {@code instance}
+     */
     public Jme4PBR(VulkanInstance instance, Window window) {
         this.instance = instance;
         this.window = window;

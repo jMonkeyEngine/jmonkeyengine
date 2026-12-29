@@ -349,6 +349,16 @@ public class Triangle extends AbstractTriangle implements Savable, Cloneable, ja
         this.index = index;
     }
 
+    /**
+     * Computes the unit normal of a triangle, the normalized cross product of {@code v2 - v1} and
+     * {@code v3 - v1}.
+     *
+     * @param v1 first vertex
+     * @param v2 second vertex
+     * @param v3 third vertex
+     * @param store vector to store the normal in, or null for a new one
+     * @return the normal
+     */
     public static Vector3f computeTriangleNormal(Vector3f v1, Vector3f v2, Vector3f v3, Vector3f store) {
         if (store == null) {
             store = new Vector3f(v2);

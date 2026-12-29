@@ -215,6 +215,8 @@ public class AnimLayer {
     }
 
     /**
+     * Tests whether the action loops.
+     *
      * @return True if the Action will keep looping after it is done playing,
      * otherwise, returns false
      */

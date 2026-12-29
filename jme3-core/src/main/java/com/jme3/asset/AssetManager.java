@@ -99,6 +99,13 @@ public interface AssetManager {
      */
     <T> CompletableFuture<T> loadImmutableAsync(AssetKey<T> key);
 
+    /**
+     * Loads an asset for read-only use, waiting for it.
+     *
+     * @param key the key of the asset to load
+     * @param <T> the asset type
+     * @return the shared instance
+     */
     default <T> T loadImmutable(AssetKey<T> key) {
         return loadImmutableAsync(key).join();
     }
@@ -135,14 +142,35 @@ public interface AssetManager {
         return loadMutableAsync(key, true);
     }
 
+    /**
+     * Loads an asset that the caller may modify, waiting for it.
+     *
+     * @param key the key of the asset to load
+     * @param cacheLoadedResult true to cache the asset if not already cached
+     * @param <T> the asset type
+     * @return the caller's own instance
+     */
     default <T> T loadMutable(AssetKey<T> key, boolean cacheLoadedResult) {
         return loadMutableAsync(key, cacheLoadedResult).join();
     }
 
+    /**
+     * Loads an asset that the caller may modify, caching it, waiting for it.
+     *
+     * @param key the key of the asset to load
+     * @param <T> the asset type
+     * @return the caller's own instance
+     */
     default <T> T loadMutable(AssetKey<T> key) {
         return loadMutableAsync(key, true).join();
     }
 
+    /**
+     * Locates an asset with the registered locators.
+     *
+     * @param key identifies the asset
+     * @return located asset, or null if not found
+     */
     AssetInfo locate(AssetKey<?> key);
 
     /**

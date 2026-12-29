@@ -1,14 +1,25 @@
 package com.jme3.util.collections;
 
+/**
+ * Growable list of primitive ints.
+ */
 public class IntList {
 
     private int[] array;
     private int size = 0;
 
+    /**
+     * Creates an int list.
+     */
     public IntList() {
         this(16);
     }
 
+    /**
+     * Creates an empty list.
+     *
+     * @param initialCapacity initial capacity
+     */
     public IntList(int initialCapacity) {
         array = new int[initialCapacity];
     }
@@ -23,6 +34,11 @@ public class IntList {
         return new int[Integer.highestOneBit(targetCapacity - 1) << 1];
     }
 
+    /**
+     * Appends a value.
+     *
+     * @param n value
+     */
     public void add(int n) {
         if (size == array.length) {
             array = grow(array);
@@ -30,6 +46,13 @@ public class IntList {
         array[size++] = n;
     }
 
+    /**
+     * Inserts a value.
+     *
+     * @param index index to insert at
+     * @param n value
+     * @throws IndexOutOfBoundsException if the index is out of range
+     */
     public void add(int index, int n) {
         if (index < 0 || index > size) {
             throw new IndexOutOfBoundsException("index " + index + ", size " + size);
@@ -44,10 +67,20 @@ public class IntList {
         size++;
     }
 
+    /**
+     * Inserts a value at the start.
+     *
+     * @param n value
+     */
     public void addFirst(int n) {
         add(0, n);
     }
 
+    /**
+     * Appends every value of a list.
+     *
+     * @param list values to append
+     */
     public void addAll(IntList list) {
         if (list.isEmpty()) {
             return;
@@ -59,6 +92,13 @@ public class IntList {
         size += list.size();
     }
 
+    /**
+     * Sets a value.
+     *
+     * @param index index
+     * @param n value
+     * @throws IndexOutOfBoundsException if the index is out of range
+     */
     public void set(int index, int n) {
         if (index < 0 || index >= size) {
             throw new IndexOutOfBoundsException("index " + index + ", size " + size);
@@ -66,6 +106,12 @@ public class IntList {
         array[index] = n;
     }
 
+    /**
+     * Removes the value at an index.
+     *
+     * @param index index
+     * @throws IndexOutOfBoundsException if the index is out of range
+     */
     public void removeAt(int index) {
         if (index < 0 || index >= size) {
             throw new IndexOutOfBoundsException("index " + index + ", size " + size);
@@ -76,6 +122,12 @@ public class IntList {
         size--;
     }
 
+    /**
+     * Removes the first occurrence of a value.
+     *
+     * @param n value
+     * @return true if removed
+     */
     public boolean remove(int n) {
         for (int i = 0; i < size; i++) {
             if (array[i] == n) {
@@ -86,6 +138,12 @@ public class IntList {
         return false;
     }
 
+    /**
+     * Removes every occurrence of a value.
+     *
+     * @param n value
+     * @return number removed
+     */
     public int removeAll(int n) {
         int count = 0;
         for (int i = 0; i < size; i++) {
@@ -97,10 +155,20 @@ public class IntList {
         return count;
     }
 
+    /**
+     * Removes the first value.
+     *
+     * @throws IndexOutOfBoundsException if the list is empty
+     */
     public void removeFirst() {
         removeAt(0);
     }
 
+    /**
+     * Removes the last value.
+     *
+     * @throws IllegalStateException if the list is empty
+     */
     public void removeLast() {
         if (size == 0) {
             throw new IllegalStateException("No element to remove.");
@@ -108,10 +176,20 @@ public class IntList {
         size--;
     }
 
+    /**
+     * Removes every value.
+     */
     public void clear() {
         size = 0;
     }
 
+    /**
+     * Returns a value.
+     *
+     * @param index index
+     * @return value
+     * @throws IndexOutOfBoundsException if the index is out of range
+     */
     public int get(int index) {
         if (index < 0 || index >= size) {
             throw new IndexOutOfBoundsException("index " + index + ", size " + size);
@@ -119,6 +197,12 @@ public class IntList {
         return array[index];
     }
 
+    /**
+     * Tests whether the list contains a value.
+     *
+     * @param n value
+     * @return true if contained
+     */
     public boolean contains(int n) {
         for (int i = 0; i < size; i++) {
             if (array[i] == n) {
@@ -128,10 +212,20 @@ public class IntList {
         return false;
     }
 
+    /**
+     * Returns the number of values.
+     *
+     * @return size
+     */
     public int size() {
         return size;
     }
 
+    /**
+     * Tests whether the list is empty.
+     *
+     * @return true if empty
+     */
     public boolean isEmpty() {
         return size == 0;
     }

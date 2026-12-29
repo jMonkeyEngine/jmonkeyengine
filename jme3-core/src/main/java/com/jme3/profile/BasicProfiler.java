@@ -86,6 +86,8 @@ public class BasicProfiler {
     private final ColorRGBA tempColor = new ColorRGBA();
 
     /**
+     * Creates a profiler tracking 1280 frames.
+     *
      * @param allocator allocates the chart mesh's buffers
      */
     public BasicProfiler(MemoryAllocator allocator) {
@@ -93,6 +95,8 @@ public class BasicProfiler {
     }
 
     /**
+     * Creates a profiler.
+     *
      * @param allocator allocates the chart mesh's buffers
      * @param size number of frames to display and track
      */
@@ -124,6 +128,11 @@ public class BasicProfiler {
         }
     }
 
+    /**
+     * Returns the frame count.
+     *
+     * @return frame count
+     */
     public int getFrameCount() {
         return size;
     }
@@ -138,6 +147,11 @@ public class BasicProfiler {
         this.updateInterval = nanos;
     }
 
+    /**
+     * Returns the update interval.
+     *
+     * @return update interval
+     */
     public long getUpdateInterval() {
         return updateInterval;
     }
@@ -188,6 +202,9 @@ public class BasicProfiler {
         updateMesh();
     }
 
+    /**
+     * Rewrites the chart mesh from the recorded frame times.
+     */
     protected void updateMesh() {
         if (mesh == null) {
             return;

@@ -116,6 +116,15 @@ public class PipelineKey {
         return key;
     }
 
+    /**
+     * Creates the key a node needs to be drawn with a shader into a framebuffer.
+     *
+     * @param node node to read render state from
+     * @param shader shader to draw with
+     * @param layout pipeline layout, providing the push constant ranges
+     * @param frameBuffer framebuffer providing the attachment formats
+     * @return the key
+     */
     public static PipelineKey create(Node node, Shader shader, PipelineLayout layout, FrameBuffer frameBuffer) {
         PipelineKey key = new PipelineKey();
         key.populate(node, shader.getVertexAttributeLocations()::get, shader.getNullAttributeFormats());
@@ -245,74 +254,164 @@ public class PipelineKey {
         return hash;
     }
 
+    /**
+     * Returns the topology.
+     *
+     * @return topology
+     */
     public Topology getTopology() {
         return topology;
     }
 
+    /**
+     * Sets the topology.
+     *
+     * @param topology topology
+     */
     public void setTopology(Topology topology) {
         this.topology = topology;
     }
 
+    /**
+     * Returns the winding.
+     *
+     * @return winding
+     */
     public FaceWinding getWinding() {
         return winding;
     }
 
+    /**
+     * Sets the winding.
+     *
+     * @param winding winding
+     */
     public void setWinding(FaceWinding winding) {
         this.winding = winding;
     }
 
+    /**
+     * Returns the primitive restart flag.
+     *
+     * @return primitive restart flag
+     */
     public boolean isPrimitiveRestart() {
         return primitiveRestart;
     }
 
+    /**
+     * Sets the primitive restart.
+     *
+     * @param primitiveRestart primitive restart
+     */
     public void setPrimitiveRestart(boolean primitiveRestart) {
         this.primitiveRestart = primitiveRestart;
     }
 
+    /**
+     * Returns the polygon mode.
+     *
+     * @return polygon mode
+     */
     public PolygonMode getPolygonMode() {
         return polygonMode;
     }
 
+    /**
+     * Sets the polygon mode.
+     *
+     * @param polygonMode polygon mode
+     */
     public void setPolygonMode(PolygonMode polygonMode) {
         this.polygonMode = polygonMode;
     }
 
+    /**
+     * Returns the cull mode.
+     *
+     * @return cull mode
+     */
     public CullMode getCullMode() {
         return cullMode;
     }
 
+    /**
+     * Sets the cull mode.
+     *
+     * @param cullMode cull mode
+     */
     public void setCullMode(CullMode cullMode) {
         this.cullMode = cullMode;
     }
 
+    /**
+     * Returns the depth test.
+     *
+     * @return depth test
+     */
     public DepthTest getDepthTest() {
         return depthTest;
     }
 
+    /**
+     * Sets the depth test.
+     *
+     * @param depthTest depth test
+     */
     public void setDepthTest(DepthTest depthTest) {
         this.depthTest = depthTest;
     }
 
+    /**
+     * Returns the color write mask.
+     *
+     * @return color write mask
+     */
     public Flag<ColorComponent> getColorWriteMask() {
         return colorWriteMask;
     }
 
+    /**
+     * Sets the color write mask.
+     *
+     * @param colorWriteMask color write mask
+     */
     public void setColorWriteMask(Flag<ColorComponent> colorWriteMask) {
         this.colorWriteMask = colorWriteMask;
     }
 
+    /**
+     * Returns the blend.
+     *
+     * @return blend
+     */
     public ColorBlendAttachment getBlend() {
         return blend;
     }
 
+    /**
+     * Sets the blend.
+     *
+     * @param blend blend
+     */
     public void setBlend(ColorBlendAttachment blend) {
         this.blend = blend;
     }
 
+    /**
+     * Returns the stencil.
+     *
+     * @return stencil
+     */
     public StencilTest getStencil() {
         return stencil;
     }
 
+    /**
+     * Sets the stencil.
+     *
+     * @param stencil stencil
+     */
     public void setStencil(StencilTest stencil) {
         this.stencil = stencil;
     }
@@ -328,6 +427,11 @@ public class PipelineKey {
         return vertexInput;
     }
 
+    /**
+     * Sets the vertex input layout.
+     *
+     * @param vertexInput layout, never null
+     */
     public void setVertexInput(VertexInput vertexInput) {
         this.vertexInput = Objects.requireNonNull(vertexInput, "Use VertexInput.empty() instead of null.");
     }
@@ -344,6 +448,8 @@ public class PipelineKey {
     }
 
     /**
+     * Sets the push constant ranges.
+     *
      * @param pushConstants push constant ranges the pipeline's layout must have, copied
      */
     public void setPushConstants(List<PushConstantRange> pushConstants) {
@@ -363,19 +469,36 @@ public class PipelineKey {
         return specialization;
     }
 
+    /**
+     * Sets the specialization constant values.
+     *
+     * @param specialization values, never null
+     */
     public void setSpecialization(SpecializationConstants specialization) {
         this.specialization = Objects.requireNonNull(specialization, "Use SpecializationConstants.empty() instead of null.");
     }
 
+    /**
+     * Returns the depth clamp flag.
+     *
+     * @return depth clamp flag
+     */
     public boolean isDepthClamp() {
         return depthClamp;
     }
 
+    /**
+     * Sets the depth clamp.
+     *
+     * @param depthClamp depth clamp
+     */
     public void setDepthClamp(boolean depthClamp) {
         this.depthClamp = depthClamp;
     }
 
     /**
+     * Tests whether the depth bounds test is enabled.
+     *
      * @return true if fragments outside the depth bounds are discarded; the bounds themselves
      *         are dynamic state
      */
@@ -383,30 +506,54 @@ public class PipelineKey {
         return depthBoundsTest;
     }
 
+    /**
+     * Sets the depth bounds test.
+     *
+     * @param depthBoundsTest depth bounds test
+     */
     public void setDepthBoundsTest(boolean depthBoundsTest) {
         this.depthBoundsTest = depthBoundsTest;
     }
 
+    /**
+     * Returns the rasterizer discard flag.
+     *
+     * @return rasterizer discard flag
+     */
     public boolean isRasterizerDiscard() {
         return rasterizerDiscard;
     }
 
+    /**
+     * Sets the rasterizer discard.
+     *
+     * @param rasterizerDiscard rasterizer discard
+     */
     public void setRasterizerDiscard(boolean rasterizerDiscard) {
         this.rasterizerDiscard = rasterizerDiscard;
     }
 
     /**
+     * Returns the logic op.
+     *
      * @return logic op applied to color attachments instead of blending, or null if disabled
      */
     public LogicOp getLogicOp() {
         return logicOp;
     }
 
+    /**
+     * Sets the logic op.
+     *
+     * @param logicOp logic op
+     */
     public void setLogicOp(LogicOp logicOp) {
         this.logicOp = logicOp;
     }
 
     /**
+     * Returns the sample count.
+     *
      * @return number of samples per pixel of the attachments rendered to
      */
     public int getSamples() {
@@ -414,7 +561,10 @@ public class PipelineKey {
     }
 
     /**
+     * Sets the sample count.
+     *
      * @param samples number of samples per pixel of the attachments rendered to: 1, 2, 4, 8, 16, 32 or 64
+     * @throws IllegalArgumentException if not a power of two from 1 to 64
      */
     public void setSamples(int samples) {
         if (samples < 1 || samples > 64 || Integer.bitCount(samples) != 1) {
@@ -433,29 +583,48 @@ public class PipelineKey {
         return colorFormats;
     }
 
+    /**
+     * Sets the color attachment formats.
+     *
+     * @param colorFormats formats, copied
+     */
     public void setColorFormats(List<Format> colorFormats) {
         this.colorFormats = colorFormats.isEmpty() ? Collections.emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(colorFormats));
     }
 
     /**
+     * Returns the depth format.
+     *
      * @return format of the depth attachment rendered to, or null if there is none
      */
     public Format getDepthFormat() {
         return depthFormat;
     }
 
+    /**
+     * Sets the depth format.
+     *
+     * @param depthFormat depth format
+     */
     public void setDepthFormat(Format depthFormat) {
         this.depthFormat = depthFormat;
     }
 
     /**
+     * Returns the stencil format.
+     *
      * @return format of the stencil attachment rendered to, or null if there is none
      */
     public Format getStencilFormat() {
         return stencilFormat;
     }
 
+    /**
+     * Sets the stencil format.
+     *
+     * @param stencilFormat stencil format
+     */
     public void setStencilFormat(Format stencilFormat) {
         this.stencilFormat = stencilFormat;
     }
@@ -513,6 +682,11 @@ public class PipelineKey {
         return dynamicStates;
     }
 
+    /**
+     * Sets additional dynamic states.
+     *
+     * @param dynamicStates states, copied
+     */
     public void setDynamicStates(Set<DynamicState> dynamicStates) {
         this.dynamicStates = dynamicStates.isEmpty() ? Collections.emptySet()
                 : Collections.unmodifiableSet(EnumSet.copyOf(dynamicStates));

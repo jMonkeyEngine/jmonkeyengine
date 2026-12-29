@@ -109,6 +109,8 @@ public class PackedLightBuffer implements LightListener, BufferDescription {
     private boolean destroyed = false;
 
     /**
+     * Creates a light buffer.
+     *
      * @param allocator allocates the device buffers
      * @param frames cycle of frames in flight, one device buffer being kept for each
      * @param initialCapacity number of lights there is room for before the buffers grow
@@ -221,6 +223,8 @@ public class PackedLightBuffer implements LightListener, BufferDescription {
     }
 
     /**
+     * Returns the light capacity.
+     *
      * @return the number of lights there is room for before the buffers grow
      */
     public int capacity() {
@@ -411,7 +415,9 @@ public class PackedLightBuffer implements LightListener, BufferDescription {
      */
     public static class Block extends Std430Struct {
 
+        /** Number of lights. */
         public final IntField count = add(new IntField());
+        /** Light data, {@code VEC4S_PER_LIGHT} vectors per light. */
         public final RuntimeArrayField<Vec4Field> data = add(new RuntimeArrayField<>(new Vec4Field()));
 
         private Vec4 vector(Int light, int component) {
@@ -420,39 +426,80 @@ public class PackedLightBuffer implements LightListener, BufferDescription {
         }
 
         /**
+         * Returns the number of lights.
+         *
          * @return number of lights
          */
         public Int count() {
             return ShaderStructs.var(count);
         }
 
+        /**
+         * Returns a light's color.
+         *
+         * @param light light index
+         * @return color
+         */
         public Vec3 color(Int light) {
             return vector(light, 0).xyz();
         }
 
+        /**
+         * Returns a light's position.
+         *
+         * @param light light index
+         * @return position
+         */
         public Vec3 position(Int light) {
             return vector(light, 1).xyz();
         }
 
+        /**
+         * Returns a light's radius.
+         *
+         * @param light light index
+         * @return radius
+         */
         public Flt radius(Int light) {
             return vector(light, 1).w();
         }
 
+        /**
+         * Returns a light's direction.
+         *
+         * @param light light index
+         * @return direction
+         */
         public Vec3 direction(Int light) {
             return vector(light, 2).xyz();
         }
 
         /**
+         * Returns a light's type.
+         *
+         * @param light light index
          * @return the {@link com.jme3.light.Light.Type#getId() type id}
          */
         public Int type(Int light) {
             return new Int(String.format("int(%s)", vector(light, 2).w()));
         }
 
+        /**
+         * Returns the cosine of a spot light's inner angle.
+         *
+         * @param light light index
+         * @return cosine
+         */
         public Flt cosInnerAngle(Int light) {
             return vector(light, 3).x();
         }
 
+        /**
+         * Returns the cosine of a spot light's outer angle.
+         *
+         * @param light light index
+         * @return cosine
+         */
         public Flt cosOuterAngle(Int light) {
             return vector(light, 3).y();
         }

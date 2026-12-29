@@ -19,6 +19,9 @@ public class BinaryLoader implements AssetLoader {
      */
     private final Deque<BinaryImporter> importers;
 
+    /**
+     * Creates a loader.
+     */
     public BinaryLoader() {
         importers = new ArrayDeque<>();
     }

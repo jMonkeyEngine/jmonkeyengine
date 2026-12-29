@@ -27,10 +27,28 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+/**
+ * Shader written in Java, Groovy or Kotlin, whose methods generate GLSL code.
+ *
+ * <p>Methods annotated with {@link EntryPoint} are the entry points of the shader's stages,
+ * selected by the shader's name among their tags; other methods become GLSL functions when called
+ * through {@code call}. Code is written with {@link com.jme3.shader.vars.Var vars}, whose
+ * operations emit GLSL as they run, together with the control flow builders of this class, such as
+ * {@link #If(Bool, Runnable)} and {@link #For(int, int, Consumer)}, the built-in variables of
+ * {@link #gl}, and the functions of {@link #math}. Fields holding {@link Global globals} declare
+ * the shader's inputs, outputs, uniforms and other resources.
+ *
+ * <p>{@link #compile(Engine, FrameCycle, int, boolean)} generates the code of every stage, creates
+ * a shader module for each, and creates the descriptor set layouts for the globals used. Other
+ * shaders can be imported as libraries with {@link #Import(Shader)}.
+ */
 public abstract class Shader implements SpecializationTarget {
 
+    /** Graphics API the code is generated for. */
     protected final GraphicsAPI target = GraphicsAPI.Vulkan;
+    /** Name of the shader, which selects its entry points by tag. */
     protected final String name;
+    /** Generator of the stage being generated, or null outside of generation. */
     protected ShaderLogic logic;
     private final String namespace = getClass().getName().replace('.', '_');
     // descriptor globals in the order they are first generated, by key, and the placeholder index of each
@@ -58,13 +76,23 @@ public abstract class Shader implements SpecializationTarget {
     private final AtomicBoolean compiling = new AtomicBoolean(false);
     private List<DescriptorSetLayout> orderedSetLayouts;
     private DescriptorPool pool;
+    /** Built-in variables of the stage being generated. */
     protected BuiltIn gl;
+    /** GLSL built-in math functions. */
     protected final GlslMath math = new GlslMath();
 
+    /**
+     * Creates a shader.
+     */
     public Shader() {
         this("default");
     }
 
+    /**
+     * Creates a shader.
+     *
+     * @param name name of the shader, which selects its entry points by tag
+     */
     public Shader(String name) {
         this.name = name;
     }
@@ -74,11 +102,19 @@ public abstract class Shader implements SpecializationTarget {
         return v != null ? v.glsl() : 460;
     }
 
+    /**
+     * Returns the version.
+     *
+     * @return version
+     */
     public int getVersion() {
         return version;
     }
 
     /**
+     * Generates the code of each stage and creates the shader's resources from it, without debug
+     * output.
+     *
      * @param engine engine to create the shader's resources with
      * @param frames cycle of frames in flight; descriptor sets are kept per slot of it
      * @param descriptorKeyCount number of different keys each descriptor set is to be allocated
@@ -179,6 +215,12 @@ public abstract class Shader implements SpecializationTarget {
         return logic.compileBlocks();
     }
 
+    /**
+     * Prepares this shader to be called as a library by another shader that is being generated.
+     *
+     * @param host shader being generated
+     * @throws IllegalStateException if this library uses a newer GLSL version than its host
+     */
     protected void compileAsLibrary(Shader host) {
         if (host.version < version) {
             throw new IllegalStateException("Library uses a newer source version than its host.");
@@ -520,6 +562,13 @@ public abstract class Shader implements SpecializationTarget {
         return source;
     }
 
+    /**
+     * Marks the global at a location as used, and returns it.
+     *
+     * @param location location the global was declared at
+     * @return global
+     * @throws NullPointerException if no global is declared at the location
+     */
     public Global useGlobalByLocation(Object location) {
         Global g = availableGlobals.get(location);
         if (g == null) {
@@ -581,6 +630,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Returns the layouts of the descriptor sets.
+     *
      * @return layouts of every descriptor set up to the highest one used, ordered by set number
      * @throws IllegalStateException if this shader is not {@link #compile compiled}
      */
@@ -590,6 +641,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Returns the generated sources.
+     *
      * @return compiled source of each stage
      * @throws IllegalStateException if this shader is not {@link #compile compiled}
      */
@@ -599,6 +652,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Returns the shader modules.
+     *
      * @return module of each compiled stage, created by the engine this shader was compiled with
      * @throws IllegalStateException if this shader is not {@link #compile compiled}
      */
@@ -608,6 +663,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Tests whether the shader is compiled.
+     *
      * @return true if this shader is {@link #compile compiled}
      */
     public boolean isCompiled() {
@@ -663,12 +720,19 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Returns the globals used.
+     *
      * @return globals used by the compiled stages, by key
      */
     public Map<Object, Global<?, ?>> getUsedGlobals() {
         return Collections.unmodifiableMap(usedGlobals);
     }
 
+    /**
+     * Returns the location of each vertex attribute the shader reads, by attribute name.
+     *
+     * @return unmodifiable map of attribute locations
+     */
     public Map<String, Integer> getVertexAttributeLocations() {
         return Collections.unmodifiableMap(vertexAttributeLocations);
     }
@@ -820,10 +884,22 @@ public abstract class Shader implements SpecializationTarget {
         }
     }
 
+    /**
+     * Binds the vertex buffers of a mesh to the shader's attribute locations.
+     *
+     * @param cmd command buffer to record to
+     * @param mesh mesh to bind
+     */
     public void bindVertices(CommandBuffer cmd, Mesh mesh) {
         cmd.cmdBindVertices(mesh, vertexAttributeLocations::get);
     }
 
+    /**
+     * Binds the vertex buffers of a mesh and draws it.
+     *
+     * @param cmd command buffer to record to
+     * @param mesh mesh to draw
+     */
     public void draw(CommandBuffer cmd, Mesh mesh) {
         bindVertices(cmd, mesh);
         cmd.cmdDraw(mesh);
@@ -845,6 +921,10 @@ public abstract class Shader implements SpecializationTarget {
     /**
      * Like {@link #draw(CommandBuffer, Mesh)}, but binds {@code nullBuffer} for the attributes
      * {@code mesh} lacks (see {@link #bindVertices(CommandBuffer, Mesh, GpuBuffer)}).
+     *
+     * @param cmd command buffer to record to
+     * @param mesh mesh to draw
+     * @param nullBuffer buffer bound for missing attributes
      */
     public void draw(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer) {
         bindVertices(cmd, mesh, nullBuffer);
@@ -854,6 +934,11 @@ public abstract class Shader implements SpecializationTarget {
     /**
      * Like {@link #draw(CommandBuffer, Mesh, GpuBuffer)}, but draws {@code instanceCount} instances
      * of {@code mesh} (see {@link CommandBuffer#cmdDraw(Mesh, int)}).
+     *
+     * @param cmd command buffer to record to
+     * @param mesh mesh to draw
+     * @param nullBuffer buffer bound for missing attributes
+     * @param instanceCount number of instances
      */
     public void draw(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer, int instanceCount) {
         bindVertices(cmd, mesh, nullBuffer);
@@ -863,6 +948,12 @@ public abstract class Shader implements SpecializationTarget {
     /**
      * Like {@link #draw(CommandBuffer, Mesh, GpuBuffer, int)}, but draws {@code lod} of
      * {@code mesh} (see {@link CommandBuffer#cmdDraw(Mesh, int, int)}).
+     *
+     * @param cmd command buffer to record to
+     * @param mesh mesh to draw
+     * @param nullBuffer buffer bound for missing attributes
+     * @param lod level of detail to draw
+     * @param instanceCount number of instances
      */
     public void draw(CommandBuffer cmd, Mesh mesh, GpuBuffer nullBuffer, int lod, int instanceCount) {
         bindVertices(cmd, mesh, nullBuffer);
@@ -883,6 +974,15 @@ public abstract class Shader implements SpecializationTarget {
         return call(name, args);
     }
 
+    /**
+     * Calls the shader function of this shader named {@code name} whose parameters match
+     * {@code args}.
+     *
+     * @param name name of the shader function
+     * @param args arguments
+     * @param <T> type of the result
+     * @return result of the call
+     */
     protected <T extends Var> Result<T> call(String name, Var... args) {
         return call(getFunction(name, args), args);
     }
@@ -945,106 +1045,574 @@ public abstract class Shader implements SpecializationTarget {
     // so a library's functions can be referenced on the library. A function returning a value
     // returns the expression of the call; a void one emits the call as a statement.
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param <R> return type
+     * @return result
+     */
     protected <R extends Var> R call(ShaderFunction.Func0<R> function) {
         return callReference(function);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     */
     protected void call(ShaderFunction.Proc0 function) {
         callReference(function);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param <A> type of argument {@code a}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, R extends Var> R call(ShaderFunction.Func1<A, R> function, A a) {
         return callReference(function, a);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param <A> type of argument {@code a}
+     */
     protected <A extends Var> void call(ShaderFunction.Proc1<A> function, A a) {
         callReference(function, a);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, R extends Var> R call(ShaderFunction.Func2<A, B, R> function, A a, B b) {
         return callReference(function, a, b);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     */
     protected <A extends Var, B extends Var> void call(ShaderFunction.Proc2<A, B> function, A a, B b) {
         callReference(function, a, b);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, R extends Var> R call(ShaderFunction.Func3<A, B, C, R> function, A a, B b, C c) {
         return callReference(function, a, b, c);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     */
     protected <A extends Var, B extends Var, C extends Var> void call(ShaderFunction.Proc3<A, B, C> function, A a, B b, C c) {
         callReference(function, a, b, c);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, R extends Var> R call(ShaderFunction.Func4<A, B, C, D, R> function, A a, B b, C c, D d) {
         return callReference(function, a, b, c, d);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var> void call(ShaderFunction.Proc4<A, B, C, D> function, A a, B b, C c, D d) {
         callReference(function, a, b, c, d);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, R extends Var> R call(ShaderFunction.Func5<A, B, C, D, E, R> function, A a, B b, C c, D d, E e) {
         return callReference(function, a, b, c, d, e);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var> void call(ShaderFunction.Proc5<A, B, C, D, E> function, A a, B b, C c, D d, E e) {
         callReference(function, a, b, c, d, e);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, R extends Var> R call(ShaderFunction.Func6<A, B, C, D, E, F, R> function, A a, B b, C c, D d, E e, F f) {
         return callReference(function, a, b, c, d, e, f);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var> void call(ShaderFunction.Proc6<A, B, C, D, E, F> function, A a, B b, C c, D d, E e, F f) {
         callReference(function, a, b, c, d, e, f);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, R extends Var> R call(ShaderFunction.Func7<A, B, C, D, E, F, G, R> function, A a, B b, C c, D d, E e, F f, G g) {
         return callReference(function, a, b, c, d, e, f, g);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var> void call(ShaderFunction.Proc7<A, B, C, D, E, F, G> function, A a, B b, C c, D d, E e, F f, G g) {
         callReference(function, a, b, c, d, e, f, g);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, R extends Var> R call(ShaderFunction.Func8<A, B, C, D, E, F, G, H, R> function, A a, B b, C c, D d, E e, F f, G g, H h) {
         return callReference(function, a, b, c, d, e, f, g, h);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var> void call(ShaderFunction.Proc8<A, B, C, D, E, F, G, H> function, A a, B b, C c, D d, E e, F f, G g, H h) {
         callReference(function, a, b, c, d, e, f, g, h);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param i index
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <I> type of argument {@code i}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, R extends Var> R call(ShaderFunction.Func9<A, B, C, D, E, F, G, H, I, R> function, A a, B b, C c, D d, E e, F f, G g, H h, I i) {
         return callReference(function, a, b, c, d, e, f, g, h, i);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param i index
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <I> type of argument {@code i}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var> void call(ShaderFunction.Proc9<A, B, C, D, E, F, G, H, I> function, A a, B b, C c, D d, E e, F f, G g, H h, I i) {
         callReference(function, a, b, c, d, e, f, g, h, i);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param i index
+     * @param j operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <I> type of argument {@code i}
+     * @param <J> type of argument {@code j}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, R extends Var> R call(ShaderFunction.Func10<A, B, C, D, E, F, G, H, I, J, R> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j) {
         return callReference(function, a, b, c, d, e, f, g, h, i, j);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param i index
+     * @param j operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <I> type of argument {@code i}
+     * @param <J> type of argument {@code j}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var> void call(ShaderFunction.Proc10<A, B, C, D, E, F, G, H, I, J> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j) {
         callReference(function, a, b, c, d, e, f, g, h, i, j);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param i index
+     * @param j operand
+     * @param k operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <I> type of argument {@code i}
+     * @param <J> type of argument {@code j}
+     * @param <K> type of argument {@code k}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, K extends Var, R extends Var> R call(ShaderFunction.Func11<A, B, C, D, E, F, G, H, I, J, K, R> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j, K k) {
         return callReference(function, a, b, c, d, e, f, g, h, i, j, k);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param i index
+     * @param j operand
+     * @param k operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <I> type of argument {@code i}
+     * @param <J> type of argument {@code j}
+     * @param <K> type of argument {@code k}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, K extends Var> void call(ShaderFunction.Proc11<A, B, C, D, E, F, G, H, I, J, K> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j, K k) {
         callReference(function, a, b, c, d, e, f, g, h, i, j, k);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param i index
+     * @param j operand
+     * @param k operand
+     * @param l operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <I> type of argument {@code i}
+     * @param <J> type of argument {@code j}
+     * @param <K> type of argument {@code k}
+     * @param <L> type of argument {@code l}
+     * @param <R> return type
+     * @return result
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, K extends Var, L extends Var, R extends Var> R call(ShaderFunction.Func12<A, B, C, D, E, F, G, H, I, J, K, L, R> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j, K k, L l) {
         return callReference(function, a, b, c, d, e, f, g, h, i, j, k, l);
     }
 
+    /**
+     * Calls the shader function {@code function} refers to, which may be on an imported library.
+     *
+     * @param function operand
+     * @param a operand
+     * @param b operand
+     * @param c component value
+     * @param d divisor
+     * @param e exponent
+     * @param f operand
+     * @param g operand
+     * @param h operand
+     * @param i index
+     * @param j operand
+     * @param k operand
+     * @param l operand
+     * @param <A> type of argument {@code a}
+     * @param <B> type of argument {@code b}
+     * @param <C> type of argument {@code c}
+     * @param <D> type of argument {@code d}
+     * @param <E> type of argument {@code e}
+     * @param <F> type of argument {@code f}
+     * @param <G> type of argument {@code g}
+     * @param <H> type of argument {@code h}
+     * @param <I> type of argument {@code i}
+     * @param <J> type of argument {@code j}
+     * @param <K> type of argument {@code k}
+     * @param <L> type of argument {@code l}
+     */
     protected <A extends Var, B extends Var, C extends Var, D extends Var, E extends Var, F extends Var, G extends Var, H extends Var, I extends Var, J extends Var, K extends Var, L extends Var> void call(ShaderFunction.Proc12<A, B, C, D, E, F, G, H, I, J, K, L> function, A a, B b, C c, D d, E e, F f, G g, H h, I i, J j, K k, L l) {
         callReference(function, a, b, c, d, e, f, g, h, i, j, k, l);
     }
@@ -1185,6 +1753,8 @@ public abstract class Shader implements SpecializationTarget {
     // new Flt(1f), make variables instead, which can be written.
 
     /**
+     * Creates a boolean constant.
+     *
      * @param b value
      * @return constant {@code b}, written in place wherever it is used
      */
@@ -1193,6 +1763,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Creates the constant {@code true}.
+     *
      * @return constant {@code true}, written in place wherever it is used
      */
     protected Bool True() {
@@ -1200,6 +1772,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Creates the constant {@code false}.
+     *
      * @return constant {@code false}, written in place wherever it is used
      */
     protected Bool False() {
@@ -1207,6 +1781,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Creates an int constant.
+     *
      * @param i value
      * @return constant {@code i}, written in place wherever it is used
      */
@@ -1215,6 +1791,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Creates a uint constant.
+     *
      * @param i value, as unsigned
      * @return constant {@code i}, written in place wherever it is used
      */
@@ -1223,6 +1801,8 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Creates a float constant.
+     *
      * @param f value
      * @return constant {@code f}, written in place wherever it is used
      */
@@ -1231,6 +1811,10 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Creates a vec2 constant.
+     *
+     * @param x x component
+     * @param y y component
      * @return constant vector, written in place wherever it is used
      */
     protected Vec2 vec2(float x, float y) {
@@ -1238,6 +1822,11 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Creates a vec3 constant.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
      * @return constant vector, written in place wherever it is used
      */
     protected Vec3 vec3(float x, float y, float z) {
@@ -1245,6 +1834,12 @@ public abstract class Shader implements SpecializationTarget {
     }
 
     /**
+     * Creates a vec4 constant.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     * @param w w component
      * @return constant vector, written in place wherever it is used
      */
     protected Vec4 vec4(float x, float y, float z, float w) {
@@ -1263,6 +1858,10 @@ public abstract class Shader implements SpecializationTarget {
      * Runs {@code body} if {@code condition} is true. The returned chain continues with
      * {@link IfChain#ElseIf ElseIf} and {@link IfChain#Else Else}, which must be called directly
      * after, with nothing generated in between.
+     *
+     * @param condition condition
+     * @param body generates the code run if the condition is true
+     * @return chain for further branches
      */
     protected IfChain If(Bool condition, Runnable body) {
         logic.add(String.format("if(%s){", condition));
@@ -1274,6 +1873,10 @@ public abstract class Shader implements SpecializationTarget {
     /**
      * Writes {@code #if condition}. The condition is written in place, see {@link ShaderLogic#lazy},
      * and must be an expression the preprocessor can evaluate.
+     *
+     * @param condition condition, written in place
+     * @param body generates the code within the directive
+     * @return chain for further branches
      */
     protected DirectiveIfChain IfDir(Supplier<Bool> condition, Runnable body) {
         logic.addDirective("#if %s", logic.lazy(condition));
@@ -1281,6 +1884,12 @@ public abstract class Shader implements SpecializationTarget {
         return new DirectiveIfChain();
     }
 
+    /**
+     * Writes {@code #if condition}, the code {@code body} generates, and {@code #endif}.
+     *
+     * @param condition condition, written in place
+     * @param body generates the code within the directive
+     */
     protected void IfDirEnd(Supplier<Bool> condition, Runnable body) {
         logic.addDirective("#if %s", logic.lazy(condition));
         body.run();
@@ -1290,6 +1899,9 @@ public abstract class Shader implements SpecializationTarget {
     /**
      * Runs {@code body} while {@code condition} is true. The condition is made before each run,
      * where it is tested, so it may generate any code, e.g. call shader functions.
+     *
+     * @param condition condition, made before each run
+     * @param body generates the loop body
      */
     protected void While(Supplier<Bool> condition, Runnable body) {
         logic.add("for(;;){");
@@ -1302,6 +1914,9 @@ public abstract class Shader implements SpecializationTarget {
      * Runs {@code body}, then again while {@code condition} is true. The condition is made after
      * each run, where it is tested, so it may generate any code, e.g. call shader functions.
      * {@link #Continue()} goes on to the condition.
+     *
+     * @param body generates the loop body
+     * @param condition condition, made after each run
      */
     protected void DoWhile(Runnable body, Supplier<Bool> condition) {
         String first = logic.generateUniqueName();
@@ -1317,6 +1932,12 @@ public abstract class Shader implements SpecializationTarget {
      * {@code update} after each run, while {@code condition} is true. The condition is made
      * before each run, where it is tested, so it may generate any code, e.g. call shader
      * functions. {@link #Continue()} goes on to {@code update}.
+     *
+     * @param <T> type of the loop variable
+     * @param iterator initial value of the loop variable
+     * @param condition makes the condition from the loop variable
+     * @param update updates the loop variable
+     * @param body generates the loop body from the loop variable
      */
     protected <T extends Var> void For(T iterator, Function<T, Bool> condition, Consumer<T> update, Consumer<T> body) {
         logic.add("{");
@@ -1334,6 +1955,11 @@ public abstract class Shader implements SpecializationTarget {
      * Runs {@code body} with a variable starting at a copy of {@code iterator} while
      * {@code condition} is true. The condition is made before each run, where it is tested, so
      * it may generate any code, e.g. call shader functions.
+     *
+     * @param <T> type of the loop variable
+     * @param iterator initial value of the loop variable
+     * @param condition makes the condition from the loop variable
+     * @param body generates the loop body from the loop variable
      */
     protected <T extends Var> void For(T iterator, Function<T, Bool> condition, Consumer<T> body) {
         logic.add("{");
@@ -1353,6 +1979,13 @@ public abstract class Shader implements SpecializationTarget {
         return (T)var.declare();
     }
 
+    /**
+     * Runs {@code body} in an endless loop, which must be left with {@link #Break()} or {@link
+     * #Return(Var)}.
+     *
+     * @param <T> unused
+     * @param body generates the loop body
+     */
     protected <T extends Var> void For(Runnable body) {
         logic.add("for(;;){");
         body.run();
@@ -1361,6 +1994,10 @@ public abstract class Shader implements SpecializationTarget {
 
     /**
      * Runs {@code body} for each index from {@code start} to {@code end}, exclusive.
+     *
+     * @param start first index
+     * @param end index to stop before
+     * @param body generates the loop body from the index
      */
     protected void For(int start, int end, Consumer<Int> body) {
         For(Int(start), Int(end), body);
@@ -1370,6 +2007,10 @@ public abstract class Shader implements SpecializationTarget {
      * Runs {@code body} for each index from {@code start} to {@code end}, exclusive. {@code end}
      * is tested before each run; if it is the result of an operation, it was computed once,
      * before the loop.
+     *
+     * @param start first index
+     * @param end index to stop before
+     * @param body generates the loop body from the index
      */
     protected void For(int start, Int end, Consumer<Int> body) {
         For(Int(start), end, body);
@@ -1379,6 +2020,10 @@ public abstract class Shader implements SpecializationTarget {
      * Runs {@code body} for each index from {@code start} to {@code end}, exclusive. {@code end}
      * is tested before each run; if it is the result of an operation, it was computed once,
      * before the loop.
+     *
+     * @param start first index
+     * @param end index to stop before
+     * @param body generates the loop body from the index
      */
     protected void For(Int start, Int end, Consumer<Int> body) {
         Int i = new Int(logic.generateUniqueName());
@@ -1387,27 +2032,55 @@ public abstract class Shader implements SpecializationTarget {
         logic.add("}");
     }
 
+    /**
+     * Writes a {@code switch} on a value; continue it with the returned builder's cases.
+     *
+     * @param <T> type of the value
+     * @param value value switched on
+     * @return builder of the cases
+     */
     protected <T extends Var> Switch<T> Switch(T value) {
         logic.add("switch(%s){", value);
         return new Switch<>();
     }
 
+    /**
+     * Writes {@code discard;}.
+     */
     protected void Discard() {
         logic.add("discard;");
     }
 
+    /**
+     * Writes {@code break;}.
+     */
     protected void Break() {
         logic.add("break;");
     }
 
+    /**
+     * Writes {@code continue;}.
+     */
     protected void Continue() {
         logic.add("continue;");
     }
 
+    /**
+     * Writes {@code return ret;}.
+     *
+     * @param ret value to return
+     */
     protected void Return(Var ret) {
         logic.add(String.format("return %s;", ret));
     }
 
+    /**
+     * Imports a library shader, whose shader functions can then be called from this shader.
+     *
+     * @param <T> type of the library
+     * @param library library shader
+     * @return {@code library}
+     */
     protected <T extends Shader> T Import(T library) {
         library.compileAsLibrary(this);
         return library;
@@ -1430,6 +2103,9 @@ public abstract class Shader implements SpecializationTarget {
         }
     }
 
+    /**
+     * Chain of {@code else if} and {@code else} branches following {@link #If(Bool, Runnable)}.
+     */
     protected class IfChain {
 
         // statements written when the chain's last part ended, to check nothing came in between
@@ -1449,6 +2125,10 @@ public abstract class Shader implements SpecializationTarget {
          * The condition is only made if the previous conditions are false, so it may generate any
          * code, e.g. call shader functions, which only runs then. Written as an {@code else} block
          * holding the condition and an {@code if}, closed once the chain ends.
+         *
+         * @param condition condition, made only if the previous conditions are false
+         * @param body generates the code run if the condition is true
+         * @return this chain
          */
         public IfChain ElseIf(Supplier<Bool> condition, Runnable body) {
             checkContinues();
@@ -1464,6 +2144,8 @@ public abstract class Shader implements SpecializationTarget {
 
         /**
          * Runs {@code body} if the previous conditions are false.
+         *
+         * @param body generates the code run if the previous conditions are false
          */
         public void Else(Runnable body) {
             checkContinues();
@@ -1476,38 +2158,77 @@ public abstract class Shader implements SpecializationTarget {
 
     }
 
+    /**
+     * Chain of {@code #elif} and {@code #else} directives following {@link #IfDir(Supplier,
+     * Runnable)}. The chain must end with {@link #end()}, {@link #ElseIfEnd(Supplier, Runnable)} or
+     * {@link #Else(Runnable)}.
+     */
     protected class DirectiveIfChain {
 
         private DirectiveIfChain() {}
 
+        /**
+         * Writes {@code #elif condition} and the code {@code body} generates.
+         *
+         * @param condition condition, written in place
+         * @param body generates the code within the directive
+         * @return this chain
+         */
         public DirectiveIfChain ElseIf(Supplier<Bool> condition, Runnable body) {
             logic.addDirective("#elif %s", logic.lazy(condition));
             body.run();
             return this;
         }
 
+        /**
+         * Writes {@code #elif condition}, the code {@code body} generates, and {@code #endif}.
+         *
+         * @param condition condition, written in place
+         * @param body generates the code within the directive
+         */
         public void ElseIfEnd(Supplier<Bool> condition, Runnable body) {
             logic.addDirective("#elif %s", logic.lazy(condition));
             body.run();
             logic.addDirective("#endif");
         }
 
+        /**
+         * Writes {@code #else}, the code {@code body} generates, and {@code #endif}.
+         *
+         * @param body generates the code within the directive
+         */
         public void Else(Runnable body) {
             logic.addDirective("#else");
             body.run();
             logic.addDirective("#endif");
         }
 
+        /**
+         * Writes {@code #endif}.
+         */
         public void end() {
             logic.addDirective("#endif");
         }
 
     }
 
+    /**
+     * Builder of the cases of a {@code switch}, which must end with {@link #CaseEnd} or {@link
+     * #Default}.
+     *
+     * @param <T> type of the value switched on
+     */
     protected class Switch <T extends Var> {
 
         private Switch() {}
 
+        /**
+         * Writes a case, ending with {@code break}.
+         *
+         * @param value case value
+         * @param body generates the code of the case
+         * @return this builder
+         */
         public Switch<T> Case(T value, Runnable body) {
             logic.add("case %s:{", value);
             body.run();
@@ -1515,12 +2236,23 @@ public abstract class Shader implements SpecializationTarget {
             return this;
         }
 
+        /**
+         * Writes the last case, ending with {@code break}, and closes the switch.
+         *
+         * @param value case value
+         * @param body generates the code of the case
+         */
         public void CaseEnd(T value, Runnable body) {
             logic.add("case %s:{", value);
             body.run();
             logic.add("}break;}");
         }
 
+        /**
+         * Writes the default case, ending with {@code break}, and closes the switch.
+         *
+         * @param body generates the code of the case
+         */
         public void Default(Runnable body) {
             logic.add("default:{");
             body.run();
@@ -1686,12 +2418,20 @@ public abstract class Shader implements SpecializationTarget {
         /**
          * Tessellation control, tessellation evaluation, geometry: in. Gets the per-vertex outputs
          * of the previous stage for input vertex {@code vertex}.
+         *
+         * @param vertex input vertex index
+         * @return per-vertex outputs of the vertex
          */
         public PerVertex in(int vertex) {
             return new PerVertex("gl_in[" + vertex + "]");
         }
 
-        /** Like {@link #in(int)}, with a dynamic index. */
+        /**
+         * Like {@link #in(int)}, with a dynamic index.
+         *
+         * @param vertex input vertex index
+         * @return per-vertex outputs of the vertex
+         */
         public PerVertex in(Int vertex) {
             return new PerVertex("gl_in[" + vertex + "]");
         }
@@ -1699,6 +2439,9 @@ public abstract class Shader implements SpecializationTarget {
         /**
          * Tessellation control: out. Gets the per-vertex outputs of output patch vertex
          * {@code vertex}. An invocation may only write its own vertex, at {@link #invocationId}.
+         *
+         * @param vertex output vertex index
+         * @return per-vertex outputs of the vertex
          */
         public PerVertex out(Int vertex) {
             return new PerVertex("gl_out[" + vertex + "]");
@@ -1720,17 +2463,30 @@ public abstract class Shader implements SpecializationTarget {
         /**
          * Mesh: out. Gets the built-in outputs of output vertex {@code vertex}
          * ({@code gl_MeshVerticesEXT}).
+         *
+         * @param vertex output vertex index
+         * @return built-in outputs of the vertex
          */
         public PerVertex meshVertex(int vertex) {
             return new PerVertex("gl_MeshVerticesEXT[" + vertex + "]");
         }
 
-        /** Like {@link #meshVertex(int)}, with a dynamic index. */
+        /**
+         * Like {@link #meshVertex(int)}, with a dynamic index.
+         *
+         * @param vertex output vertex index
+         * @return built-in outputs of the vertex
+         */
         public PerVertex meshVertex(Int vertex) {
             return new PerVertex("gl_MeshVerticesEXT[" + vertex + "]");
         }
 
-        /** Like {@link #meshVertex(int)}, with a dynamic index. */
+        /**
+         * Like {@link #meshVertex(int)}, with a dynamic index.
+         *
+         * @param vertex output vertex index
+         * @return built-in outputs of the vertex
+         */
         public PerVertex meshVertex(UInt vertex) {
             return new PerVertex("gl_MeshVerticesEXT[" + vertex + "]");
         }
@@ -1738,17 +2494,30 @@ public abstract class Shader implements SpecializationTarget {
         /**
          * Mesh: out. Gets the built-in outputs of output primitive {@code primitive}
          * ({@code gl_MeshPrimitivesEXT}).
+         *
+         * @param primitive output primitive index
+         * @return built-in outputs of the primitive
          */
         public MeshPrimitive meshPrimitive(int primitive) {
             return new MeshPrimitive("gl_MeshPrimitivesEXT[" + primitive + "]");
         }
 
-        /** Like {@link #meshPrimitive(int)}, with a dynamic index. */
+        /**
+         * Like {@link #meshPrimitive(int)}, with a dynamic index.
+         *
+         * @param primitive output primitive index
+         * @return built-in outputs of the primitive
+         */
         public MeshPrimitive meshPrimitive(Int primitive) {
             return new MeshPrimitive("gl_MeshPrimitivesEXT[" + primitive + "]");
         }
 
-        /** Like {@link #meshPrimitive(int)}, with a dynamic index. */
+        /**
+         * Like {@link #meshPrimitive(int)}, with a dynamic index.
+         *
+         * @param primitive output primitive index
+         * @return built-in outputs of the primitive
+         */
         public MeshPrimitive meshPrimitive(UInt primitive) {
             return new MeshPrimitive("gl_MeshPrimitivesEXT[" + primitive + "]");
         }
@@ -1789,6 +2558,8 @@ public abstract class Shader implements SpecializationTarget {
         /**
          * All graphics stages: in. Index of the view being rendered with multiview
          * ({@code GL_EXT_multiview}, Vulkan only).
+         *
+         * @return {@code gl_ViewIndex}
          */
         public Int viewIndex() {
             requireVulkan("gl_ViewIndex");
@@ -1799,6 +2570,8 @@ public abstract class Shader implements SpecializationTarget {
         /**
          * All stages: in. Index of the physical device executing the shader in a device group
          * ({@code GL_EXT_device_group}, Vulkan only).
+         *
+         * @return {@code gl_DeviceIndex}
          */
         public Int deviceIndex() {
             requireVulkan("gl_DeviceIndex");
@@ -1806,51 +2579,87 @@ public abstract class Shader implements SpecializationTarget {
             return new Int("gl_DeviceIndex");
         }
 
-        /** All stages: in. Number of invocations in a subgroup ({@code GL_KHR_shader_subgroup_basic}). */
+        /**
+         * All stages: in. Number of invocations in a subgroup ({@code GL_KHR_shader_subgroup_basic}).
+         *
+         * @return {@code gl_SubgroupSize}
+         */
         public UInt subgroupSize() {
             logic.requireExtension("GL_KHR_shader_subgroup_basic");
             return new UInt("gl_SubgroupSize");
         }
 
-        /** All stages: in. Index of the invocation within its subgroup ({@code GL_KHR_shader_subgroup_basic}). */
+        /**
+         * All stages: in. Index of the invocation within its subgroup ({@code GL_KHR_shader_subgroup_basic}).
+         *
+         * @return {@code gl_SubgroupInvocationID}
+         */
         public UInt subgroupInvocationId() {
             logic.requireExtension("GL_KHR_shader_subgroup_basic");
             return new UInt("gl_SubgroupInvocationID");
         }
 
-        /** Compute, task, mesh: in. Number of subgroups in the workgroup ({@code GL_KHR_shader_subgroup_basic}). */
+        /**
+         * Compute, task, mesh: in. Number of subgroups in the workgroup ({@code GL_KHR_shader_subgroup_basic}).
+         *
+         * @return {@code gl_NumSubgroups}
+         */
         public UInt numSubgroups() {
             logic.requireExtension("GL_KHR_shader_subgroup_basic");
             return new UInt("gl_NumSubgroups");
         }
 
-        /** Compute, task, mesh: in. Index of the subgroup within the workgroup ({@code GL_KHR_shader_subgroup_basic}). */
+        /**
+         * Compute, task, mesh: in. Index of the subgroup within the workgroup ({@code GL_KHR_shader_subgroup_basic}).
+         *
+         * @return {@code gl_SubgroupID}
+         */
         public UInt subgroupId() {
             logic.requireExtension("GL_KHR_shader_subgroup_basic");
             return new UInt("gl_SubgroupID");
         }
 
-        /** All stages: in. Mask of the invocation's own bit in its subgroup ({@code GL_KHR_shader_subgroup_ballot}). */
+        /**
+         * All stages: in. Mask of the invocation's own bit in its subgroup ({@code GL_KHR_shader_subgroup_ballot}).
+         *
+         * @return {@code gl_SubgroupEqMask}
+         */
         public UVec4 subgroupEqMask() {
             return subgroupMask("gl_SubgroupEqMask");
         }
 
-        /** All stages: in. Mask of the invocation's bit and every higher bit ({@code GL_KHR_shader_subgroup_ballot}). */
+        /**
+         * All stages: in. Mask of the invocation's bit and every higher bit ({@code GL_KHR_shader_subgroup_ballot}).
+         *
+         * @return {@code gl_SubgroupGeMask}
+         */
         public UVec4 subgroupGeMask() {
             return subgroupMask("gl_SubgroupGeMask");
         }
 
-        /** All stages: in. Mask of every bit higher than the invocation's ({@code GL_KHR_shader_subgroup_ballot}). */
+        /**
+         * All stages: in. Mask of every bit higher than the invocation's ({@code GL_KHR_shader_subgroup_ballot}).
+         *
+         * @return {@code gl_SubgroupGtMask}
+         */
         public UVec4 subgroupGtMask() {
             return subgroupMask("gl_SubgroupGtMask");
         }
 
-        /** All stages: in. Mask of the invocation's bit and every lower bit ({@code GL_KHR_shader_subgroup_ballot}). */
+        /**
+         * All stages: in. Mask of the invocation's bit and every lower bit ({@code GL_KHR_shader_subgroup_ballot}).
+         *
+         * @return {@code gl_SubgroupLeMask}
+         */
         public UVec4 subgroupLeMask() {
             return subgroupMask("gl_SubgroupLeMask");
         }
 
-        /** All stages: in. Mask of every bit lower than the invocation's ({@code GL_KHR_shader_subgroup_ballot}). */
+        /**
+         * All stages: in. Mask of every bit lower than the invocation's ({@code GL_KHR_shader_subgroup_ballot}).
+         *
+         * @return {@code gl_SubgroupLtMask}
+         */
         public UVec4 subgroupLtMask() {
             return subgroupMask("gl_SubgroupLtMask");
         }
@@ -1874,9 +2683,13 @@ public abstract class Shader implements SpecializationTarget {
      */
     protected static class PerVertex {
 
+        /** {@code gl_Position}: clip-space position. */
         public final Vec4 position;
+        /** {@code gl_PointSize}: size of rasterized points. */
         public final Flt pointSize;
+        /** {@code gl_ClipDistance}: distances to user clip planes. */
         public final Array1D<Flt> clipDistance;
+        /** {@code gl_CullDistance}: distances to user cull planes. */
         public final Array1D<Flt> cullDistance;
 
         private PerVertex(String vertex) {
@@ -1945,42 +2758,112 @@ public abstract class Shader implements SpecializationTarget {
 
         private GlslMath() {}
 
+        /**
+         * Returns {@code min(a,b)}.
+         *
+         * @param a operand
+         * @param b operand
+         * @return result
+         */
         public Int min(Int a, Int b) {
             return value(new Int(String.format("min(%s,%s)", a, b)));
         }
 
+        /**
+         * Returns {@code max(a,b)}.
+         *
+         * @param a operand
+         * @param b operand
+         * @return result
+         */
         public Int max(Int a, Int b) {
             return value(new Int(String.format("max(%s,%s)", a, b)));
         }
 
+        /**
+         * Returns {@code min(a,b)}.
+         *
+         * @param a operand
+         * @param b operand
+         * @return result
+         */
         public UInt min(UInt a, UInt b) {
             return value(new UInt(String.format("min(%s,%s)", a, b)));
         }
 
+        /**
+         * Returns {@code max(a,b)}.
+         *
+         * @param a operand
+         * @param b operand
+         * @return result
+         */
         public UInt max(UInt a, UInt b) {
             return value(new UInt(String.format("max(%s,%s)", a, b)));
         }
 
+        /**
+         * Returns {@code min(a,b)}.
+         *
+         * @param a operand
+         * @param b operand
+         * @return result
+         */
         public Flt min(Flt a, Flt b) {
             return value(new Flt(String.format("min(%s,%s)", a, b)));
         }
 
+        /**
+         * Returns {@code max(a,b)}.
+         *
+         * @param a operand
+         * @param b operand
+         * @return result
+         */
         public Flt max(Flt a, Flt b) {
             return value(new Flt(String.format("max(%s,%s)", a, b)));
         }
 
+        /**
+         * Returns {@code abs(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Int abs(Int a) {
             return value(new Int(String.format("abs(%s)", a)));
         }
 
+        /**
+         * Returns {@code sign(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Int sign(Int a) {
             return value(new Int(String.format("sign(%s)", a)));
         }
 
+        /**
+         * Returns {@code clamp(a,min,max)}.
+         *
+         * @param a operand
+         * @param min lower bound
+         * @param max upper bound
+         * @return result
+         */
         public Int clamp(Int a, Int min, Int max) {
             return value(new Int(String.format("clamp(%s,%s,%s)", a, min, max)));
         }
 
+        /**
+         * Returns {@code clamp(a,min,max)}.
+         *
+         * @param a operand
+         * @param min lower bound
+         * @param max upper bound
+         * @return result
+         */
         public UInt clamp(UInt a, UInt min, UInt max) {
             return value(new UInt(String.format("clamp(%s,%s,%s)", a, min, max)));
         }
@@ -1989,62 +2872,153 @@ public abstract class Shader implements SpecializationTarget {
         | ANGLE & TRIGONOMETRY     |
         \*------------------------*/
 
+        /**
+         * Returns {@code radians(degrees)}.
+         *
+         * @param degrees operand
+         * @return result
+         */
         public Flt radians(Flt degrees) {
             return value(new Flt(String.format("radians(%s)", degrees)));
         }
 
+        /**
+         * Returns {@code degrees(radians)}.
+         *
+         * @param radians operand
+         * @return result
+         */
         public Flt degrees(Flt radians) {
             return value(new Flt(String.format("degrees(%s)", radians)));
         }
 
+        /**
+         * Returns {@code sin(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt sin(Flt a) {
             return value(new Flt(String.format("sin(%s)", a)));
         }
 
+        /**
+         * Returns {@code cos(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt cos(Flt a) {
             return value(new Flt(String.format("cos(%s)", a)));
         }
 
+        /**
+         * Returns {@code tan(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt tan(Flt a) {
             return value(new Flt(String.format("tan(%s)", a)));
         }
 
+        /**
+         * Returns {@code asin(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt asin(Flt a) {
             return value(new Flt(String.format("asin(%s)", a)));
         }
 
+        /**
+         * Returns {@code acos(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt acos(Flt a) {
             return value(new Flt(String.format("acos(%s)", a)));
         }
 
+        /**
+         * Returns {@code atan(yOverX)}.
+         *
+         * @param yOverX operand
+         * @return result
+         */
         public Flt atan(Flt yOverX) {
             return value(new Flt(String.format("atan(%s)", yOverX)));
         }
 
+        /**
+         * Returns {@code atan(y,x)}.
+         *
+         * @param y y component
+         * @param x x component
+         * @return result
+         */
         public Flt atan(Flt y, Flt x) {
             return value(new Flt(String.format("atan(%s,%s)", y, x)));
         }
 
+        /**
+         * Returns {@code sinh(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt sinh(Flt a) {
             return value(new Flt(String.format("sinh(%s)", a)));
         }
 
+        /**
+         * Returns {@code cosh(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt cosh(Flt a) {
             return value(new Flt(String.format("cosh(%s)", a)));
         }
 
+        /**
+         * Returns {@code tanh(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt tanh(Flt a) {
             return value(new Flt(String.format("tanh(%s)", a)));
         }
 
+        /**
+         * Returns {@code asinh(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt asinh(Flt a) {
             return value(new Flt(String.format("asinh(%s)", a)));
         }
 
+        /**
+         * Returns {@code acosh(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt acosh(Flt a) {
             return value(new Flt(String.format("acosh(%s)", a)));
         }
 
+        /**
+         * Returns {@code atanh(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt atanh(Flt a) {
             return value(new Flt(String.format("atanh(%s)", a)));
         }
@@ -2053,30 +3027,73 @@ public abstract class Shader implements SpecializationTarget {
         | EXPONENTIAL              |
         \*------------------------*/
 
+        /**
+         * Returns {@code pow(a,exponent)}.
+         *
+         * @param a operand
+         * @param exponent operand
+         * @return result
+         */
         public Flt pow(Flt a, Flt exponent) {
             return value(new Flt(String.format("pow(%s,%s)", a, exponent)));
         }
 
+        /**
+         * Returns {@code exp(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt exp(Flt a) {
             return value(new Flt(String.format("exp(%s)", a)));
         }
 
+        /**
+         * Returns {@code log(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt log(Flt a) {
             return value(new Flt(String.format("log(%s)", a)));
         }
 
+        /**
+         * Returns {@code exp2(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt exp2(Flt a) {
             return value(new Flt(String.format("exp2(%s)", a)));
         }
 
+        /**
+         * Returns {@code log2(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt log2(Flt a) {
             return value(new Flt(String.format("log2(%s)", a)));
         }
 
+        /**
+         * Returns {@code sqrt(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt sqrt(Flt a) {
             return value(new Flt(String.format("sqrt(%s)", a)));
         }
 
+        /**
+         * Returns {@code inversesqrt(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt inversesqrt(Flt a) {
             return value(new Flt(String.format("inversesqrt(%s)", a)));
         }
@@ -2085,68 +3102,171 @@ public abstract class Shader implements SpecializationTarget {
         | COMMON                   |
         \*------------------------*/
 
+        /**
+         * Returns {@code abs(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt abs(Flt a) {
             return value(new Flt(String.format("abs(%s)", a)));
         }
 
+        /**
+         * Returns {@code sign(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt sign(Flt a) {
             return value(new Flt(String.format("sign(%s)", a)));
         }
 
+        /**
+         * Returns {@code floor(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt floor(Flt a) {
             return value(new Flt(String.format("floor(%s)", a)));
         }
 
+        /**
+         * Returns {@code ceil(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt ceil(Flt a) {
             return value(new Flt(String.format("ceil(%s)", a)));
         }
 
+        /**
+         * Returns {@code trunc(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt trunc(Flt a) {
             return value(new Flt(String.format("trunc(%s)", a)));
         }
 
+        /**
+         * Returns {@code round(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt round(Flt a) {
             return value(new Flt(String.format("round(%s)", a)));
         }
 
+        /**
+         * Returns {@code roundEven(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt roundEven(Flt a) {
             return value(new Flt(String.format("roundEven(%s)", a)));
         }
 
+        /**
+         * Returns {@code fract(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Flt fract(Flt a) {
             return value(new Flt(String.format("fract(%s)", a)));
         }
 
+        /**
+         * Returns {@code mod(a,b)}.
+         *
+         * @param a operand
+         * @param b operand
+         * @return result
+         */
         public Flt mod(Flt a, Flt b) {
             return value(new Flt(String.format("mod(%s,%s)", a, b)));
         }
 
+        /**
+         * Returns {@code clamp(a,min,max)}.
+         *
+         * @param a operand
+         * @param min lower bound
+         * @param max upper bound
+         * @return result
+         */
         public Flt clamp(Flt a, Flt min, Flt max) {
             return value(new Flt(String.format("clamp(%s,%s,%s)", a, min, max)));
         }
 
+        /**
+         * Returns {@code mix(a,b,t)}.
+         *
+         * @param a operand
+         * @param b operand
+         * @param t interpolation factor
+         * @return result
+         */
         public Flt mix(Flt a, Flt b, Flt t) {
             return value(new Flt(String.format("mix(%s,%s,%s)", a, b, t)));
         }
 
+        /**
+         * Returns {@code step(edge,a)}.
+         *
+         * @param edge edge
+         * @param a operand
+         * @return result
+         */
         public Flt step(Flt edge, Flt a) {
             return value(new Flt(String.format("step(%s,%s)", edge, a)));
         }
 
+        /**
+         * Returns {@code smoothstep(edge0,edge1,a)}.
+         *
+         * @param edge0 lower edge
+         * @param edge1 upper edge
+         * @param a operand
+         * @return result
+         */
         public Flt smoothstep(Flt edge0, Flt edge1, Flt a) {
             return value(new Flt(String.format("smoothstep(%s,%s,%s)", edge0, edge1, a)));
         }
 
+        /**
+         * Returns {@code isnan(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Bool isnan(Flt a) {
             return value(new Bool(String.format("isnan(%s)", a)));
         }
 
+        /**
+         * Returns {@code isinf(a)}.
+         *
+         * @param a operand
+         * @return result
+         */
         public Bool isinf(Flt a) {
             return value(new Bool(String.format("isinf(%s)", a)));
         }
 
     }
 
+    /**
+     * Result of calling a shader function by name.
+     *
+     * @param <T> type of the result
+     */
     public class Result <T extends Var> {
 
         private final T var;
@@ -2155,17 +3275,29 @@ public abstract class Shader implements SpecializationTarget {
             this.var = var;
         }
 
+        /**
+         * Uses the result as a value.
+         *
+         * @return result var
+         */
         public T use() {
             return var;
         }
 
+        /**
+         * Writes the call as a statement, discarding its result.
+         */
         public void Void() {
             logic.add("%s;", var);
         }
 
     }
 
+    /**
+     * Per-object transform data of the standard shaders.
+     */
     public static class Transforms extends Std430Struct {
+        /** World-view-projection matrix. */
         public final Mat4Field worldViewProjection = add(new Mat4Field());
         /**
          * Index of the first bone matrix skinning the mesh. Only read if the mesh is skinned.
@@ -2173,7 +3305,11 @@ public abstract class Shader implements SpecializationTarget {
         public final IntField firstBone = add(new IntField());
     }
 
+    /**
+     * Storage block of bone matrices, used for skinning.
+     */
     public static class BoneMatrixBlock extends Std430Struct {
+        /** Bone matrices. */
         public final RuntimeArrayField<Std430Struct.Mat4Field> matrices = add(new RuntimeArrayField<>(new Mat4Field()));
     }
 

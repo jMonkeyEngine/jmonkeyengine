@@ -18,7 +18,9 @@ public class GlFramebuffers {
      */
     public static final class Tex {
 
+        /** Texture name and target, the mip level, and the first layer and number of layers. */
         public final int name, target, level, layer, layers;
+        /** Formats of the texture. */
         public final GlEnums.TexFormat format;
 
         Tex(int name, int target, int level, int layer, int layers, GlEnums.TexFormat format) {
@@ -53,6 +55,8 @@ public class GlFramebuffers {
     }
 
     /**
+     * Returns the texture target of an image.
+     *
      * @param img an image of the engine, or a {@code GlImage}
      * @return texture target of the image's texture
      */

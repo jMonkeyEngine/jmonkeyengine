@@ -4,9 +4,17 @@ import com.jme3.util.struct.ShadeableStruct;
 import com.jme3.descriptors.DescriptorType;
 import com.jme3.shader.struct.ShaderStructs;
 
+/**
+ * Uniform buffer global, declared as a GLSL {@code uniform} block whose contents are described by a
+ * struct.
+ *
+ * @param <T> type of the struct
+ */
 public class Uniform <T extends ShadeableStruct> extends DescriptorGlobal<T> {
 
     /**
+     * Creates a uniform buffer.
+     *
      * @param set descriptor set the uniform buffer is bound in
      * @param binding binding within the set, or {@link #AUTO_BINDING} to have one assigned
      * @param value struct of the buffer's contents
@@ -18,6 +26,9 @@ public class Uniform <T extends ShadeableStruct> extends DescriptorGlobal<T> {
     /**
      * Creates a uniform buffer replacing {@code original} in shaders declaring both.
      *
+     * @param original global to replace
+     * @param set descriptor set number
+     * @param value struct describing the buffer contents
      * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Object)
      */
     public Uniform(DescriptorGlobal<T> original, int set, T value) {
@@ -39,6 +50,8 @@ public class Uniform <T extends ShadeableStruct> extends DescriptorGlobal<T> {
     }
 
     /**
+     * Returns the layout of the buffer contents.
+     *
      * @return GLSL layout of the buffer's contents
      */
     public String getLayout() {

@@ -74,6 +74,8 @@ public interface TouchInput extends InputType {
     void setSimulateMouse(boolean simulate);
 
     /**
+     * Tests whether mouse events are generated from touches.
+     *
      * @return true if mouse event simulation is enabled, false otherwise.
      */
     boolean isSimulateMouse();
@@ -86,6 +88,8 @@ public interface TouchInput extends InputType {
     void setSimulateKeyboard(boolean simulate);
 
     /**
+     * Tests whether keyboard events are generated.
+     *
      * @return true if key event simulation is enabled, false otherwise.
      */
     boolean isSimulateKeyboard();

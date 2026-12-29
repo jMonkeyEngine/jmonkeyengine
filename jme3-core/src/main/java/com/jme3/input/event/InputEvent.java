@@ -38,9 +38,11 @@ import com.jme3.input.InputType;
  */
 public abstract class InputEvent {
 
+    /** Time of the event, relative to {@link InputType#getInputTimeNanos()}. */
     protected long time;
 
     
+    /** True once the event is consumed. */
     protected boolean consumed = false;
 
     /**

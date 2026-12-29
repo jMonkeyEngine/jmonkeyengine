@@ -36,24 +36,49 @@ import java.util.List;
  */
 public class AssimpMesh extends BasicMesh {
 
+    /**
+     * Vertex position struct.
+     */
     public static class Position extends OptimalStruct {
+        /** Position. */
         public final VertexAttr<Vec3Field> pos = add(new VertexAttr<>(CommonAttributes.position, new Vec3Field()));
     }
 
+    /**
+     * Vertex normal struct.
+     */
     public static class Normal extends OptimalStruct {
+        /** Normal. */
         public final VertexAttr<Vec3Field> norm = add(new VertexAttr<>(CommonAttributes.normal, new Vec3Field()));
     }
 
+    /**
+     * Vertex color struct.
+     */
     public static class Color extends OptimalStruct {
+        /** Color. */
         public final VertexAttr<ColorField> color = add(new VertexAttr<>(CommonAttributes.color, new ColorField()));
     }
 
+    /**
+     * Vertex tangent struct.
+     */
     public static class Tangent extends OptimalStruct {
+        /** Tangent. */
         public final VertexAttr<Vec4Field> tan = add(new VertexAttr<>(CommonAttributes.tangent, new Vec4Field()));
     }
 
+    /**
+     * Texture coordinate struct.
+     */
     public static class TexCoord extends OptimalStruct {
+        /** Texture coordinate. */
         public final VertexAttr<Vec2Field> tex;
+        /**
+         * Creates a struct for a texture coordinate set.
+         *
+         * @param n set index, from 0
+         */
         public TexCoord(int n) {
             tex = add(new VertexAttr<>(CommonAttributes.texCoordZeroBased(n), new Vec2Field()));
         }

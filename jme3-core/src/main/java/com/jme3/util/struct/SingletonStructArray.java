@@ -7,14 +7,29 @@ import com.jme3.buffer.GpuBuffer;
 
 import java.util.Iterator;
 
+/**
+ * Array of structs viewed through one reusable struct, which {@link #index(int)} binds to the
+ * requested element. Elements must not be used after another element is indexed; see {@link
+ * ConcurrentStructArray} for concurrent use.
+ *
+ * @param <T> struct type
+ */
 public class SingletonStructArray <T extends Struct> implements StructArray<T> {
 
     private final int length, stride;
     private final T struct;
+    /** Buffer region the array is bound to. */
     protected final BufferBindingInfo binding = new BufferBindingInfo();
     private Struct root;
     private int rootOffset;
 
+    /**
+     * Creates an array.
+     *
+     * @param length number of elements
+     * @param strideAlignment alignment of each element, in bytes
+     * @param struct reusable view of the elements, which also determines their layout
+     */
     public SingletonStructArray(int length, int strideAlignment, T struct) {
         this.length = length;
         this.struct = struct;

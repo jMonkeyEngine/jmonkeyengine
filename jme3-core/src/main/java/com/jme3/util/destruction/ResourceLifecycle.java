@@ -70,6 +70,7 @@ public class ResourceLifecycle {
     private static final Collection<ResourceLifecycle> scheduled = new ConcurrentLinkedDeque<>();
 
     private static final BooleanSupplier TRUE = () -> true;
+    /** Lifecycle that never destroys anything. */
     public static final ResourceLifecycle NULL = new ResourceLifecycle(ResourceLifecycle.class, () -> false, () -> {});
 
     /**
@@ -88,6 +89,9 @@ public class ResourceLifecycle {
         while (scheduled.removeIf(ResourceLifecycle::tryRunDestroyer));
     }
 
+    /**
+     * Destroys every live node, then flushes. Use at shutdown.
+     */
     public static void close() {
         for (ResourceLifecycle node : alive.values().toArray(ResourceLifecycle[]::new)) {
             node.destroy(Initiator.Close);
@@ -95,6 +99,13 @@ public class ResourceLifecycle {
         flush();
     }
 
+    /**
+     * Creates a lifecycle that destroys a resource once its referent is garbage collected, or at
+     * shutdown.
+     *
+     * @param referent object to watch
+     * @param destructor destroys the resource
+     */
     public static void handle(Object referent, Runnable destructor) {
         new ResourceLifecycle(referent, destructor);
     }
@@ -118,6 +129,8 @@ public class ResourceLifecycle {
     private final Collection<TimelineSemaphore.SignalEvent> pendingDeviceReads = new LinkedList<>();
 
     /**
+     * Creates a lifecycle.
+     *
      * @param referent the actual resource object, watched for premature collection; must
      *                  not be strongly reachable from {@code ready} or {@code rawDestroy},
      *                  or it can never become phantom-reachable and the GC backstop will
@@ -138,14 +151,34 @@ public class ResourceLifecycle {
         alive.put(leakRef, this);
     }
 
+    /**
+     * Creates a lifecycle named after the referent's class.
+     *
+     * @param referent object to watch
+     * @param condition reports true once the resource is safe to destroy
+     * @param destructor destroys the resource
+     */
     public ResourceLifecycle(Object referent, BooleanSupplier condition, Runnable destructor) {
         this(referent, referent.getClass().getName(), condition, destructor);
     }
 
+    /**
+     * Creates a lifecycle with no extra destruction condition.
+     *
+     * @param referent object to watch
+     * @param debugName name used in log messages
+     * @param destructor destroys the resource
+     */
     public ResourceLifecycle(Object referent, String debugName, Runnable destructor) {
         this(referent, debugName, TRUE, destructor);
     }
 
+    /**
+     * Creates a lifecycle named after the referent's class, with no extra destruction condition.
+     *
+     * @param referent object to watch
+     * @param destructor destroys the resource
+     */
     public ResourceLifecycle(Object referent, Runnable destructor) {
         this(referent, referent.getClass().getName(), TRUE, destructor);
     }
@@ -300,6 +333,11 @@ public class ResourceLifecycle {
         pendingDeviceReads.removeIf(TimelineSemaphore.SignalEvent::signaled);
     }
 
+    /**
+     * Returns the debug name.
+     *
+     * @return debug name
+     */
     public String getDebugName() {
         return debugName;
     }

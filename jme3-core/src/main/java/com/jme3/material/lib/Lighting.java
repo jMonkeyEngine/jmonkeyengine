@@ -75,7 +75,9 @@ public class Lighting extends Shader {
          */
         private final Mat3 tbnMat = member("tbnMat", Mat3::new);
         private final Bool hasTangents = member("hasTangents", Bool::new);
+        /** Base color. */
         public final Vec3 albedo = member("albedo", Vec3::new);
+        /** Opacity. */
         public final Flt alpha = member("alpha", Flt::new);
         /**
          * Light emitted by the surface, added to the lit color.
@@ -121,6 +123,8 @@ public class Lighting extends Shader {
         public Surface() {}
 
         /**
+         * Creates a surface from an expression.
+         *
          * @param exp expression of a surface
          */
         public Surface(String exp) {
@@ -310,6 +314,8 @@ public class Lighting extends Shader {
     }
 
     /**
+     * Returns the lit color.
+     *
      * @param surface lit surface
      * @return expression of the lit color: the light reflected off the surface plus the light it
      *         emits, with the surface's alpha
@@ -430,10 +436,10 @@ public class Lighting extends Shader {
      * itself reflectively through {@link #call}, which generates its body by invoking it again,
      * when {@link #calling()} is false.
      *
-     * @param arg1
-     * @param arg2
-     * @param arg3
-     * @return
+     * @param arg1 value read, then doubled
+     * @param arg2 value written with (1, 2)
+     * @param arg3 value read
+     * @return expression of {@code vec4(arg1, arg2.x, arg2.y, float(arg3))}
      */
     public Vec4 functionExample(@In @Out Flt arg1, @Out Vec2 arg2, @In Int arg3) {
         if (calling()) return call(this::functionExample, arg1, arg2, arg3);

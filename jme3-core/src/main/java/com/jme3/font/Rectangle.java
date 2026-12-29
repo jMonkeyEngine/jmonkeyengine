@@ -37,9 +37,11 @@ package com.jme3.font;
  */
 public class Rectangle implements Cloneable {
 
+    /** Upper left corner, width and height. */
     public final float x,  y,  width,  height;
 
     /**
+     * Creates a rectangle.
      *
      * @param x the X value of the upper left corner of the rectangle
      * @param y the Y value of the upper left corner of the rectangle

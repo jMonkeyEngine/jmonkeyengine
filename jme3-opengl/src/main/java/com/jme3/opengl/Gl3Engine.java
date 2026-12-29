@@ -25,6 +25,8 @@ public class Gl3Engine extends GlEngine {
     private final Map<GlSampler.State, Integer> samplerObjects = new HashMap<>();
 
     /**
+     * Creates an OpenGL 3.3 engine.
+     *
      * @param caps capabilities of the current context, which must support OpenGL 3.3
      */
     public Gl3Engine(GlCaps caps) {

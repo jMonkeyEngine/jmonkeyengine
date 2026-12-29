@@ -23,12 +23,30 @@ import static org.lwjgl.vulkan.VK10.VK_FALSE;
  */
 public class VulkanLogger implements Destructable {
 
+    /**
+     * Severities of debug messages.
+     */
     public enum Severity implements Flag<Severity> {
 
+        /**
+         * Errors: invalid usage that may crash.
+         */
         Error(VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT),
+        /**
+         * Warnings: likely mistakes.
+         */
         Warning(VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT),
+        /**
+         * Informational messages.
+         */
         Info(VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT),
+        /**
+         * Verbose diagnostic messages.
+         */
         Verbose(VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT),
+        /**
+         * All severities.
+         */
         All(VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
             | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
             | VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT
@@ -45,6 +63,13 @@ public class VulkanLogger implements Destructable {
             return bits;
         }
 
+        /**
+         * Finds the severity of a single Vulkan severity bit.
+         *
+         * @param vulkanFlag Vulkan severity bit
+         * @return severity
+         * @throws UnsupportedOperationException if the bit is not recognized
+         */
         public static Severity getEnum(int vulkanFlag) {
             for (Severity s : Severity.values()) {
                 if (s.bits == vulkanFlag) return s;
@@ -54,11 +79,26 @@ public class VulkanLogger implements Destructable {
 
     }
 
+    /**
+     * Types of debug messages.
+     */
     public enum Type implements Flag<Type> {
 
+        /**
+         * General messages.
+         */
         General(VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT),
+        /**
+         * Validation messages: violations of the specification.
+         */
         Validation(VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT),
+        /**
+         * Performance warnings.
+         */
         Performance(VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT),
+        /**
+         * All types.
+         */
         All(VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT
             | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
             | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT);
@@ -87,6 +127,13 @@ public class VulkanLogger implements Destructable {
     private final long object;
     private final ResourceLifecycle lifecycle;
 
+    /**
+     * Creates a logger, which is destroyed with its instance.
+     *
+     * @param instance instance, with the debug utils extension enabled
+     * @param severity severities to report
+     * @param type message types to report
+     */
     public VulkanLogger(VulkanInstance instance, Flag<Severity> severity, Flag<Type> type) {
         this.instance = instance;
         VkInstance instanceHandle = instance.getHandle();
@@ -130,12 +177,19 @@ public class VulkanLogger implements Destructable {
     }
 
     /**
+     * Returns the messenger handle.
+     *
      * @return {@code VkDebugUtilsMessengerEXT} handle
      */
     public long getHandle() {
         return object;
     }
 
+    /**
+     * Returns the instance of the logger.
+     *
+     * @return Vulkan instance
+     */
     public VulkanInstance getInstance() {
         return instance;
     }

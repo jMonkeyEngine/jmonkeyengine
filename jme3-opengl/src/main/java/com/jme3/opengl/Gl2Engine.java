@@ -18,6 +18,8 @@ public class Gl2Engine extends GlEngine {
     private final int glslVersion;
 
     /**
+     * Creates an OpenGL 2.1 engine.
+     *
      * @param caps capabilities of the current context, which must support framebuffer objects
      */
     public Gl2Engine(GlCaps caps) {

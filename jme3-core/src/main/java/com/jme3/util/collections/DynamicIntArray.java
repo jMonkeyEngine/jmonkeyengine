@@ -2,12 +2,20 @@ package com.jme3.util.collections;
 
 import java.util.BitSet;
 
+/**
+ * {@link DynamicArray} of ints, stored in a primitive array.
+ */
 public class DynamicIntArray implements DynamicArray<Integer> {
 
     private int[] array;
     private final BitSet nonNull = new BitSet();
     private final int initialSize;
 
+    /**
+     * Creates an empty array.
+     *
+     * @param initialSize size allocated on first use
+     */
     public DynamicIntArray(int initialSize) {
         this.initialSize = initialSize;
     }

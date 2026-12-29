@@ -28,6 +28,12 @@ public class Surface implements Destructable, DeviceFilter {
     private final long object;
     private final ResourceLifecycle lifecycle;
 
+    /**
+     * Creates a surface for a window.
+     *
+     * @param instance instance, with the SDL surface extensions enabled
+     * @param window SDL window handle
+     */
     public Surface(VulkanInstance instance, long window) {
         this.instance = instance;
         this.window = window;
@@ -69,16 +75,28 @@ public class Surface implements Destructable, DeviceFilter {
     }
 
     /**
+     * Returns the surface handle.
+     *
      * @return {@code VkSurfaceKHR} handle
      */
     public long getHandle() {
         return object;
     }
 
+    /**
+     * Returns the instance of the surface.
+     *
+     * @return Vulkan instance
+     */
     public VulkanInstance getInstance() {
         return instance;
     }
 
+    /**
+     * Returns the SDL window of the surface.
+     *
+     * @return SDL window handle
+     */
     public long getWindowHandle() {
         return window;
     }

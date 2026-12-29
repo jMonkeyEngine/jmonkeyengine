@@ -8,6 +8,7 @@ import com.jme3.util.Flag;
  * Subclasses only write the declaration.
  *
  * @param <T> type of the value
+ * @param <K> type of the key identifying the global
  */
 public abstract class BlockGlobal<K, T> implements Global<K, T> {
 
@@ -17,6 +18,12 @@ public abstract class BlockGlobal<K, T> implements Global<K, T> {
     private Flag<ShaderStage> stages = Flag.empty();
     private T ref;
 
+    /**
+     * Creates a global.
+     *
+     * @param key key identifying the global within its shader
+     * @param value declared value
+     */
     public BlockGlobal(K key, T value) {
         this.key = key;
         this.value = value;
@@ -80,6 +87,8 @@ public abstract class BlockGlobal<K, T> implements Global<K, T> {
     }
 
     /**
+     * Returns the shader this global is registered with.
+     *
      * @return shader this global is registered with
      * @throws IllegalStateException if this global is not registered with a shader
      */

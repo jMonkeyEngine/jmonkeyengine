@@ -2,12 +2,22 @@ package com.jme3.util.collections;
 
 import java.util.Objects;
 
+/**
+ * {@link DynamicArray} of objects.
+ *
+ * @param <T> element type
+ */
 public class DynamicObjectArray <T> implements DynamicArray<T> {
 
     private Object[] array;
     private int size = 0;
     private final int initialSize;
 
+    /**
+     * Creates an empty array.
+     *
+     * @param initialSize size allocated on first use
+     */
     public DynamicObjectArray(int initialSize) {
         this.initialSize = initialSize;
     }

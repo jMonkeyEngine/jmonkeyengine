@@ -43,6 +43,8 @@ public class FrameScheduler {
     private final List<FrameSet> frameSets = new ArrayList<>();
 
     /**
+     * Creates a scheduler.
+     *
      * @param engine the engine passed to the frames, and used to allocate their command buffers
      * @param framesInFlight the number of frames that may be in flight at once
      */

@@ -82,6 +82,15 @@ public class TangentUtils {
         }
     }
 
+    /**
+     * Creates a debug line mesh showing tangents, binormals and normals, or only normals if the
+     * mesh has no tangents.
+     *
+     * @param allocator allocates the line mesh
+     * @param mesh mesh to visualize
+     * @param scale length of the lines
+     * @return line mesh
+     */
     public static Mesh genTbnLines(MemoryAllocator allocator, Mesh mesh, float scale) {
         if (!mesh.containsVertexAttribute(CommonAttributes.tangent)) {
             return genNormalLines(allocator, mesh, scale);
@@ -90,6 +99,14 @@ public class TangentUtils {
         }
     }
 
+    /**
+     * Creates a debug line mesh showing normals.
+     *
+     * @param allocator allocates the line mesh
+     * @param mesh mesh to visualize
+     * @param scale length of the lines
+     * @return line mesh
+     */
     public static Mesh genNormalLines(MemoryAllocator allocator, Mesh mesh, float scale) {
         FieldArray<? extends ValueField<Vector3f>> positions = mesh.getPosition();
         FieldArray<? extends ValueField<Vector3f>> normals = mesh.getVertexAttribute(CommonAttributes.normal);
@@ -126,6 +143,14 @@ public class TangentUtils {
         return lineMesh;
     }
 
+    /**
+     * Creates a debug line mesh showing tangents, binormals and normals.
+     *
+     * @param allocator allocates the line mesh
+     * @param mesh mesh to visualize
+     * @param scale length of the lines
+     * @return line mesh
+     */
     public static Mesh genTangentLines(MemoryAllocator allocator, Mesh mesh, float scale) {
         FieldArray<? extends ValueField<Vector3f>> positions = mesh.getPosition();
         FieldArray<? extends ValueField<Vector3f>> normals = mesh.getVertexAttribute(CommonAttributes.normal);

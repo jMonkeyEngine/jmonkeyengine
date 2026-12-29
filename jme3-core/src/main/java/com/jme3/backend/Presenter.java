@@ -42,10 +42,24 @@ public interface Presenter {
      */
     Optional<PresentTarget> acquireNextImage(Semaphore signal, Fence fence, long timeoutMillis);
 
+    /**
+     * Acquires the next image, signaling a semaphore.
+     *
+     * @param signal semaphore signaled when the image can be rendered to
+     * @param timeoutMillis maximum time to wait
+     * @return acquired target, or empty
+     */
     default Optional<PresentTarget> acquireNextImage(Semaphore signal, long timeoutMillis) {
         return acquireNextImage(signal, null, timeoutMillis);
     }
 
+    /**
+     * Acquires the next image, signaling a fence.
+     *
+     * @param fence fence signaled when the image can be rendered to
+     * @param timeoutMillis maximum time to wait
+     * @return acquired target, or empty
+     */
     default Optional<PresentTarget> acquireNextImage(Fence fence, long timeoutMillis) {
         return acquireNextImage(null, fence, timeoutMillis);
     }

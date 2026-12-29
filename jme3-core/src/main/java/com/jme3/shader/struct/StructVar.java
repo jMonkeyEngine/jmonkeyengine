@@ -23,6 +23,7 @@ public abstract class StructVar implements Var {
     // nested classes' binary names contain '$', which GLSL identifiers cannot
     private final String type = getClass().getName().replace('.', '_').replace('$', '_');
     private final List<Member> members = new ArrayList<>();
+    /** Expression of the struct, or null if unnamed. */
     protected String exp;
 
     /**
@@ -34,6 +35,11 @@ public abstract class StructVar implements Var {
         exp = logic != null ? logic.generateUniqueName() : null;
     }
 
+    /**
+     * Creates a struct referring to an expression.
+     *
+     * @param exp expression
+     */
     public StructVar(String exp) {
         this.exp = exp;
     }

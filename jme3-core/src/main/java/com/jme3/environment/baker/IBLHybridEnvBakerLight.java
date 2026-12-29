@@ -56,6 +56,7 @@ public class IBLHybridEnvBakerLight extends GenericEnvBaker implements IBLEnvBak
      * True if spherical harmonics were baked but not yet read back.
      */
     protected boolean shPending = false;
+    /** Spherical harmonics coefficients read back from the device. */
     protected Vector3f[] shCoef;
 
     /**

@@ -18,6 +18,7 @@ import com.jme3.buffer.GpuBuffer;
  */
 public class BufferBindingLogic implements BindingLogic<BufferDescription, BufferArtifact> {
 
+    /** Artifact written to descriptors without a buffer, or null to write null buffers. */
     protected final BufferArtifact placeholder;
 
     /**
@@ -28,6 +29,8 @@ public class BufferBindingLogic implements BindingLogic<BufferDescription, Buffe
     }
 
     /**
+     * Creates logic writing a placeholder to descriptors without a buffer.
+     *
      * @param placeholder buffer written to descriptors without a buffer, or null to write null buffers
      */
     public BufferBindingLogic(GpuBuffer placeholder) {

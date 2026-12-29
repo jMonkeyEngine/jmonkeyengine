@@ -19,6 +19,13 @@ import com.jme3.buffer.GpuBuffer;
  */
 public interface IdxBuffer {
 
+    /**
+     * Reads an index of a LOD.
+     *
+     * @param lod LOD level
+     * @param index position within the LOD
+     * @return the vertex index
+     */
     int get(int lod, int index);
 
     /**

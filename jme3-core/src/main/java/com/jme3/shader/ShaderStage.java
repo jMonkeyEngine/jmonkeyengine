@@ -2,13 +2,23 @@ package com.jme3.shader;
 
 import com.jme3.util.Flag;
 
+/**
+ * Shader pipeline stage; usable as a flag, where {@link #AllGraphics} and {@link #All} combine
+ * several stages.
+ */
 public enum ShaderStage implements Flag<ShaderStage> {
 
+    /** Vertex shader. */
     Vertex,
+    /** Geometry shader. */
     Geometry,
+    /** Tessellation evaluation shader. */
     TessellationEval,
+    /** Tessellation control shader. */
     TessellationControl,
+    /** Fragment shader. */
     Fragment,
+    /** Compute shader. */
     Compute,
     /** Amplification shader ({@code VK_EXT_mesh_shader}). */
     Task,
@@ -34,6 +44,11 @@ public enum ShaderStage implements Flag<ShaderStage> {
         return bits;
     }
 
+    /**
+     * Returns the name of the macro defined in code generated for this stage.
+     *
+     * @return macro name, e.g. {@code SHADER_STAGE_VERTEX}
+     */
     public String getDirectiveName() {
         return "SHADER_STAGE_" + name().toUpperCase();
     }

@@ -57,9 +57,14 @@ import java.io.IOException;
 
 import static java.lang.Math.max;
 
+/**
+ * Bounding interval hierarchy over a mesh's triangles, for fast triangle-accurate collisions.
+ */
 public class BIHTree implements CollisionData {
 
+    /** Maximum depth of the tree. */
     public static final int MAX_TREE_DEPTH = 100;
+    /** Default maximum number of triangles in a leaf. */
     public static final int MAX_TRIS_PER_NODE = 21;
     private Mesh mesh;
     private BIHNode root;
@@ -90,6 +95,12 @@ public class BIHTree implements CollisionData {
         }
     }
 
+    /**
+     * Creates a tree over indexed triangles.
+     *
+     * @param positions vertex positions
+     * @param indices triangle indices
+     */
     public BIHTree(FieldArray<? extends ValueField<Vector3f>> positions, IdxBuffer indices) {
         maxTrisPerNode = MAX_TRIS_PER_NODE;
         bihSwapTmp = new float[9];
@@ -97,6 +108,14 @@ public class BIHTree implements CollisionData {
         initTriList(positions, indices);
     }
 
+    /**
+     * Creates a tree over a mesh.
+     *
+     * @param mesh mesh
+     * @param maxTrisPerNode maximum number of triangles in a leaf
+     * @throws IllegalArgumentException if the mesh is null or the maximum is below 1
+     * @deprecated does not read the mesh's triangles; use {@link #BIHTree(FieldArray, IdxBuffer)}
+     */
     @Deprecated
     public BIHTree(Mesh mesh, int maxTrisPerNode) {
         this.mesh = mesh;
@@ -130,13 +149,26 @@ public class BIHTree implements CollisionData {
         //initTriList(vb, ib);
     }
 
+    /**
+     * Creates a tree over a mesh. Like {@link #BIHTree(Mesh, int)}, it does not read the mesh's
+     *
+     * <p>triangles; use {@link #BIHTree(FieldArray, IdxBuffer)} instead.
+     *
+     * @param mesh mesh
+     */
     public BIHTree(Mesh mesh) {
         this(mesh, MAX_TRIS_PER_NODE);
     }
 
+    /**
+     * Creates a bih tree.
+     */
     public BIHTree() {
     }
 
+    /**
+     * Builds the tree.
+     */
     public void construct() {
         BoundingBox sceneBbox = createBox(0, numTris - 1);
         root = createNode(0, numTris - 1, sceneBbox, 0);
@@ -362,6 +394,14 @@ public class BIHTree implements CollisionData {
         }
     }
 
+    /**
+     * Reads a triangle.
+     *
+     * @param index triangle index
+     * @param v1 first vertex, modified
+     * @param v2 second vertex, modified
+     * @param v3 third vertex, modified
+     */
     public void getTriangle(int index, Vector3f v1, Vector3f v2, Vector3f v3) {
         int pointIndex = index * 9;
 
@@ -378,6 +418,12 @@ public class BIHTree implements CollisionData {
         v3.z = pointData[pointIndex++];
     }
 
+    /**
+     * Swaps two triangles.
+     *
+     * @param index1 first triangle
+     * @param index2 second triangle
+     */
     public void swapTriangles(int index1, int index2) {
         int p1 = index1 * 9;
         int p2 = index2 * 9;

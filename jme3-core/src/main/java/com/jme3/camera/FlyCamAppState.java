@@ -85,6 +85,11 @@ public class FlyCamAppState implements App {
         register();
     }
 
+    /**
+     * Returns the camera.
+     *
+     * @return camera
+     */
     public FlyByCamera getCamera() {
         return flyCam;
     }
@@ -102,6 +107,8 @@ public class FlyCamAppState implements App {
     }
 
     /**
+     * Returns the input manager.
+     *
      * @return the input controlling the camera, or null for none
      */
     public InputManager getInputManager() {
@@ -118,6 +125,8 @@ public class FlyCamAppState implements App {
     }
 
     /**
+     * Tests whether the fly camera is enabled.
+     *
      * @return true if the camera's controller is enabled
      */
     public boolean isEnabled() {

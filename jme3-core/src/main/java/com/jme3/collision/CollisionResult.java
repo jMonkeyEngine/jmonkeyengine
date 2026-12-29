@@ -51,6 +51,14 @@ public class CollisionResult implements Comparable<CollisionResult> {
     private float distance;
     private int triangleIndex;
 
+    /**
+     * Creates a result of a collision with a triangle of a node's mesh.
+     *
+     * @param geometry node with a mesh
+     * @param contactPoint contact point
+     * @param distance distance to the contact
+     * @param triangleIndex index of the triangle hit
+     */
     public CollisionResult(Node geometry, Vector3f contactPoint, float distance, int triangleIndex) {
         assert geometry.hasMesh();
         this.geometry = geometry;
@@ -59,35 +67,75 @@ public class CollisionResult implements Comparable<CollisionResult> {
         this.triangleIndex = triangleIndex;
     }
 
+    /**
+     * Creates a result without a node.
+     *
+     * @param contactPoint contact point
+     * @param distance distance to the contact
+     */
     public CollisionResult(Vector3f contactPoint, float distance) {
         this.contactPoint = contactPoint;
         this.distance = distance;
     }
 
+    /**
+     * Creates a collision result.
+     */
     public CollisionResult() {
     }
 
+    /**
+     * Sets the node collided with.
+     *
+     * @param geom node with a mesh
+     */
     public void setGeometry(Node geom) {
         assert geom.hasMesh();
         this.geometry = geom;
     }
 
+    /**
+     * Sets the contact normal.
+     *
+     * @param norm contact normal
+     */
     public void setContactNormal(Vector3f norm) {
         this.contactNormal = norm;
     }
 
+    /**
+     * Sets the contact point.
+     *
+     * @param point contact point
+     */
     public void setContactPoint(Vector3f point) {
         this.contactPoint = point;
     }
 
+    /**
+     * Sets the distance.
+     *
+     * @param dist distance
+     */
     public void setDistance(float dist) {
         this.distance = dist;
     }
 
+    /**
+     * Sets the triangle index.
+     *
+     * @param index triangle index
+     */
     public void setTriangleIndex(int index) {
         this.triangleIndex = index;
     }
 
+    /**
+     * Returns the triangle hit, in model space.
+     *
+     * @param store triangle to store the result in, or null for a new one
+     * @return the triangle
+     */
     public Triangle getTriangle(Triangle store) {
         if (store == null)
             store = new Triangle();
@@ -117,22 +165,47 @@ public class CollisionResult implements Comparable<CollisionResult> {
         return Float.floatToIntBits(distance);
     }
 
+    /**
+     * Returns the contact point.
+     *
+     * @return contact point
+     */
     public Vector3f getContactPoint() {
         return contactPoint;
     }
 
+    /**
+     * Returns the contact normal.
+     *
+     * @return contact normal
+     */
     public Vector3f getContactNormal() {
         return contactNormal;
     }
 
+    /**
+     * Returns the distance.
+     *
+     * @return distance
+     */
     public float getDistance() {
         return distance;
     }
 
+    /**
+     * Returns the geometry.
+     *
+     * @return geometry
+     */
     public Node getGeometry() {
         return geometry;
     }
 
+    /**
+     * Returns the triangle index.
+     *
+     * @return triangle index
+     */
     public int getTriangleIndex() {
         return triangleIndex;
     }

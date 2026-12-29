@@ -67,7 +67,8 @@ public class MemoryUtils {
     }
 
     /**
-     * 
+     * Returns the direct memory used.
+     *
      * @return the direct memory used in byte.
      */
     public static long getDirectMemoryUsage() {
@@ -82,7 +83,8 @@ public class MemoryUtils {
     }
 
     /**
-     * 
+     * Returns the number of direct buffers.
+     *
      * @return the number of direct buffer used
      */
     public static long getDirectMemoryCount() {
@@ -96,7 +98,8 @@ public class MemoryUtils {
     }
 
     /**
-     * 
+     * Returns the total capacity of direct buffers.
+     *
      * @return Should return the total direct memory available, result seem off
      * see post http://jmonkeyengine.org/forum/topic/monitor-direct-memory-usage-in-your-app/#post-205999
      */
@@ -111,6 +114,12 @@ public class MemoryUtils {
         }
     }
 
+    /**
+     * Creates a byte buffer viewing the memory of an LWJGL custom buffer.
+     *
+     * @param buffer custom buffer
+     * @return byte buffer over the same memory
+     */
     public static ByteBuffer memBytes(CustomBuffer<?> buffer) {
         return MemoryUtil.memByteBuffer(buffer.address(0), buffer.sizeof() * buffer.capacity());
     }

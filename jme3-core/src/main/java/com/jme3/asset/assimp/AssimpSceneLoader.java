@@ -62,6 +62,8 @@ final public class AssimpSceneLoader implements AssetLoader {
     private final Engine engine;
 
     /**
+     * Creates a loader.
+     *
      * @param engine creates the buffers, images and samplers of loaded scenes
      */
     public AssimpSceneLoader(Engine engine) {
