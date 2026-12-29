@@ -43,6 +43,9 @@ import com.jme3.scene.properties.BucketHint;
 
 import java.util.concurrent.CompletableFuture;
 
+/**
+ * Node displaying renderer statistics as text.
+ */
 public class StatsView extends AbstractNodeType {
 
     private final MemoryAllocator allocator;
@@ -61,6 +64,13 @@ public class StatsView extends AbstractNodeType {
 
     private final StringBuilder stringBuilder = new StringBuilder();
 
+    /**
+     * Creates a view, loading its font asynchronously.
+     *
+     * @param allocator allocates the text buffers
+     * @param manager loads the font
+     * @param stats statistics to display
+     */
     public StatsView(MemoryAllocator allocator, AssetManager manager, Statistics stats) {
         this.allocator = allocator;
         this.assetManager = manager;
@@ -68,6 +78,11 @@ public class StatsView extends AbstractNodeType {
         this.font = assetManager.loadImmutableAsync(new AssetKey<>("Interface/Fonts/Console.j3o"));
     }
 
+    /**
+     * Returns the height of the text.
+     *
+     * @return height
+     */
     public float getHeight() {
         return statText.getLineHeight() * statLabels.length;
     }
@@ -112,6 +127,11 @@ public class StatsView extends AbstractNodeType {
         statText.setText(stringBuilder);
     }
 
+    /**
+     * Enables or disables the view and statistics collection.
+     *
+     * @param enabled true to enable
+     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
         statistics.setEnabled(enabled);

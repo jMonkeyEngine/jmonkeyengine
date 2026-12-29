@@ -47,18 +47,53 @@ import com.jme3.util.struct.ValueField;
  */
 public interface BoundingVolume {
 
+    /**
+     * Fits the volume around points.
+     *
+     * @param points points to contain
+     */
     void setFromPoints(FieldArray<? extends ValueField<Vector3f>> points);
 
+    /**
+     * Transforms the volume in place.
+     *
+     * @param transform transform
+     */
     void transform(Transform transform);
 
+    /**
+     * Returns which side of a plane the volume is on.
+     *
+     * @param plane plane
+     * @return side
+     */
     Plane.Side side(Plane plane);
 
+    /**
+     * Returns the squared distance from a point to the volume's surface.
+     *
+     * @param point point
+     * @return squared distance
+     */
     float distanceSqToEdge(Vector3f point);
 
+    /**
+     * Returns the distance from a point to the volume's surface.
+     *
+     * @param point point
+     * @return distance
+     */
     default float distanceToEdge(Vector3f point) {
         return FastMath.sqrt(distanceSqToEdge(point));
     }
 
+    /**
+     * Tests whether this volume intersects another.
+     *
+     * @param volume other volume
+     * @return true if they intersect
+     * @throws UnsupportedOperationException if the pair of volume types is not supported
+     */
     default boolean intersects(BoundingVolume volume) {
         return VolumeUtils.intersect(this, volume);
     }

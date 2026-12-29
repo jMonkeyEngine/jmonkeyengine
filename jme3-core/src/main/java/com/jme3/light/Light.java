@@ -62,10 +62,25 @@ public final class Light {
      */
     public enum Type {
 
+        /**
+         * Light from a direction, with no position.
+         */
         Directional(0),
+        /**
+         * Light from a point, in every direction.
+         */
         Point(1),
+        /**
+         * Light from a point, in a cone.
+         */
         Spot(2),
+        /**
+         * Light from everywhere.
+         */
         Ambient(3),
+        /**
+         * Light probe; not supported by {@link Light}.
+         */
         Probe(4);
 
         private final int typeId;
@@ -75,6 +90,8 @@ public final class Light {
         }
 
         /**
+         * Returns the id of the type.
+         *
          * @return the id of the type, as shaders see it
          */
         public int getId() {
@@ -151,6 +168,8 @@ public final class Light {
     }
 
     /**
+     * Returns the lights this light belongs to.
+     *
      * @return the lights this light belongs to
      */
     public Lights getLights() {
@@ -170,6 +189,8 @@ public final class Light {
     }
 
     /**
+     * Tests whether this light has not been removed.
+     *
      * @return false once this light has been {@link #remove() removed}
      */
     public boolean isValid() {
@@ -187,6 +208,8 @@ public final class Light {
     }
 
     /**
+     * Sets the type.
+     *
      * @param type light type, not {@link Type#Probe}
      * @return this light
      * @throws UnsupportedOperationException if {@code type} is {@link Type#Probe}
@@ -201,6 +224,11 @@ public final class Light {
         return this;
     }
 
+    /**
+     * Returns the type.
+     *
+     * @return type
+     */
     public Type getType() {
         checkValid();
         return type;
@@ -222,20 +250,41 @@ public final class Light {
         return this;
     }
 
+    /**
+     * Sets the color, keeping the alpha.
+     *
+     * @param r red
+     * @param g green
+     * @param b blue
+     * @return this light
+     */
     public Light setColor(float r, float g, float b) {
         return setColor(new ColorRGBA(r, g, b, getColor().a));
     }
 
+    /**
+     * Returns the color.
+     *
+     * @param store color to store the result in
+     * @return {@code store}
+     */
     public ColorRGBA getColor(ColorRGBA store) {
         checkValid();
         return store.set(color);
     }
 
+    /**
+     * Returns the color.
+     *
+     * @return new color
+     */
     public ColorRGBA getColor() {
         return getColor(new ColorRGBA());
     }
 
     /**
+     * Sets the position.
+     *
      * @param position world position (not null, unaffected)
      * @return this light
      */
@@ -248,15 +297,34 @@ public final class Light {
         return this;
     }
 
+    /**
+     * Sets the position.
+     *
+     * @param x x coordinate
+     * @param y y coordinate
+     * @param z z coordinate
+     * @return this light
+     */
     public Light setPosition(float x, float y, float z) {
         return setPosition(new Vector3f(x, y, z));
     }
 
+    /**
+     * Returns the position.
+     *
+     * @param store vector to store the result in
+     * @return {@code store}
+     */
     public Vector3f getPosition(Vector3f store) {
         checkValid();
         return store.set(position);
     }
 
+    /**
+     * Returns the position.
+     *
+     * @return new vector
+     */
     public Vector3f getPosition() {
         return getPosition(new Vector3f());
     }
@@ -281,15 +349,34 @@ public final class Light {
         return this;
     }
 
+    /**
+     * Sets the direction.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     * @return this light
+     */
     public Light setDirection(float x, float y, float z) {
         return setDirection(new Vector3f(x, y, z));
     }
 
+    /**
+     * Returns the direction.
+     *
+     * @param store vector to store the result in
+     * @return {@code store}
+     */
     public Vector3f getDirection(Vector3f store) {
         checkValid();
         return store.set(direction);
     }
 
+    /**
+     * Returns the direction.
+     *
+     * @return new vector
+     */
     public Vector3f getDirection() {
         return getDirection(new Vector3f());
     }
@@ -312,6 +399,11 @@ public final class Light {
         return this;
     }
 
+    /**
+     * Returns the radius.
+     *
+     * @return radius
+     */
     public float getRadius() {
         checkValid();
         return radius;
@@ -383,11 +475,21 @@ public final class Light {
         return setAngles(inner, inner + add);
     }
 
+    /**
+     * Returns the inner angle of a spot light.
+     *
+     * @return angle in radians
+     */
     public float getInnerAngle() {
         checkValid();
         return innerAngle;
     }
 
+    /**
+     * Returns the outer angle of a spot light.
+     *
+     * @return angle in radians
+     */
     public float getOuterAngle() {
         checkValid();
         return outerAngle;

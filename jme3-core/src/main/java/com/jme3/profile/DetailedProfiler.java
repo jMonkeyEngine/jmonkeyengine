@@ -166,6 +166,11 @@ public class DetailedProfiler implements AppProfiler {
 
     }
 
+    /**
+     * Returns the statistics of each step, by path.
+     *
+     * @return statistics, or null if nothing is recorded
+     */
     public Map<String, StatLine> getStats() {
         if (data != null) {
             return data; //new LinkedHashMap<>(data);
@@ -173,6 +178,11 @@ public class DetailedProfiler implements AppProfiler {
         return null;
     }
 
+    /**
+     * Returns the average CPU time of a frame.
+     *
+     * @return time in nanoseconds
+     */
     public double getAverageFrameTime() {
         return frameTime.getAverageCpu();
     }
@@ -207,6 +217,9 @@ public class DetailedProfiler implements AppProfiler {
         return path.toString();
     }
 
+    /**
+     * Recent CPU and GPU times of one profiled step.
+     */
     public static class StatLine {
         private final long[] cpuTimes = new long[MAX_FRAMES];
         private final long[] gpuTimes = new long[MAX_FRAMES];
@@ -255,6 +268,11 @@ public class DetailedProfiler implements AppProfiler {
             }
         }
 
+        /**
+         * Records a GPU time.
+         *
+         * @param value time in nanoseconds
+         */
         public void setValueGpu(long value) {
             gpuSum -= gpuTimes[gpuCursor];
             gpuTimes[gpuCursor] = value;
@@ -263,10 +281,20 @@ public class DetailedProfiler implements AppProfiler {
             gpuCursor = (gpuCursor + 1) % MAX_FRAMES;
         }
 
+        /**
+         * Tests whether the step ran in the current or previous frame.
+         *
+         * @return true if active
+         */
         public boolean isActive() {
             return cpuCursor >= currentFrame % MAX_FRAMES - 1;
         }
 
+        /**
+         * Returns the average CPU time.
+         *
+         * @return time in nanoseconds, or 0 if none recorded
+         */
         public double getAverageCpu() {
             if (nbFramesCpu == 0) {
                 return 0;
@@ -274,6 +302,11 @@ public class DetailedProfiler implements AppProfiler {
             return cpuSum / (double) Math.min(nbFramesCpu, MAX_FRAMES);
         }
 
+        /**
+         * Returns the average GPU time.
+         *
+         * @return time in nanoseconds, or 0 if none recorded
+         */
         public double getAverageGpu() {
             if (nbFramesGpu == 0) {
                 return 0;

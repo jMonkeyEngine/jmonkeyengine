@@ -143,6 +143,8 @@ public class DetailedProfilerState implements App {
     }
 
     /**
+     * Creates the state.
+     *
      * @param guiScene scene to display the panel in
      * @param allocator allocates the buffers of the panel's meshes
      * @param assetManager loads the fonts
@@ -370,6 +372,8 @@ public class DetailedProfilerState implements App {
     }
 
     /**
+     * Returns the profiler.
+     *
      * @return the profiler whose timings are displayed
      */
     public DetailedProfiler getProfiler() {
@@ -377,6 +381,8 @@ public class DetailedProfilerState implements App {
     }
 
     /**
+     * Returns the node holding the panel.
+     *
      * @return the panel's root node, or null if the state is not initialized
      */
     public Node getUiNode() {
@@ -408,6 +414,16 @@ public class DetailedProfilerState implements App {
         return enabled;
     }
 
+    /**
+     * Colors a time by how significant it is.
+     *
+     * @param t text to color
+     * @param value time in nanoseconds
+     * @param totalTime total frame time in nanoseconds
+     * @param isParent true if the step has children
+     * @param expended true if the step is expanded
+     * @return true if the time is insignificant
+     */
     public boolean setColor(BitmapText t, double value, double totalTime, boolean isParent,
             boolean expended) {
 

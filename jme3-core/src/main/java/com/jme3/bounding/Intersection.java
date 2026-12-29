@@ -50,6 +50,14 @@ public final class Intersection {
     private Intersection() {
     }
 
+    /**
+     * Tests whether a bounding sphere intersects a sphere.
+     *
+     * @param sphere bounding sphere
+     * @param center center of the other sphere
+     * @param radius radius of the other sphere
+     * @return true if they intersect
+     */
     public static boolean intersect(BoundingSphere sphere, Vector3f center, float radius) {
         assert Vector3f.isValidVector(center) && Vector3f.isValidVector(sphere.center);
 
@@ -63,6 +71,14 @@ public final class Intersection {
         }
     }
 
+    /**
+     * Tests whether a box intersects a sphere.
+     *
+     * @param bbox box
+     * @param center center of the sphere
+     * @param radius radius of the sphere
+     * @return true if they intersect
+     */
     public static boolean intersect(BoundingBox bbox, Vector3f center, float radius) {
         assert Vector3f.isValidVector(center) && Vector3f.isValidVector(bbox.center);
 
@@ -113,6 +129,10 @@ public final class Intersection {
     }
 
     /**
+     * @param camera camera
+     * @param center center of the sphere
+     * @param radius radius of the sphere
+     * @return false
      * @deprecated use {@link Camera#contains(BoundingVolume)} instead
      */
     @Deprecated
@@ -137,6 +157,15 @@ public final class Intersection {
 //      if(min > rad || max < -rad)
 //            return false;
 //    }
+    /**
+     * Tests whether a box intersects a triangle, by the separating axis theorem.
+     *
+     * @param bbox box
+     * @param v1 first vertex
+     * @param v2 second vertex
+     * @param v3 third vertex
+     * @return true if they intersect
+     */
     public static boolean intersect(BoundingBox bbox, Vector3f v1, Vector3f v2, Vector3f v3) {
         //  use separating axis theorem to test overlap between triangle and box
         //  need to test for overlap in these directions:

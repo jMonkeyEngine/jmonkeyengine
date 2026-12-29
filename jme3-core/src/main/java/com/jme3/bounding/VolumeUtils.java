@@ -4,10 +4,21 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * Intersection and merge operations between pairs of bounding volume types.
+ */
 public class VolumeUtils {
 
     private static final Map<VolumeRelation, Intersect<BoundingVolume, BoundingVolume>> relations = new HashMap<>();
 
+    /**
+     * Tests whether two volumes intersect.
+     *
+     * @param v1 first volume
+     * @param v2 second volume
+     * @return true if they intersect
+     * @throws UnsupportedOperationException if the pair of types is not supported
+     */
     public static boolean intersect(BoundingVolume v1, BoundingVolume v2) {
         VolumeRelation r = new VolumeRelation(v1.getClass(), v2.getClass());
         Intersect<BoundingVolume, BoundingVolume> i = relations.get(r);
@@ -21,6 +32,16 @@ public class VolumeUtils {
         throw new UnsupportedOperationException("Intersection between " + v1.getClass() + " and " + v2.getClass() + " is not supported.");
     }
 
+    /**
+     * Merges a volume into another.
+     *
+     * @param v1 volume to merge into
+     * @param v2 volume to merge
+     * @param store volume to store the result in
+     * @param <T> type of the result
+     * @return the merged volume
+     * @throws UnsupportedOperationException if the pair of types is not supported
+     */
     @SuppressWarnings("unchecked")
     public static <T extends BoundingVolume> T merge(T v1, BoundingVolume v2, T store) {
         VolumeRelation r = new VolumeRelation(v1.getClass(), v2.getClass());

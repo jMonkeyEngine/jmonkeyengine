@@ -9,6 +9,9 @@ import com.jme3.util.TempVars;
 
 import java.io.IOException;
 
+/**
+ * Spherical {@link ProbeArea}.
+ */
 public class SphereProbeArea implements ProbeArea {
 
     private Vector3f center = new Vector3f();
@@ -21,6 +24,12 @@ public class SphereProbeArea implements ProbeArea {
     public SphereProbeArea() {
     }
 
+    /**
+     * Creates a sphere probe area.
+     *
+     * @param center center
+     * @param radius radius
+     */
     public SphereProbeArea(Vector3f center, float radius) {
         this.center.set(center);
         this.radius = radius;

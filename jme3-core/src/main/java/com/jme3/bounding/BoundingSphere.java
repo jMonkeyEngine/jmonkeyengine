@@ -388,9 +388,6 @@ public class BoundingSphere implements BoundingVolume, Collidable {
      *
      * @param trans
      *            the transform to apply
-     * @param store
-     *            sphere to store result in
-     * @return either store or a new BoundingSphere
      */
     @Override
     public void transform(Transform trans) {
@@ -422,6 +419,13 @@ public class BoundingSphere implements BoundingVolume, Collidable {
         return sphere;
     }
 
+    /**
+     * Transforms the sphere by a matrix.
+     *
+     * @param trans transform
+     * @param store sphere to store the result in, or null for a new one
+     * @return the transformed sphere
+     */
     public BoundingSphere transform(Matrix4f trans, BoundingVolume store) {
         BoundingSphere sphere;
         if (!(store instanceof BoundingSphere)) {
@@ -485,7 +489,7 @@ public class BoundingSphere implements BoundingVolume, Collidable {
      * @param volume
      *            the sphere to combine with this sphere.
      * @return a new sphere
-     * @deprecated Use {@link #mergeWith} instead.
+     * @deprecated Use {@link VolumeUtils#merge} instead.
      */
     @Deprecated
     public BoundingVolume merge(BoundingVolume volume) {
@@ -746,6 +750,12 @@ public class BoundingSphere implements BoundingVolume, Collidable {
      *
      * @see com.jme.bounding.BoundingVolume#intersectsSphere(com.jme.bounding.BoundingSphere)
      */
+    /**
+     * Tests whether this sphere intersects another.
+     *
+     * @param bs other sphere
+     * @return true if they intersect
+     */
     public boolean intersectsSphere(BoundingSphere bs) {
         return Intersection.intersect(bs, center, radius);
     }
@@ -754,6 +764,12 @@ public class BoundingSphere implements BoundingVolume, Collidable {
      * (non-Javadoc)
      *
      * @see com.jme.bounding.BoundingVolume#intersectsBoundingBox(com.jme.bounding.BoundingBox)
+     */
+    /**
+     * Tests whether this sphere intersects a box.
+     *
+     * @param bb box
+     * @return true if they intersect
      */
     public boolean intersectsBoundingBox(BoundingBox bb) {
         return Intersection.intersect(bb, center, radius);
@@ -772,6 +788,12 @@ public class BoundingSphere implements BoundingVolume, Collidable {
      * (non-Javadoc)
      *
      * @see com.jme.bounding.BoundingVolume#intersects(com.jme.math.Ray)
+     */
+    /**
+     * Tests whether this sphere intersects a ray.
+     *
+     * @param ray ray
+     * @return true if they intersect
      */
     public boolean intersects(Ray ray) {
         assert Vector3f.isValidVector(center);
@@ -1086,6 +1108,13 @@ public class BoundingSphere implements BoundingVolume, Collidable {
         }
     }
 
+    /**
+     * Collides this sphere with a ray, triangle or bounding volume.
+     *
+     * @param other object to collide with
+     * @return number of collisions
+     * @throws com.jme3.collision.UnsupportedCollisionException for other types
+     */
     public int collideWith(Collidable other) {
         if (other instanceof Ray) {
             Ray ray = (Ray) other;
@@ -1099,10 +1128,22 @@ public class BoundingSphere implements BoundingVolume, Collidable {
         }
     }
 
+    /**
+     * Tests whether a point is strictly inside the sphere.
+     *
+     * @param point point
+     * @return true if inside
+     */
     public boolean contains(Vector3f point) {
         return center.distanceSquared(point) < (getRadius() * getRadius());
     }
 
+    /**
+     * Tests whether a point is inside or on the sphere.
+     *
+     * @param point point
+     * @return true if inside or on the surface
+     */
     public boolean intersects(Vector3f point) {
         return center.distanceSquared(point) <= (getRadius() * getRadius());
     }
@@ -1132,6 +1173,11 @@ public class BoundingSphere implements BoundingVolume, Collidable {
         return Math.max(center.distance(point) - radius, 0f);
     }
 
+    /**
+     * Returns the volume.
+     *
+     * @return volume
+     */
     public float getVolume() {
         return 4 * FastMath.ONE_THIRD * FastMath.PI * radius * radius * radius;
     }

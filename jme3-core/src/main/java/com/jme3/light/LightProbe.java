@@ -68,6 +68,7 @@ import java.io.IOException;
  */
 public class LightProbe implements Savable {
 
+    /** Matrix with every element 0 except the last, which is -1. */
     public static final Matrix4f FALLBACK_MATRIX = new Matrix4f(
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1);
 
@@ -302,14 +303,35 @@ public class LightProbe implements Savable {
         this.nbMipMaps = nbMipMaps;
     }
 
+    /**
+     * Tests whether the probe's area intersects a box.
+     *
+     * @param box box
+     * @param vars temporary storage
+     * @return true if they intersect
+     */
     public boolean intersectsBox(BoundingBox box, TempVars vars) {
         return area.intersectsBox(box, vars);
     }
 
+    /**
+     * Tests whether the probe's area intersects a camera's frustum.
+     *
+     * @param camera camera
+     * @param vars temporary storage
+     * @return true if they intersect
+     */
     public boolean intersectsFrustum(Camera camera, TempVars vars) {
         return area.intersectsFrustum(camera, vars);
     }
 
+    /**
+     * Tests whether the probe's area intersects a sphere.
+     *
+     * @param sphere sphere
+     * @param vars temporary storage
+     * @return true if they intersect
+     */
     public boolean intersectsSphere(BoundingSphere sphere, TempVars vars) {
         return area.intersectsSphere(sphere, vars);
     }

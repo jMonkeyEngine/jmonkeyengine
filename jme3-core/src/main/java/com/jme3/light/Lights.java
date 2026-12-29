@@ -87,18 +87,38 @@ public class Lights implements Component, Iterable<Light> {
         return add(new Light(this, ids.nextClearBit(0), type));
     }
 
+    /**
+     * Creates a directional light.
+     *
+     * @return the new light
+     */
     public Light createDirectional() {
         return create(Light.Type.Directional);
     }
 
+    /**
+     * Creates a point light.
+     *
+     * @return the new light
+     */
     public Light createPoint() {
         return create(Light.Type.Point);
     }
 
+    /**
+     * Creates a spot light.
+     *
+     * @return the new light
+     */
     public Light createSpot() {
         return create(Light.Type.Spot);
     }
 
+    /**
+     * Creates an ambient light.
+     *
+     * @return the new light
+     */
     public Light createAmbient() {
         return create(Light.Type.Ambient);
     }
@@ -116,6 +136,8 @@ public class Lights implements Component, Iterable<Light> {
     }
 
     /**
+     * Returns the number of lights.
+     *
      * @return the number of lights
      */
     public int count() {

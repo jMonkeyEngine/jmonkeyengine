@@ -38,7 +38,10 @@ package com.jme3.profile;
  * Created by Nehon on 25/01/2017.
  */
 public enum SpStep {
+    /** Scene processor pre-frame. */
     ProcPreFrame,
+    /** Scene processor post-queue. */
     ProcPostQueue,
+    /** Scene processor post-frame. */
     ProcPostFrame,
 }

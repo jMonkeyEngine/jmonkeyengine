@@ -60,11 +60,17 @@ import java.util.Objects;
  */
 public class BoundingBox implements BoundingVolume, Collidable {
 
+    /** Offset of the center x in packed box data. */
     public static final int CENTER_X = 0;
+    /** Offset of the center y in packed box data. */
     public static final int CENTER_Y = 1;
+    /** Offset of the center z in packed box data. */
     public static final int CENTER_Z = 2;
+    /** Offset of the x extent in packed box data. */
     public static final int EXTENT_X = 3;
+    /** Offset of the y extent in packed box data. */
     public static final int EXTENT_Y = 4;
+    /** Offset of the z extent in packed box data. */
     public static final int EXTENT_Z = 5;
 
     /**
@@ -229,6 +235,15 @@ public class BoundingBox implements BoundingVolume, Collidable {
         vars.release();
     }
 
+    /**
+     * Computes the box from a range of triangles.
+     *
+     * @param indices triangle indices
+     * @param mesh mesh holding the triangles
+     * @param start first index into {@code indices}
+     * @param end index after the last index into {@code indices}
+     * @deprecated retained for compatibility
+     */
     @Deprecated
     public void computeFromTris(int[] indices, Mesh mesh, int start, int end) {
         if (end - start <= 0) {
@@ -266,6 +281,13 @@ public class BoundingBox implements BoundingVolume, Collidable {
         vars.release();
     }
 
+    /**
+     * Expands a minimum and maximum to include a point.
+     *
+     * @param min minimum, modified
+     * @param max maximum, modified
+     * @param point point
+     */
     public static void checkMinMax(Vector3f min, Vector3f max, Vector3f point) {
         if (point.x < min.x) {
             min.x = point.x;
@@ -335,8 +357,6 @@ public class BoundingBox implements BoundingVolume, Collidable {
      *
      * @param trans
      *            the transform to apply
-     * @param store
-     *            box to store result in
      */
     @Override
     public void transform(Transform trans) {
@@ -388,6 +408,13 @@ public class BoundingBox implements BoundingVolume, Collidable {
         return box;
     }
 
+    /**
+     * Transforms the box by a matrix.
+     *
+     * @param trans transform
+     * @param store box to store the result in, or null for a new one
+     * @return the transformed box
+     */
     public BoundingBox transform(Matrix4f trans, BoundingVolume store) {
         BoundingBox box;
         if (!(store instanceof BoundingBox)) {
@@ -455,7 +482,7 @@ public class BoundingBox implements BoundingVolume, Collidable {
      * volume is of some type other than AABB or Sphere
      * @deprecated This method modifies the receiver in place, which is
      *     inconsistent with {@link BoundingSphere#merge}. Use
-     *     {@link #mergeWith} instead.
+     *     {@link VolumeUtils#merge} instead.
      */
     @Deprecated
     public BoundingVolume merge(BoundingVolume volume) {
@@ -751,7 +778,8 @@ public class BoundingBox implements BoundingVolume, Collidable {
      * two boxes intersect in any way, true is returned. Otherwise, false is
      * returned.
      *
-     * @see BoundingVolume#intersectsBoundingBox(com.jme3.bounding.BoundingBox)
+     * @param bb other box
+     * @return true if they intersect
      */
     public boolean intersectsBoundingBox(BoundingBox bb) {
         assert Vector3f.isValidVector(center) && Vector3f.isValidVector(bb.center);
@@ -783,7 +811,8 @@ public class BoundingBox implements BoundingVolume, Collidable {
      * determines if this bounding box intersects with a given ray object. If an
      * intersection has occurred, true is returned, otherwise false is returned.
      *
-     * @see BoundingVolume#intersects(com.jme3.math.Ray)
+     * @param ray ray
+     * @return true if they intersect
      */
     public boolean intersects(Ray ray) {
         assert Vector3f.isValidVector(center);
@@ -959,6 +988,13 @@ public class BoundingBox implements BoundingVolume, Collidable {
         }
     }
 
+    /**
+     * Collides this box with a ray, triangle or bounding volume.
+     *
+     * @param other object to collide with
+     * @return number of collisions
+     * @throws com.jme3.collision.UnsupportedCollisionException for other types
+     */
     public int collideWith(Collidable other) {
         if (other instanceof Ray) {
             Ray ray = (Ray) other;
@@ -990,12 +1026,24 @@ public class BoundingBox implements BoundingVolume, Collidable {
         return Intersection.intersect(this, v1, v2, v3);
     }
 
+    /**
+     * Tests whether a point is strictly inside the box.
+     *
+     * @param point point
+     * @return true if inside
+     */
     public boolean contains(Vector3f point) {
         return FastMath.abs(center.x - point.x) < xExtent
                 && FastMath.abs(center.y - point.y) < yExtent
                 && FastMath.abs(center.z - point.z) < zExtent;
     }
 
+    /**
+     * Tests whether a point is inside or on the box.
+     *
+     * @param point point
+     * @return true if inside or on the surface
+     */
     public boolean intersects(Vector3f point) {
         return FastMath.abs(center.x - point.x) <= xExtent
                 && FastMath.abs(center.y - point.y) <= yExtent
@@ -1234,6 +1282,11 @@ public class BoundingBox implements BoundingVolume, Collidable {
         zExtent = FastMath.abs(max.z - center.z);
     }
 
+    /**
+     * Returns the volume.
+     *
+     * @return volume
+     */
     public float getVolume() {
         return (8 * xExtent * yExtent * zExtent);
     }
@@ -1281,6 +1334,12 @@ public class BoundingBox implements BoundingVolume, Collidable {
         center.set(x, y, z);
     }
 
+    /**
+     * Returns a box to store a result in.
+     *
+     * @param store box, or null
+     * @return {@code store}, or a new box if null
+     */
     public static BoundingBox storage(BoundingBox store) {
         return store != null ? store : new BoundingBox();
     }
@@ -1339,6 +1398,14 @@ public class BoundingBox implements BoundingVolume, Collidable {
         return store;
     }
 
+    /**
+     * Reads packed box data, without checking for null boxes.
+     *
+     * @param d box data array
+     * @param i box index
+     * @param store box to store the result in, or null for a new one
+     * @return the box
+     */
     public static BoundingBox extractLiteral(float[] d, int i, @Nullable BoundingBox store) {
         store = storage(store);
         store.center.x = d[i + CENTER_X];
@@ -1366,6 +1433,13 @@ public class BoundingBox implements BoundingVolume, Collidable {
         d[i + EXTENT_Z] = box.zExtent;
     }
 
+    /**
+     * Writes a sphere's bounding box into packed box data.
+     *
+     * @param d box data array
+     * @param i box index
+     * @param sphere sphere
+     */
     public static void inject(float[] d, int i, BoundingSphere sphere) {
         d[i + CENTER_X] = sphere.center.x;
         d[i + CENTER_Y] = sphere.center.y;
@@ -1375,6 +1449,14 @@ public class BoundingBox implements BoundingVolume, Collidable {
         d[i + EXTENT_Z] = sphere.radius;
     }
 
+    /**
+     * Writes a volume into packed box data.
+     *
+     * @param d box data array
+     * @param i box index
+     * @param volume box, sphere or null volume
+     * @throws UnsupportedOperationException for other volume types
+     */
     public static void inject(float[] d, int i, BoundingVolume volume) {
         if (volume instanceof BoundingBox) {
             inject(d, i, (BoundingBox)volume);
@@ -1427,6 +1509,14 @@ public class BoundingBox implements BoundingVolume, Collidable {
         System.arraycopy(d1, i1, d2, i2, 6);
     }
 
+    /**
+     * Tests whether packed box data intersects a sphere.
+     *
+     * @param d box data array
+     * @param i box index
+     * @param sphere sphere
+     * @return true if they intersect
+     */
     public static boolean intersects(float[] d, int i, BoundingSphere sphere) {
         // Arvo's algorithm
         float distSqr = sphere.radius * sphere.radius;
@@ -1456,6 +1546,14 @@ public class BoundingBox implements BoundingVolume, Collidable {
         return distSqr > 0;
     }
 
+    /**
+     * Returns which side of a plane packed box data is on.
+     *
+     * @param d box data array
+     * @param i box index
+     * @param plane plane
+     * @return side
+     */
     public static Plane.Side side(float[] d, int i, Plane plane) {
         float radius = FastMath.abs(d[i + EXTENT_X] * plane.getNormal().getX())
                 + FastMath.abs(d[i + EXTENT_Y] * plane.getNormal().getY())
