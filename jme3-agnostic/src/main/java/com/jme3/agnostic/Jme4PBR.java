@@ -17,7 +17,6 @@ import com.jme3.formats.Format;
 import com.jme3.image.*;
 import com.jme3.input.InputManager;
 import com.jme3.light.Light;
-import com.jme3.light.Lights;
 import com.jme3.material.pbr.PBRTechnique;
 import com.jme3.material.unshaded.UnshadedTechnique;
 import com.jme3.math.ColorRGBA;
@@ -27,8 +26,6 @@ import com.jme3.math.Vector3f;
 import com.jme3.mesh.Mesh;
 import com.jme3.mesh.shape.Box;
 import com.jme3.mesh.shape.Sphere;
-import com.jme3.opengl.GlEngine;
-import com.jme3.opengl.GlWindow;
 import com.jme3.pipeline.PipelineStage;
 import com.jme3.pipeline.fbo.FrameBuffer;
 import com.jme3.pipeline.fbo.RenderTarget;
@@ -74,7 +71,6 @@ public class Jme4PBR implements App {
     private Format depthFormat;
     private Texture texture;
     private Light pointLight;
-    private Node pointLightMarker;
     private float time = 0f;
 
     private PerspectiveCamera cam;
@@ -86,15 +82,18 @@ public class Jme4PBR implements App {
      * @param args {@code --gl} to draw with OpenGL instead of Vulkan
      */
     public static void main(String[] args) {
+        // initialize the instance (empty if vulkan is unsupported)
         Optional<VulkanInstance> instance = VulkanInstance.build(VulkanInstance.Version.v13, b -> {
             b.addSdlExtensions();
             b.addDebugExtension();
             b.addLunarGLayer();
         });
+        // throw if unsupported and add logger that logs all messages
         instance.orElseThrow(() -> new RuntimeException("Vulkan 1.3 not supported."))
                 .createLogger(VulkanLogger.Severity.All, VulkanLogger.Type.All);
         Window window = new SdlVulkanWindow(instance.get());
         Jme4PBR demo = new Jme4PBR(instance.get(), window);
+        // start update loop with window
         AppRunner runner = new WindowedAppRunner(window, demo);
         runner.start(false);
     }
@@ -114,88 +113,98 @@ public class Jme4PBR implements App {
     @Override
     public void initialize(AppRunner runner) {
 
+        // add inputManager to update loop (like stateManager)
         runner.addApp(inputManager);
 
-        engine = instance != null ? new VulkanEngine(instance, assetManager)
-                : GlEngine.create((GlWindow)window, assetManager);
+        // create the engine instance to interface with vulkan
+        engine = new VulkanEngine(instance, assetManager);
+
+        // find a depth format to use in rendering
         depthFormat = engine.findSupportedFormat(GpuImage.Tiling.Optimal, FormatFeature.DepthStencilAttachment,
                 Format.Depth32_SFloat, Format.Depth32_SFloat_Stencil8_UInt, Format.Depth24_UNorm_Stencil8_UInt).orElseThrow();
 
+        // create a pools to spawn CommandBuffers with
         graphicsPool = engine.createCommandPool(Engine.Queue.Graphics, CommandPool.Create.ResetCommandBuffer);
         // image loaders transfer the images they load to the device with this pool
         loadingPool = engine.createCommandPool(Engine.Queue.Graphics,
                 Flag.of(CommandPool.Create.Transient, CommandPool.Create.ResetCommandBuffer));
-        // commands recorded outside a command session go to temporary buffers, from a pool per thread
+
+        // Commands handles isolated one-off CommandBuffer needs
         Commands.setTemporaryPools(() -> engine.createCommandPool(Engine.Queue.Graphics,
                 Flag.of(CommandPool.Create.Transient, CommandPool.Create.ResetCommandBuffer)));
 
+        // setup frames-in-flight (frame scheduler) and presentation to the screen (vulkan swapchain)
         scheduler = new FrameScheduler(engine, 3);
         presenter = engine.createPresenter(scheduler, window);
-        scheduler.add(i -> new Frame());
+        scheduler.add(i -> new Frame()); // register LogicalFrame to act as individual frames-in-flight
 
+        // create the main 3D scene
         Scene scene = new Scene();
-        // the PBR technique lights its nodes with the scene's lights, kept in a buffer of its own
-        Lights lights = Lights.get(scene);
-        lights.createDirectional()
+
+        // add global lights to the scene
+        scene.createDirectionalLight()
                 .setDirection(new Vector3f(0.4f, -0.6f, 1f))
                 .setColor(new ColorRGBA(2.5f, 2.4f, 2.2f, 1f));
-        lights.createAmbient().setColor(new ColorRGBA(0.15f, 0.15f, 0.2f, 1f));
-        // point lights fall off with the square of distance, so they need to be bright
-        pointLight = lights.createPoint()
+        scene.createAmbientLight().setColor(new ColorRGBA(0.15f, 0.15f, 0.2f, 1f));
+        pointLight = scene.createPointLight()
                 .setColor(new ColorRGBA(30f, 12f, 4f, 1f))
                 .setRadius(20f);
+
+        // register techniques with the scene that can be used to render nodes later
         scene.getOrCreateTechnique(PBRTechnique.class, s -> new PBRTechnique(s, engine, scheduler.getCycle(), 32));
         scene.getOrCreateTechnique(UnshadedTechnique.class, s -> new UnshadedTechnique(s, engine, scheduler.getCycle(), 20 * 20 * 20));
 
+        // load the "missing texture" image and create a texture from it
         GpuImage image = assetManager.loadImmutable(new ImageKey("Common/Textures/MissingTexture.png", true));
         texture = new ImageTexture(engine.createImageView(image), engine.createSampler(new SamplerInfo()
                 .setMagFilter(FilterMode.Linear)
                 .setMinFilter(FilterMode.Linear)));
 
-        // metallic increases to the right, roughness increases downward
+        // distribute geometries (nodes with meshes attached) randomly
         Mesh sphereMesh = new Sphere(engine, 32, 32, 1f);
         Mesh boxMesh = new Box(engine, 1f, 1f, 1f);
-        float spacing = 1f;
         for (int i = 0; i < 38_000; i++) {
-            Node ball = scene.createNode();
-            ball.makeRoot();
-            ball.setTranslation(FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400);
-            ball.setRotation(new Quaternion().fromAngleAxis(FastMath.rand.nextFloat() * FastMath.TWO_PI, FastMath.randomUnitVector()));
-            ball.setScale(FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f);
-            ball.setMesh(FastMath.rand.nextBoolean() ? boxMesh : sphereMesh);
-            ball.setTag(UnshadedTechnique.TAG);
-            ball.setTag(PBRTechnique.TAG);
-            ball.set(BaseColor.class, ColorRGBA.randomColor());
-            ball.set(Metallic.class, FastMath.rand.nextFloat());
-            ball.set(Roughness.class, FastMath.rand.nextFloat());
-            ball.set(RotationAxis.class, FastMath.randomUnitVector());
-            //ball.set(CullModeType.class, FastMath.rand.nextBoolean() ? CullMode.Back : CullMode.Front);
+
+            // create and make visible (as a root node)
+            Node n = scene.createNode();
+            n.makeRoot();
+
+            // set transform
+            n.setTranslation(FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400, FastMath.rand.nextFloat() * 400);
+            n.setRotation(new Quaternion().fromAngleAxis(FastMath.rand.nextFloat() * FastMath.TWO_PI, FastMath.randomUnitVector()));
+            n.setScale(FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f, FastMath.rand.nextFloat() * 2f + 0.5f);
+
+            // assign mesh to make it renderable
+            n.setMesh(FastMath.rand.nextBoolean() ? boxMesh : sphereMesh);
+
+            // indicate the techniques the node can be rendered with (PBR is preferred in the render step)
+            n.setTag(UnshadedTechnique.TAG);
+            n.setTag(PBRTechnique.TAG);
+
+            // assign material parameters
+            n.set(BaseColor.class, ColorRGBA.randomColor());
+            n.set(Metallic.class, FastMath.rand.nextFloat());
+            n.set(Roughness.class, FastMath.rand.nextFloat());
             if (FastMath.rand.nextBoolean()) {
-                ball.set(ColorMap.class, texture);
+                n.set(ColorMap.class, texture);
             }
+
+            // assign custom data to the node
+            n.set(RotationAxis.class, FastMath.randomUnitVector());
         }
 
-        // marks the point light, glowing in its color
-        pointLightMarker = scene.createNode();
-        pointLightMarker.makeRoot();
-        pointLightMarker.setMesh(new Sphere(engine, 12, 12, 0.25f));
-        pointLightMarker.setTag(PBRTechnique.TAG);
-        pointLightMarker.set(BaseColor.class, ColorRGBA.Black);
-        pointLightMarker.set(Emissive.class, new ColorRGBA(1f, 0.4f, 0.13f, 1f));
-        pointLightMarker.set(EmissivePower.class, 1f);
-        pointLightMarker.set(EmissiveIntensity.class, 1f);
-
+        // create the camera
         cam = new PerspectiveCamera();
-        //cam.setLocation(center, center - 1f, -50f);
         cam.lookAtDirection(Vector3f.UNIT_Z, Vector3f.UNIT_Y);
-        cam.setFarDistance(100f);
-        cam.setNearDistance(99f);
-        // sized to each acquired image when rendering, which can differ from the window size
-        viewport = new ViewPort(cam, scene, new ViewPortArea(1, 1));
+        cam.setPerspective(90f, window.getAspectRatio(), 0.5f, 600);
+
+        // create the viewport to render through
+        viewport = new ViewPort(cam, scene, window.createArea());
         viewport.getLoadStorePolicy().setDepthStore(GpuImage.Store.DontCare);
         viewport.setBackgroundColor(ColorRGBA.Black);
 
-        var flyCam = new FlyCamAppState(cam, inputManager);
+        // create and add flyCam to control to camera
+        FlyCamAppState flyCam = new FlyCamAppState(cam, inputManager);
         flyCam.getCamera().setMoveSpeed(20f);
         runner.addApp(flyCam);
 
@@ -203,22 +212,18 @@ public class Jme4PBR implements App {
 
     @Override
     public void update(AppRunner runner) {
-        float tpf = runner.getTimer().getTimePerFrame();
-        scheduler.runFrame(runner);
-        cam.setPerspective(90f, 1f, 1f, 1000f);
-        ResourceLifecycle.flush();
-        //System.out.println("FPS: " + runner.getTimer().getFrameRate());
+        scheduler.runFrame(runner); // run the next frame-in-flight
+        ResourceLifecycle.flush(); // flush unreachable resources found by GC
     }
 
     @Override
     public void requestClose(AppRunner runner) {
-        runner.stop(false);
+        runner.stop(false); // stop update loop and exit on a requested close
     }
 
     @Override
     public void destroy(AppRunner runner) {
         logger.info("Closing application!");
-        Commands.setTemporaryPools(null);
         if (engine != null) {
             engine.destroy();
         }
@@ -226,15 +231,19 @@ public class Jme4PBR implements App {
         if (instance != null) {
             instance.destroy();
         }
-        ResourceLifecycle.close();
+        ResourceLifecycle.close(); // forcibly destroy remaining resources
     }
 
     @Override
     public void handleAppError(AppRunner runner, Thread thread, Throwable error) {
+        // handle errors that reach the runner
         logger.log(Level.SEVERE, "Uncaught exception thrown in " + thread, error);
+        runner.stop(false);
     }
 
     private void gameUpdate(float tpf) {
+
+        // rotate each node around its RotationAxis, if present
         Scene s = viewport.getScene();
         Quaternion q = new Quaternion();
         for (int n : s.hierarchyOrdered()) {
@@ -243,11 +252,11 @@ public class Jme4PBR implements App {
                 s.rotate(n, q.fromAngleNormalAxis(FastMath.PI * 0.5f * tpf, axis));
             }
         }
-        // the point light circles in front of the spheres
+
+        // animate point light
         time += tpf;
         Vector3f position = new Vector3f(5f + 3.5f * FastMath.cos(time * 0.7f), 5f + 3.5f * FastMath.sin(time * 1.1f), -2.5f);
         pointLight.setPosition(position);
-        pointLightMarker.setTranslation(position);
     }
 
     /**
@@ -268,9 +277,11 @@ public class Jme4PBR implements App {
 
     private class Frame implements LogicalFrame {
 
+        // command buffer is reused by this frame
         private final CommandBuffer cmd = graphicsPool.allocate(CommandBuffer.Level.Primary);
         private final FrameBuffer fbo = new FrameBuffer(1);
 
+        // synchronization objects
         private final Fence frameInFlight = engine.createFence(true);
         private final Semaphore imageAcquired = engine.createSemaphore();
 
@@ -281,34 +292,62 @@ public class Jme4PBR implements App {
         @Override
         public void run(Engine engine, AppRunner runner) {
             if (!presenter.isAvailable()) {
-                return;
+                return; // cannot present: skip this update
             }
+
+            // block until GPU commands previously submitted by this frame have completed
             frameInFlight.block(TimeUnit.SECONDS.toMillis(5));
+
+            // acquire the next color image to render to
             Optional<PresentTarget> acquired = presenter.acquireNextImage(imageAcquired, TimeUnit.SECONDS.toMillis(2));
             if (acquired.isEmpty()) {
-                return;
+                return; // no image available: skip this update
             }
+
+            // reset fence
             frameInFlight.reset();
-            gameUpdate(runner.getTimer().getTimePerFrame());
+
+            // run game update callback
+            gameUpdate(runner.tpf());
+
+            // assign presentation color target to the framebuffer
             PresentTarget target = acquired.get();
             fbo.getColorTarget(0).setView(target.getView());
+
+            // ensure the depth target matches the color target's size
             updateDepthTarget();
+
+            // update viewport area size to the color target's size
             updateViewport();
-            GpuImage present = target.getView().getImage();
+
+            // start submitting commands to the GPU through cmd
             cmd.reset();
             cmd.beginRecording();
+
+            // make miscellaneous, isolation Command calls use cmd for submitting GPU commands
             try (Commands.Session s = Commands.start(cmd)) {
+
                 // the viewport begins and ends rendering to the frame buffer
                 viewport.setOutputFrameBuffer(fbo);
-                viewport.render(cmd, PBRTechnique.class);
-                present.transitionLayout(cmd, GpuImage.Layout.PresentSrc);
+
+                // render the viewport. PBR is preferred over unshaded.
+                viewport.render(cmd, PBRTechnique.class, UnshadedTechnique.class);
+
+                // transition the color target to be presented to the screen
+                target.getView().getImage().transitionLayout(cmd, GpuImage.Layout.PresentSrc);
+
+                // await the color target to be fully acquired before running commands
                 cmd.await(imageAcquired, PipelineStage.ColorAttachmentOutput);
-                // one semaphore per swapchain image: the presentation engine may still be
-                // waiting on a semaphore of an earlier frame using a different image
+
+                // signal that rendering is complete when commands finish
                 cmd.signal(target.getRenderCompleteSync());
             }
+
+            // end and submit cmd to the GPU for executing
             cmd.endRecording();
             cmd.submit(frameInFlight);
+
+            // present the color target to the screen (synchronized by target.getRenderCompleteSync())
             presenter.present(target);
         }
 
@@ -339,12 +378,15 @@ public class Jme4PBR implements App {
             ViewPortArea area = viewport.getArea();
             if (area.getWidth() != width || area.getHeight() != height) {
                 area.setSize(width, height);
-                cam.setPerspective(60f, (float)width / height, 0.1f, 100f);
+                cam.setAspectRatio(window.getAspectRatio());
             }
         }
 
     }
 
+    /**
+     * Scene property to store the rotation axis of nodes.
+     */
     private static class RotationAxis extends ObjectProperty<Vector3f> {
         public RotationAxis(Scene scene) {
             super(scene);
