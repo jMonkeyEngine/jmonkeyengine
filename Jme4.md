@@ -28,7 +28,7 @@ it names for details. `VulkanDesign.md` covers the OpenGL backend in depth.
 - [Post-processing, shadows and environment baking](#post-processing-shadows-and-environment-baking)
 - [Assets](#assets)
 - [Windows and input](#windows-and-input)
-- [What was removed](#what-was-removed)
+- [What was replaced](#what-was-replaced)
 
 ## Modules
 
@@ -364,7 +364,7 @@ the engine, instead of relying on the removed material system.
 **Why:** SDL3 handles windows and input consistently across platforms, and makes Vulkan surfaces and
 OpenGL contexts equally easy to create.
 
-## What was removed
+## What was replaced
 
 | jME 3                                              | jME 4                                              |
 |----------------------------------------------------|----------------------------------------------------|
