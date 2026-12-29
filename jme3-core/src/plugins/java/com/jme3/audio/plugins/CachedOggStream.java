@@ -76,6 +76,11 @@ public class CachedOggStream implements PhysicalOggStream {
         Logger.getLogger(CachedOggStream.class.getName()).log(Level.FINE, "Took {0} ms to load OGG", dt/1000000);
     }
 
+    /**
+     * Returns the last ogg page.
+     *
+     * @return last ogg page
+     */
     public OggPage getLastOggPage() {
         return lastPage;
     }

@@ -82,6 +82,9 @@ public class BillboardControl extends AbstractControl {
         AxialZ;
     }
 
+    /**
+     * Creates a billboard control.
+     */
     public BillboardControl() {
         this(Alignment.Screen);
     }

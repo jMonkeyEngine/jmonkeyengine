@@ -103,6 +103,9 @@ public class PBR extends InstancedShader {
      */
     public final Specialization<Bool> SPECULAR_AA = Global.specialization(True());
 
+    /**
+     * Creates a pbr.
+     */
     public PBR() {
         this("default");
     }

@@ -29,6 +29,9 @@ public abstract class FilterShader extends Shader {
     private final Sampler<Sampler2D> sceneTexture = Global.sampler(INPUT_SET, new Sampler2D());
     private final Sampler<Sampler2D> depthTexture = Global.sampler(INPUT_SET, new Sampler2D());
 
+    /**
+     * Creates a filter shader.
+     */
     public FilterShader() {}
 
     public FilterShader(String name) {

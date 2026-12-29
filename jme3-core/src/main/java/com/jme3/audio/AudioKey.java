@@ -81,6 +81,9 @@ public class AudioKey extends AssetKey<AudioData> {
         this.stream = false;
     }
 
+    /**
+     * Creates an audio key.
+     */
     public AudioKey() {
     }
 

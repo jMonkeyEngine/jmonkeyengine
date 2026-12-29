@@ -30,6 +30,11 @@ public enum DescriptorType {
         return interpreter.getDescriptorTypeEnum(this);
     }
 
+    /**
+     * Returns the dynamic offsets flag.
+     *
+     * @return dynamic offsets flag
+     */
     public boolean isDynamicOffsets() {
         return dynamicOffsets;
     }

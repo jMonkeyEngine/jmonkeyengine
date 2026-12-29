@@ -20,6 +20,9 @@ public class DepthTest {
     private CompareOp compareOp = CompareOp.LessOrEqual;
     private boolean biasEnabled = false;
 
+    /**
+     * Creates a depth test.
+     */
     public DepthTest() {}
 
     public DepthTest(boolean testEnabled, boolean writeEnabled, CompareOp compareOp, boolean biasEnabled) {
@@ -29,34 +32,74 @@ public class DepthTest {
         this.biasEnabled = biasEnabled;
     }
 
+    /**
+     * Sets the test enabled.
+     *
+     * @param testEnabled test enabled
+     */
     public void setTestEnabled(boolean testEnabled) {
         this.testEnabled = testEnabled;
     }
 
+    /**
+     * Sets the write enabled.
+     *
+     * @param writeEnabled write enabled
+     */
     public void setWriteEnabled(boolean writeEnabled) {
         this.writeEnabled = writeEnabled;
     }
 
+    /**
+     * Sets the compare op.
+     *
+     * @param compareOp compare op
+     */
     public void setCompareOp(CompareOp compareOp) {
         this.compareOp = compareOp;
     }
 
+    /**
+     * Sets the bias enabled.
+     *
+     * @param biasEnabled bias enabled
+     */
     public void setBiasEnabled(boolean biasEnabled) {
         this.biasEnabled = biasEnabled;
     }
 
+    /**
+     * Tests whether this is test enabled.
+     *
+     * @return true if test enabled
+     */
     public boolean isTestEnabled() {
         return testEnabled;
     }
 
+    /**
+     * Tests whether this is write enabled.
+     *
+     * @return true if write enabled
+     */
     public boolean isWriteEnabled() {
         return writeEnabled;
     }
 
+    /**
+     * Returns the compare op.
+     *
+     * @return compare op
+     */
     public CompareOp getCompareOp() {
         return compareOp;
     }
 
+    /**
+     * Tests whether this is bias enabled.
+     *
+     * @return true if bias enabled
+     */
     public boolean isBiasEnabled() {
         return biasEnabled;
     }

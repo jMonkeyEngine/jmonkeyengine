@@ -64,6 +64,9 @@ public class CameraControl implements Control {
     private ControlDirection controlDir = ControlDirection.SpatialToCamera;
     private final Transform parentWorld = new Transform();
 
+    /**
+     * Creates a camera control.
+     */
     public CameraControl() {
     }
 
@@ -83,18 +86,38 @@ public class CameraControl implements Control {
         this.controlDir = controlDir;
     }
 
+    /**
+     * Returns the camera.
+     *
+     * @return camera
+     */
     public Camera getCamera() {
         return camera;
     }
 
+    /**
+     * Sets the camera.
+     *
+     * @param camera camera
+     */
     public void setCamera(Camera camera) {
         this.camera = camera;
     }
 
+    /**
+     * Returns the control dir.
+     *
+     * @return control dir
+     */
     public ControlDirection getControlDir() {
         return controlDir;
     }
 
+    /**
+     * Sets the control dir.
+     *
+     * @param controlDir control dir
+     */
     public void setControlDir(ControlDirection controlDir) {
         this.controlDir = controlDir;
     }

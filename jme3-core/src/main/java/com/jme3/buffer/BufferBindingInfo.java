@@ -8,6 +8,9 @@ public class BufferBindingInfo {
     private GpuBuffer buffer;
     private int offset, limit;
 
+    /**
+     * Creates a buffer binding info.
+     */
     public BufferBindingInfo() {}
 
     /**
@@ -25,26 +28,56 @@ public class BufferBindingInfo {
         buffer = null;
     }
 
+    /**
+     * Returns the buffer.
+     *
+     * @return buffer
+     */
     public GpuBuffer getBuffer() {
         return buffer;
     }
 
+    /**
+     * Sets the buffer.
+     *
+     * @param buffer buffer
+     */
     public void setBuffer(GpuBuffer buffer) {
         this.buffer = buffer;
     }
 
+    /**
+     * Returns the offset.
+     *
+     * @return offset
+     */
     public int getOffset() {
         return offset;
     }
 
+    /**
+     * Sets the offset.
+     *
+     * @param offset offset
+     */
     public void setOffset(int offset) {
         this.offset = offset;
     }
 
+    /**
+     * Returns the limit.
+     *
+     * @return limit
+     */
     public int getLimit() {
         return limit;
     }
 
+    /**
+     * Sets the limit.
+     *
+     * @param limit limit
+     */
     public void setLimit(int limit) {
         this.limit = limit;
     }

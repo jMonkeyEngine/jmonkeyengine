@@ -136,42 +136,92 @@ public class BitmapCharacterSet implements Savable {
         getCharacterSet(0).put(index, ch);
     }
 
+    /**
+     * Returns the line height.
+     *
+     * @return line height
+     */
     public int getLineHeight() {
         return lineHeight;
     }
 
+    /**
+     * Sets the line height.
+     *
+     * @param lineHeight line height
+     */
     public void setLineHeight(int lineHeight) {
         this.lineHeight = lineHeight;
     }
 
+    /**
+     * Returns the base.
+     *
+     * @return base
+     */
     public int getBase() {
         return base;
     }
 
+    /**
+     * Sets the base.
+     *
+     * @param base base
+     */
     public void setBase(int base) {
         this.base = base;
     }
 
+    /**
+     * Returns the rendered size.
+     *
+     * @return rendered size
+     */
     public int getRenderedSize() {
         return renderedSize;
     }
 
+    /**
+     * Sets the rendered size.
+     *
+     * @param renderedSize rendered size
+     */
     public void setRenderedSize(int renderedSize) {
         this.renderedSize = renderedSize;
     }
 
+    /**
+     * Returns the width.
+     *
+     * @return width
+     */
     public int getWidth() {
         return width;
     }
 
+    /**
+     * Sets the width.
+     *
+     * @param width width
+     */
     public void setWidth(int width) {
         this.width = width;
     }
 
+    /**
+     * Returns the height.
+     *
+     * @return height
+     */
     public int getHeight() {
         return height;
     }
 
+    /**
+     * Sets the height.
+     *
+     * @param height height
+     */
     public void setHeight(int height) {
         this.height = height;
     }

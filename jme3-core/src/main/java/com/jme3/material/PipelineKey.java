@@ -245,74 +245,164 @@ public class PipelineKey {
         return hash;
     }
 
+    /**
+     * Returns the topology.
+     *
+     * @return topology
+     */
     public Topology getTopology() {
         return topology;
     }
 
+    /**
+     * Sets the topology.
+     *
+     * @param topology topology
+     */
     public void setTopology(Topology topology) {
         this.topology = topology;
     }
 
+    /**
+     * Returns the winding.
+     *
+     * @return winding
+     */
     public FaceWinding getWinding() {
         return winding;
     }
 
+    /**
+     * Sets the winding.
+     *
+     * @param winding winding
+     */
     public void setWinding(FaceWinding winding) {
         this.winding = winding;
     }
 
+    /**
+     * Returns the primitive restart flag.
+     *
+     * @return primitive restart flag
+     */
     public boolean isPrimitiveRestart() {
         return primitiveRestart;
     }
 
+    /**
+     * Sets the primitive restart.
+     *
+     * @param primitiveRestart primitive restart
+     */
     public void setPrimitiveRestart(boolean primitiveRestart) {
         this.primitiveRestart = primitiveRestart;
     }
 
+    /**
+     * Returns the polygon mode.
+     *
+     * @return polygon mode
+     */
     public PolygonMode getPolygonMode() {
         return polygonMode;
     }
 
+    /**
+     * Sets the polygon mode.
+     *
+     * @param polygonMode polygon mode
+     */
     public void setPolygonMode(PolygonMode polygonMode) {
         this.polygonMode = polygonMode;
     }
 
+    /**
+     * Returns the cull mode.
+     *
+     * @return cull mode
+     */
     public CullMode getCullMode() {
         return cullMode;
     }
 
+    /**
+     * Sets the cull mode.
+     *
+     * @param cullMode cull mode
+     */
     public void setCullMode(CullMode cullMode) {
         this.cullMode = cullMode;
     }
 
+    /**
+     * Returns the depth test.
+     *
+     * @return depth test
+     */
     public DepthTest getDepthTest() {
         return depthTest;
     }
 
+    /**
+     * Sets the depth test.
+     *
+     * @param depthTest depth test
+     */
     public void setDepthTest(DepthTest depthTest) {
         this.depthTest = depthTest;
     }
 
+    /**
+     * Returns the color write mask.
+     *
+     * @return color write mask
+     */
     public Flag<ColorComponent> getColorWriteMask() {
         return colorWriteMask;
     }
 
+    /**
+     * Sets the color write mask.
+     *
+     * @param colorWriteMask color write mask
+     */
     public void setColorWriteMask(Flag<ColorComponent> colorWriteMask) {
         this.colorWriteMask = colorWriteMask;
     }
 
+    /**
+     * Returns the blend.
+     *
+     * @return blend
+     */
     public ColorBlendAttachment getBlend() {
         return blend;
     }
 
+    /**
+     * Sets the blend.
+     *
+     * @param blend blend
+     */
     public void setBlend(ColorBlendAttachment blend) {
         this.blend = blend;
     }
 
+    /**
+     * Returns the stencil.
+     *
+     * @return stencil
+     */
     public StencilTest getStencil() {
         return stencil;
     }
 
+    /**
+     * Sets the stencil.
+     *
+     * @param stencil stencil
+     */
     public void setStencil(StencilTest stencil) {
         this.stencil = stencil;
     }
@@ -367,10 +457,20 @@ public class PipelineKey {
         this.specialization = Objects.requireNonNull(specialization, "Use SpecializationConstants.empty() instead of null.");
     }
 
+    /**
+     * Returns the depth clamp flag.
+     *
+     * @return depth clamp flag
+     */
     public boolean isDepthClamp() {
         return depthClamp;
     }
 
+    /**
+     * Sets the depth clamp.
+     *
+     * @param depthClamp depth clamp
+     */
     public void setDepthClamp(boolean depthClamp) {
         this.depthClamp = depthClamp;
     }
@@ -383,14 +483,29 @@ public class PipelineKey {
         return depthBoundsTest;
     }
 
+    /**
+     * Sets the depth bounds test.
+     *
+     * @param depthBoundsTest depth bounds test
+     */
     public void setDepthBoundsTest(boolean depthBoundsTest) {
         this.depthBoundsTest = depthBoundsTest;
     }
 
+    /**
+     * Returns the rasterizer discard flag.
+     *
+     * @return rasterizer discard flag
+     */
     public boolean isRasterizerDiscard() {
         return rasterizerDiscard;
     }
 
+    /**
+     * Sets the rasterizer discard.
+     *
+     * @param rasterizerDiscard rasterizer discard
+     */
     public void setRasterizerDiscard(boolean rasterizerDiscard) {
         this.rasterizerDiscard = rasterizerDiscard;
     }
@@ -402,6 +517,11 @@ public class PipelineKey {
         return logicOp;
     }
 
+    /**
+     * Sets the logic op.
+     *
+     * @param logicOp logic op
+     */
     public void setLogicOp(LogicOp logicOp) {
         this.logicOp = logicOp;
     }
@@ -445,6 +565,11 @@ public class PipelineKey {
         return depthFormat;
     }
 
+    /**
+     * Sets the depth format.
+     *
+     * @param depthFormat depth format
+     */
     public void setDepthFormat(Format depthFormat) {
         this.depthFormat = depthFormat;
     }
@@ -456,6 +581,11 @@ public class PipelineKey {
         return stencilFormat;
     }
 
+    /**
+     * Sets the stencil format.
+     *
+     * @param stencilFormat stencil format
+     */
     public void setStencilFormat(Format stencilFormat) {
         this.stencilFormat = stencilFormat;
     }

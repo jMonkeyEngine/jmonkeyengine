@@ -39,6 +39,12 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
      */
     public Vector2i() {}
 
+    /**
+     * Creates a vector2 i.
+     *
+     * @param x x component
+     * @param y y component
+     */
     public Vector2i(int x, int y) {
         this.x = x;
         this.y = y;
@@ -267,19 +273,41 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
         return store;
     }
 
+    /**
+     * Returns {@code x}.
+     *
+     * @return x
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Sets {@code x}.
+     *
+     * @param x new value
+     * @return this
+     */
     public Vector2i setX(int x) {
         this.x = x;
         return this;
     }
 
+    /**
+     * Returns {@code y}.
+     *
+     * @return y
+     */
     public int getY() {
         return y;
     }
 
+    /**
+     * Sets {@code y}.
+     *
+     * @param y new value
+     * @return this
+     */
     public Vector2i setY(int y) {
         this.y = y;
         return this;

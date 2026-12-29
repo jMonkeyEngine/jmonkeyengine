@@ -16,6 +16,11 @@ public enum IndexType {
         return interpreter.getIndexTypeEnum(this);
     }
 
+    /**
+     * Returns the bytes.
+     *
+     * @return bytes
+     */
     public int getBytes() {
         return bytes;
     }

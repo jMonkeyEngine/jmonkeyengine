@@ -48,6 +48,9 @@ public class ModelKey extends AssetKey<Scene> {
         super(name);
     }
 
+    /**
+     * Creates a model key.
+     */
     public ModelKey() {
         super();
     }

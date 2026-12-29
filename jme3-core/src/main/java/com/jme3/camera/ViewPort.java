@@ -257,6 +257,11 @@ public class ViewPort {
         return area;
     }
 
+    /**
+     * Returns the scissor.
+     *
+     * @return scissor
+     */
     public Vector4i getScissor() {
         return scissor;
     }

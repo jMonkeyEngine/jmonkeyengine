@@ -55,6 +55,9 @@ public class TextureKey extends AssetKey<Texture> {
         this.flipY = true;
     }
 
+    /**
+     * Creates a texture key.
+     */
     public TextureKey() {
     }
 
@@ -63,18 +66,38 @@ public class TextureKey extends AssetKey<Texture> {
         return getPath() + (flipY ? " (Flipped)" : "") + (generateMips ? " (Mipmapped)" : "");
     }
 
+    /**
+     * Returns the flip y flag.
+     *
+     * @return flip y flag
+     */
     public boolean isFlipY() {
         return flipY;
     }
 
+    /**
+     * Sets the flip y.
+     *
+     * @param flipY flip y
+     */
     public void setFlipY(boolean flipY) {
         this.flipY = flipY;
     }
 
+    /**
+     * Returns the anisotropy.
+     *
+     * @return anisotropy
+     */
     public int getAnisotropy() {
         return anisotropy;
     }
 
+    /**
+     * Sets the anisotropy.
+     *
+     * @param anisotropy anisotropy
+     */
     public void setAnisotropy(int anisotropy) {
         this.anisotropy = anisotropy;
     }

@@ -83,6 +83,11 @@ public enum Format {
             this.normalized = normalized;
         }
 
+        /**
+         * Tests whether this is normalized.
+         *
+         * @return true if normalized
+         */
         public boolean isNormalized() {
             return normalized;
         }
@@ -105,18 +110,38 @@ public enum Format {
             this.imageAspect = imageAspect;
         }
 
+        /**
+         * Returns the color flag.
+         *
+         * @return color flag
+         */
         public boolean isColor() {
             return color;
         }
 
+        /**
+         * Returns the depth flag.
+         *
+         * @return depth flag
+         */
         public boolean isDepth() {
             return depth;
         }
 
+        /**
+         * Returns the stencil flag.
+         *
+         * @return stencil flag
+         */
         public boolean isStencil() {
             return stencil;
         }
 
+        /**
+         * Returns the image aspect.
+         *
+         * @return image aspect
+         */
         public Flag<GpuImage.Aspect> getImageAspect() {
             return imageAspect;
         }
@@ -180,18 +205,38 @@ public enum Format {
         return compressed;
     }
 
+    /**
+     * Returns the components.
+     *
+     * @return components
+     */
     public int getComponents() {
         return components;
     }
 
+    /**
+     * Returns the space.
+     *
+     * @return space
+     */
     public Space getSpace() {
         return space;
     }
 
+    /**
+     * Returns the aspects.
+     *
+     * @return aspects
+     */
     public Aspects getAspects() {
         return aspects;
     }
 
+    /**
+     * Returns the OpenGL component.
+     *
+     * @return OpenGL component
+     */
     public int getGlComponent() {
         return glComponent;
     }

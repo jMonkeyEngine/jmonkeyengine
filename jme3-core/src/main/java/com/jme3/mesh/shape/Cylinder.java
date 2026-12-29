@@ -186,6 +186,11 @@ public class Cylinder extends BasicMesh {
         return radius;
     }
 
+    /**
+     * Returns the radius2.
+     *
+     * @return radius2
+     */
     public float getRadius2() {
         return radius2;
     }

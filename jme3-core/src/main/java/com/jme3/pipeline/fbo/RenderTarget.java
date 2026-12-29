@@ -40,10 +40,20 @@ public class RenderTarget {
         view.getImage().transitionLayout(cmd, layout);
     }
 
+    /**
+     * Sets the view.
+     *
+     * @param view view
+     */
     public void setView(ImageView view) {
         this.view = view;
     }
 
+    /**
+     * Returns the view.
+     *
+     * @return view
+     */
     public ImageView getView() {
         return view;
     }
@@ -52,14 +62,29 @@ public class RenderTarget {
         return view.getImage().getFormat();
     }
 
+    /**
+     * Sets the layout.
+     *
+     * @param layout layout
+     */
     public void setLayout(GpuImage.Layout layout) {
         this.layout = layout;
     }
 
+    /**
+     * Sets the clear depth.
+     *
+     * @param clearDepth clear depth
+     */
     public void setClearDepth(float clearDepth) {
         this.clearDepth = clearDepth;
     }
 
+    /**
+     * Sets the clear stencil.
+     *
+     * @param clearStencil clear stencil
+     */
     public void setClearStencil(int clearStencil) {
         this.clearStencil = clearStencil;
     }
@@ -72,26 +97,56 @@ public class RenderTarget {
         return view.getImage().getRoles();
     }
 
+    /**
+     * Returns the aspects.
+     *
+     * @return aspects
+     */
     public Flag<GpuImage.Aspect> getAspects() {
         return aspects;
     }
 
+    /**
+     * Returns the layout.
+     *
+     * @return layout
+     */
     public GpuImage.Layout getLayout() {
         return layout;
     }
 
+    /**
+     * Returns the color blend.
+     *
+     * @return color blend
+     */
     public ColorBlendAttachment getColorBlend() {
         return colorBlend;
     }
 
+    /**
+     * Returns the clear color.
+     *
+     * @return clear color
+     */
     public ColorRGBA getClearColor() {
         return clearColor;
     }
 
+    /**
+     * Returns the clear depth.
+     *
+     * @return clear depth
+     */
     public float getClearDepth() {
         return clearDepth;
     }
 
+    /**
+     * Returns the clear stencil.
+     *
+     * @return clear stencil
+     */
     public int getClearStencil() {
         return clearStencil;
     }

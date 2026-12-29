@@ -85,6 +85,11 @@ public class FlyCamAppState implements App {
         register();
     }
 
+    /**
+     * Returns the camera.
+     *
+     * @return camera
+     */
     public FlyByCamera getCamera() {
         return flyCam;
     }

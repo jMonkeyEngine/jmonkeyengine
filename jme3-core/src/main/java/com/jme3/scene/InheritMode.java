@@ -51,6 +51,11 @@ public enum InheritMode {
         return mode == PUSH;
     }
 
+    /**
+     * Returns the ignore parent flag.
+     *
+     * @return ignore parent flag
+     */
     public boolean isIgnoreParent() {
         return ignoreParent;
     }

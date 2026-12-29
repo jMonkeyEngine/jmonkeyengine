@@ -51,6 +51,9 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
     private final float loadFactor;
     private int size, mask, capacity, threshold;
 
+    /**
+     * Creates an int map.
+     */
     public IntMap() {
         this(16, 0.75f);
     }
@@ -311,10 +314,20 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
             next = n;
         }
 
+        /**
+         * Returns the key.
+         *
+         * @return key
+         */
         public int getKey(){
             return key;
         }
 
+        /**
+         * Returns the value.
+         *
+         * @return value
+         */
         public T getValue(){
             return value;
         }

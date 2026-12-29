@@ -40,6 +40,11 @@ public class TrianglesPerPixelSelector implements LodSelector {
         return levels - 1;
     }
 
+    /**
+     * Returns the triangles per pixel.
+     *
+     * @return triangles per pixel
+     */
     public float getTrianglesPerPixel() {
         return trianglesPerPixel;
     }

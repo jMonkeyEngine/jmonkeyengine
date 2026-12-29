@@ -142,10 +142,20 @@ public class DescriptorSetCache <K> {
         return entries.containsKey(key);
     }
 
+    /**
+     * Returns the layout.
+     *
+     * @return layout
+     */
     public DescriptorSetLayout getLayout() {
         return layout;
     }
 
+    /**
+     * Returns the pool.
+     *
+     * @return pool
+     */
     public DescriptorPool getPool() {
         return pool;
     }

@@ -67,10 +67,20 @@ public abstract class AbstractJoystick implements Joystick {
         this.name = name;
     }
 
+    /**
+     * Returns the input manager.
+     *
+     * @return input manager
+     */
     protected InputManager getInputManager() {
         return inputManager;
     }
 
+    /**
+     * Returns the joy input.
+     *
+     * @return joy input
+     */
     protected JoyInput getJoyInput() {
         return joyInput;
     }

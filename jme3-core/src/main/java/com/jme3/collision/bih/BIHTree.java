@@ -134,6 +134,9 @@ public class BIHTree implements CollisionData {
         this(mesh, MAX_TRIS_PER_NODE);
     }
 
+    /**
+     * Creates a bih tree.
+     */
     public BIHTree() {
     }
 

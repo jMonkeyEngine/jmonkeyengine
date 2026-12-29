@@ -43,6 +43,13 @@ public final class Vector3i implements Savable, Cloneable, java.io.Serializable 
      */
     public Vector3i() {}
 
+    /**
+     * Creates a vector3 i.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     */
     public Vector3i(int x, int y, int z) {
         this.x = x;
         this.y = y;
@@ -259,28 +266,61 @@ public final class Vector3i implements Savable, Cloneable, java.io.Serializable 
         return store;
     }
 
+    /**
+     * Returns {@code x}.
+     *
+     * @return x
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Sets {@code x}.
+     *
+     * @param x new value
+     * @return this
+     */
     public Vector3i setX(int x) {
         this.x = x;
         return this;
     }
 
+    /**
+     * Returns {@code y}.
+     *
+     * @return y
+     */
     public int getY() {
         return y;
     }
 
+    /**
+     * Sets {@code y}.
+     *
+     * @param y new value
+     * @return this
+     */
     public Vector3i setY(int y) {
         this.y = y;
         return this;
     }
 
+    /**
+     * Returns {@code z}.
+     *
+     * @return z
+     */
     public int getZ() {
         return z;
     }
 
+    /**
+     * Sets {@code z}.
+     *
+     * @param z new value
+     * @return this
+     */
     public Vector3i setZ(int z) {
         this.z = z;
         return this;

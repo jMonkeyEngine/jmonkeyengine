@@ -189,6 +189,11 @@ public class VertexAttr <F extends StructField> implements StructField {
         return name;
     }
 
+    /**
+     * Returns the formats.
+     *
+     * @return formats
+     */
     public Format[] getFormats() {
         return formats;
     }

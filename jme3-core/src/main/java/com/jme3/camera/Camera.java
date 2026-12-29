@@ -90,10 +90,20 @@ public interface Camera {
             this.outside = outside;
         }
 
+        /**
+         * Returns the inside flag.
+         *
+         * @return inside flag
+         */
         public boolean isInside() {
             return inside;
         }
 
+        /**
+         * Returns the outside flag.
+         *
+         * @return outside flag
+         */
         public boolean isOutside() {
             return outside;
         }

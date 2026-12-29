@@ -52,6 +52,11 @@ public class FrameBuffer {
         this.depthStencilTarget = depthStencilTarget;
     }
 
+    /**
+     * Returns the color targets.
+     *
+     * @return color targets
+     */
     public RenderTarget[] getColorTargets() {
         return colorTargets;
     }
@@ -60,6 +65,11 @@ public class FrameBuffer {
         return colorTargets[i];
     }
 
+    /**
+     * Returns the depth stencil target.
+     *
+     * @return depth stencil target
+     */
     public RenderTarget getDepthStencilTarget() {
         return depthStencilTarget;
     }

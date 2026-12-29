@@ -117,10 +117,20 @@ public class BlendAction extends BlendableAction {
 
     }
 
+    /**
+     * Returns the actions.
+     *
+     * @return actions
+     */
     protected Action[] getActions() {
         return actions;
     }
 
+    /**
+     * Returns the blend space.
+     *
+     * @return blend space
+     */
     public BlendSpace getBlendSpace() {
         return blendSpace;
     }
@@ -177,10 +187,20 @@ public class BlendAction extends BlendableAction {
         setSpeedFactors(factors);
     }
 
+    /**
+     * Sets the first active index.
+     *
+     * @param index first active index
+     */
     protected void setFirstActiveIndex(int index) {
         this.firstActiveIndex = index;
     }
 
+    /**
+     * Sets the second active index.
+     *
+     * @param index second active index
+     */
     protected void setSecondActiveIndex(int index) {
         this.secondActiveIndex = index;
     }

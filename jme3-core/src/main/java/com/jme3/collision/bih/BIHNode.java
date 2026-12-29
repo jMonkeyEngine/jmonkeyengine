@@ -76,37 +76,80 @@ public final class BIHNode implements Savable {
         this.axis = axis;
     }
 
+    /**
+     * Creates a bih node.
+     */
     public BIHNode() {
     }
 
+    /**
+     * Returns the left child.
+     *
+     * @return left child
+     */
     public BIHNode getLeftChild() {
         return left;
     }
 
+    /**
+     * Sets the left child.
+     *
+     * @param left left child
+     */
     public void setLeftChild(BIHNode left) {
         this.left = left;
     }
 
+    /**
+     * Returns the left plane.
+     *
+     * @return left plane
+     */
     public float getLeftPlane() {
         return leftPlane;
     }
 
+    /**
+     * Sets the left plane.
+     *
+     * @param leftPlane left plane
+     */
     public void setLeftPlane(float leftPlane) {
         this.leftPlane = leftPlane;
     }
 
+    /**
+     * Returns the right child.
+     *
+     * @return right child
+     */
     public BIHNode getRightChild() {
         return right;
     }
 
+    /**
+     * Sets the right child.
+     *
+     * @param right right child
+     */
     public void setRightChild(BIHNode right) {
         this.right = right;
     }
 
+    /**
+     * Returns the right plane.
+     *
+     * @return right plane
+     */
     public float getRightPlane() {
         return rightPlane;
     }
 
+    /**
+     * Sets the right plane.
+     *
+     * @param rightPlane right plane
+     */
     public void setRightPlane(float rightPlane) {
         this.rightPlane = rightPlane;
     }

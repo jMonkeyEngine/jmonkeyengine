@@ -151,6 +151,11 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
         initialUpVec.set(upVec);
     }
 
+    /**
+     * Sets the motion allowed listener.
+     *
+     * @param listener motion allowed listener
+     */
     public void setMotionAllowedListener(MotionAllowedListener listener) {
         this.motionAllowed = listener;
     }

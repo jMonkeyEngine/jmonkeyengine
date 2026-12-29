@@ -58,6 +58,11 @@ public class MouseButtonTrigger implements Trigger {
         this.mouseButton = mouseButton;
     }
 
+    /**
+     * Returns the mouse button.
+     *
+     * @return mouse button
+     */
     public int getMouseButton() {
         return mouseButton;
     }

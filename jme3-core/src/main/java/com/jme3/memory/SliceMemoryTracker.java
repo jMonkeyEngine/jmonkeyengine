@@ -13,14 +13,29 @@ public class SliceMemoryTracker implements MemoryTracker {
         this.size = size;
     }
 
+    /**
+     * Returns the parent tracker.
+     *
+     * @return parent tracker
+     */
     public MemoryTracker getParentTracker() {
         return tracker;
     }
 
+    /**
+     * Returns the offset.
+     *
+     * @return offset
+     */
     public int getOffset() {
         return offset;
     }
 
+    /**
+     * Returns the size.
+     *
+     * @return size
+     */
     public int getSize() {
         return size;
     }

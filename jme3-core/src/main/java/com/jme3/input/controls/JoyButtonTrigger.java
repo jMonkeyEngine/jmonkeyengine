@@ -53,10 +53,20 @@ public class JoyButtonTrigger implements Trigger {
         return (2048 * joyId) | 1536 | (joyButton & 0xff);
     }
 
+    /**
+     * Returns the axis ID.
+     *
+     * @return axis ID
+     */
     public int getAxisId() {
         return buttonId;
     }
 
+    /**
+     * Returns the joy ID.
+     *
+     * @return joy ID
+     */
     public int getJoyId() {
         return joyId;
     }

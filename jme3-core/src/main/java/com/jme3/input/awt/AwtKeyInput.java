@@ -59,6 +59,9 @@ public class AwtKeyInput implements KeyInput, KeyListener {
     private Component component;
     private final BitSet keyStateSet = new BitSet(0xFF);
     
+    /**
+     * Creates an awt key input.
+     */
     public AwtKeyInput(){
     }
 

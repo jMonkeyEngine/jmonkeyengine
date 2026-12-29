@@ -165,6 +165,9 @@ public class Scene implements Collidable, Iterable<Integer> {
     private final BitSet usedOrderSlots = new BitSet();
     private final BitSet usedNodeSlots = new BitSet();
 
+    /**
+     * Creates a scene.
+     */
     public Scene() {
         this(512, 256, 64);
     }
@@ -1489,6 +1492,9 @@ public class Scene implements Collidable, Iterable<Integer> {
 
         private final BitSet members = new BitSet();
 
+        /**
+         * Creates a group.
+         */
         protected Group() {}
 
         @Override
@@ -1948,6 +1954,11 @@ public class Scene implements Collidable, Iterable<Integer> {
             Scene.this.destroyTree(current);
         }
 
+        /**
+         * Returns the depth.
+         *
+         * @return depth
+         */
         public int getDepth() {
             return currentDepth;
         }

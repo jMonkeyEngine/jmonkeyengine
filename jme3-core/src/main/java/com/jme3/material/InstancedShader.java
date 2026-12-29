@@ -170,10 +170,20 @@ public abstract class InstancedShader extends Shader {
         return ShaderStructs.newInstance(getPushConstants().getValue());
     }
 
+    /**
+     * Returns the world matrices.
+     *
+     * @return world matrices
+     */
     public Storage<WorldMatrixBlock> getWorldMatrices() {
         return worldMatrices;
     }
 
+    /**
+     * Returns the instance indices.
+     *
+     * @return instance indices
+     */
     public Storage<InstanceIndexBlock> getInstanceIndices() {
         return instanceIndices;
     }
@@ -187,6 +197,11 @@ public abstract class InstancedShader extends Shader {
      */
     public abstract Storage<?> getMaterials();
 
+    /**
+     * Returns the bone matrices.
+     *
+     * @return bone matrices
+     */
     public Storage<BoneMatrixBlock> getBoneMatrices() {
         return boneMatrices;
     }

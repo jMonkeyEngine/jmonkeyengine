@@ -62,6 +62,9 @@ public class MorphTarget {
      */
     private String name;
 
+    /**
+     * Creates a morph target.
+     */
     public MorphTarget() {
     }
 

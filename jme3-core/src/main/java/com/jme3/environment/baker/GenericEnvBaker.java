@@ -199,6 +199,11 @@ public abstract class GenericEnvBaker implements EnvBaker {
         }
     }
 
+    /**
+     * Returns the background color.
+     *
+     * @return background color
+     */
     public ColorRGBA getBackgroundColor() {
         return backgroundColor;
     }

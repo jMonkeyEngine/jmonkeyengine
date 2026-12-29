@@ -21,6 +21,11 @@ public class BufferImageCopy {
         return this;
     }
 
+    /**
+     * Returns the regions.
+     *
+     * @return regions
+     */
     public Collection<Region> getRegions() {
         return regions;
     }
@@ -44,34 +49,74 @@ public class BufferImageCopy {
             this.aspects = aspects;
         }
 
+        /**
+         * Returns the buffer offset.
+         *
+         * @return buffer offset
+         */
         public int getBufferOffset() {
             return bufferOffset;
         }
 
+        /**
+         * Returns the buffer texels.
+         *
+         * @return buffer texels
+         */
         public IntVector getBufferTexels() {
             return bufferTexels;
         }
 
+        /**
+         * Returns the image offset.
+         *
+         * @return image offset
+         */
         public IntVector getImageOffset() {
             return imageOffset;
         }
 
+        /**
+         * Returns the image size.
+         *
+         * @return image size
+         */
         public IntVector getImageSize() {
             return imageSize;
         }
 
+        /**
+         * Returns the image mip level.
+         *
+         * @return image mip level
+         */
         public int getImageMipLevel() {
             return imageMipLevel;
         }
 
+        /**
+         * Returns the image base layer.
+         *
+         * @return image base layer
+         */
         public int getImageBaseLayer() {
             return imageBaseLayer;
         }
 
+        /**
+         * Returns the image layer count.
+         *
+         * @return image layer count
+         */
         public int getImageLayerCount() {
             return imageLayerCount;
         }
 
+        /**
+         * Returns the aspects.
+         *
+         * @return aspects
+         */
         public Flag<GpuImage.Aspect> getAspects() {
             return aspects;
         }

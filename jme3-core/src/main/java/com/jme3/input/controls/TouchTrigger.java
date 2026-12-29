@@ -67,6 +67,11 @@ public class TouchTrigger implements Trigger {
         return touchHash(keyCode);
     }
     
+    /**
+     * Returns the key code.
+     *
+     * @return key code
+     */
     public int getKeyCode(){
         return keyCode;
     }

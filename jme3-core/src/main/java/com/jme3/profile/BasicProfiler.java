@@ -124,6 +124,11 @@ public class BasicProfiler {
         }
     }
 
+    /**
+     * Returns the frame count.
+     *
+     * @return frame count
+     */
     public int getFrameCount() {
         return size;
     }
@@ -138,6 +143,11 @@ public class BasicProfiler {
         this.updateInterval = nanos;
     }
 
+    /**
+     * Returns the update interval.
+     *
+     * @return update interval
+     */
     public long getUpdateInterval() {
         return updateInterval;
     }

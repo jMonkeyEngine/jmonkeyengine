@@ -157,14 +157,29 @@ public class RenderKey implements SpecializationTarget {
         return pipeline;
     }
 
+    /**
+     * Returns the shader.
+     *
+     * @return shader
+     */
     public Shader getShader() {
         return shader;
     }
 
+    /**
+     * Returns the mesh.
+     *
+     * @return mesh
+     */
     public Mesh getMesh() {
         return mesh;
     }
 
+    /**
+     * Returns the LOD.
+     *
+     * @return LOD
+     */
     public int getLod() {
         return lod;
     }

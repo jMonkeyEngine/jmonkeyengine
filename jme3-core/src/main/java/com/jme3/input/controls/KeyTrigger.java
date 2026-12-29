@@ -56,6 +56,11 @@ public class KeyTrigger implements Trigger {
         return "KeyCode " + keyCode;
     }
 
+    /**
+     * Returns the key code.
+     *
+     * @return key code
+     */
     public int getKeyCode(){
         return keyCode;
     }

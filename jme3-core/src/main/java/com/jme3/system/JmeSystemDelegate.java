@@ -141,18 +141,38 @@ public abstract class JmeSystemDelegate implements HapticDevice {
         return false;
     }
 
+    /**
+     * Sets the low permissions.
+     *
+     * @param lowPerm low permissions
+     */
     public void setLowPermissions(boolean lowPerm) {
         lowPermissions = lowPerm;
     }
 
+    /**
+     * Returns the low permissions flag.
+     *
+     * @return low permissions flag
+     */
     public boolean isLowPermissions() {
         return lowPermissions;
     }
 
+    /**
+     * Sets the soft text dialog input.
+     *
+     * @param input soft text dialog input
+     */
     public void setSoftTextDialogInput(SoftTextDialogInput input) {
         softTextDialogInput = input;
     }
     
+    /**
+     * Returns the soft text dialog input.
+     *
+     * @return soft text dialog input
+     */
     public SoftTextDialogInput getSoftTextDialogInput() {
         return softTextDialogInput;
     }

@@ -53,14 +53,29 @@ public class Statement {
         contents.add(index, statement);
     }
 
+    /**
+     * Returns the line number.
+     *
+     * @return line number
+     */
     public int getLineNumber() {
         return lineNumber;
     }
 
+    /**
+     * Returns the line.
+     *
+     * @return line
+     */
     public String getLine() {
         return line;
     }
 
+    /**
+     * Returns the contents.
+     *
+     * @return contents
+     */
     public List<Statement> getContents() {
         return contents;
     }

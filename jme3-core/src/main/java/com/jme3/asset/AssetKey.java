@@ -50,6 +50,9 @@ public class AssetKey<T> implements Savable, Cloneable {
     private transient String folder;
     private transient String extension;
 
+    /**
+     * Creates an asset key.
+     */
     protected AssetKey() {}
 
     public AssetKey(String path) {

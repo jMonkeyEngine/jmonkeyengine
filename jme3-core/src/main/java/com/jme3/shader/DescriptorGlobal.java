@@ -89,10 +89,23 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
         this.requestedBinding = binding;
     }
 
+    /**
+     * Kotlin and Groovy operator; same as {@link #set}.
+     *
+     * @param descriptor operand
+     * @param resource operand
+     */
     public void set(int descriptor, Object resource) {
         set(descriptor, 0, resource);
     }
 
+    /**
+     * Kotlin and Groovy operator; same as {@link #getShader}.
+     *
+     * @param descriptor operand
+     * @param key operand
+     * @param resource operand
+     */
     public void set(int descriptor, Object key, Object resource) {
         getShader().setDescriptorResource(this, descriptor, key, resource);
     }
@@ -115,22 +128,51 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
         return true;
     }
 
+    /**
+     * Tests whether this global is registered with a shader that uses it.
+     *
+     * @return true if used
+     */
     public boolean isUsed() {
         return isRegistered() && getBinding() >= 0;
     }
 
+    /**
+     * Kotlin and Groovy operator; same as {@link #set}.
+     *
+     * @param key operand
+     * @param resource operand
+     */
     public void set(Object key, Object resource) {
         set(0, key, resource);
     }
 
+    /**
+     * Kotlin and Groovy operator; same as {@link #set}.
+     *
+     * @param resource operand
+     */
     public void set(Object resource) {
         set(0, 0, resource);
     }
 
+    /**
+     * Same as {@link #set}.
+     *
+     * @param descriptor operand
+     * @param node operand
+     * @param property operand
+     */
     public void setFrom(int descriptor, int node, Property<?> property) {
         set(descriptor, node, property.get(node));
     }
 
+    /**
+     * Same as {@link #set}.
+     *
+     * @param node operand
+     * @param property operand
+     */
     public void setFrom(int node, Property<?> property) {
         set(0, node, property.get(node));
     }
@@ -194,11 +236,18 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
         throw new UnsupportedOperationException("No binding logic for descriptor type " + type + ".");
     }
 
+    /**
+     * Returns the type.
+     *
+     * @return type
+     */
     public DescriptorType getType() {
         return type;
     }
 
     /**
+     * Tests whether descriptors are bound with dynamic offsets.
+     *
      * @return true if this global's descriptors are bound with dynamic offsets
      * @see #makeDynamic()
      */
@@ -206,11 +255,18 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
         return type.isDynamicOffsets();
     }
 
+    /**
+     * Returns the descriptor count.
+     *
+     * @return descriptor count
+     */
     public int getDescriptorCount() {
         return descriptorCount;
     }
 
     /**
+     * Returns the descriptor set number.
+     *
      * @return descriptor set this global is bound in
      */
     public int getSet() {
@@ -218,6 +274,8 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
     }
 
     /**
+     * Returns the binding in the shader this global is registered with.
+     *
      * @return binding this global occupies within its descriptor set in the shader it is
      *         registered with, or -1 if that shader does not use it
      * @throws IllegalStateException if this global is not registered with a shader
@@ -228,6 +286,8 @@ public abstract class DescriptorGlobal <T> extends BlockGlobal<DescriptorId, T> 
     }
 
     /**
+     * Returns the binding requested at creation.
+     *
      * @return binding chosen for this global, or {@link #AUTO_BINDING} if the shader assigns one
      */
     public int getRequestedBinding() {

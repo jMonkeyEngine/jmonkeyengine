@@ -60,10 +60,20 @@ public class MouseAxisTrigger implements Trigger {
         this.negative = negative;
     }
 
+    /**
+     * Returns the mouse axis.
+     *
+     * @return mouse axis
+     */
     public int getMouseAxis(){
         return mouseAxis;
     }
 
+    /**
+     * Tests whether this is negative.
+     *
+     * @return true if negative
+     */
     public boolean isNegative() {
         return negative;
     }

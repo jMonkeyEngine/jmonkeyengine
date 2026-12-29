@@ -47,6 +47,14 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
      */
     public Vector4i() {}
 
+    /**
+     * Creates a vector4 i.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     * @param w w component
+     */
     public Vector4i(int x, int y, int z, int w) {
         this.x = x;
         this.y = y;
@@ -250,37 +258,81 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
         return store;
     }
 
+    /**
+     * Returns {@code x}.
+     *
+     * @return x
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Sets {@code x}.
+     *
+     * @param x new value
+     * @return this
+     */
     public Vector4i setX(int x) {
         this.x = x;
         return this;
     }
 
+    /**
+     * Returns {@code y}.
+     *
+     * @return y
+     */
     public int getY() {
         return y;
     }
 
+    /**
+     * Sets {@code y}.
+     *
+     * @param y new value
+     * @return this
+     */
     public Vector4i setY(int y) {
         this.y = y;
         return this;
     }
 
+    /**
+     * Returns {@code z}.
+     *
+     * @return z
+     */
     public int getZ() {
         return z;
     }
 
+    /**
+     * Sets {@code z}.
+     *
+     * @param z new value
+     * @return this
+     */
     public Vector4i setZ(int z) {
         this.z = z;
         return this;
     }
 
+    /**
+     * Returns {@code w}.
+     *
+     * @return w
+     */
     public int getW() {
         return w;
     }
 
+    /**
+     * Sets {@code w}.
+     *
+     * @param w new value
+     * @return this
+     */
     public Vector4i setW(int w) {
         this.w = w;
         return this;

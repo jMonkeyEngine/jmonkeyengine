@@ -128,6 +128,11 @@ public class VirtualJoystick extends AbstractJoystick {
         }
     }
 
+    /**
+     * Returns the theme.
+     *
+     * @return theme
+     */
     public VirtualJoystickTheme getTheme() {
         return theme;
     }
@@ -137,6 +142,11 @@ public class VirtualJoystick extends AbstractJoystick {
         this.theme.markUpdateNeeded();
     }
 
+    /**
+     * Returns the layout.
+     *
+     * @return layout
+     */
     public VirtualJoystickLayout getLayout() {
         return layout;
     }

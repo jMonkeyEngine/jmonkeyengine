@@ -23,6 +23,9 @@ public class ParallelCamera extends ExtensionCamera {
     protected boolean projectionChanged = true;
     protected boolean viewProjChanged = true;
 
+    /**
+     * Creates a parallel camera.
+     */
     public ParallelCamera() {
         super();
     }
@@ -217,6 +220,11 @@ public class ParallelCamera extends ExtensionCamera {
         viewProjChanged = true;
     }
 
+    /**
+     * Returns the frustum.
+     *
+     * @return frustum
+     */
     public Frustum getFrustum() {
         return frustum;
     }
@@ -300,18 +308,38 @@ public class ParallelCamera extends ExtensionCamera {
             return base.getFarDistance();
         }
 
+        /**
+         * Returns the left.
+         *
+         * @return left
+         */
         public float getLeft() {
             return left;
         }
 
+        /**
+         * Returns the right.
+         *
+         * @return right
+         */
         public float getRight() {
             return right;
         }
 
+        /**
+         * Returns the top.
+         *
+         * @return top
+         */
         public float getTop() {
             return top;
         }
 
+        /**
+         * Returns the bottom.
+         *
+         * @return bottom
+         */
         public float getBottom() {
             return bottom;
         }

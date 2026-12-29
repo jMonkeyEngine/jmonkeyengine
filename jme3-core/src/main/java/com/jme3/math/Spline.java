@@ -63,6 +63,9 @@ public class Spline implements JmeCloneable, Savable {
     private float curveTension = 0.5f;
     private SplineType type = SplineType.CatmullRom;
 
+    /**
+     * Creates a spline.
+     */
     public Spline() {
     }
 

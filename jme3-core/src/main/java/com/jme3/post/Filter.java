@@ -267,10 +267,20 @@ public abstract class Filter {
             return cached.pipeline;
         }
 
+        /**
+         * Returns the shader.
+         *
+         * @return shader
+         */
         public FilterShader getShader() {
             return shader;
         }
 
+        /**
+         * Returns the render frame buffer.
+         *
+         * @return render frame buffer
+         */
         public FrameBuffer getRenderFrameBuffer() {
             return renderFrameBuffer;
         }

@@ -101,10 +101,20 @@ public interface GpuImage extends Destructable {
             return interpreter.getImageLayoutEnum(this);
         }
 
+        /**
+         * Returns the access hint.
+         *
+         * @return access hint
+         */
         public Flag<Access> getAccessHint() {
             return access;
         }
 
+        /**
+         * Returns the stage hint.
+         *
+         * @return stage hint
+         */
         public Flag<PipelineStage> getStageHint() {
             return stage;
         }

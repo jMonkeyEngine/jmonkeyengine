@@ -11,10 +11,20 @@ public enum MemAccess {
         this.write = write;
     }
 
+    /**
+     * Returns the read flag.
+     *
+     * @return read flag
+     */
     public boolean isRead() {
         return read;
     }
 
+    /**
+     * Returns the write flag.
+     *
+     * @return write flag
+     */
     public boolean isWrite() {
         return write;
     }

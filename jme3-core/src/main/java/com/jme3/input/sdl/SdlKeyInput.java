@@ -107,6 +107,11 @@ public class SdlKeyInput implements KeyInput, SdlEventListener {
         return SDL_GetScancodeName(sdlScancode);
     }
 
+    /**
+     * Returns the key count.
+     *
+     * @return key count
+     */
     public int getKeyCount() {
         return SDL_SCANCODE_COUNT;
     }

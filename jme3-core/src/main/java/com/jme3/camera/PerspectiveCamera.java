@@ -6,6 +6,9 @@ import com.jme3.util.TempVars;
 
 public class PerspectiveCamera extends ParallelCamera {
 
+    /**
+     * Creates a perspective camera.
+     */
     public PerspectiveCamera() {
         super();
     }

@@ -75,6 +75,9 @@ public abstract class AudioData implements Destructable {
 
     }
 
+    /**
+     * Creates an audio data.
+     */
     public AudioData() {}
 
     @Override

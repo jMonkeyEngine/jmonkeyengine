@@ -241,14 +241,29 @@ public class VertexInput {
             return Objects.hash(index, stride, rate);
         }
 
+        /**
+         * Returns the index.
+         *
+         * @return index
+         */
         public int getIndex() {
             return index;
         }
 
+        /**
+         * Returns the stride.
+         *
+         * @return stride
+         */
         public int getStride() {
             return stride;
         }
 
+        /**
+         * Returns the rate.
+         *
+         * @return rate
+         */
         public InputRate getRate() {
             return rate;
         }
@@ -279,18 +294,38 @@ public class VertexInput {
             return Objects.hash(location, binding, offset, format);
         }
 
+        /**
+         * Returns the location.
+         *
+         * @return location
+         */
         public int getLocation() {
             return location;
         }
 
+        /**
+         * Returns the binding.
+         *
+         * @return binding
+         */
         public int getBinding() {
             return binding;
         }
 
+        /**
+         * Returns the offset.
+         *
+         * @return offset
+         */
         public int getOffset() {
             return offset;
         }
 
+        /**
+         * Returns the format.
+         *
+         * @return format
+         */
         public Format getFormat() {
             return format;
         }

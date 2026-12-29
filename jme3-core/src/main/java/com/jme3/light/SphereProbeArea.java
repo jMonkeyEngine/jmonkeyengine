@@ -15,6 +15,9 @@ public class SphereProbeArea implements ProbeArea {
     private float radius = 1;
     private final Matrix4f uniformMatrix = new Matrix4f();
 
+    /**
+     * Creates a sphere probe area.
+     */
     public SphereProbeArea() {
     }
 
@@ -24,6 +27,11 @@ public class SphereProbeArea implements ProbeArea {
         updateMatrix();
     }
 
+    /**
+     * Returns the center.
+     *
+     * @return center
+     */
     public Vector3f getCenter() {
         return center;
     }

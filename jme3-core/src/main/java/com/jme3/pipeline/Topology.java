@@ -27,6 +27,11 @@ public enum Topology {
         this.triangular = triangular;
     }
 
+    /**
+     * Returns the triangular flag.
+     *
+     * @return triangular flag
+     */
     public boolean isTriangular() {
         return triangular;
     }

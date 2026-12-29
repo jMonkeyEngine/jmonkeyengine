@@ -58,6 +58,11 @@ public abstract class AbstractAppState implements App {
         return false;
     }
 
+    /**
+     * Tests whether this is initialized.
+     *
+     * @return true if initialized
+     */
     public boolean isInitialized() {
         return initialized;
     }

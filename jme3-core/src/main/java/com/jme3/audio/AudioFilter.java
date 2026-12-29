@@ -65,6 +65,9 @@ public abstract class AudioFilter implements Destructable, Savable {
 
     }
 
+    /**
+     * Creates an audio filter.
+     */
     public AudioFilter() {
         super();
     }

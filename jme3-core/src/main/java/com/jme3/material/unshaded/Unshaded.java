@@ -57,6 +57,9 @@ public class Unshaded extends InstancedShader {
     public final Specialization<Bool> DESATURATE = Global.specialization(False());
     public final Specialization<Bool> COLORMAP = Global.specialization(False());
 
+    /**
+     * Creates an unshaded.
+     */
     public Unshaded() {
         this("default");
     }

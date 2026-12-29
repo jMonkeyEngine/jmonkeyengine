@@ -131,6 +131,11 @@ public class BasicProfilerState implements App {
         setEnabled(!isEnabled());
     }
 
+    /**
+     * Returns the profiler.
+     *
+     * @return profiler
+     */
     public BasicProfiler getProfiler() {
         return profiler;
     }
@@ -154,6 +159,11 @@ public class BasicProfilerState implements App {
         root.setCullHint(enabled ? CullHint.Inherit : CullHint.Always);
     }
 
+    /**
+     * Tests whether this is enabled.
+     *
+     * @return true if enabled
+     */
     public boolean isEnabled() {
         return enabled;
     }
@@ -175,6 +185,11 @@ public class BasicProfilerState implements App {
         }
     }
 
+    /**
+     * Returns the graph scale.
+     *
+     * @return graph scale
+     */
     public float getGraphScale() {
         return scale;
     }

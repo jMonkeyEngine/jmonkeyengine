@@ -164,85 +164,185 @@ public class TouchEvent extends InputEvent {
         return type;
     }
 
+    /**
+     * Returns {@code x}.
+     *
+     * @return x
+     */
     public float getX() {
         return posX;
     }
 
+    /**
+     * Returns {@code y}.
+     *
+     * @return y
+     */
     public float getY() {
         return posY;
     }
 
+    /**
+     * Returns the delta x.
+     *
+     * @return delta x
+     */
     public float getDeltaX() {
         return deltaX;
     }
 
+    /**
+     * Returns the delta y.
+     *
+     * @return delta y
+     */
     public float getDeltaY() {
         return deltaY;
     }
     
+    /**
+     * Returns the pressure.
+     *
+     * @return pressure
+     */
     public float getPressure() 
     {
         return pressure;
     }
     
+    /**
+     * Sets the pressure.
+     *
+     * @param pressure pressure
+     */
     public void setPressure(float pressure) 
     {
         this.pressure = pressure;
     }
     
+    /**
+     * Returns the pointer ID.
+     *
+     * @return pointer ID
+     */
     public int getPointerId() 
     {
         return pointerId;
     }
 
+    /**
+     * Sets the pointer ID.
+     *
+     * @param pointerId pointer ID
+     */
     public void setPointerId(int pointerId) {
         this.pointerId = pointerId;
     }
 
+    /**
+     * Returns the key code.
+     *
+     * @return key code
+     */
     public int getKeyCode() {
         return keyCode;
     }
 
+    /**
+     * Sets the key code.
+     *
+     * @param keyCode key code
+     */
     public void setKeyCode(int keyCode) {
         this.keyCode = keyCode;
     }
 
+    /**
+     * Returns the characters.
+     *
+     * @return characters
+     */
     public String getCharacters() {
         return characters;
     }
 
+    /**
+     * Sets the characters.
+     *
+     * @param characters characters
+     */
     public void setCharacters(String characters) {
         this.characters = characters;
     }
 
+    /**
+     * Returns the scale factor.
+     *
+     * @return scale factor
+     */
     public float getScaleFactor() {
         return scaleFactor;
     }
 
+    /**
+     * Sets the scale factor.
+     *
+     * @param scaleFactor scale factor
+     */
     public void setScaleFactor(float scaleFactor) {
         this.scaleFactor = scaleFactor;
     }
 
+    /**
+     * Returns the scale span.
+     *
+     * @return scale span
+     */
     public float getScaleSpan() {
         return scaleSpan;
     }
 
+    /**
+     * Sets the scale span.
+     *
+     * @param scaleSpan scale span
+     */
     public void setScaleSpan(float scaleSpan) {
         this.scaleSpan = scaleSpan;
     }
     
+    /**
+     * Returns the delta scale span.
+     *
+     * @return delta scale span
+     */
     public float getDeltaScaleSpan() {
         return deltaScaleSpan;
     }
     
+    /**
+     * Sets the delta scale span.
+     *
+     * @param deltaScaleSpan delta scale span
+     */
     public void setDeltaScaleSpan(float deltaScaleSpan) {
         this.deltaScaleSpan = deltaScaleSpan;
     }
     
+    /**
+     * Returns the scale span in progress flag.
+     *
+     * @return scale span in progress flag
+     */
     public boolean isScaleSpanInProgress() {
         return scaleSpanInProgress;
     }
     
+    /**
+     * Sets the scale span in progress.
+     *
+     * @param scaleSpanInProgress scale span in progress
+     */
     public void setScaleSpanInProgress(boolean scaleSpanInProgress) {
         this.scaleSpanInProgress = scaleSpanInProgress;
     }

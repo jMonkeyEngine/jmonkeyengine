@@ -57,14 +57,29 @@ public class JoyAxisTrigger implements Trigger {
         return (2048 * joyId) | (negative ? 1280 : 1024) | (joyAxis & 0xff);
     }
 
+    /**
+     * Returns the axis ID.
+     *
+     * @return axis ID
+     */
     public int getAxisId() {
         return axisId;
     }
 
+    /**
+     * Returns the joy ID.
+     *
+     * @return joy ID
+     */
     public int getJoyId() {
         return joyId;
     }
 
+    /**
+     * Tests whether this is negative.
+     *
+     * @return true if negative
+     */
     public boolean isNegative() {
         return negative;
     }

@@ -96,18 +96,38 @@ public interface DescriptorSetLayout extends Destructable {
             this.logic = logic;
         }
 
+        /**
+         * Returns the type.
+         *
+         * @return type
+         */
         public DescriptorType getType() {
             return type;
         }
 
+        /**
+         * Returns the descriptors.
+         *
+         * @return descriptors
+         */
         public int getDescriptors() {
             return descriptors;
         }
 
+        /**
+         * Returns the stages.
+         *
+         * @return stages
+         */
         public Flag<ShaderStage> getStages() {
             return stages;
         }
 
+        /**
+         * Returns the logic.
+         *
+         * @return logic
+         */
         public BindingLogic<Object, ?> getLogic() {
             return logic;
         }

@@ -72,6 +72,9 @@ public final class BinaryImporter implements JmeImporter {
 
     private static final boolean fastRead = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
     
+    /**
+     * Creates a binary importer.
+     */
     public BinaryImporter() {
     }
     
@@ -80,6 +83,9 @@ public final class BinaryImporter implements JmeImporter {
         return formatVersion;
     }
     
+    /**
+     * Tests whether this can use fast buffers.
+     */
     public static boolean canUseFastBuffers(){
         return fastRead;
     }
@@ -88,6 +94,11 @@ public final class BinaryImporter implements JmeImporter {
         return new BinaryImporter();
     }
 
+    /**
+     * Sets the asset manager.
+     *
+     * @param manager asset manager
+     */
     public void setAssetManager(AssetManager manager){
         this.assetManager = manager;
     }

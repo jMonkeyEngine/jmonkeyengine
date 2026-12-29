@@ -68,6 +68,11 @@ public class UncachedOggStream implements PhysicalOggStream {
 //        }
     }
 
+    /**
+     * Returns the last ogg page.
+     *
+     * @return last ogg page
+     */
     public OggPage getLastOggPage() {
         return lastPage;
     }

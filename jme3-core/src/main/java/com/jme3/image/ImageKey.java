@@ -28,10 +28,20 @@ public class ImageKey extends AssetKey<GpuImage> {
         this.srgb = srgb;
     }
 
+    /**
+     * Sets the flip.
+     *
+     * @param flip flip
+     */
     public void setFlip(boolean flip) {
         this.flip = flip;
     }
 
+    /**
+     * Returns the flip flag.
+     *
+     * @return flip flag
+     */
     public boolean isFlip() {
         return flip;
     }
@@ -47,6 +57,11 @@ public class ImageKey extends AssetKey<GpuImage> {
         this.srgb = srgb;
     }
 
+    /**
+     * Returns the srgb flag.
+     *
+     * @return srgb flag
+     */
     public boolean isSrgb() {
         return srgb;
     }

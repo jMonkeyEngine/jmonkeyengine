@@ -52,6 +52,11 @@ public abstract class BlendableAction extends Action {
         super(tweens);
     }
 
+    /**
+     * Sets the collect transform delegate.
+     *
+     * @param delegate collect transform delegate
+     */
     public void setCollectTransformDelegate(BlendableAction delegate) {
         this.collectTransformDelegate = delegate;
     }
@@ -87,10 +92,20 @@ public abstract class BlendableAction extends Action {
         return t < getLength();
     }
 
+    /**
+     * Returns the weight.
+     *
+     * @return weight
+     */
     public float getWeight() {
         return weight;
     }
 
+    /**
+     * Sets the weight.
+     *
+     * @param weight weight
+     */
     public void setWeight(float weight) {
         this.weight = weight;
     }
@@ -101,6 +116,11 @@ public abstract class BlendableAction extends Action {
 
     public abstract void collectTransform(HasLocalTransform target, Transform t, float weight, BlendableAction source);
 
+    /**
+     * Returns the transition length.
+     *
+     * @return transition length
+     */
     public double getTransitionLength() {
         return transitionLength;
     }
@@ -113,6 +133,11 @@ public abstract class BlendableAction extends Action {
         this.transition.setLength(transitionLength);
     }
 
+    /**
+     * Returns the transition weight.
+     *
+     * @return transition weight
+     */
     protected float getTransitionWeight() {
         return transitionWeight;
     }

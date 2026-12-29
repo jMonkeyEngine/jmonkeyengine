@@ -35,14 +35,29 @@ public final class PushConstantRange {
         this.size = size;
     }
 
+    /**
+     * Returns the stages.
+     *
+     * @return stages
+     */
     public Flag<ShaderStage> getStages() {
         return stages;
     }
 
+    /**
+     * Returns the offset.
+     *
+     * @return offset
+     */
     public int getOffset() {
         return offset;
     }
 
+    /**
+     * Returns the size.
+     *
+     * @return size
+     */
     public int getSize() {
         return size;
     }

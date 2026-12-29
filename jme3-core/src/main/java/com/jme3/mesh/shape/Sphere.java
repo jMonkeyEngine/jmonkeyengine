@@ -128,10 +128,20 @@ public class Sphere extends BasicMesh {
         updateGeometry(zSamples, radialSamples, radius, useEvenSlices, interior);
     }
 
+    /**
+     * Returns the radial samples.
+     *
+     * @return radial samples
+     */
     public int getRadialSamples() {
         return radialSamples;
     }
 
+    /**
+     * Returns the radius.
+     *
+     * @return radius
+     */
     public float getRadius() {
         return radius;
     }
@@ -143,6 +153,11 @@ public class Sphere extends BasicMesh {
         return textureMode;
     }
 
+    /**
+     * Returns the z samples.
+     *
+     * @return z samples
+     */
     public int getZSamples() {
         return zSamples;
     }

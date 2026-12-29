@@ -59,6 +59,11 @@ public class BufferCopy {
         return this;
     }
 
+    /**
+     * Returns the regions.
+     *
+     * @return regions
+     */
     public Collection<Region> getRegions() {
         return regions;
     }
@@ -74,14 +79,29 @@ public class BufferCopy {
             this.size = size;
         }
 
+        /**
+         * Returns the src offset.
+         *
+         * @return src offset
+         */
         public int getSrcOffset() {
             return srcOffset;
         }
 
+        /**
+         * Returns the dst offset.
+         *
+         * @return dst offset
+         */
         public int getDstOffset() {
             return dstOffset;
         }
 
+        /**
+         * Returns the size.
+         *
+         * @return size
+         */
         public int getSize() {
             return size;
         }

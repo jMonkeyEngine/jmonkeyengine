@@ -34,6 +34,11 @@ public class ShadercLoader implements AssetLoader {
             this.optimization = optimization;
         }
 
+        /**
+         * Returns the enum.
+         *
+         * @return enum
+         */
         public int getEnum() {
             return optimization;
         }
@@ -133,18 +138,38 @@ public class ShadercLoader implements AssetLoader {
             this.entryPoint = entryPoint;
         }
 
+        /**
+         * Sets the optimization.
+         *
+         * @param optimization optimization
+         */
         public void setOptimization(Optimization optimization) {
             this.optimization = optimization;
         }
 
+        /**
+         * Returns the type.
+         *
+         * @return type
+         */
         public ShaderType getType() {
             return type;
         }
 
+        /**
+         * Returns the entry point.
+         *
+         * @return entry point
+         */
         public String getEntryPoint() {
             return entryPoint;
         }
 
+        /**
+         * Returns the optimization.
+         *
+         * @return optimization
+         */
         public Optimization getOptimization() {
             return optimization;
         }

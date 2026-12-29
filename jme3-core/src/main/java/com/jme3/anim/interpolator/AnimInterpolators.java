@@ -116,6 +116,9 @@ public class AnimInterpolators {
             this.tension = tension;
         }
 
+        /**
+         * Creates a catmull rom interpolator.
+         */
         public CatmullRomInterpolator() {
         }
 

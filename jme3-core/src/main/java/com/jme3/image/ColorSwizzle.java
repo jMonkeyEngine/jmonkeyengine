@@ -21,10 +21,21 @@ public class ColorSwizzle implements Savable {
 
     public Component r, g, b, a;
 
+    /**
+     * Creates a color swizzle.
+     */
     public ColorSwizzle() {
         this(Component.R, Component.G, Component.B, Component.A);
     }
 
+    /**
+     * Creates a color swizzle.
+     *
+     * @param r red component
+     * @param g green component
+     * @param b blue component
+     * @param a alpha component
+     */
     public ColorSwizzle(Component r, Component g, Component b, Component a) {
         this.r = r;
         this.g = g;
@@ -55,18 +66,38 @@ public class ColorSwizzle implements Savable {
         return this;
     }
 
+    /**
+     * Returns {@code r}.
+     *
+     * @return r
+     */
     public Component getR() {
         return r;
     }
 
+    /**
+     * Returns {@code g}.
+     *
+     * @return g
+     */
     public Component getG() {
         return g;
     }
 
+    /**
+     * Returns {@code b}.
+     *
+     * @return b
+     */
     public Component getB() {
         return b;
     }
 
+    /**
+     * Returns {@code a}.
+     *
+     * @return a
+     */
     public Component getA() {
         return a;
     }

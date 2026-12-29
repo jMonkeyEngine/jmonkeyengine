@@ -16,13 +16,29 @@ public final class IntVector implements Savable {
 
     public int x, y, z;
 
+    /**
+     * Creates an int vector.
+     */
     public IntVector() {}
 
+    /**
+     * Creates an int vector.
+     *
+     * @param x x component
+     * @param y y component
+     */
     public IntVector(int x, int y) {
         this.x = x;
         this.y = y;
     }
 
+    /**
+     * Creates an int vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     */
     public IntVector(int x, int y, int z) {
         this.x = x;
         this.y = y;
@@ -55,14 +71,29 @@ public final class IntVector implements Savable {
         return this;
     }
 
+    /**
+     * Returns {@code x}.
+     *
+     * @return x
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Returns {@code y}.
+     *
+     * @return y
+     */
     public int getY() {
         return y;
     }
 
+    /**
+     * Returns {@code z}.
+     *
+     * @return z
+     */
     public int getZ() {
         return z;
     }

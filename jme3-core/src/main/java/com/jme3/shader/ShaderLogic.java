@@ -41,6 +41,8 @@ public class ShaderLogic implements AutoCloseable {
     }
 
     /**
+     * Returns the generator current on this thread.
+     *
      * @return the generator of the stage being generated on this thread, or null if none is
      */
     public static ShaderLogic get() {
@@ -107,6 +109,11 @@ public class ShaderLogic implements AutoCloseable {
         }
     }
 
+    /**
+     * Assembles the generated blocks into the stage's GLSL source.
+     *
+     * @return GLSL source
+     */
     public String compileBlocks() {
         StringBuilder glsl = new StringBuilder();
         // extension directives must follow #version and come before anything else
@@ -185,10 +192,23 @@ public class ShaderLogic implements AutoCloseable {
         return expressions.get(member);
     }
 
+    /**
+     * Generates a variable name unique within the stage.
+     *
+     * @return unique name
+     */
     public String generateUniqueName() {
         return "_v" + nextVarId++;
     }
 
+    /**
+     * Starts a block of generated code, such as a function or global declaration, which is written
+     * once however often it is referenced. Must be closed with {@link #endBlock()} if this returns
+     * true.
+     *
+     * @param signiture object identifying the block
+     * @return true if the block is new and was started, false if it already exists
+     */
     public boolean startBlock(Object signiture) {
         if (!activeBlocks.isEmpty()) {
             activeBlocks.peek().addReferenceTo(signiture);
@@ -202,6 +222,9 @@ public class ShaderLogic implements AutoCloseable {
         return true;
     }
 
+    /**
+     * Ends the current block.
+     */
     public void endBlock() {
         activeBlocks.peek().closePending();
         activeBlocks.pop();
@@ -297,6 +320,11 @@ public class ShaderLogic implements AutoCloseable {
         }
     }
 
+    /**
+     * Adds a line of code to the current block.
+     *
+     * @param code code
+     */
     public void add(String code) {
         if (!activeBlocks.isEmpty()) {
             checkNotLazy(code);
@@ -304,6 +332,12 @@ public class ShaderLogic implements AutoCloseable {
         }
     }
 
+    /**
+     * Adds a formatted line of code to the current block.
+     *
+     * @param code format string
+     * @param args format arguments
+     */
     public void add(String code, Object... args) {
         if (!activeBlocks.isEmpty()) {
             String c = String.format(code, args);
@@ -330,26 +364,55 @@ public class ShaderLogic implements AutoCloseable {
         extensions.add(name);
     }
 
+    /**
+     * Adds a line to the header, written before every block.
+     *
+     * @param code code
+     */
     public void addHeaderLine(String code) {
         header.add(code);
     }
 
+    /**
+     * Adds a formatted line to the header, written before every block.
+     *
+     * @param code format string
+     * @param args format arguments
+     */
     public void addHeaderLine(String code, Object... args) {
         header.add(String.format(code, args));
     }
 
+    /**
+     * Adds a preprocessor directive to the current block.
+     *
+     * @param code directive
+     */
     public void addDirective(String code) {
         if (!activeBlocks.isEmpty()) {
             activeBlocks.peek().addDirective(code);
         }
     }
 
+    /**
+     * Adds a formatted preprocessor directive to the current block.
+     *
+     * @param code format string
+     * @param args format arguments
+     */
     public void addDirective(String code, Object... args) {
         if (!activeBlocks.isEmpty()) {
             activeBlocks.peek().addDirective(String.format(code, args));
         }
     }
 
+    /**
+     * Declares an input varying of the stage.
+     *
+     * @param location varying location
+     * @param varying var of the varying
+     * @throws IllegalArgumentException if the location is negative or already occupied
+     */
     public void addInputVarying(int location, Var varying) {
         if (location < 0) {
             throw new IllegalArgumentException("Varying location must be non-negative.");
@@ -359,6 +422,13 @@ public class ShaderLogic implements AutoCloseable {
         }
     }
 
+    /**
+     * Declares an output varying of the stage.
+     *
+     * @param location varying location
+     * @param varying var of the varying
+     * @throws IllegalArgumentException if the location is negative or already occupied
+     */
     public void addOutputVarying(int location, Var varying) {
         if (location < 0) {
             throw new IllegalArgumentException("Varying location must be non-negative.");
@@ -368,18 +438,38 @@ public class ShaderLogic implements AutoCloseable {
         }
     }
 
+    /**
+     * Returns the source.
+     *
+     * @return source
+     */
     public Shader getSource() {
         return source;
     }
 
+    /**
+     * Returns the target.
+     *
+     * @return target
+     */
     public GraphicsAPI getTarget() {
         return target;
     }
 
+    /**
+     * Returns the stage.
+     *
+     * @return stage
+     */
     public ShaderStage getStage() {
         return stage;
     }
 
+    /**
+     * Returns the debug flag.
+     *
+     * @return debug flag
+     */
     public boolean isDebug() {
         return debug;
     }

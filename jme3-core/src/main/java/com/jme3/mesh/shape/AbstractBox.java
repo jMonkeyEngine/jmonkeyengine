@@ -53,6 +53,9 @@ public abstract class AbstractBox extends BasicMesh {
 
     public float xExtent, yExtent, zExtent;
 
+    /**
+     * Creates an abstract box.
+     */
     public AbstractBox() {}
 
     /**

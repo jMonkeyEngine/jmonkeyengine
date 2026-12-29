@@ -94,18 +94,38 @@ public class Torus extends BasicMesh {
         updateGeometry(circleSamples, radialSamples, innerRadius, outerRadius);
     }
 
+    /**
+     * Returns the circle samples.
+     *
+     * @return circle samples
+     */
     public int getCircleSamples() {
         return circleSamples;
     }
 
+    /**
+     * Returns the inner radius.
+     *
+     * @return inner radius
+     */
     public float getInnerRadius() {
         return innerRadius;
     }
 
+    /**
+     * Returns the outer radius.
+     *
+     * @return outer radius
+     */
     public float getOuterRadius() {
         return outerRadius;
     }
 
+    /**
+     * Returns the radial samples.
+     *
+     * @return radial samples
+     */
     public int getRadialSamples() {
         return radialSamples;
     }

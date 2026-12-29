@@ -117,6 +117,11 @@ public class StatsView extends AbstractNodeType {
         statistics.setEnabled(enabled);
     }
 
+    /**
+     * Tests whether this is enabled.
+     *
+     * @return true if enabled
+     */
     public boolean isEnabled() {
         return enabled;
     }

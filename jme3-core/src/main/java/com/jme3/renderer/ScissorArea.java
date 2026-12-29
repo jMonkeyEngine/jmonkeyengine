@@ -10,6 +10,9 @@ public class ScissorArea implements Cloneable {
 
     private int x, y, width, height;
 
+    /**
+     * Creates a scissor area.
+     */
     public ScissorArea() {}
 
     public ScissorArea(ScissorArea area) {
@@ -60,38 +63,82 @@ public class ScissorArea implements Cloneable {
         return this;
     }
 
+    /**
+     * Sets {@code x}.
+     *
+     * @param x new value
+     * @return this
+     */
     public ScissorArea setX(int x) {
         this.x = x;
         return this;
     }
 
+    /**
+     * Sets {@code y}.
+     *
+     * @param y new value
+     * @return this
+     */
     public ScissorArea setY(int y) {
         this.y = y;
         return this;
     }
 
+    /**
+     * Sets the width.
+     *
+     * @param width width
+     * @return this
+     */
     public ScissorArea setWidth(int width) {
         this.width = width;
         return this;
     }
 
+    /**
+     * Sets the height.
+     *
+     * @param height height
+     * @return this
+     */
     public ScissorArea setHeight(int height) {
         this.height = height;
         return this;
     }
 
+    /**
+     * Returns {@code x}.
+     *
+     * @return x
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Returns {@code y}.
+     *
+     * @return y
+     */
     public int getY() {
         return y;
     }
 
+    /**
+     * Returns the width.
+     *
+     * @return width
+     */
     public int getWidth() {
         return width;
     }
 
+    /**
+     * Returns the height.
+     *
+     * @return height
+     */
     public int getHeight() {
         return height;
     }

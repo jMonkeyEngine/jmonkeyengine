@@ -59,6 +59,11 @@ public class HighPassFilter extends AudioFilter {
         setLowFreqVolume(lowFreqVolume);
     }
 
+    /**
+     * Returns the volume.
+     *
+     * @return volume
+     */
     public float getVolume() {
         return volume;
     }
@@ -76,6 +81,11 @@ public class HighPassFilter extends AudioFilter {
         this.updateNeeded = true;
     }
 
+    /**
+     * Returns the low freq volume.
+     *
+     * @return low freq volume
+     */
     public float getLowFreqVolume() {
         return lowFreqVolume;
     }

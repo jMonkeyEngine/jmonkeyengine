@@ -145,74 +145,162 @@ public class ViewPortArea implements Cloneable, Savable {
         return this;
     }
 
+    /**
+     * Sets the width.
+     *
+     * @param width width
+     * @return this
+     */
     public ViewPortArea setWidth(float width) {
         this.width = width;
         return this;
     }
 
+    /**
+     * Sets the height.
+     *
+     * @param height height
+     * @return this
+     */
     public ViewPortArea setHeight(float height) {
         this.height = height;
         return this;
     }
 
+    /**
+     * Sets the left.
+     *
+     * @param left left
+     * @return this
+     */
     public ViewPortArea setLeft(float left) {
         this.left = left;
         return this;
     }
 
+    /**
+     * Sets the right.
+     *
+     * @param right right
+     * @return this
+     */
     public ViewPortArea setRight(float right) {
         this.right = right;
         return this;
     }
 
+    /**
+     * Sets the top.
+     *
+     * @param top top
+     * @return this
+     */
     public ViewPortArea setTop(float top) {
         this.top = top;
         return this;
     }
 
+    /**
+     * Sets the bottom.
+     *
+     * @param bottom bottom
+     * @return this
+     */
     public ViewPortArea setBottom(float bottom) {
         this.bottom = bottom;
         return this;
     }
 
+    /**
+     * Sets the min depth.
+     *
+     * @param minDepth min depth
+     * @return this
+     */
     public ViewPortArea setMinDepth(float minDepth) {
         this.minDepth = minDepth;
         return this;
     }
 
+    /**
+     * Sets the max depth.
+     *
+     * @param maxDepth max depth
+     * @return this
+     */
     public ViewPortArea setMaxDepth(float maxDepth) {
         this.maxDepth = maxDepth;
         return this;
     }
 
+    /**
+     * Returns the width.
+     *
+     * @return width
+     */
     public float getWidth() {
         return width;
     }
 
+    /**
+     * Returns the height.
+     *
+     * @return height
+     */
     public float getHeight() {
         return height;
     }
 
+    /**
+     * Returns the left.
+     *
+     * @return left
+     */
     public float getLeft() {
         return left;
     }
 
+    /**
+     * Returns the right.
+     *
+     * @return right
+     */
     public float getRight() {
         return right;
     }
 
+    /**
+     * Returns the top.
+     *
+     * @return top
+     */
     public float getTop() {
         return top;
     }
 
+    /**
+     * Returns the bottom.
+     *
+     * @return bottom
+     */
     public float getBottom() {
         return bottom;
     }
 
+    /**
+     * Returns the min depth.
+     *
+     * @return min depth
+     */
     public float getMinDepth() {
         return minDepth;
     }
 
+    /**
+     * Returns the max depth.
+     *
+     * @return max depth
+     */
     public float getMaxDepth() {
         return maxDepth;
     }

@@ -64,6 +64,9 @@ public class CollisionResult implements Comparable<CollisionResult> {
         this.distance = distance;
     }
 
+    /**
+     * Creates a collision result.
+     */
     public CollisionResult() {
     }
 
@@ -72,18 +75,38 @@ public class CollisionResult implements Comparable<CollisionResult> {
         this.geometry = geom;
     }
 
+    /**
+     * Sets the contact normal.
+     *
+     * @param norm contact normal
+     */
     public void setContactNormal(Vector3f norm) {
         this.contactNormal = norm;
     }
 
+    /**
+     * Sets the contact point.
+     *
+     * @param point contact point
+     */
     public void setContactPoint(Vector3f point) {
         this.contactPoint = point;
     }
 
+    /**
+     * Sets the distance.
+     *
+     * @param dist distance
+     */
     public void setDistance(float dist) {
         this.distance = dist;
     }
 
+    /**
+     * Sets the triangle index.
+     *
+     * @param index triangle index
+     */
     public void setTriangleIndex(int index) {
         this.triangleIndex = index;
     }
@@ -117,22 +140,47 @@ public class CollisionResult implements Comparable<CollisionResult> {
         return Float.floatToIntBits(distance);
     }
 
+    /**
+     * Returns the contact point.
+     *
+     * @return contact point
+     */
     public Vector3f getContactPoint() {
         return contactPoint;
     }
 
+    /**
+     * Returns the contact normal.
+     *
+     * @return contact normal
+     */
     public Vector3f getContactNormal() {
         return contactNormal;
     }
 
+    /**
+     * Returns the distance.
+     *
+     * @return distance
+     */
     public float getDistance() {
         return distance;
     }
 
+    /**
+     * Returns the geometry.
+     *
+     * @return geometry
+     */
     public Node getGeometry() {
         return geometry;
     }
 
+    /**
+     * Returns the triangle index.
+     *
+     * @return triangle index
+     */
     public int getTriangleIndex() {
         return triangleIndex;
     }

@@ -116,6 +116,11 @@ public class StatsAppState implements App {
         return statsView;
     }
 
+    /**
+     * Returns the second counter.
+     *
+     * @return second counter
+     */
     public float getSecondCounter() {
         return secondCounter;
     }
@@ -140,6 +145,11 @@ public class StatsAppState implements App {
         refreshVisibility();
     }
 
+    /**
+     * Returns the darken behind flag.
+     *
+     * @return darken behind flag
+     */
     public boolean isDarkenBehind() {
         return darkenBehind;
     }
@@ -154,6 +164,11 @@ public class StatsAppState implements App {
         refreshVisibility();
     }
 
+    /**
+     * Tests whether this is enabled.
+     *
+     * @return true if enabled
+     */
     public boolean isEnabled() {
         return enabled;
     }

@@ -29,16 +29,22 @@ public interface ShaderModule extends Destructable {
     }
 
     /**
+     * Returns the stage.
+     *
      * @return single stage this module runs in
      */
     ShaderStage getStage();
 
     /**
+     * Returns the entry point name.
+     *
      * @return name of the function this module starts at
      */
     String getEntryPoint();
 
     /**
+     * Returns the source.
+     *
      * @return source this module was compiled from
      */
     String getSource();

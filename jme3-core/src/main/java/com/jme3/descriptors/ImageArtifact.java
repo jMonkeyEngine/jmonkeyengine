@@ -30,14 +30,29 @@ public final class ImageArtifact {
         return Objects.hash(view, sampler, layout);
     }
 
+    /**
+     * Returns the view.
+     *
+     * @return view
+     */
     public long getView() {
         return view;
     }
 
+    /**
+     * Returns the sampler.
+     *
+     * @return sampler
+     */
     public long getSampler() {
         return sampler;
     }
 
+    /**
+     * Returns the layout.
+     *
+     * @return layout
+     */
     public GpuImage.Layout getLayout() {
         return layout;
     }

@@ -51,6 +51,9 @@ public class BitmapCharacter implements Savable, Cloneable {
     private IntMap<Integer> kerning = new IntMap<>();
     private int page;
 
+    /**
+     * Creates a bitmap character.
+     */
     public BitmapCharacter() {}
 
     public BitmapCharacter(char c) {
@@ -68,74 +71,164 @@ public class BitmapCharacter implements Savable, Cloneable {
         }
     }
 
+    /**
+     * Returns {@code x}.
+     *
+     * @return x
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Sets {@code x}.
+     *
+     * @param x new value
+     */
     public void setX(int x) {
         this.x = x;
     }
 
+    /**
+     * Returns {@code y}.
+     *
+     * @return y
+     */
     public int getY() {
         return y;
     }
 
+    /**
+     * Sets {@code y}.
+     *
+     * @param y new value
+     */
     public void setY(int y) {
         this.y = y;
     }
 
+    /**
+     * Returns the width.
+     *
+     * @return width
+     */
     public int getWidth() {
         return width;
     }
 
+    /**
+     * Sets the width.
+     *
+     * @param width width
+     */
     public void setWidth(int width) {
         this.width = width;
     }
 
+    /**
+     * Returns the height.
+     *
+     * @return height
+     */
     public int getHeight() {
         return height;
     }
 
+    /**
+     * Sets the height.
+     *
+     * @param height height
+     */
     public void setHeight(int height) {
         this.height = height;
     }
 
+    /**
+     * Returns the x offset.
+     *
+     * @return x offset
+     */
     public int getXOffset() {
         return xOffset;
     }
 
+    /**
+     * Sets the x offset.
+     *
+     * @param offset x offset
+     */
     public void setXOffset(int offset) {
         xOffset = offset;
     }
 
+    /**
+     * Returns the y offset.
+     *
+     * @return y offset
+     */
     public int getYOffset() {
         return yOffset;
     }
 
+    /**
+     * Sets the y offset.
+     *
+     * @param offset y offset
+     */
     public void setYOffset(int offset) {
         yOffset = offset;
     }
 
+    /**
+     * Returns the x advance.
+     *
+     * @return x advance
+     */
     public int getXAdvance() {
         return xAdvance;
     }
 
+    /**
+     * Sets the x advance.
+     *
+     * @param advance x advance
+     */
     public void setXAdvance(int advance) {
         xAdvance = advance;
     }
 
+    /**
+     * Sets the page.
+     *
+     * @param page page
+     */
     public void setPage(int page) {
         this.page = page;
     }
 
+    /**
+     * Returns the page.
+     *
+     * @return page
+     */
     public int getPage() {
         return page;
     }
 
+    /**
+     * Returns the char.
+     *
+     * @return char
+     */
     public char getChar() {
         return c;
     }
 
+    /**
+     * Sets the char.
+     *
+     * @param c char
+     */
     public void setChar(char c) {
         this.c = c;
     }

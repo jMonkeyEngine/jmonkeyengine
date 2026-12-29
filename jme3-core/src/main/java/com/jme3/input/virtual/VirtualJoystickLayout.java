@@ -59,6 +59,9 @@ public abstract class VirtualJoystickLayout implements Savable {
     private transient volatile boolean updateNeeded = true;
     private transient volatile Element[] buttonSnapshot = new Element[0];
     private transient volatile Element[] axisSnapshot = new Element[0];
+    /**
+     * Creates a virtual joystick layout.
+     */
     protected VirtualJoystickLayout() {
     }
 
@@ -192,6 +195,11 @@ public abstract class VirtualJoystickLayout implements Savable {
         markUpdateNeeded();
     }
 
+    /**
+     * Returns the scale.
+     *
+     * @return scale
+     */
     public float getScale() {
         return scale;
     }
@@ -343,6 +351,9 @@ public abstract class VirtualJoystickLayout implements Savable {
         private transient float lastNodeX;
         private transient float lastNodeY;
 
+        /**
+         * Creates an element.
+         */
         public Element() {
         }
 

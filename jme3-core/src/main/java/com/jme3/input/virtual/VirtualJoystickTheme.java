@@ -92,6 +92,11 @@ public class VirtualJoystickTheme implements Savable {
         markUpdateNeeded();
     }
 
+    /**
+     * Returns the font path.
+     *
+     * @return font path
+     */
     public String getFontPath() {
         return fontPath;
     }

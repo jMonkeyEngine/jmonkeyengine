@@ -40,10 +40,20 @@ public class Node implements Collidable {
         assert scene == n.scene : "Nodes must belong to the same scene.";
     }
 
+    /**
+     * Returns the scene.
+     *
+     * @return scene
+     */
     public Scene getScene() {
         return scene;
     }
 
+    /**
+     * Returns the ID.
+     *
+     * @return ID
+     */
     public int getId() {
         return id;
     }

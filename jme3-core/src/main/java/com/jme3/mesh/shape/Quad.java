@@ -96,10 +96,20 @@ public class Quad extends BasicMesh {
         updateGeometry(width, height, flipCoords);
     }
 
+    /**
+     * Returns the height.
+     *
+     * @return height
+     */
     public float getHeight() {
         return height;
     }
 
+    /**
+     * Returns the width.
+     *
+     * @return width
+     */
     public float getWidth() {
         return width;
     }

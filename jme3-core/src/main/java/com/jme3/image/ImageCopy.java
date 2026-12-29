@@ -39,6 +39,11 @@ public class ImageCopy {
         return add(new IntVector(width, height, depth), aspects);
     }
 
+    /**
+     * Returns the regions.
+     *
+     * @return regions
+     */
     public Collection<Region> getRegions() {
         return regions;
     }
@@ -61,38 +66,83 @@ public class ImageCopy {
             this.aspects = aspects;
         }
 
+        /**
+         * Returns the src offset.
+         *
+         * @return src offset
+         */
         public IntVector getSrcOffset() {
             return srcOffset;
         }
 
+        /**
+         * Returns the dst offset.
+         *
+         * @return dst offset
+         */
         public IntVector getDstOffset() {
             return dstOffset;
         }
 
+        /**
+         * Returns the size.
+         *
+         * @return size
+         */
         public IntVector getSize() {
             return size;
         }
 
+        /**
+         * Returns the src mip level.
+         *
+         * @return src mip level
+         */
         public int getSrcMipLevel() {
             return srcMipLevel;
         }
 
+        /**
+         * Returns the dst mip level.
+         *
+         * @return dst mip level
+         */
         public int getDstMipLevel() {
             return dstMipLevel;
         }
 
+        /**
+         * Returns the src base layer.
+         *
+         * @return src base layer
+         */
         public int getSrcBaseLayer() {
             return srcBaseLayer;
         }
 
+        /**
+         * Returns the dst base layer.
+         *
+         * @return dst base layer
+         */
         public int getDstBaseLayer() {
             return dstBaseLayer;
         }
 
+        /**
+         * Returns the layer count.
+         *
+         * @return layer count
+         */
         public int getLayerCount() {
             return layerCount;
         }
 
+        /**
+         * Returns the aspects.
+         *
+         * @return aspects
+         */
         public Flag<GpuImage.Aspect> getAspects() {
             return aspects;
         }

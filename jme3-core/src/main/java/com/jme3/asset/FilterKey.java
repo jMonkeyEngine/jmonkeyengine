@@ -44,6 +44,9 @@ public class FilterKey extends AssetKey<FilterPostProcessor> {
         super(name);
     }
 
+    /**
+     * Creates a filter key.
+     */
     public FilterKey() {
         super();
     }

@@ -49,10 +49,20 @@ public abstract class AssetInfo {
         this.key = key;
     }
 
+    /**
+     * Returns the key.
+     *
+     * @return key
+     */
     public AssetKey getKey() {
         return key;
     }
 
+    /**
+     * Returns the manager.
+     *
+     * @return manager
+     */
     public AssetManager getManager() {
         return manager;
     }

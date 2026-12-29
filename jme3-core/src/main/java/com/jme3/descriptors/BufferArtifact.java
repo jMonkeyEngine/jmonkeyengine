@@ -27,14 +27,29 @@ public final class BufferArtifact {
         return Objects.hash(handle, offset, range);
     }
 
+    /**
+     * Returns the handle.
+     *
+     * @return handle
+     */
     public long getHandle() {
         return handle;
     }
 
+    /**
+     * Returns the offset.
+     *
+     * @return offset
+     */
     public long getOffset() {
         return offset;
     }
 
+    /**
+     * Returns the range.
+     *
+     * @return range
+     */
     public long getRange() {
         return range;
     }

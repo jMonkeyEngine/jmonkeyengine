@@ -54,14 +54,29 @@ public class DataBuffer implements GpuBuffer {
         return baseAddress;
     }
 
+    /**
+     * Returns the bytes.
+     *
+     * @return bytes
+     */
     public ByteBuffer getBytes() {
         return buffer;
     }
 
+    /**
+     * Sets the tracker.
+     *
+     * @param tracker tracker
+     */
     public void setTracker(MemoryTracker tracker) {
         this.tracker = tracker;
     }
 
+    /**
+     * Returns the tracker.
+     *
+     * @return tracker
+     */
     public MemoryTracker getTracker() {
         return tracker;
     }

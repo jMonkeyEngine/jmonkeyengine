@@ -52,6 +52,9 @@ public class UnsupportedCollisionException extends UnsupportedOperationException
         super(arg0);
     }
 
+    /**
+     * Creates an unsupported collision exception.
+     */
     public UnsupportedCollisionException() {
         super();
     }

@@ -300,6 +300,11 @@ public class ResourceLifecycle {
         pendingDeviceReads.removeIf(TimelineSemaphore.SignalEvent::signaled);
     }
 
+    /**
+     * Returns the debug name.
+     *
+     * @return debug name
+     */
     public String getDebugName() {
         return debugName;
     }

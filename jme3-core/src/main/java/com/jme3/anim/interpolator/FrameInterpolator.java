@@ -111,18 +111,38 @@ public class FrameInterpolator {
         }
     }
 
+    /**
+     * Sets the time interpolator.
+     *
+     * @param timeInterpolator time interpolator
+     */
     public void setTimeInterpolator(AnimInterpolator<Float> timeInterpolator) {
         this.timeInterpolator = timeInterpolator;
     }
 
+    /**
+     * Sets the translation interpolator.
+     *
+     * @param translationInterpolator translation interpolator
+     */
     public void setTranslationInterpolator(AnimInterpolator<Vector3f> translationInterpolator) {
         this.translationInterpolator = translationInterpolator;
     }
 
+    /**
+     * Sets the rotation interpolator.
+     *
+     * @param rotationInterpolator rotation interpolator
+     */
     public void setRotationInterpolator(AnimInterpolator<Quaternion> rotationInterpolator) {
         this.rotationInterpolator = rotationInterpolator;
     }
 
+    /**
+     * Sets the scale interpolator.
+     *
+     * @param scaleInterpolator scale interpolator
+     */
     public void setScaleInterpolator(AnimInterpolator<Vector3f> scaleInterpolator) {
         this.scaleInterpolator = scaleInterpolator;
     }
@@ -130,6 +150,11 @@ public class FrameInterpolator {
     public static class TrackTimeReader {
         private float[] data;
 
+        /**
+         * Sets the data.
+         *
+         * @param data data
+         */
         protected void setData(float[] data) {
             this.data = data;
         }
@@ -146,6 +171,11 @@ public class FrameInterpolator {
     public static class TrackDataReader<T> {
         private CompactArray<T> data;
 
+        /**
+         * Sets the data.
+         *
+         * @param data data
+         */
         protected void setData(CompactArray<T> data) {
             this.data = data;
         }

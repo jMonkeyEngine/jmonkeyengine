@@ -64,6 +64,11 @@ public class LodContext {
         this.lodBias = lodBias;
     }
 
+    /**
+     * Returns the LOD bias.
+     *
+     * @return LOD bias
+     */
     public int getLodBias() {
         return lodBias;
     }

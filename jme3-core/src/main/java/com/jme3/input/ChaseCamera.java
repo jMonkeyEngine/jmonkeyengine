@@ -1052,10 +1052,20 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Joy
         return initialUpVec;
     }
 
+    /**
+     * Returns the hide cursor on rotate flag.
+     *
+     * @return hide cursor on rotate flag
+     */
     public boolean isHideCursorOnRotate() {
         return hideCursorOnRotate;
     }
 
+    /**
+     * Sets the hide cursor on rotate.
+     *
+     * @param hideCursorOnRotate hide cursor on rotate
+     */
     public void setHideCursorOnRotate(boolean hideCursorOnRotate) {
         this.hideCursorOnRotate = hideCursorOnRotate;
     }

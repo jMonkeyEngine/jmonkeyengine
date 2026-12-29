@@ -94,6 +94,11 @@ public abstract class StructPipe <T extends Struct> implements Component {
         }
     }
 
+    /**
+     * Returns the array.
+     *
+     * @return array
+     */
     public StructArray<T> getArray() {
         return array;
     }

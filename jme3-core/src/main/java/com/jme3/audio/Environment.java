@@ -205,106 +205,236 @@ public class Environment {
         // e[27]
     }
 
+    /**
+     * Returns the air absorb gain hf.
+     *
+     * @return air absorb gain hf
+     */
     public float getAirAbsorbGainHf() {
         return airAbsorbGainHf;
     }
 
+    /**
+     * Sets the air absorb gain hf.
+     *
+     * @param airAbsorbGainHf air absorb gain hf
+     */
     public void setAirAbsorbGainHf(float airAbsorbGainHf) {
         this.airAbsorbGainHf = airAbsorbGainHf;
     }
 
+    /**
+     * Returns the decay HF ratio.
+     *
+     * @return decay HF ratio
+     */
     public float getDecayHFRatio() {
         return decayHFRatio;
     }
 
+    /**
+     * Sets the decay HF ratio.
+     *
+     * @param decayHFRatio decay HF ratio
+     */
     public void setDecayHFRatio(float decayHFRatio) {
         this.decayHFRatio = decayHFRatio;
     }
 
+    /**
+     * Returns the decay hf limit flag.
+     *
+     * @return decay hf limit flag
+     */
     public boolean isDecayHfLimit() {
         return decayHfLimit;
     }
 
+    /**
+     * Sets the decay hf limit.
+     *
+     * @param decayHfLimit decay hf limit
+     */
     public void setDecayHfLimit(boolean decayHfLimit) {
         this.decayHfLimit = decayHfLimit;
     }
 
+    /**
+     * Returns the decay time.
+     *
+     * @return decay time
+     */
     public float getDecayTime() {
         return decayTime;
     }
 
+    /**
+     * Sets the decay time.
+     *
+     * @param decayTime decay time
+     */
     public void setDecayTime(float decayTime) {
         this.decayTime = decayTime;
     }
 
+    /**
+     * Returns the density.
+     *
+     * @return density
+     */
     public float getDensity() {
         return density;
     }
 
+    /**
+     * Sets the density.
+     *
+     * @param density density
+     */
     public void setDensity(float density) {
         this.density = density;
     }
 
+    /**
+     * Returns the diffusion.
+     *
+     * @return diffusion
+     */
     public float getDiffusion() {
         return diffusion;
     }
 
+    /**
+     * Sets the diffusion.
+     *
+     * @param diffusion diffusion
+     */
     public void setDiffusion(float diffusion) {
         this.diffusion = diffusion;
     }
 
+    /**
+     * Returns the gain.
+     *
+     * @return gain
+     */
     public float getGain() {
         return gain;
     }
 
+    /**
+     * Sets the gain.
+     *
+     * @param gain gain
+     */
     public void setGain(float gain) {
         this.gain = gain;
     }
 
+    /**
+     * Returns the gain hf.
+     *
+     * @return gain hf
+     */
     public float getGainHf() {
         return gainHf;
     }
 
+    /**
+     * Sets the gain hf.
+     *
+     * @param gainHf gain hf
+     */
     public void setGainHf(float gainHf) {
         this.gainHf = gainHf;
     }
 
+    /**
+     * Returns the late reverb delay.
+     *
+     * @return late reverb delay
+     */
     public float getLateReverbDelay() {
         return lateReverbDelay;
     }
 
+    /**
+     * Sets the late reverb delay.
+     *
+     * @param lateReverbDelay late reverb delay
+     */
     public void setLateReverbDelay(float lateReverbDelay) {
         this.lateReverbDelay = lateReverbDelay;
     }
 
+    /**
+     * Returns the late reverb gain.
+     *
+     * @return late reverb gain
+     */
     public float getLateReverbGain() {
         return lateReverbGain;
     }
 
+    /**
+     * Sets the late reverb gain.
+     *
+     * @param lateReverbGain late reverb gain
+     */
     public void setLateReverbGain(float lateReverbGain) {
         this.lateReverbGain = lateReverbGain;
     }
 
+    /**
+     * Returns the reflect delay.
+     *
+     * @return reflect delay
+     */
     public float getReflectDelay() {
         return reflectDelay;
     }
 
+    /**
+     * Sets the reflect delay.
+     *
+     * @param reflectDelay reflect delay
+     */
     public void setReflectDelay(float reflectDelay) {
         this.reflectDelay = reflectDelay;
     }
 
+    /**
+     * Returns the reflect gain.
+     *
+     * @return reflect gain
+     */
     public float getReflectGain() {
         return reflectGain;
     }
 
+    /**
+     * Sets the reflect gain.
+     *
+     * @param reflectGain reflect gain
+     */
     public void setReflectGain(float reflectGain) {
         this.reflectGain = reflectGain;
     }
 
+    /**
+     * Returns the room rolloff factor.
+     *
+     * @return room rolloff factor
+     */
     public float getRoomRolloffFactor() {
         return roomRolloffFactor;
     }
 
+    /**
+     * Sets the room rolloff factor.
+     *
+     * @param roomRolloffFactor room rolloff factor
+     */
     public void setRoomRolloffFactor(float roomRolloffFactor) {
         this.roomRolloffFactor = roomRolloffFactor;
     }

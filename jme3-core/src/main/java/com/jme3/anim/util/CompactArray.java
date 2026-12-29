@@ -115,6 +115,11 @@ public abstract class CompactArray<T> {
         indexPool.clear();
     }
 
+    /**
+     * Sets the invalid.
+     *
+     * @param invalid invalid
+     */
     protected void setInvalid(boolean invalid) {
         this.invalid = invalid;
     }

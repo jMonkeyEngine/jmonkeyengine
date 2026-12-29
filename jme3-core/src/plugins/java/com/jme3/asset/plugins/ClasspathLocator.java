@@ -59,6 +59,9 @@ public class ClasspathLocator implements AssetLocator {
     private static final Logger logger = Logger.getLogger(ClasspathLocator.class.getName());
     private String root = "";
 
+    /**
+     * Creates a classpath locator.
+     */
     public ClasspathLocator(){
     }
 

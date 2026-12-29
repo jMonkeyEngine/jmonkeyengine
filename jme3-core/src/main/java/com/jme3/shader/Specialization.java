@@ -73,6 +73,7 @@ public class Specialization <T extends Var> extends BlockGlobal<ConstantId, T> {
     /**
      * Assigns the value this constant is specialized to in pipelines created after this call.
      *
+     * @param value value to specialize to
      * @see Shader#setSpecializationValue(Specialization, Object)
      */
     public void set(Object value) {

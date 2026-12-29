@@ -15,10 +15,22 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 public @interface MeshOutput {
 
+    /**
+     * Kind of primitive a mesh shader emits.
+     */
     enum Primitive {
 
+        /**
+         * Points.
+         */
         Points("points"),
+        /**
+         * Lines.
+         */
         Lines("lines"),
+        /**
+         * Triangles.
+         */
         Triangles("triangles");
 
         private final String glsl;
@@ -27,6 +39,11 @@ public @interface MeshOutput {
             this.glsl = glsl;
         }
 
+        /**
+         * Returns the glsl.
+         *
+         * @return glsl
+         */
         public String getGlsl() {
             return glsl;
         }
@@ -34,16 +51,22 @@ public @interface MeshOutput {
     }
 
     /**
+     * Most vertices one workgroup can emit.
+     *
      * @return most vertices a workgroup emits
      */
     int maxVertices();
 
     /**
+     * Most primitives one workgroup can emit.
+     *
      * @return most primitives a workgroup emits
      */
     int maxPrimitives();
 
     /**
+     * Kind of primitive emitted.
+     *
      * @return kind of primitive emitted, which selects the index array written
      */
     Primitive primitive() default Primitive.Triangles;

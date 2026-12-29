@@ -54,6 +54,9 @@ public class AudioStream extends AudioData implements Closeable {
 
     protected int unqueuedBuffersBytes = 0;
     
+    /**
+     * Creates an audio stream.
+     */
     public AudioStream() {
         super();
     }
@@ -133,10 +136,20 @@ public class AudioStream extends AudioData implements Closeable {
         ids[index] = id;
     }
 
+    /**
+     * Returns the ids.
+     *
+     * @return ids
+     */
     public int[] getIds() {
         return ids;
     }
 
+    /**
+     * Sets the ids.
+     *
+     * @param ids ids
+     */
     public void setIds(int[] ids) {
         this.ids = ids;
     }
@@ -152,6 +165,11 @@ public class AudioStream extends AudioData implements Closeable {
         ids = null;
     }
     
+    /**
+     * Returns the EOF flag.
+     *
+     * @return EOF flag
+     */
     public boolean isEOF() {
         return eof;
     }
@@ -177,10 +195,20 @@ public class AudioStream extends AudioData implements Closeable {
         return in instanceof SeekableStream;
     }
 
+    /**
+     * Returns the unqueued buffer bytes.
+     *
+     * @return unqueued buffer bytes
+     */
     public int getUnqueuedBufferBytes() {
         return unqueuedBuffersBytes;
     }
 
+    /**
+     * Sets the unqueued buffer bytes.
+     *
+     * @param unqueuedBuffers unqueued buffer bytes
+     */
     public void setUnqueuedBufferBytes(int unqueuedBuffers) {
         this.unqueuedBuffersBytes = unqueuedBuffers;
     }

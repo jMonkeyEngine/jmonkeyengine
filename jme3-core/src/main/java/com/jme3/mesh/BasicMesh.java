@@ -33,6 +33,9 @@ public class BasicMesh implements Mesh {
     private BIHTree collisionTree;
     private final List<MorphTarget> morphTargets = new ArrayList<>();
 
+    /**
+     * Creates a basic mesh.
+     */
     public BasicMesh() {}
 
     @Override

@@ -399,6 +399,11 @@ public class DetailedProfilerState implements App {
         }
     }
 
+    /**
+     * Tests whether this is enabled.
+     *
+     * @return true if enabled
+     */
     public boolean isEnabled() {
         return enabled;
     }

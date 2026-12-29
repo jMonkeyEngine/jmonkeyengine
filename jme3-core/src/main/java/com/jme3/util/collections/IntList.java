@@ -5,6 +5,9 @@ public class IntList {
     private int[] array;
     private int size = 0;
 
+    /**
+     * Creates an int list.
+     */
     public IntList() {
         this(16);
     }

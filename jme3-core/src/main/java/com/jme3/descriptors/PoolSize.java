@@ -10,10 +10,20 @@ public class PoolSize {
         this.size = size;
     }
 
+    /**
+     * Returns the type.
+     *
+     * @return type
+     */
     public DescriptorType getType() {
         return type;
     }
 
+    /**
+     * Returns the size.
+     *
+     * @return size
+     */
     public int getSize() {
         return size;
     }

@@ -323,6 +323,11 @@ public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
         this.audioKey = audioKey;
     }
     
+    /**
+     * Returns the audio key.
+     *
+     * @return audio key
+     */
     public AudioKey getAudioKey() {
         return audioKey;
     }
@@ -750,10 +755,20 @@ public class AudioNode implements NodeType, AudioSource, Savable, JmeCloneable {
         }
     }
 
+    /**
+     * Returns the velocity from translation flag.
+     *
+     * @return velocity from translation flag
+     */
     public boolean isVelocityFromTranslation() {
         return velocityFromTranslation;
     }
 
+    /**
+     * Sets the velocity from translation.
+     *
+     * @param velocityFromTranslation velocity from translation
+     */
     public void setVelocityFromTranslation(boolean velocityFromTranslation) {
         this.velocityFromTranslation = velocityFromTranslation;
     }

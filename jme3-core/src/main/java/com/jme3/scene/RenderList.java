@@ -51,6 +51,9 @@ public final class RenderList {
     private int[] scratch = EMPTY;
     private long[] members = EMPTY_BITS; // bit per node id
 
+    /**
+     * Creates a render list.
+     */
     public RenderList() {
         this(64);
     }

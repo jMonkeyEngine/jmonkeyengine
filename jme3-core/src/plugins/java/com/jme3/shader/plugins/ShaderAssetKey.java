@@ -46,10 +46,20 @@ public class ShaderAssetKey extends AssetKey {
         this.injectDependencies = injectDependencies;
     }
 
+    /**
+     * Returns the inject dependencies flag.
+     *
+     * @return inject dependencies flag
+     */
     public boolean isInjectDependencies() {
         return injectDependencies;
     }
 
+    /**
+     * Sets the inject dependencies.
+     *
+     * @param injectDependencies inject dependencies
+     */
     public void setInjectDependencies(boolean injectDependencies) {
         this.injectDependencies = injectDependencies;
     }

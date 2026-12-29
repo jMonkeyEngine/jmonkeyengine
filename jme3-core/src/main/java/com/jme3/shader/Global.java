@@ -17,12 +17,17 @@ import com.jme3.util.Flag;
  * Implementations normally extend {@link BlockGlobal}.
  *
  * @param <T> type of the value
+ * @param <K> type of the key identifying the global
  */
 public interface Global <K, T> {
 
     /**
      * Declares a uniform buffer in {@code set}, at the binding the shader assigns.
      *
+     * @param <T> type of the declared value
+     * @param set descriptor set number
+     * @param value struct describing the buffer contents
+     * @return uniform buffer global
      * @see DescriptorGlobal
      */
     static <T extends ShadeableStruct> Uniform<T> uniform(int set, T value) {
@@ -31,6 +36,12 @@ public interface Global <K, T> {
 
     /**
      * Declares a uniform buffer at a chosen binding of {@code set}.
+     *
+     * @param <T> type of the declared value
+     * @param set descriptor set number
+     * @param binding binding within the set
+     * @param value struct describing the buffer contents
+     * @return uniform buffer global
      */
     static <T extends ShadeableStruct> Uniform<T> uniform(int set, int binding, T value) {
         return new Uniform<>(set, binding, value);
@@ -39,6 +50,10 @@ public interface Global <K, T> {
     /**
      * Declares a uniform buffer replacing {@code original}, in the original's set and binding.
      *
+     * @param <T> type of the declared value
+     * @param original global to replace
+     * @param value struct describing the buffer contents
+     * @return uniform buffer global
      * @see DescriptorGlobal#DescriptorGlobal(DescriptorType, int, DescriptorGlobal, int, Object)
      */
     static <T extends ShadeableStruct> Uniform<T> uniform(DescriptorGlobal<T> original, T value) {
@@ -48,6 +63,12 @@ public interface Global <K, T> {
     /**
      * Declares a uniform buffer replacing {@code original}, in {@code set}. Unless that is the
      * original's set, the binding is assigned by the shader.
+     *
+     * @param <T> type of the declared value
+     * @param original global to replace
+     * @param set descriptor set number
+     * @param value struct describing the buffer contents
+     * @return uniform buffer global
      */
     static <T extends ShadeableStruct> Uniform<T> uniform(DescriptorGlobal<T> original, int set, T value) {
         return new Uniform<>(original, set, value);
@@ -56,6 +77,10 @@ public interface Global <K, T> {
     /**
      * Declares a read-only storage buffer in {@code set}, at the binding the shader assigns.
      *
+     * @param <T> type of the declared value
+     * @param set descriptor set number
+     * @param value struct describing the buffer contents
+     * @return storage buffer global
      * @see Storage#Storage(int, int, ShadeableStruct, boolean)
      */
     static <T extends ShadeableStruct> Storage<T> storage(int set, T value) {
@@ -64,6 +89,12 @@ public interface Global <K, T> {
 
     /**
      * Declares a storage buffer in {@code set}, at the binding the shader assigns.
+     *
+     * @param <T> type of the declared value
+     * @param set descriptor set number
+     * @param value struct describing the buffer contents
+     * @param writable true if the shader may write to the buffer
+     * @return storage buffer global
      */
     static <T extends ShadeableStruct> Storage<T> storage(int set, T value, boolean writable) {
         return new Storage<>(set, DescriptorGlobal.AUTO_BINDING, value, writable);
@@ -71,6 +102,12 @@ public interface Global <K, T> {
 
     /**
      * Declares a read-only storage buffer at a chosen binding of {@code set}.
+     *
+     * @param <T> type of the declared value
+     * @param set descriptor set number
+     * @param binding binding within the set
+     * @param value struct describing the buffer contents
+     * @return storage buffer global
      */
     static <T extends ShadeableStruct> Storage<T> storage(int set, int binding, T value) {
         return new Storage<>(set, binding, value);
@@ -78,6 +115,13 @@ public interface Global <K, T> {
 
     /**
      * Declares a storage buffer at a chosen binding of {@code set}.
+     *
+     * @param <T> type of the declared value
+     * @param set descriptor set number
+     * @param binding binding within the set
+     * @param value struct describing the buffer contents
+     * @param writable true if the shader may write to the buffer
+     * @return storage buffer global
      */
     static <T extends ShadeableStruct> Storage<T> storage(int set, int binding, T value, boolean writable) {
         return new Storage<>(set, binding, value, writable);
@@ -85,6 +129,11 @@ public interface Global <K, T> {
 
     /**
      * Declares a read-only storage buffer replacing {@code original}, in the original's set and binding.
+     *
+     * @param <T> type of the declared value
+     * @param original global to replace
+     * @param value struct describing the buffer contents
+     * @return storage buffer global
      */
     static <T extends ShadeableStruct> Storage<T> storage(DescriptorGlobal<T> original, T value) {
         return new Storage<>(original, original.getSet(), value, false);
@@ -92,6 +141,12 @@ public interface Global <K, T> {
 
     /**
      * Declares a storage buffer replacing {@code original}, in the original's set and binding.
+     *
+     * @param <T> type of the declared value
+     * @param original global to replace
+     * @param value struct describing the buffer contents
+     * @param writable true if the shader may write to the buffer
+     * @return storage buffer global
      */
     static <T extends ShadeableStruct> Storage<T> storage(DescriptorGlobal<T> original, T value, boolean writable) {
         return new Storage<>(original, original.getSet(), value, writable);
@@ -100,6 +155,13 @@ public interface Global <K, T> {
     /**
      * Declares a storage buffer replacing {@code original}, in {@code set}. Unless that is the
      * original's set, the binding is assigned by the shader.
+     *
+     * @param <T> type of the declared value
+     * @param original global to replace
+     * @param set descriptor set number
+     * @param value struct describing the buffer contents
+     * @param writable true if the shader may write to the buffer
+     * @return storage buffer global
      */
     static <T extends ShadeableStruct> Storage<T> storage(DescriptorGlobal<T> original, int set, T value, boolean writable) {
         return new Storage<>(original, set, value, writable);
@@ -108,6 +170,10 @@ public interface Global <K, T> {
     /**
      * Declares a combined image sampler in {@code set}, at the binding the shader assigns.
      *
+     * @param <T> type of the declared value
+     * @param set descriptor set number
+     * @param value var of the sampler type
+     * @return sampler global
      * @see DescriptorGlobal
      */
     static <T extends Var> Sampler<T> sampler(int set, T value) {
@@ -116,6 +182,12 @@ public interface Global <K, T> {
 
     /**
      * Declares a combined image sampler at a chosen binding of {@code set}.
+     *
+     * @param <T> type of the declared value
+     * @param set descriptor set number
+     * @param binding binding within the set
+     * @param value var of the sampler type
+     * @return sampler global
      */
     static <T extends Var> Sampler<T> sampler(int set, int binding, T value) {
         return new Sampler<>(set, binding, value);
@@ -123,6 +195,11 @@ public interface Global <K, T> {
 
     /**
      * Declares a combined image sampler replacing {@code original}, in the original's set and binding.
+     *
+     * @param <T> type of the declared value
+     * @param original global to replace
+     * @param value var of the sampler type
+     * @return sampler global
      */
     static <T extends Var> Sampler<T> sampler(DescriptorGlobal<T> original, T value) {
         return new Sampler<>(original, original.getSet(), value);
@@ -131,6 +208,12 @@ public interface Global <K, T> {
     /**
      * Declares a combined image sampler replacing {@code original}, in {@code set}. Unless that is
      * the original's set, the binding is assigned by the shader.
+     *
+     * @param <T> type of the declared value
+     * @param original global to replace
+     * @param set descriptor set number
+     * @param value var of the sampler type
+     * @return sampler global
      */
     static <T extends Var> Sampler<T> sampler(DescriptorGlobal<T> original, int set, T value) {
         return new Sampler<>(original, set, value);
@@ -140,6 +223,9 @@ public interface Global <K, T> {
      * Creates the push constants global. On OpenGL it is declared as a uniform block at
      * {@link PushConstants#DEFAULT_GL_BINDING}.
      *
+     * @param <T> type of the declared value
+     * @param value struct describing the push constant contents
+     * @return push constants global
      * @see PushConstants
      */
     static <T extends ShadeableStruct> PushConstants<T> pushConstants(T value) {
@@ -149,6 +235,10 @@ public interface Global <K, T> {
     /**
      * Creates the push constants global, declared on OpenGL as a uniform block at {@code glBinding}.
      *
+     * @param <T> type of the declared value
+     * @param glBinding uniform block binding used on OpenGL
+     * @param value struct describing the push constant contents
+     * @return push constants global
      * @see PushConstants
      */
     static <T extends ShadeableStruct> PushConstants<T> pushConstants(int glBinding, T value) {
@@ -159,6 +249,7 @@ public interface Global <K, T> {
      * Declares a specialization constant. Its {@code constant_id} is assigned by the shader using it.
      *
      * @param value default value of the constant
+     * @param <T> type of the constant
      * @return the constant
      * @see Specialization
      */
@@ -173,6 +264,7 @@ public interface Global <K, T> {
      *
      * @param original constant to replace, whose key is taken over
      * @param value default value of the constant, of the same type as the original's
+     * @param <T> type of the constant
      * @return the constant
      * @see Specialization#Specialization(Specialization, Var)
      */
@@ -205,16 +297,22 @@ public interface Global <K, T> {
     void setShader(Shader shader);
 
     /**
+     * Returns the key identifying this global within its shader.
+     *
      * @return location identifying this global within its shader
      */
     K getKey();
 
     /**
+     * Returns the declared value, through which the shader reads or writes the global.
+     *
      * @return value declared by this global
      */
     T getValue();
 
     /**
+     * Returns the stages that use this global.
+     *
      * @return stages that use this global
      */
     Flag<ShaderStage> getStages();

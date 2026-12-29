@@ -7,6 +7,9 @@ public class RangeMemoryTracker implements MemoryTracker, MemoryTracker.Island {
     private int min = Integer.MAX_VALUE;
     private int max = -1;
 
+    /**
+     * Creates a range memory tracker.
+     */
     public RangeMemoryTracker() {}
 
     public RangeMemoryTracker(int start, int size) {

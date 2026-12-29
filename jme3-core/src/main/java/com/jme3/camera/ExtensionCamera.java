@@ -9,6 +9,9 @@ public abstract class ExtensionCamera implements Camera {
 
     protected Camera base;
 
+    /**
+     * Creates an extension camera.
+     */
     public ExtensionCamera() {
         this(new BaseCamera());
     }

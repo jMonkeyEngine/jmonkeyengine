@@ -61,6 +61,11 @@ public final class BIHTriangle {
         return pointC;
     }
 
+    /**
+     * Returns the center.
+     *
+     * @return center
+     */
     public Vector3f getCenter() {
         return center;
     }

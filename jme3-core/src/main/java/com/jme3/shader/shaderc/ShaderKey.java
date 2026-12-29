@@ -27,6 +27,11 @@ public class ShaderKey extends AssetKey<ByteBuffer> {
         this.defines.putAll(defines);
     }
 
+    /**
+     * Returns the stage.
+     *
+     * @return stage
+     */
     public ShaderStage getStage() {
         return stage;
     }
