@@ -234,6 +234,14 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
         }
     }
 
+    /**
+     * Sets this matrix to a view matrix looking from {@code location} along {@code direction}.
+     *
+     * @param location eye location
+     * @param direction view direction
+     * @param up up direction
+     * @param left unused
+     */
     public void fromFrame(Vector3f location, Vector3f direction, Vector3f up, Vector3f left) {
         TempVars vars = TempVars.get();
         try {
@@ -482,6 +490,15 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
         }
     }
 
+    /**
+     * Sets a column of this matrix.
+     *
+     * @param i column index, from 0 to 3
+     * @param m0 row 0 value
+     * @param m1 row 1 value
+     * @param m2 row 2 value
+     * @param m3 row 3 value
+     */
     public void setColumn(int i, float m0, float m1, float m2, float m3) {
         switch (i) {
             case 0: {
@@ -2447,6 +2464,7 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
      * to use this method as it can lead to memory corruption.
      *
      * @param address memory address
+     * @return {@code this}
      * @deprecated can lead to memory corruption
      */
     @Deprecated
@@ -2470,6 +2488,12 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Writes this matrix to a buffer as sixteen floats, column by column.
+     *
+     * @param buffer buffer to write at its position
+     * @return {@code this}
+     */
     public Matrix4f writeToBuffer(ByteBuffer buffer) {
         buffer.putFloat(m00).putFloat(m10).putFloat(m20).putFloat(m30);
         buffer.putFloat(m01).putFloat(m11).putFloat(m21).putFloat(m31);
@@ -2482,6 +2506,7 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
      * Reads to this matrix directly to the memory at the address.
      *
      * @param address memory address
+     * @return {@code this}
      * @deprecated can lead to unexpected values
      */
     @Deprecated
@@ -2505,6 +2530,12 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Reads this matrix from a buffer as sixteen floats, column by column.
+     *
+     * @param buffer buffer to read at its position
+     * @return {@code this}
+     */
     public Matrix4f readFromBuffer(ByteBuffer buffer) {
         m00 = buffer.getFloat();
         m10 = buffer.getFloat();
@@ -2615,6 +2646,11 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
     }
 
     // XXX: This tests more solid than converting the q to a matrix and multiplying... why?
+    /**
+     * Multiplies this matrix by a rotation.
+     *
+     * @param rotation rotation to multiply by
+     */
     public void multLocal(Quaternion rotation) {
         Vector3f axis = new Vector3f();
         float angle = rotation.toAngleAxis(axis);
@@ -2747,6 +2783,12 @@ public final class Matrix4f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Returns {@code store}, or a new matrix if it is null.
+     *
+     * @param store matrix to return, or null
+     * @return {@code store} or a new matrix
+     */
     public static Matrix4f storage(Matrix4f store) {
         return store != null ? store : new Matrix4f();
     }

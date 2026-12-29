@@ -95,6 +95,16 @@ public class MathUtils {
     }
 
     //! This version of slerp, used by squad, does not check for theta > 90.
+    /**
+     * Spherical linear interpolation, without taking the shorter path when the quaternions are more
+     * than 90 degrees apart. Used by {@link #squad}.
+     *
+     * @param q1 start rotation
+     * @param q2 end rotation
+     * @param t interpolation factor, from 0 to 1
+     * @param store quaternion to store the result in
+     * @return {@code store}
+     */
     public static Quaternion slerpNoInvert(Quaternion q1, Quaternion q2, float t, Quaternion store) {
         float dot = q1.dot(q2);
 
@@ -204,6 +214,19 @@ public class MathUtils {
     }
 
     //! spherical cubic interpolation
+    /**
+     * Spherical cubic interpolation between {@code q1} and {@code q2}.
+     *
+     * @param q0 rotation before {@code q1}
+     * @param q1 start rotation
+     * @param q2 end rotation
+     * @param q3 rotation after {@code q2}
+     * @param a intermediate control rotation
+     * @param b intermediate control rotation
+     * @param t interpolation factor, from 0 to 1
+     * @param store quaternion to store the result in
+     * @return {@code store}
+     */
     public static Quaternion squad(Quaternion q0, Quaternion q1, Quaternion q2, Quaternion q3, Quaternion a, Quaternion b, float t, Quaternion store) {
 
         spline(q0, q1, q2, a, store);

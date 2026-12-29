@@ -115,6 +115,11 @@ public class Plane implements Savable, Cloneable, java.io.Serializable {
         this(normal, displacement.dot(normal));
     }
 
+    /**
+     * Copies another plane.
+     *
+     * @param plane plane to copy
+     */
     public void set(Plane plane) {
         this.normal.set(plane.normal);
         this.constant = plane.constant;
@@ -250,6 +255,12 @@ public class Plane implements Savable, Cloneable, java.io.Serializable {
         }
     }
 
+    /**
+     * Tests whether a point lies on this plane, within {@link FastMath#FLT_EPSILON}.
+     *
+     * @param point point to test
+     * @return true if the point is on the plane
+     */
     public boolean isOnPlane(Vector3f point) {
         float dist = pseudoDistance(point);
         if (dist < FastMath.FLT_EPSILON && dist > -FastMath.FLT_EPSILON) {

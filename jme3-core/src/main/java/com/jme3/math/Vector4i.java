@@ -40,6 +40,7 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
      */
     public static final Vector4i UNIT_XYZW = new Vector4i(1, 1, 1, 1);
 
+    /** Components. */
     public int x, y, z, w;
 
     /**
@@ -62,10 +63,24 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
         this.w = w;
     }
 
+    /**
+     * Creates a copy of a vector.
+     *
+     * @param v vector to copy
+     */
     public Vector4i(Vector4i v) {
         set(v);
     }
 
+    /**
+     * Sets the components.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     * @param w w component
+     * @return {@code this}
+     */
     public Vector4i set(int x, int y, int z, int w) {
         this.x = x;
         this.y = y;
@@ -74,6 +89,12 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Sets the components.
+     *
+     * @param v v component
+     * @return {@code this}
+     */
     public Vector4i set(Vector4i v) {
         x = v.x;
         y = v.y;
@@ -82,11 +103,19 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Adds another vector component-wise, storing the result in a new vector.
+     *
+     * @param v other vector
+     * @return the sum
+     */
     public Vector4i add(Vector4i v) {
         return new Vector4i(x + v.x, y + v.y, z + v.z, w + v.w);
     }
 
     /**
+     * Adds another vector, storing the sum in {@code result}.
+     *
      * @param v vector to add
      * @param result vector to store the sum in (not null, may be this or {@code v})
      * @return {@code result}
@@ -95,23 +124,55 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
         return result.set(x + v.x, y + v.y, z + v.z, w + v.w);
     }
 
+    /**
+     * Adds the given components, storing the result in a new vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     * @param w w component
+     * @return the sum
+     */
     public Vector4i add(int x, int y, int z, int w) {
         return new Vector4i(this.x + x, this.y + y, this.z + z, this.w + w);
     }
 
+    /**
+     * Adds another vector component-wise, storing the result in this vector.
+     *
+     * @param v other vector
+     * @return {@code this}
+     */
     public Vector4i addLocal(Vector4i v) {
         return set(x + v.x, y + v.y, z + v.z, w + v.w);
     }
 
+    /**
+     * Adds the given components, storing the result in this vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     * @param w w component
+     * @return {@code this}
+     */
     public Vector4i addLocal(int x, int y, int z, int w) {
         return set(this.x + x, this.y + y, this.z + z, this.w + w);
     }
 
+    /**
+     * Subtracts another vector component-wise, storing the result in a new vector.
+     *
+     * @param v other vector
+     * @return the difference
+     */
     public Vector4i subtract(Vector4i v) {
         return new Vector4i(x - v.x, y - v.y, z - v.z, w - v.w);
     }
 
     /**
+     * Subtracts another vector, storing the difference in {@code result}.
+     *
      * @param v vector to subtract
      * @param result vector to store the difference in (not null, may be this or {@code v})
      * @return {@code result}
@@ -120,62 +181,154 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
         return result.set(x - v.x, y - v.y, z - v.z, w - v.w);
     }
 
+    /**
+     * Subtracts the given components, storing the result in a new vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     * @param w w component
+     * @return the difference
+     */
     public Vector4i subtract(int x, int y, int z, int w) {
         return new Vector4i(this.x - x, this.y - y, this.z - z, this.w - w);
     }
 
+    /**
+     * Subtracts another vector component-wise, storing the result in this vector.
+     *
+     * @param v other vector
+     * @return {@code this}
+     */
     public Vector4i subtractLocal(Vector4i v) {
         return set(x - v.x, y - v.y, z - v.z, w - v.w);
     }
 
+    /**
+     * Subtracts the given components, storing the result in this vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     * @param w w component
+     * @return {@code this}
+     */
     public Vector4i subtractLocal(int x, int y, int z, int w) {
         return set(this.x - x, this.y - y, this.z - z, this.w - w);
     }
 
+    /**
+     * Multiplies by a scalar, storing the result in a new vector.
+     *
+     * @param scalar scalar
+     * @return the product
+     */
     public Vector4i mult(int scalar) {
         return new Vector4i(x * scalar, y * scalar, z * scalar, w * scalar);
     }
 
+    /**
+     * Multiplies by another vector component-wise, storing the result in a new vector.
+     *
+     * @param v other vector
+     * @return the product
+     */
     public Vector4i mult(Vector4i v) {
         return new Vector4i(x * v.x, y * v.y, z * v.z, w * v.w);
     }
 
+    /**
+     * Multiplies by a scalar, storing the result in this vector.
+     *
+     * @param scalar scalar
+     * @return {@code this}
+     */
     public Vector4i multLocal(int scalar) {
         return set(x * scalar, y * scalar, z * scalar, w * scalar);
     }
 
+    /**
+     * Multiplies by another vector component-wise, storing the result in this vector.
+     *
+     * @param v other vector
+     * @return {@code this}
+     */
     public Vector4i multLocal(Vector4i v) {
         return set(x * v.x, y * v.y, z * v.z, w * v.w);
     }
 
+    /**
+     * Divides by a scalar, storing the result in a new vector.
+     *
+     * @param scalar scalar
+     * @return the quotient
+     */
     public Vector4i divide(int scalar) {
         return new Vector4i(x / scalar, y / scalar, z / scalar, w / scalar);
     }
 
+    /**
+     * Divides by another vector component-wise, storing the result in a new vector.
+     *
+     * @param v other vector
+     * @return the quotient
+     */
     public Vector4i divide(Vector4i v) {
         return new Vector4i(x / v.x, y / v.y, z / v.z, w / v.w);
     }
 
+    /**
+     * Divides by a scalar, storing the result in this vector.
+     *
+     * @param scalar scalar
+     * @return {@code this}
+     */
     public Vector4i divideLocal(int scalar) {
         return set(x / scalar, y / scalar, z / scalar, w / scalar);
     }
 
+    /**
+     * Divides by another vector component-wise, storing the result in this vector.
+     *
+     * @param v other vector
+     * @return {@code this}
+     */
     public Vector4i divideLocal(Vector4i v) {
         return set(x / v.x, y / v.y, z / v.z, w / v.w);
     }
 
+    /**
+     * Negates each component, storing the result in a new vector.
+     *
+     * @return the result
+     */
     public Vector4i negate() {
         return new Vector4i(-x, -y, -z, -w);
     }
 
+    /**
+     * Negates each component, storing the result in this vector.
+     *
+     * @return {@code this}
+     */
     public Vector4i negateLocal() {
         return set(-x, -y, -z, -w);
     }
 
+    /**
+     * Takes the absolute value of each component, storing the result in a new vector.
+     *
+     * @return the result
+     */
     public Vector4i abs() {
         return new Vector4i(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(w));
     }
 
+    /**
+     * Takes the absolute value of each component, storing the result in this vector.
+     *
+     * @return {@code this}
+     */
     public Vector4i absLocal() {
         return set(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(w));
     }
@@ -200,6 +353,11 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
         return set(Math.min(x, other.x), Math.min(y, other.y), Math.min(z, other.z), Math.min(w, other.w));
     }
 
+    /**
+     * Sets every component to zero.
+     *
+     * @return {@code this}
+     */
     public Vector4i zero() {
         return set(0, 0, 0, 0);
     }
@@ -214,24 +372,48 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
         return (long)x * v.x + (long)y * v.y + (long)z * v.z + (long)w * v.w;
     }
 
+    /**
+     * Returns the squared length.
+     *
+     * @return squared length
+     */
     public long lengthSquared() {
         return dot(this);
     }
 
+    /**
+     * Returns the length.
+     *
+     * @return length
+     */
     public float length() {
         return (float)Math.sqrt(lengthSquared());
     }
 
+    /**
+     * Returns the squared distance to another vector.
+     *
+     * @param v other vector
+     * @return squared distance
+     */
     public long distanceSquared(Vector4i v) {
         long dx = (long)x - v.x, dy = (long)y - v.y, dz = (long)z - v.z, dw = (long)w - v.w;
         return dx * dx + dy * dy + dz * dz + dw * dw;
     }
 
+    /**
+     * Returns the distance to another vector.
+     *
+     * @param v other vector
+     * @return distance
+     */
     public float distance(Vector4i v) {
         return (float)Math.sqrt(distanceSquared(v));
     }
 
     /**
+     * Converts to a {@link Vector4f}.
+     *
      * @param store vector to store the result in, or null to create a new one
      * @return {@code store}
      */
@@ -243,6 +425,8 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Copies the components into an array.
+     *
      * @param store array of at least 4 elements to store the components in, or null
      * to create a new one
      * @return {@code store}
@@ -339,6 +523,8 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Returns a component by index.
+     *
      * @param index 0, 1, 2, or 3
      * @return x, y, z, or w
      * @throws IllegalArgumentException if {@code index} is not 0, 1, 2, or 3
@@ -354,6 +540,8 @@ public final class Vector4i implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Sets a component by index.
+     *
      * @param index 0, 1, 2, or 3
      * @param value new value of x, y, z, or w
      * @throws IllegalArgumentException if {@code index} is not 0, 1, 2, or 3

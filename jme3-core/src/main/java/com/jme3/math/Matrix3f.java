@@ -1467,6 +1467,7 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
      * Writes this matrix directly to the memory at the address.
      *
      * @param address memory address
+     * @return {@code this}
      * @deprecated can lead to memory corruption
      */
     @SuppressWarnings("DeprecatedIsStillUsed")
@@ -1484,6 +1485,12 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Writes this matrix to a buffer in std140 layout: three columns, each padded to four floats.
+     *
+     * @param buffer buffer to write at its position
+     * @return {@code this}
+     */
     public Matrix3f writeToStdBuffer(ByteBuffer buffer) {
         buffer.putFloat(m00).putFloat(m10).putFloat(m20);
         buffer.position(buffer.position() + Float.BYTES);
@@ -1493,6 +1500,12 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Writes this matrix to memory as nine tightly packed floats, column by column.
+     *
+     * @param address memory address
+     * @return {@code this}
+     */
     @Deprecated
     public Matrix3f writeToPackedMemory(long address) {
         MemoryUtil.memPutFloat(address, m00);
@@ -1507,6 +1520,12 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Writes this matrix to a buffer as nine tightly packed floats, column by column.
+     *
+     * @param buffer buffer to write at its position
+     * @return {@code this}
+     */
     public Matrix3f writeToPackedBuffer(ByteBuffer buffer) {
         buffer.putFloat(m00).putFloat(m10).putFloat(m20);
         buffer.putFloat(m01).putFloat(m11).putFloat(m21);
@@ -1518,6 +1537,7 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
      * Reads to this matrix directly to the memory at the address.
      *
      * @param address memory address
+     * @return {@code this}
      * @deprecated can lead to unexpected values
      */
     @SuppressWarnings("DeprecatedIsStillUsed")
@@ -1535,6 +1555,12 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Reads this matrix from a buffer in std140 layout: three columns, each padded to four floats.
+     *
+     * @param buffer buffer to read at its position
+     * @return {@code this}
+     */
     public Matrix3f readFromStdBuffer(ByteBuffer buffer) {
         m00 = buffer.getFloat();
         m10 = buffer.getFloat();
@@ -1550,6 +1576,12 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Reads this matrix from memory as nine tightly packed floats, column by column.
+     *
+     * @param address memory address
+     * @return {@code this}
+     */
     @Deprecated
     public Matrix3f readFromPackedMemory(long address) {
         m00 = MemoryUtil.memGetFloat(address);
@@ -1564,6 +1596,12 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
         return this;
     }
 
+    /**
+     * Reads this matrix from a buffer as nine tightly packed floats, column by column.
+     *
+     * @param buffer buffer to read at its position
+     * @return {@code this}
+     */
     public Matrix3f readFromPackedBuffer(ByteBuffer buffer) {
         m00 = buffer.getFloat();
         m10 = buffer.getFloat();
@@ -1650,6 +1688,12 @@ public final class Matrix3f implements Savable, Cloneable, java.io.Serializable 
         }
     }
 
+    /**
+     * Returns {@code store}, or a new matrix if it is null.
+     *
+     * @param store matrix to return, or null
+     * @return {@code store} or a new matrix
+     */
     public static Matrix3f storage(Matrix3f store) {
         return store != null ? store : new Matrix3f();
     }

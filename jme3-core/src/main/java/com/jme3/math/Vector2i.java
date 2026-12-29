@@ -32,6 +32,7 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
      */
     public static final Vector2i UNIT_XY = new Vector2i(1, 1);
 
+    /** Components. */
     public int x, y;
 
     /**
@@ -50,27 +51,53 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
         this.y = y;
     }
 
+    /**
+     * Creates a copy of a vector.
+     *
+     * @param v vector to copy
+     */
     public Vector2i(Vector2i v) {
         set(v);
     }
 
+    /**
+     * Sets the components.
+     *
+     * @param x x component
+     * @param y y component
+     * @return {@code this}
+     */
     public Vector2i set(int x, int y) {
         this.x = x;
         this.y = y;
         return this;
     }
 
+    /**
+     * Sets the components.
+     *
+     * @param v v component
+     * @return {@code this}
+     */
     public Vector2i set(Vector2i v) {
         x = v.x;
         y = v.y;
         return this;
     }
 
+    /**
+     * Adds another vector component-wise, storing the result in a new vector.
+     *
+     * @param v other vector
+     * @return the sum
+     */
     public Vector2i add(Vector2i v) {
         return new Vector2i(x + v.x, y + v.y);
     }
 
     /**
+     * Adds another vector, storing the sum in {@code result}.
+     *
      * @param v vector to add
      * @param result vector to store the sum in (not null, may be this or {@code v})
      * @return {@code result}
@@ -79,23 +106,51 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
         return result.set(x + v.x, y + v.y);
     }
 
+    /**
+     * Adds the given components, storing the result in a new vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @return the sum
+     */
     public Vector2i add(int x, int y) {
         return new Vector2i(this.x + x, this.y + y);
     }
 
+    /**
+     * Adds another vector component-wise, storing the result in this vector.
+     *
+     * @param v other vector
+     * @return {@code this}
+     */
     public Vector2i addLocal(Vector2i v) {
         return set(x + v.x, y + v.y);
     }
 
+    /**
+     * Adds the given components, storing the result in this vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @return {@code this}
+     */
     public Vector2i addLocal(int x, int y) {
         return set(this.x + x, this.y + y);
     }
 
+    /**
+     * Subtracts another vector component-wise, storing the result in a new vector.
+     *
+     * @param v other vector
+     * @return the difference
+     */
     public Vector2i subtract(Vector2i v) {
         return new Vector2i(x - v.x, y - v.y);
     }
 
     /**
+     * Subtracts another vector, storing the difference in {@code result}.
+     *
      * @param v vector to subtract
      * @param result vector to store the difference in (not null, may be this or {@code v})
      * @return {@code result}
@@ -104,62 +159,150 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
         return result.set(x - v.x, y - v.y);
     }
 
+    /**
+     * Subtracts the given components, storing the result in a new vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @return the difference
+     */
     public Vector2i subtract(int x, int y) {
         return new Vector2i(this.x - x, this.y - y);
     }
 
+    /**
+     * Subtracts another vector component-wise, storing the result in this vector.
+     *
+     * @param v other vector
+     * @return {@code this}
+     */
     public Vector2i subtractLocal(Vector2i v) {
         return set(x - v.x, y - v.y);
     }
 
+    /**
+     * Subtracts the given components, storing the result in this vector.
+     *
+     * @param x x component
+     * @param y y component
+     * @return {@code this}
+     */
     public Vector2i subtractLocal(int x, int y) {
         return set(this.x - x, this.y - y);
     }
 
+    /**
+     * Multiplies by a scalar, storing the result in a new vector.
+     *
+     * @param scalar scalar
+     * @return the product
+     */
     public Vector2i mult(int scalar) {
         return new Vector2i(x * scalar, y * scalar);
     }
 
+    /**
+     * Multiplies by another vector component-wise, storing the result in a new vector.
+     *
+     * @param v other vector
+     * @return the product
+     */
     public Vector2i mult(Vector2i v) {
         return new Vector2i(x * v.x, y * v.y);
     }
 
+    /**
+     * Multiplies by a scalar, storing the result in this vector.
+     *
+     * @param scalar scalar
+     * @return {@code this}
+     */
     public Vector2i multLocal(int scalar) {
         return set(x * scalar, y * scalar);
     }
 
+    /**
+     * Multiplies by another vector component-wise, storing the result in this vector.
+     *
+     * @param v other vector
+     * @return {@code this}
+     */
     public Vector2i multLocal(Vector2i v) {
         return set(x * v.x, y * v.y);
     }
 
+    /**
+     * Divides by a scalar, storing the result in a new vector.
+     *
+     * @param scalar scalar
+     * @return the quotient
+     */
     public Vector2i divide(int scalar) {
         return new Vector2i(x / scalar, y / scalar);
     }
 
+    /**
+     * Divides by another vector component-wise, storing the result in a new vector.
+     *
+     * @param v other vector
+     * @return the quotient
+     */
     public Vector2i divide(Vector2i v) {
         return new Vector2i(x / v.x, y / v.y);
     }
 
+    /**
+     * Divides by a scalar, storing the result in this vector.
+     *
+     * @param scalar scalar
+     * @return {@code this}
+     */
     public Vector2i divideLocal(int scalar) {
         return set(x / scalar, y / scalar);
     }
 
+    /**
+     * Divides by another vector component-wise, storing the result in this vector.
+     *
+     * @param v other vector
+     * @return {@code this}
+     */
     public Vector2i divideLocal(Vector2i v) {
         return set(x / v.x, y / v.y);
     }
 
+    /**
+     * Negates each component, storing the result in a new vector.
+     *
+     * @return the result
+     */
     public Vector2i negate() {
         return new Vector2i(-x, -y);
     }
 
+    /**
+     * Negates each component, storing the result in this vector.
+     *
+     * @return {@code this}
+     */
     public Vector2i negateLocal() {
         return set(-x, -y);
     }
 
+    /**
+     * Takes the absolute value of each component, storing the result in a new vector.
+     *
+     * @return the result
+     */
     public Vector2i abs() {
         return new Vector2i(Math.abs(x), Math.abs(y));
     }
 
+    /**
+     * Takes the absolute value of each component, storing the result in this vector.
+     *
+     * @return {@code this}
+     */
     public Vector2i absLocal() {
         return set(Math.abs(x), Math.abs(y));
     }
@@ -184,6 +327,11 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
         return set(Math.min(x, other.x), Math.min(y, other.y));
     }
 
+    /**
+     * Sets every component to zero.
+     *
+     * @return {@code this}
+     */
     public Vector2i zero() {
         return set(0, 0);
     }
@@ -209,24 +357,48 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
         return x * v.x + y * v.y;
     }
 
+    /**
+     * Returns the squared length.
+     *
+     * @return squared length
+     */
     public int lengthSquared() {
         return dot(this);
     }
 
+    /**
+     * Returns the length.
+     *
+     * @return length
+     */
     public float length() {
         return FastMath.sqrt(lengthSquared());
     }
 
+    /**
+     * Returns the squared distance to another vector.
+     *
+     * @param v other vector
+     * @return squared distance
+     */
     public int distanceSquared(Vector2i v) {
         int dx = x - v.x, dy = y - v.y;
         return dx * dx + dy * dy;
     }
 
+    /**
+     * Returns the distance to another vector.
+     *
+     * @param v other vector
+     * @return distance
+     */
     public float distance(Vector2i v) {
         return FastMath.sqrt(distanceSquared(v));
     }
 
     /**
+     * Converts to a {@link Vector3i} with the given z.
+     *
      * @param z z component of the result
      * @param store vector to store the result in, or null to create a new one
      * @return {@code store}
@@ -249,6 +421,8 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Converts to a {@link Vector2f}.
+     *
      * @param store vector to store the result in, or null to create a new one
      * @return {@code store}
      */
@@ -260,6 +434,8 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Copies the components into an array.
+     *
      * @param store array of at least 2 elements to store the components in, or null
      * to create a new one
      * @return {@code store}
@@ -314,6 +490,8 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Returns a component by index.
+     *
      * @param index 0 or 1
      * @return x or y
      * @throws IllegalArgumentException if {@code index} is not 0 or 1
@@ -327,6 +505,8 @@ public final class Vector2i implements Savable, Cloneable, java.io.Serializable 
     }
 
     /**
+     * Sets a component by index.
+     *
      * @param index 0 or 1
      * @param value new value of x or y
      * @throws IllegalArgumentException if {@code index} is not 0 or 1

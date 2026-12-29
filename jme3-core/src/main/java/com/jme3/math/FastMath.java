@@ -1068,6 +1068,8 @@ public final class FastMath {
     }
 
     /**
+     * Returns x with its sign changed to match the sign of y.
+     *
      * @param x   the value whose sign is to be adjusted.
      * @param y   the value whose sign is to be used.
      * @return x with its sign changed to match the sign of y.
@@ -1221,10 +1223,11 @@ public final class FastMath {
     }
 
     /**
+     * Rounds a value up to a multiple of a power of two.
      *
-     * @param n
-     * @param p
-     * @return
+     * @param n value to round
+     * @param p power of two
+     * @return smallest multiple of {@code p} not less than {@code n}
      * @deprecated use {@link #alignToPowerOfTwo(int, int)}
      */
     @Deprecated
@@ -1260,7 +1263,7 @@ public final class FastMath {
     /**
      * Computes the logarithm of {@code n} in base 2.
      *
-     * @param n
+     * @param n non-negative value
      * @return log base 2 of n
      */
     public static int log2(int n) {
@@ -1271,7 +1274,7 @@ public final class FastMath {
     /**
      * Computes the logarithm of {@code n} in base 2.
      *
-     * @param n
+     * @param n non-negative value
      * @return log base 2 of n
      */
     public static int log2(long n) {
@@ -1279,10 +1282,22 @@ public final class FastMath {
         return Long.SIZE - 1 - Long.numberOfLeadingZeros(n);
     }
 
+    /**
+     * Tests whether one value is a multiple of another.
+     *
+     * @param n value to test
+     * @param p divisor
+     * @return true if {@code n} is a multiple of {@code p}
+     */
     public static boolean isMultipleOf(int n, int p) {
         return n % p == 0;
     }
 
+    /**
+     * Creates a random vector of unit length.
+     *
+     * @return new unit vector
+     */
     public static Vector3f randomUnitVector() {
         return new Vector3f(rand.nextFloat() * 2 - 1, rand.nextFloat() * 2 - 1, rand.nextFloat() * 2 - 1).normalizeLocal();
     }
