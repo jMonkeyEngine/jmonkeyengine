@@ -34,6 +34,11 @@ public abstract class FilterShader extends Shader {
      */
     public FilterShader() {}
 
+    /**
+     * Creates a filter shader.
+     *
+     * @param name name of the shader
+     */
     public FilterShader(String name) {
         super(name);
     }
@@ -41,6 +46,8 @@ public abstract class FilterShader extends Shader {
     /**
      * Generates a triangle that covers clip space from the vertex index, so it is drawn with
      * three vertices and no vertex buffers.
+     *
+     * @param outTexCoord texture coordinate passed on, from (0, 0) to (1, 1) across the target
      */
     @EntryPoint(stage = ShaderStage.Vertex)
     public void vertex(@Out(0) Vec2 outTexCoord) {

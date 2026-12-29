@@ -9,6 +9,14 @@ import com.jme3.scene.PropertyListener;
 import java.util.*;
 import java.util.function.Function;
 
+/**
+ * Scene component writing node properties into a struct per node in a list.
+ *
+ * <p>Subclasses map properties to struct fields with {@code map}. Each node is given an element of
+ * the list when first needed.
+ *
+ * @param <T> struct type
+ */
 public abstract class StructPipe <T extends Struct> implements Component {
 
     private final Scene scene;
@@ -18,6 +26,12 @@ public abstract class StructPipe <T extends Struct> implements Component {
     private final BitSet filledSlots = new BitSet();
     private final Collection<PropertyReceiver> receivers = new ArrayList<>();
 
+    /**
+     * Creates the pipe.
+     *
+     * @param scene scene the pipe belongs to
+     * @param array list holding the structs
+     */
     public StructPipe(Scene scene, StructList<T> array) {
         this.scene = scene;
         this.array = array;
@@ -29,6 +43,8 @@ public abstract class StructPipe <T extends Struct> implements Component {
      *
      * @param property property to write
      * @param field field of the struct to write it into
+     * @param <E> property value type
+     * @param <P> property type
      */
     protected final <E, P extends Property<E>> void map(Class<P> property, Function<T, ValueField<E>> field) {
         map(property, field, null);
@@ -42,6 +58,8 @@ public abstract class StructPipe <T extends Struct> implements Component {
      * @param field field of the struct to write it into
      * @param defaultValue value written for nodes without the property, or null to leave the
      *                     field as it is
+     * @param <E> property value type
+     * @param <P> property type
      */
     protected final <E, P extends Property<E>> void map(Class<P> property, Function<T, ValueField<E>> field, E defaultValue) {
         receivers.add(new PropertyReceiver<>(property, field, defaultValue).register());
@@ -61,6 +79,12 @@ public abstract class StructPipe <T extends Struct> implements Component {
         return slot;
     }
 
+    /**
+     * Returns a node's struct, acquiring one if needed.
+     *
+     * @param node node id
+     * @return the struct
+     */
     public T get(int node) {
         return array.index(getSlot(node));
     }

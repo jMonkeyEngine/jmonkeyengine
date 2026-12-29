@@ -89,6 +89,11 @@ public class BillboardControl extends AbstractControl {
         this(Alignment.Screen);
     }
 
+    /**
+     * Creates a billboard control.
+     *
+     * @param alignment how the node is rotated to face the camera
+     */
     public BillboardControl(Alignment alignment) {
         this.alignment = alignment;
     }

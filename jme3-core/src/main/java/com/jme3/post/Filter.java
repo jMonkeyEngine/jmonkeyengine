@@ -74,11 +74,20 @@ import java.util.*;
 public abstract class Filter {
 
     private String name;
+    /** Pass rendering the filter's output. */
     protected Pass defaultPass;
+    /** Passes rendered after the default pass. */
     protected final List<Pass> postRenderPasses = new ArrayList<>();
+    /** Whether the filter is rendered. */
     protected boolean enabled = true;
+    /** Processor the filter belongs to, or null. */
     protected FilterPostProcessor processor;
 
+    /**
+     * Creates a filter.
+     *
+     * @param name name of the filter
+     */
     public Filter(String name) {
         this.name = name;
     }
@@ -112,11 +121,22 @@ public abstract class Filter {
         private FrameBuffer renderFrameBuffer;
         private Texture renderedTexture, renderedTextureBilinear;
 
+        /**
+         * Creates a pass.
+         *
+         * @param name name of the pass, or null
+         * @param shader shader drawn by the pass
+         */
         public Pass(String name, FilterShader shader) {
             this.name = name;
             this.shader = Objects.requireNonNull(shader);
         }
 
+        /**
+         * Creates an unnamed pass.
+         *
+         * @param shader shader drawn by the pass
+         */
         public Pass(FilterShader shader) {
             this(null, shader);
         }
@@ -164,6 +184,8 @@ public abstract class Filter {
         }
 
         /**
+         * Tests whether the shader samples the scene texture.
+         *
          * @return true if the shader samples the scene texture
          * @throws IllegalStateException if the pass was never initialized
          */
@@ -172,6 +194,8 @@ public abstract class Filter {
         }
 
         /**
+         * Tests whether the shader samples the depth texture.
+         *
          * @return true if the shader samples the depth texture
          * @throws IllegalStateException if the pass was never initialized
          */
@@ -286,6 +310,8 @@ public abstract class Filter {
         }
 
         /**
+         * Returns the rendered texture with nearest filtering.
+         *
          * @return texture this pass renders to, sampled with nearest filtering, or null if not initialized
          */
         public Texture getRenderedTexture() {
@@ -293,6 +319,8 @@ public abstract class Filter {
         }
 
         /**
+         * Returns the rendered texture.
+         *
          * @param bilinear true to sample with bilinear filtering, false for nearest filtering
          * @return texture this pass renders to, or null if not initialized
          */
@@ -340,6 +368,8 @@ public abstract class Filter {
     }
 
     /**
+     * Returns the processor's default pass texture format.
+     *
      * @return the default pass texture format
      */
     protected Format getDefaultPassTextureFormat() {

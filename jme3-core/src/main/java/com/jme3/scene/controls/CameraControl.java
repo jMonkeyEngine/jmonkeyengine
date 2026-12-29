@@ -47,6 +47,9 @@ import com.jme3.scene.Scene;
  */
 public class CameraControl implements Control {
 
+    /**
+     * Direction in which transforms are synced.
+     */
     public static enum ControlDirection {
 
         /**
@@ -71,6 +74,8 @@ public class CameraControl implements Control {
     }
 
     /**
+     * Creates a control syncing the camera to the node.
+     *
      * @param camera The Camera to be synced.
      */
     public CameraControl(Camera camera) {
@@ -78,6 +83,8 @@ public class CameraControl implements Control {
     }
 
     /**
+     * Creates a control.
+     *
      * @param camera The Camera to be synced.
      * @param controlDir SpatialToCamera or CameraToSpatial
      */

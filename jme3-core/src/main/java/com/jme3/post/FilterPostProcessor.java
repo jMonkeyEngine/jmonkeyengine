@@ -178,6 +178,8 @@ public class FilterPostProcessor {
     }
 
     /**
+     * Returns the cycle of frames in flight.
+     *
      * @return the cycle of frames in flight, or null if this processor is not initialized
      */
     public FrameCycle getFrameCycle() {
@@ -225,6 +227,8 @@ public class FilterPostProcessor {
     }
 
     /**
+     * Tests whether the processor is initialized.
+     *
      * @return true if {@link #initialize(Engine, FrameCycle, int, int)} has been called and
      * {@link #cleanup()} has not since
      */
@@ -432,6 +436,8 @@ public class FilterPostProcessor {
     }
 
     /**
+     * Returns the width of the scene textures.
+     *
      * @return width of the scene textures this processor filters, in pixels
      */
     public int getWidth() {
@@ -439,6 +445,8 @@ public class FilterPostProcessor {
     }
 
     /**
+     * Returns the height of the scene textures.
+     *
      * @return height of the scene textures this processor filters, in pixels
      */
     public int getHeight() {

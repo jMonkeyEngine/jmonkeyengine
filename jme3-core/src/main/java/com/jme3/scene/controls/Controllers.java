@@ -19,6 +19,11 @@ public class Controllers implements Component {
     private final Map<Control, Integer> owners = new IdentityHashMap<>();
     private final BitSet controlled = new BitSet();
 
+    /**
+     * Creates the component.
+     *
+     * @param scene scene the component belongs to
+     */
     protected Controllers(Scene scene) {
         this.scene = scene;
     }
