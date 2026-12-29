@@ -2,6 +2,9 @@ package com.jme3.util.collections;
 
 import java.util.BitSet;
 
+/**
+ * {@link DynamicArray} of booleans, stored as two bits per element.
+ */
 public class DynamicBooleanArray implements DynamicArray<Boolean> {
 
     private final BitSet bits = new BitSet();

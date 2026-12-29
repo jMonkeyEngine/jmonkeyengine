@@ -43,6 +43,7 @@ import java.util.NoSuchElementException;
  *
  * Taken from <a href="http://code.google.com/p/skorpios/">http://code.google.com/p/skorpios/</a>
  *
+ * @param <T> value type
  * @author Nate
  */
 public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeCloneable {
@@ -58,10 +59,23 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
         this(16, 0.75f);
     }
 
+    /**
+     * Creates an empty map.
+     *
+     * @param initialCapacity initial capacity
+     */
     public IntMap(int initialCapacity) {
         this(initialCapacity, 0.75f);
     }
 
+    /**
+     * Creates an empty map.
+     *
+     * @param initialCapacity initial capacity
+     * @param loadFactor fraction full before the table grows
+     * @throws IllegalArgumentException if the capacity is not in (0, 2^30] or the load factor is
+     *     not positive
+     */
     public IntMap(int initialCapacity, float loadFactor) {
         if (initialCapacity > 1 << 30){
             throw new IllegalArgumentException("initialCapacity is too large.");
@@ -119,6 +133,12 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
         this.table = cloner.clone(table);
     }
 
+    /**
+     * Tests whether the map contains a value.
+     *
+     * @param value value
+     * @return true if contained
+     */
     public boolean containsValue(Object value) {
         Entry<T>[] table = this.table;
         for (int i = table.length; i-- > 0;){
@@ -131,6 +151,12 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
         return false;
     }
 
+    /**
+     * Tests whether the map contains a key.
+     *
+     * @param key key
+     * @return true if contained
+     */
     public boolean containsKey(int key) {
         int index = ((int) key) & mask;
         for (Entry<T> e = table[index]; e != null; e = e.next){
@@ -141,6 +167,12 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
         return false;
     }
 
+    /**
+     * Returns the value of a key.
+     *
+     * @param key key
+     * @return value, or null
+     */
     public T get(int key) {
         int index = key & mask;
         for (Entry<T> e = table[index]; e != null; e = e.next){
@@ -151,6 +183,13 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
         return null;
     }
 
+    /**
+     * Sets the value of a key.
+     *
+     * @param key key
+     * @param value value
+     * @return previous value, or null
+     */
     public T put(int key, T value) {
         int index = key & mask;
         // Check if key already exists.
@@ -190,6 +229,12 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
         return null;
     }
 
+    /**
+     * Removes a key.
+     *
+     * @param key key
+     * @return removed value, or null
+     */
     public T remove(int key) {
         int index = key & mask;
         Entry<T> prev = table[index];
@@ -211,10 +256,18 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
         return null;
     }
 
+    /**
+     * Returns the number of entries.
+     *
+     * @return size
+     */
     public int size() {
         return size;
     }
 
+    /**
+     * Removes every entry.
+     */
     public void clear() {
         Entry<T>[] table = this.table;
         for (int index = table.length; --index >= 0;) {
@@ -302,6 +355,11 @@ public final class IntMap<T> implements Iterable<Entry<T>>, Cloneable, JmeClonea
         return (Entry<T>[]) new Entry<?>[size];
     }
 
+    /**
+     * Key and value of an {@link IntMap}.
+     *
+     * @param <T> value type
+     */
     public static final class Entry<T> implements Cloneable, JmeCloneable {
 
         final int key;

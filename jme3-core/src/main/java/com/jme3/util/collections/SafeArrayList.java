@@ -65,6 +65,7 @@ import java.util.*;
  *  original snapshot.
  *  </ul>
  *
+ * @param <E> element type
  *  @version   $Revision$
  *  @author    Paul Speed
  */
@@ -88,15 +89,32 @@ public class SafeArrayList<E> implements List<E>, Cloneable {
     private E[] backingArray;
     private int size = 0;
 
+    /**
+     * Creates an empty list.
+     *
+     * @param elementType element class, used to create arrays
+     */
     public SafeArrayList(Class<E> elementType) {
         this.elementType = elementType;
     }
 
+    /**
+     * Creates an empty list.
+     *
+     * @param elementType element class, used to create arrays
+     * @param capacity initial capacity
+     */
     public SafeArrayList(final Class<E> elementType, final int capacity) {
         this.elementType = elementType;
         this.buffer = new ArrayList<>(capacity);
     }
 
+    /**
+     * Creates a list holding the elements of a collection.
+     *
+     * @param elementType element class, used to create arrays
+     * @param collection elements to copy
+     */
     public SafeArrayList(final Class<E> elementType, final Collection<? extends E> collection) {
         this.elementType = elementType;
         this.buffer = new ArrayList<>(collection);
@@ -123,11 +141,25 @@ public class SafeArrayList<E> implements List<E>, Cloneable {
         }
     }
 
+    /**
+     * Creates an array.
+     *
+     * @param type component class
+     * @param size length
+     * @param <T> component type
+     * @return new array
+     */
     @SuppressWarnings("unchecked")
     protected final <T> T[] createArray(Class<T> type, int size) {
         return (T[])java.lang.reflect.Array.newInstance(type, size);
     }
 
+    /**
+     * Creates an array of the element type.
+     *
+     * @param size length
+     * @return new array
+     */
     protected final E[] createArray(int size) {
         return createArray(elementType, size);
     }
@@ -156,6 +188,11 @@ public class SafeArrayList<E> implements List<E>, Cloneable {
         return backingArray;
     }
 
+    /**
+     * Returns the modification buffer, creating it from the current array if needed.
+     *
+     * @return buffer
+     */
     protected final List<E> getBuffer() {
         if (buffer != null)
             return buffer;
@@ -401,11 +438,22 @@ public class SafeArrayList<E> implements List<E>, Cloneable {
         return sb.toString();
     }
 
+    /**
+     * List iterator over a snapshot array. Only {@code remove()} is supported for modification.
+     *
+     * @param <E> element type
+     */
     protected class ArrayIterator<E> implements ListIterator<E> {
         final private E[] array;
         private int next;
         private int lastReturned;
 
+        /**
+         * Creates an iterator.
+         *
+         * @param array snapshot to iterate
+         * @param index index to start at
+         */
         protected ArrayIterator(E[] array, int index) {
             this.array = array;
             this.next = index;
