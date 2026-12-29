@@ -5,6 +5,9 @@ import com.jme3.pipeline.CompareOp;
 
 import java.util.Objects;
 
+/**
+ * Stencil test state of a graphics pipeline, with separate operations for front and back faces.
+ */
 public class StencilTest {
 
     // todo: these defaults are complete balderdash

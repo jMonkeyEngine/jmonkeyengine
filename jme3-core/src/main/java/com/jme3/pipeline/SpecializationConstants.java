@@ -25,6 +25,8 @@ public final class SpecializationConstants {
     }
 
     /**
+     * Returns the empty set of constants.
+     *
      * @return constants that give no values, so every constant keeps its default
      */
     public static SpecializationConstants empty() {
@@ -32,6 +34,8 @@ public final class SpecializationConstants {
     }
 
     /**
+     * Returns constants giving the given values.
+     *
      * @param values 32-bit value of each constant, by constant id; copied
      * @return constants giving {@code values}
      */
@@ -75,12 +79,19 @@ public final class SpecializationConstants {
     }
 
     /**
+     * Returns the values by constant id.
+     *
      * @return 32-bit value of each constant given one, by constant id
      */
     public Map<Integer, Integer> getValues() {
         return values;
     }
 
+    /**
+     * Tests whether no constant is given a value.
+     *
+     * @return true if empty
+     */
     public boolean isEmpty() {
         return values.isEmpty();
     }

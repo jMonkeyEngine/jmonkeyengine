@@ -20,20 +20,32 @@ import java.util.List;
 public interface PipelineLayout extends Destructable {
 
     /**
+     * Returns the graphics API handle.
+     *
      * @return native layout handle, or 0 if the graphics API has no such object
      */
     long getHandle();
 
     /**
+     * Returns the descriptor set layouts.
+     *
      * @return descriptor set layouts, indexed by set number
      */
     List<DescriptorSetLayout> getSetLayouts();
 
+    /**
+     * Returns the layout of a descriptor set.
+     *
+     * @param set set number
+     * @return set layout
+     */
     default DescriptorSetLayout getSetLayout(int set) {
         return getSetLayouts().get(set);
     }
 
     /**
+     * Returns the push constant ranges.
+     *
      * @return push constant ranges, in the order given
      */
     List<PushConstantRange> getPushConstantRanges();

@@ -7,20 +7,38 @@ import com.jme3.util.Flag;
 
 import java.util.Objects;
 
+/**
+ * Blending of one color attachment of a graphics pipeline.
+ */
 public class ColorBlendAttachment implements Cloneable {
 
+    /**
+     * Common blend configurations.
+     */
     public enum Mode {
+        /** Blending disabled. */
         Off,
+        /** Source plus destination. */
         Additive,
+        /** Premultiplied alpha: source plus destination weighted by 1 minus source alpha. */
         PremultAlpha,
+        /** Source weighted by its alpha, plus destination. */
         AlphaAdditive,
+        /** Screen: source plus destination weighted by 1 minus source color. */
         Screen,
+        /** Same as {@link #Screen}. */
         Color,
+        /** Standard alpha blending. */
         Alpha,
+        /** Alpha blending of color, with alphas summed. */
         AlphaSumA,
+        /** Source multiplied by destination. */
         Modulate,
+        /** Source multiplied by destination, doubled. */
         ModulateX2,
+        /** Exclusion. */
         Exclusion,
+        /** Factors set individually; cannot be applied with {@link #applyBlendMode}. */
         Custom
     }
 
@@ -33,15 +51,28 @@ public class ColorBlendAttachment implements Cloneable {
     private BlendOp alphaBlend = BlendOp.Add;
     private boolean enabled = true;
 
+    /**
+     * Creates an attachment with blending disabled.
+     */
     public ColorBlendAttachment() {
         applyBlendMode(Mode.Off);
     }
 
+    /**
+     * Creates an attachment with the factors of {@link Mode#Off}, enabled or not.
+     *
+     * @param enabled true to enable blending
+     */
     public ColorBlendAttachment(boolean enabled) {
         applyBlendMode(Mode.Off);
         this.enabled = enabled;
     }
 
+    /**
+     * Creates an attachment with a blend mode.
+     *
+     * @param mode blend mode
+     */
     public ColorBlendAttachment(Mode mode) {
         applyBlendMode(mode);
     }
@@ -76,6 +107,12 @@ public class ColorBlendAttachment implements Cloneable {
         }
     }
 
+    /**
+     * Applies a blend mode, setting the blend factors.
+     *
+     * @param mode blend mode
+     * @throws IllegalArgumentException if the mode is {@link Mode#Custom}
+     */
     public void applyBlendMode(Mode mode) {
         switch (mode) {
             case Off: setEnabled(false); break;
@@ -121,6 +158,11 @@ public class ColorBlendAttachment implements Cloneable {
         }
     }
 
+    /**
+     * Copies another attachment.
+     *
+     * @param a attachment to copy
+     */
     public void set(ColorBlendAttachment a) {
         writeMask = a.writeMask;
         srcColorFactor = a.srcColorFactor;
@@ -141,11 +183,21 @@ public class ColorBlendAttachment implements Cloneable {
         this.writeMask = writeMask;
     }
 
+    /**
+     * Sets the source factor of both color and alpha.
+     *
+     * @param srcFactor source factor
+     */
     public void setSrcFactor(BlendFactor srcFactor) {
         setSrcColorFactor(srcFactor);
         setSrcAlphaFactor(srcFactor);
     }
 
+    /**
+     * Sets the destination factor of both color and alpha.
+     *
+     * @param dstFactor destination factor
+     */
     public void setDstFactor(BlendFactor dstFactor) {
         setDstColorFactor(dstFactor);
         setDstAlphaFactor(dstFactor);
@@ -187,6 +239,11 @@ public class ColorBlendAttachment implements Cloneable {
         this.dstAlphaFactor = dstAlphaFactor;
     }
 
+    /**
+     * Sets the blend operation of both color and alpha.
+     *
+     * @param blend blend operation
+     */
     public void setBlend(BlendOp blend) {
         setColorBlend(blend);
         setAlphaBlend(blend);

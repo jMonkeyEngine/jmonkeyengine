@@ -2,6 +2,9 @@ package com.jme3.pipeline.fbo;
 
 import com.jme3.image.GpuImage;
 
+/**
+ * What happens to the contents of a frame buffer's targets when rendering begins and ends.
+ */
 public class LoadStorePolicy {
 
     private GpuImage.Load colorLoad, depthLoad;
@@ -14,6 +17,14 @@ public class LoadStorePolicy {
         this(GpuImage.Load.Clear, GpuImage.Load.Clear, GpuImage.Store.Store, GpuImage.Store.Store);
     }
 
+    /**
+     * Creates a policy.
+     *
+     * @param colorLoad load operation of color targets
+     * @param depthLoad load operation of the depth/stencil target
+     * @param colorStore store operation of color targets
+     * @param depthStore store operation of the depth/stencil target
+     */
     public LoadStorePolicy(GpuImage.Load colorLoad, GpuImage.Load depthLoad, GpuImage.Store colorStore, GpuImage.Store depthStore) {
         this.colorLoad = colorLoad;
         this.depthLoad = depthLoad;

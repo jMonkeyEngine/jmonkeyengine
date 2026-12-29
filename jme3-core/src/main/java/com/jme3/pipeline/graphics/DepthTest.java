@@ -25,6 +25,14 @@ public class DepthTest {
      */
     public DepthTest() {}
 
+    /**
+     * Creates a depth test.
+     *
+     * @param testEnabled true to test depth
+     * @param writeEnabled true to write depth
+     * @param compareOp comparison of the depth test
+     * @param biasEnabled true to apply depth bias
+     */
     public DepthTest(boolean testEnabled, boolean writeEnabled, CompareOp compareOp, boolean biasEnabled) {
         this.testEnabled = testEnabled;
         this.writeEnabled = writeEnabled;

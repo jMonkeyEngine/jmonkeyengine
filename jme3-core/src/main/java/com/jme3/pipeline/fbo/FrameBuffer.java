@@ -5,11 +5,19 @@ import com.jme3.image.GpuImage;
 
 import java.awt.*;
 
+/**
+ * Set of color and depth/stencil {@link RenderTarget render targets} rendered to together.
+ */
 public class FrameBuffer {
 
     private final RenderTarget[] colorTargets;
     private RenderTarget depthStencilTarget;
 
+    /**
+     * Creates a frame buffer.
+     *
+     * @param numColorTargets number of color targets
+     */
     public FrameBuffer(int numColorTargets) {
         colorTargets = new RenderTarget[numColorTargets];
     }
@@ -25,6 +33,11 @@ public class FrameBuffer {
         cmd.cmdBeginFrameBufferDynamic(this, loadStore);
     }
 
+    /**
+     * Ends rendering to this frame buffer.
+     *
+     * @param cmd command buffer to record to
+     */
     public void end(CommandBuffer cmd) {
         cmd.cmdEndFrameBuffer();
     }
@@ -44,6 +57,11 @@ public class FrameBuffer {
         this.colorTargets[i] = colorTarget;
     }
 
+    /**
+     * Sets the depth/stencil target.
+     *
+     * @param depthStencilTarget target, or null for none
+     */
     public void setDepthStencilTarget(RenderTarget depthStencilTarget) {
         assert depthStencilTarget == null || depthStencilTarget.getRoles().contains(GpuImage.Role.DepthStencilAttachment)
                 : "Depth target must be a depth-stencil attachment.";
@@ -61,6 +79,12 @@ public class FrameBuffer {
         return colorTargets;
     }
 
+    /**
+     * Returns a color target.
+     *
+     * @param i target index
+     * @return target, or null if unset
+     */
     public RenderTarget getColorTarget(int i) {
         return colorTargets[i];
     }
@@ -74,18 +98,38 @@ public class FrameBuffer {
         return depthStencilTarget;
     }
 
+    /**
+     * Returns the number of color targets.
+     *
+     * @return color target count
+     */
     public int getNumColorTargets() {
         return colorTargets.length;
     }
 
+    /**
+     * Tests whether there is a depth target.
+     *
+     * @return true if depth is used
+     */
     public boolean isUsingDepth() {
         return depthStencilTarget != null;
     }
 
+    /**
+     * Tests whether the depth target has a stencil aspect.
+     *
+     * @return true if stencil is used
+     */
     public boolean isUsingStencil() {
         return isUsingDepth() && depthStencilTarget.getAspects().containsAny(GpuImage.Aspect.Stencil);
     }
 
+    /**
+     * Returns the area covered by the targets: the largest width and height among them.
+     *
+     * @return area
+     */
     public Point getArea() {
         Point p = new Point(0, 0);
         for (RenderTarget t : colorTargets) {

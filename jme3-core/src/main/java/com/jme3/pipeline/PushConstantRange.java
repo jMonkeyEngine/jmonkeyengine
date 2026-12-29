@@ -15,6 +15,8 @@ public final class PushConstantRange {
     private final int offset, size;
 
     /**
+     * Creates a push constant range.
+     *
      * @param stages stages that read the range, at least one
      * @param offset byte offset of the range, a multiple of 4
      * @param size byte size of the range, a positive multiple of 4
@@ -63,6 +65,8 @@ public final class PushConstantRange {
     }
 
     /**
+     * Returns the end of the range.
+     *
      * @return byte offset after the end of the range
      */
     public int getEnd() {
