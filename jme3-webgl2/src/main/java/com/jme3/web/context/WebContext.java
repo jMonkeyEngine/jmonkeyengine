@@ -292,6 +292,7 @@ public final class WebContext implements JmeContext {
                 || internalTargetW != renderWidth || internalTargetH != renderHeight)) {
             canvasTarget.setWidth(framebufferWidth);
             canvasTarget.setHeight(framebufferHeight);
+            WebBinds.setCanvasInputSize(canvasTarget, logicalWidth, logicalHeight);
             listener.reshape(logicalWidth, logicalHeight, renderWidth, renderHeight);
             logicalTargetW = logicalWidth;
             logicalTargetH = logicalHeight;

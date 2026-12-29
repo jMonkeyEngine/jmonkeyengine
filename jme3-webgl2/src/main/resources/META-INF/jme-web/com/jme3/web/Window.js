@@ -538,9 +538,15 @@ function bind(canvas) {
     bindGamepads();
 }
 
+const canvasLayouts = new WeakMap();
+
+// Keep the camera dimensions across CSS layout changes until the engine reshapes.
+export function setCanvasInputSize(canvas, inputWidth, inputHeight) {
+    canvasLayouts.set(canvas, { ...canvasLayouts.get(canvas), inputWidth, inputHeight });
+}
+
 // A browser may refuse orientation locks outside fullscreen. Rotate the game
 // surface instead; the browser chrome and the device orientation stay untouched.
-const canvasLayouts = new WeakMap();
 function layoutCanvas(canvas, config, view) {
     const nav = view.navigator || {};
     const mobile =
@@ -560,7 +566,7 @@ function layoutCanvas(canvas, config, view) {
     canvas.style.height = height + "px";
     canvas.style.transformOrigin = rotated ? "0 0" : "";
     canvas.style.transform = rotated ? "translateX(" + w + "px) rotate(90deg)" : "";
-    const layout = { width, height, rotated, logical: Number(config.DisplayScaleMode) > 0 };
+    const layout = { ...previous, width, height, rotated };
     canvasLayouts.set(canvas, layout);
     return layout;
 }
@@ -602,8 +608,8 @@ function bindListeners(canvas) {
         const layout = canvasLayouts.get(canvas);
         const rotated = layout?.rotated;
         const rect = canvas.getBoundingClientRect();
-        const width = layout?.logical ? layout.width : canvas.width;
-        const height = layout?.logical ? layout.height : canvas.height;
+        const width = layout?.inputWidth ?? canvas.width;
+        const height = layout?.inputHeight ?? canvas.height;
         const sx = width / Math.max(1, rotated ? rect.height : rect.width);
         const sy = height / Math.max(1, rotated ? rect.width : rect.height);
         const mapX = p => Math.round((rotated ? p.clientY - rect.top : p.clientX - rect.left) * sx);

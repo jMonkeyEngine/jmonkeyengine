@@ -77,6 +77,13 @@ public final class WebBinds implements JSObject {
     @JSModule("./com/jme3/web/WebBinds.js")
     public static native void addResizeRenderTargetListener(CanvasResizeHandler fun);
 
+    /**
+     * Maps browser input to the logical dimensions of the game camera.
+     */
+    @JSTopLevel
+    @JSModule("./com/jme3/web/Window.js")
+    public static native void setCanvasInputSize(HTMLCanvasElement canvas, int width, int height);
+
     @JSTopLevel
     @JSModule("./com/jme3/web/WebBinds.js")
     public static native void addInputEventListener(String event, EventListener fun);

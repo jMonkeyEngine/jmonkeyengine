@@ -9,6 +9,40 @@ const browser = await chromium.launch({
     args: ["--enable-webgl", "--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
 });
 
+async function checkCanvasInput(page) {
+    const positions = await page.evaluate(async () => {
+        const { default: hooks, setCanvasInputSize } = await import("./com/jme3/web/Window.js");
+        const { default: binds } = await import("./com/jme3/web/WebBindsHub.js");
+        const canvas = document.body.appendChild(document.createElement("canvas"));
+        canvas.style.cssText = "position:fixed;left:0;top:0";
+        const view = { innerWidth: 390, innerHeight: 844, navigator: { userAgent: "iPhone" } };
+        hooks.layoutCanvas(canvas, {}, view);
+        hooks.bindListeners(canvas);
+        const points = [];
+        binds.addEventListener("mousemove", e => points.push([e.clientX, e.clientY]));
+        binds.addEventListener("touchend", e => {
+            const touch = e.changedTouches[0];
+            points.push([touch.clientX, touch.clientY]);
+        });
+        const point = { clientX: 100, clientY: 200 };
+        const move = () => document.dispatchEvent(new MouseEvent("mousemove", point));
+        canvas.width = 1170;
+        canvas.height = 2532;
+        setCanvasInputSize(canvas, 390, 844);
+        hooks.layoutCanvas(canvas, {}, view);
+        move();
+        const touch = new Touch({ identifier: 1, target: canvas, ...point });
+        canvas.dispatchEvent(new TouchEvent("touchend", { changedTouches: [touch] }));
+        setCanvasInputSize(canvas, canvas.width, canvas.height);
+        move();
+        hooks.layoutCanvas(canvas, { ScreenOrientation: "landscape" }, view);
+        setCanvasInputSize(canvas, 844, 390);
+        move();
+        return points;
+    });
+    assert.deepEqual(positions, [[100, 644], [100, 644], [300, 1932], [200, 100]]);
+}
+
 async function checkPlaybackTime(page) {
     const result = await page.evaluate(async () => {
         const { default: renderer } = await import("./com/jme3/web/AudioRenderer.js");
@@ -199,6 +233,7 @@ try {
     const names = await links.evaluateAll(items => items.map(link => link.title));
     assert.ok(names.includes("jme3test.helloworld.HelloLoop"));
     await checkPlaybackTime(page);
+    await checkCanvasInput(page);
     await page.close();
     // Keep the asset cache between examples and report the entire catalog in one run.
     const context = await browser.newContext({ viewport: { width: 740, height: 480 } });
