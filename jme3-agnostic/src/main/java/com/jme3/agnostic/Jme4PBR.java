@@ -52,7 +52,8 @@ import java.util.logging.Logger;
  * random metallic and roughness values, lit by a directional, an ambient and a moving point light,
  * with a fly camera.
  *
- * <p>Draws with Vulkan by default, or with OpenGL when run with {@code --gl}.
+ * <p>Note: I removed OpenGL fallback to make it simpler, so this technically shouldn't be in
+ * jme3-agnostic anymore.
  */
 public class Jme4PBR implements App {
 
