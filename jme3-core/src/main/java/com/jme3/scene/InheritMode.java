@@ -1,5 +1,9 @@
 package com.jme3.scene;
 
+/**
+ * How a node's component relates to the components of the same type on its ancestors and
+ * descendants.
+ */
 public enum InheritMode {
 
     /**
@@ -39,14 +43,29 @@ public enum InheritMode {
         this.ignoreParent = ignoreParent;
     }
 
+    /**
+     * Tests whether the component is not inherited at all.
+     *
+     * @return true if off
+     */
     public boolean isOff() {
         return mode == OFF;
     }
 
+    /**
+     * Tests whether the component is pulled from the parent.
+     *
+     * @return true if pulling
+     */
     public boolean isPull() {
         return mode == PULL;
     }
 
+    /**
+     * Tests whether the component is pushed to descendants.
+     *
+     * @return true if pushing
+     */
     public boolean isPush() {
         return mode == PUSH;
     }

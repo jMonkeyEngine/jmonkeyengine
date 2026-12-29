@@ -62,11 +62,12 @@ public class Picture implements NodeType {
 
     /**
      * Creates a picture.
-     * 
+     *
      * By default, a picture's width and height are 1,
      * and its position is 0, 0.
      *
      * @param flipY If true, the Y coordinates of the texture will be flipped.
+     * @param allocator allocates the picture's mesh
      */
     public Picture(MemoryAllocator allocator, boolean flipY){
         this.allocator = allocator;
@@ -78,6 +79,8 @@ public class Picture implements NodeType {
      * By default, a picture's width and height are 1,
      * and its position is 0, 0.
      * The image texture coordinates will not be flipped.
+     *
+     * @param allocator allocates the picture's mesh
      */
     public Picture(MemoryAllocator allocator) {
         this(allocator, false);

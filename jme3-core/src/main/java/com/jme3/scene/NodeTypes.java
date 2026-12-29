@@ -19,6 +19,11 @@ public class NodeTypes implements Component {
     private final Set<NodeType> assigned = Collections.newSetFromMap(new IdentityHashMap<>());
     private final BitSet typed = new BitSet();
 
+    /**
+     * Creates the node type component of a scene.
+     *
+     * @param scene scene
+     */
     protected NodeTypes(Scene scene) {
         this.scene = scene;
     }
@@ -45,6 +50,8 @@ public class NodeTypes implements Component {
     }
 
     /**
+     * Returns the type of a node.
+     *
      * @param node node id
      * @return type of {@code node}, or null if it has none
      */
@@ -53,6 +60,8 @@ public class NodeTypes implements Component {
     }
 
     /**
+     * Returns the type of a node, if it is of a given class.
+     *
      * @param node node id
      * @param type node type class
      * @return type of {@code node}, or null if it has none or it is not an instance of {@code type}

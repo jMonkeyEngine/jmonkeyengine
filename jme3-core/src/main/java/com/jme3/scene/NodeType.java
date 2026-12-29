@@ -14,6 +14,11 @@ import com.jme3.scene.controls.Control;
  */
 public interface NodeType {
 
+    /**
+     * Returns the node this type is assigned to.
+     *
+     * @return node, or null if unassigned
+     */
     Node getNode();
 
     /**

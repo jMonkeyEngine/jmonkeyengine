@@ -67,13 +67,21 @@ public class Scene implements Collidable, Iterable<Integer> {
     private static final int BOUNDS_EXTENT_Z = 41;
 
     // refresh flags
+    /** Node flag: ignore the parent's transform. */
     public static final int IGNORE_PARENT_TRANSFORM_BIT = 1;
+    /** Node flag: ignore lights that are not attached to the node or its ancestors. */
     public static final int IGNORE_NONLOCAL_LIGHTS_BIT = 1 << 1;
+    /** Node flag: ignore components inherited from the parent. */
     public static final int IGNORE_PARENT_COMPONENTS_BIT = 1 << 2;
+    /** Node flag: the world transform needs refreshing. */
     public static final int TRANSFORM_REFRESH_BIT = 1 << 3;
+    /** Node flag: the world bounds need refreshing. */
     public static final int BOUNDS_REFRESH_BIT = 1 << 4;
+    /** Node flag: lights affecting the node need refreshing. */
     public static final int LIGHT_REFRESH_BIT = 1 << 5;         // only refresh lights with flag set
+    /** Node flag: every light needs refreshing. */
     public static final int LIGHT_REFRESH_ALL_BIT = 1 << 6;     // refresh all lights
+    /** Node flag: inherited components need refreshing. */
     public static final int COMPONENT_REFRESH_BIT = 1 << 7;
     private static final int CHILD_TRANSFORM_REFRESH_BIT = 1 << 8;
     private static final int CHILD_LIGHT_REFRESH_BIT = 1 << 9;
@@ -99,6 +107,12 @@ public class Scene implements Collidable, Iterable<Integer> {
 
     private static final Map<Class<? extends Component>, Function<Scene, ? extends Component>> componentFactories = new HashMap<>();
 
+    /**
+     * Registers how scenes create a component type on demand.
+     *
+     * @param type component type
+     * @param factory creates the component for a scene
+     */
     public static void addComponentFactory(Class<? extends Component> type, Function<Scene, Component> factory) {
         componentFactories.put(type, factory);
     }
@@ -172,6 +186,13 @@ public class Scene implements Collidable, Iterable<Integer> {
         this(512, 256, 64);
     }
 
+    /**
+     * Creates a scene.
+     *
+     * @param nodeCapacity initial number of nodes
+     * @param geometryCapacity initial number of geometric nodes
+     * @param lightCapacity initial number of lights
+     */
     public Scene(int nodeCapacity, int geometryCapacity, int lightCapacity) {
         assert nodeCapacity > 0 && geometryCapacity > 0 && lightCapacity > 0 : "Capacity must be positive.";
         nodeInfo = new int[nodeCapacity * INFO_SIZE];
@@ -253,22 +274,52 @@ public class Scene implements Collidable, Iterable<Integer> {
         return nodeInfo[node * INFO_SIZE + FLAGS];
     }
 
+    /**
+     * Returns the cull hint set on a node.
+     *
+     * @param node node id
+     * @return ordinal of the local {@link CullHint}
+     */
     public int getLocalCullHint(int node) {
         return nodeInfo[node * INFO_SIZE + HINTS] & HINT_MASK;
     }
 
+    /**
+     * Returns the cull hint in effect on a node, after inheritance.
+     *
+     * @param node node id
+     * @return ordinal of the world {@link CullHint}
+     */
     public int getWorldCullHint(int node) {
         return (nodeInfo[node * INFO_SIZE + HINTS] >> WORLD_CULL_HINT) & HINT_MASK;
     }
 
+    /**
+     * Returns the geometric index of a node.
+     *
+     * @param node node id
+     * @return geometric index, or negative if the node is not geometric
+     */
     public int getGeometricId(int node) {
         return nodeInfo[node * INFO_SIZE + GEOMETRY];
     }
 
+    /**
+     * Tests whether a node ignores its parent's transform.
+     *
+     * @param node node id
+     * @return true if ignored
+     */
     public boolean isIgnoreParentTransform(int node) {
         return (nodeInfo[node * INFO_SIZE + FLAGS] & IGNORE_PARENT_TRANSFORM_BIT) != 0;
     }
 
+    /**
+     * Tests whether a node ignores non-local lights.
+     *
+     * @param node node id
+     * @return true if ignored
+     */
     public boolean isIgnoreNonLocalLights(int node) {
         return (nodeInfo[node * INFO_SIZE + FLAGS] & IGNORE_NONLOCAL_LIGHTS_BIT) != 0;
     }
@@ -314,50 +365,132 @@ public class Scene implements Collidable, Iterable<Integer> {
         return nodeInfo[node * INFO_SIZE + FIRST_CHILD] >= 0;
     }
 
+    /**
+     * Tests whether a node has a parent.
+     *
+     * @param node node id
+     * @return true if it has a parent
+     */
     public boolean hasParent(int node) {
         return nodeInfo[node * INFO_SIZE + PARENT] >= 0;
     }
 
+    /**
+     * Tests whether a node is geometric.
+     *
+     * @param node node id
+     * @return true if geometric
+     */
     public boolean isGeometric(int node) {
         return nodeInfo[node * INFO_SIZE + GEOMETRY] >= 0;
     }
 
+    /**
+     * Returns the local translation of a node.
+     *
+     * @param node node id
+     * @param store vector to store the result in, or null for a new one
+     * @return the translation
+     */
     public Vector3f getLocalTranslation(int node, @Nullable Vector3f store) {
         return Vector3f.extract(transforms, localTranslation(node), store);
     }
 
+    /**
+     * Returns the local rotation of a node.
+     *
+     * @param node node id
+     * @param store quaternion to store the result in, or null for a new one
+     * @return the rotation
+     */
     public Quaternion getLocalRotation(int node, @Nullable Quaternion store) {
         return Quaternion.extract(transforms, localRotation(node), store);
     }
 
+    /**
+     * Returns the local scale of a node.
+     *
+     * @param node node id
+     * @param store vector to store the result in, or null for a new one
+     * @return the scale
+     */
     public Vector3f getLocalScale(int node, @Nullable Vector3f store) {
         return Vector3f.extract(transforms, localScale(node), store);
     }
 
+    /**
+     * Returns the local transform of a node.
+     *
+     * @param node node id
+     * @param store transform to store the result in, or null for a new one
+     * @return the transform
+     */
     public Transform getLocalTransform(int node, @Nullable Transform store) {
         return Transform.extract(transforms, localTransform(node), store);
     }
 
+    /**
+     * Returns the world translation of a node.
+     *
+     * @param node node id
+     * @param store vector to store the result in, or null for a new one
+     * @return the translation
+     */
     public Vector3f getWorldTranslation(int node, @Nullable Vector3f store) {
         return Vector3f.extract(transforms, worldTranslation(node), store);
     }
 
+    /**
+     * Returns the world rotation of a node.
+     *
+     * @param node node id
+     * @param store quaternion to store the result in, or null for a new one
+     * @return the rotation
+     */
     public Quaternion getWorldRotation(int node, @Nullable Quaternion store) {
         return Quaternion.extract(transforms, worldRotation(node), store);
     }
 
+    /**
+     * Returns the world scale of a node.
+     *
+     * @param node node id
+     * @param store vector to store the result in, or null for a new one
+     * @return the scale
+     */
     public Vector3f getWorldScale(int node, @Nullable Vector3f store) {
         return Vector3f.extract(transforms, worldScale(node), store);
     }
 
+    /**
+     * Returns the world transform of a node.
+     *
+     * @param node node id
+     * @param store transform to store the result in, or null for a new one
+     * @return the transform
+     */
     public Transform getWorldTransform(int node, @Nullable Transform store) {
         return Transform.extract(transforms, worldTransform(node), store);
     }
 
+    /**
+     * Returns the world bounds of a node.
+     *
+     * @param node node id
+     * @param store box to store the result in, or null for a new one
+     * @return the bounds
+     */
     public BoundingBox getWorldBounds(int node, @Nullable BoundingBox store) {
         return BoundingBox.extractLiteral(transforms, worldBounds(node), store);
     }
 
+    /**
+     * Returns the world matrix of a node.
+     *
+     * @param node node id
+     * @param store matrix to store the result in, or null for a new one
+     * @return the matrix
+     */
     public Matrix4f getWorldMatrix(int node, @Nullable Matrix4f store) {
         return Matrix4f.extract(transforms, worldMatrix(node), store);
     }
@@ -396,6 +529,12 @@ public class Scene implements Collidable, Iterable<Integer> {
         nodeInfo[node * INFO_SIZE + FLAGS] = flags;
     }
 
+    /**
+     * Sets flags of a node, keeping the flags already set.
+     *
+     * @param node node id
+     * @param flags flags to set
+     */
     public void addFlags(int node, int flags) {
         nodeInfo[node * INFO_SIZE + FLAGS] |= flags;
     }
@@ -436,6 +575,7 @@ public class Scene implements Collidable, Iterable<Integer> {
      * Creates a new node that is not attached to the scene, and assigns {@code type} to it.
      *
      * @param type type of the node
+     * @param <T> node type class
      * @return created node
      * @see #setNodeType(int, NodeType)
      */
@@ -445,16 +585,33 @@ public class Scene implements Collidable, Iterable<Integer> {
         return type;
     }
 
+    /**
+     * Creates a node and makes it a root.
+     *
+     * @return handle to the node
+     */
     public Node createRootNode() {
         Node n = createNode();
         n.makeRoot();
         return n;
     }
 
+    /**
+     * Tests whether a node id is in use.
+     *
+     * @param node node id
+     * @return true if the node exists
+     */
     public boolean nodeExists(int node) {
         return usedNodeSlots.get(node);
     }
 
+    /**
+     * Returns a handle to a node.
+     *
+     * @param id node id
+     * @return handle
+     */
     public Node getNode(int id) {
         return new Node(this, id);
     }
@@ -503,6 +660,7 @@ public class Scene implements Collidable, Iterable<Integer> {
      *
      * @param parent id of node to attach to
      * @param child id of node to be attached
+     * @return true if the relationship was formed, false if it already existed
      */
     public boolean attachChild(int parent, int child) {
         int oldParent = getParentId(child);
@@ -717,6 +875,12 @@ public class Scene implements Collidable, Iterable<Integer> {
         nodeInfo[node * INFO_SIZE + FLAGS] |= LIGHT_REFRESH_BIT;
     }
 
+    /**
+     * Sets the cull hint of a node.
+     *
+     * @param node node id
+     * @param hint cull hint
+     */
     public void setCullHint(int node, CullHint hint) {
         setCullHint(node, hint.ordinal());
     }
@@ -729,66 +893,152 @@ public class Scene implements Collidable, Iterable<Integer> {
         nodeInfo[node * INFO_SIZE + HINTS] = (nodeInfo[node * INFO_SIZE + HINTS] & (HINT_MASK << WORLD_CULL_HINT)) | (hint << WORLD_CULL_HINT);
     }
 
+    /**
+     * Sets the local translation of a node.
+     *
+     * @param node node id
+     * @param translation translation
+     */
     public void setTranslation(int node, Vector3f translation) {
         Vector3f.inject(transforms, localTranslation(node), translation);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Sets the local translation of a node.
+     *
+     * @param node node id
+     * @param x x translation
+     * @param y y translation
+     * @param z z translation
+     */
     public void setTranslation(int node, float x, float y, float z) {
         Vector3f.inject(transforms, localTranslation(node), x, y, z);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Moves a node by a translation.
+     *
+     * @param node node id
+     * @param translation translation to add
+     */
     public void move(int node, Vector3f translation) {
         Vector3f.add(transforms, localTranslation(node), transforms, localTranslation(node), translation);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Moves a node by a translation.
+     *
+     * @param node node id
+     * @param x x to add
+     * @param y y to add
+     * @param z z to add
+     */
     public void move(int node, float x, float y, float z) {
         Vector3f.add(transforms, localTranslation(node), transforms, localTranslation(node), x, y, z);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Sets the local rotation of a node.
+     *
+     * @param node node id
+     * @param rotation rotation
+     */
     public void setRotation(int node, Quaternion rotation) {
         Quaternion.inject(transforms, localRotation(node), rotation);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Rotates a node.
+     *
+     * @param node node id
+     * @param rotation rotation to apply
+     */
     public void rotate(int node, Quaternion rotation) {
         Quaternion.multQuat(transforms, localRotation(node), transforms, localRotation(node), rotation);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Sets the local scale of a node.
+     *
+     * @param node node id
+     * @param scale scale
+     */
     public void setScale(int node, Vector3f scale) {
         Vector3f.inject(transforms, localScale(node), scale);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Sets the local scale of a node.
+     *
+     * @param node node id
+     * @param x x scale
+     * @param y y scale
+     * @param z z scale
+     */
     public void setScale(int node, float x, float y, float z) {
         Vector3f.inject(transforms, localScale(node), x, y, z);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Sets the local scale of a node uniformly.
+     *
+     * @param node node id
+     * @param scale scale on every axis
+     */
     public void setScale(int node, float scale) {
         Vector3f.inject(transforms, localScale(node), scale, scale, scale);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Multiplies the local scale of a node.
+     *
+     * @param node node id
+     * @param scale factors
+     */
     public void scale(int node, Vector3f scale) {
         Vector3f.mult(transforms, localScale(node), transforms, localScale(node), scale);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Multiplies the local scale of a node.
+     *
+     * @param node node id
+     * @param x x factor
+     * @param y y factor
+     * @param z z factor
+     */
     public void scale(int node, float x, float y, float z) {
         Vector3f.mult(transforms, localScale(node), transforms, localScale(node), x, y, z);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Multiplies the local scale of a node uniformly.
+     *
+     * @param node node id
+     * @param scalar factor
+     */
     public void scale(int node, float scalar) {
         Vector3f.mult(transforms, localScale(node), transforms, localScale(node), scalar);
         addFlags(node, TRANSFORM_REFRESH_BIT);
     }
 
+    /**
+     * Sets the local transform of a node.
+     *
+     * @param node node id
+     * @param transform transform
+     */
     public void setTransform(int node, Transform transform) {
         Transform.inject(transforms, localTransform(node), transform);
     }
@@ -926,6 +1176,12 @@ public class Scene implements Collidable, Iterable<Integer> {
         setFlags(id, flags);
     }
 
+    /**
+     * Copies every node of another scene into this one, with its hierarchy, transforms, flags, tags
+     * and components.
+     *
+     * @param scene scene to copy from
+     */
     public void merge(Scene scene) {
         int[] map = new int[scene.usedNodeSlots.previousSetBit(Integer.MAX_VALUE) + 1];
         for (int src : scene) {
@@ -952,6 +1208,13 @@ public class Scene implements Collidable, Iterable<Integer> {
         }
     }
 
+    /**
+     * Gets a component, creating it with its registered factory if this scene lacks it.
+     *
+     * @param <T> component type
+     * @param type component type
+     * @return the component
+     */
     public <T extends Component> T getComponent(Class<T> type) {
         return getComponent(type, null);
     }
@@ -971,10 +1234,25 @@ public class Scene implements Collidable, Iterable<Integer> {
         return property == null || property.isNull(node) ? defaultValue : property.get(node);
     }
 
+    /**
+     * Gets a property of a node.
+     *
+     * @param <T> type of the property value
+     * @param type property type
+     * @param node node id
+     * @return value of the property
+     */
     public <T> T getProperty(Class<? extends Property<T>> type, int node) {
         return getProperty(type, node, null);
     }
 
+    /**
+     * Tests whether a node has a non-null value of a property.
+     *
+     * @param type property type
+     * @param node node id
+     * @return true if the node has the property
+     */
     public boolean hasProperty(Class<? extends Property> type, int node) {
         Property property = getComponent(type);
         return property != null && !property.isNull(node);
@@ -1039,18 +1317,38 @@ public class Scene implements Collidable, Iterable<Integer> {
         return meshes;
     }
 
+    /**
+     * Creates a directional light.
+     *
+     * @return new light
+     */
     public Light createDirectionalLight() {
         return Lights.get(this).createDirectional();
     }
 
+    /**
+     * Creates a point light.
+     *
+     * @return new light
+     */
     public Light createPointLight() {
         return Lights.get(this).createPoint();
     }
 
+    /**
+     * Creates a spot light.
+     *
+     * @return new light
+     */
     public Light createSpotLight() {
         return Lights.get(this).createSpot();
     }
 
+    /**
+     * Creates an ambient light.
+     *
+     * @return new light
+     */
     public Light createAmbientLight() {
         return Lights.get(this).createAmbient();
     }
@@ -1203,6 +1501,14 @@ public class Scene implements Collidable, Iterable<Integer> {
         return nodeTypes;
     }
 
+    /**
+     * Gets a component, creating it if this scene lacks it.
+     *
+     * @param <T> component type
+     * @param type component type
+     * @param factory creates the component, or null to use the registered factory
+     * @return the component
+     */
     @SuppressWarnings("unchecked")
     public <T extends Component> T getComponent(Class<T> type, @Nullable Function<Scene, ? extends Component> factory) {
         Component t = components.get(type);
@@ -1239,6 +1545,14 @@ public class Scene implements Collidable, Iterable<Integer> {
         return (T)t;
     }
 
+    /**
+     * Gets a shading technique, computing it if this scene lacks it.
+     *
+     * @param <T> technique type
+     * @param type technique type
+     * @param compute creates the technique; its class must be {@code type}
+     * @return the technique
+     */
     @SuppressWarnings("unchecked")
     public <T extends ShadingTechnique> T getOrCreateTechnique(Class<T> type, Function<Scene, T> compute) {
         T technique = (T)techniques.get(type);
@@ -1252,6 +1566,13 @@ public class Scene implements Collidable, Iterable<Integer> {
         return technique;
     }
 
+    /**
+     * Gets a shading technique.
+     *
+     * @param <T> technique type
+     * @param type technique type
+     * @return the technique, or null if this scene has none of that type
+     */
     @SuppressWarnings("unchecked")
     public <T extends ShadingTechnique> T getTechnique(Class<T> type) {
         return (T)techniques.get(type);
@@ -1355,6 +1676,15 @@ public class Scene implements Collidable, Iterable<Integer> {
         throw new UnsupportedOperationException();
     }
 
+    /**
+     * Not implemented.
+     *
+     * @param node node id
+     * @param other collidable to collide with
+     * @param results results to add to
+     * @return never returns
+     * @throws UnsupportedOperationException always
+     */
     public int collideWith(int node, Collidable other, CollisionResults results) {
         throw new UnsupportedOperationException();
     }
@@ -1413,6 +1743,11 @@ public class Scene implements Collidable, Iterable<Integer> {
         return new Group();
     }
 
+    /**
+     * Returns the number of nodes the scene has room for.
+     *
+     * @return node capacity
+     */
     public int getNodeCapacity() {
         return nodeInfo.length / INFO_SIZE;
     }
@@ -1488,6 +1823,9 @@ public class Scene implements Collidable, Iterable<Integer> {
 
     }
 
+    /**
+     * Set of node ids within this scene.
+     */
     public class Group implements Set<Integer> {
 
         private final BitSet members = new BitSet();
@@ -1667,6 +2005,11 @@ public class Scene implements Collidable, Iterable<Integer> {
             return g;
         }
 
+        /**
+         * Copies the members to a list, in ascending order.
+         *
+         * @return list of node ids
+         */
         public IntList toList() {
             IntList list = new IntList(members.cardinality());
             for (int i = members.nextSetBit(0); i >= 0; i = members.nextSetBit(i + 1)) {
@@ -1675,6 +2018,11 @@ public class Scene implements Collidable, Iterable<Integer> {
             return list;
         }
 
+        /**
+         * Returns the scene of this group.
+         *
+         * @return scene
+         */
         public Scene getScene() {
             return Scene.this;
         }
@@ -1690,12 +2038,20 @@ public class Scene implements Collidable, Iterable<Integer> {
 
     }
 
+    /**
+     * Iterator over the members of a group.
+     */
     public static class GroupIterator implements Iterable<Integer>, Iterator<Integer> {
 
         private final Group set;
         private int nextIndex;
         private int currentIndex = -1;
 
+        /**
+         * Creates an iterator.
+         *
+         * @param set group to iterate
+         */
         protected GroupIterator(Group set) {
             this.set = set;
             computeNextIndex();
@@ -1883,6 +2239,9 @@ public class Scene implements Collidable, Iterable<Integer> {
 
     }
 
+    /**
+     * Iterator over a subtree, depth first.
+     */
     public class DepthFirstIterator implements Iterable<Integer>, Iterator<Integer> {
 
         private final int origin;
@@ -1940,15 +2299,24 @@ public class Scene implements Collidable, Iterable<Integer> {
             return NULL;
         }
 
+        /**
+         * Skips the children of the current node.
+         */
         public void skipChildren() {
             next = nextSibling(current);
         }
 
+        /**
+         * Destroys the current node and skips its children.
+         */
         public void destroy() {
             skipChildren();
             destroyNode(current);
         }
 
+        /**
+         * Destroys the current node and its descendants.
+         */
         public void destroyTree() {
             skipChildren();
             Scene.this.destroyTree(current);
@@ -1965,6 +2333,9 @@ public class Scene implements Collidable, Iterable<Integer> {
 
     }
 
+    /**
+     * Iterator over every node in hierarchy order.
+     */
     public class OrderedSceneIterator implements Iterable<Integer>, Iterator<Integer> {
 
         private final boolean forward;
@@ -2008,11 +2379,17 @@ public class Scene implements Collidable, Iterable<Integer> {
                                 : usedOrderSlots.previousSetBit(currentIndex - 1);
         }
 
+        /**
+         * Destroys the current node.
+         */
         public void destroy() {
             destroyNode(hierarchyOrder[currentIndex]);
             computeNextIndex();
         }
 
+        /**
+         * Destroys the current node and its descendants.
+         */
         public void destroyTree() {
             Scene.this.destroyTree(hierarchyOrder[currentIndex]);
             computeNextIndex();
@@ -2020,6 +2397,9 @@ public class Scene implements Collidable, Iterable<Integer> {
 
     }
 
+    /**
+     * Iterator over every node, in no particular order.
+     */
     public class UnorderedSceneIterator implements Iterable<Integer>, Iterator<Integer> {
 
         private int nextIndex;
@@ -2058,11 +2438,17 @@ public class Scene implements Collidable, Iterable<Integer> {
             } while (nextIndex >= 0 && nodeInfo[nextIndex] >= 0);
         }
 
+        /**
+         * Destroys the current node.
+         */
         public void destroy() {
             destroyNode(currentIndex);
             computeNextIndex();
         }
 
+        /**
+         * Destroys the current node and its descendants.
+         */
         public void destroyTree() {
             Scene.this.destroyTree(currentIndex);
             computeNextIndex();
