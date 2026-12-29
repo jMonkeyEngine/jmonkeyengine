@@ -2,24 +2,34 @@ package com.jme3.audio.openal;
 
 import java.nio.IntBuffer;
 
+/**
+ * OpenAL effects extension interface, implemented by each audio backend.
+ */
 public interface EFX {
 
+    /** OpenAL constant {@code ALC_EXT_EFX_NAME}. */
     public static final String ALC_EXT_EFX_NAME = "ALC_EXT_EFX";
 
+    /** OpenAL constant {@code ALC_EFX_MAJOR_VERSION}. */
     public static final int ALC_EFX_MAJOR_VERSION = 0x20001;
+    /** OpenAL constant {@code ALC_EFX_MINOR_VERSION}. */
     public static final int ALC_EFX_MINOR_VERSION = 0x20002;
+    /** OpenAL constant {@code ALC_MAX_AUXILIARY_SENDS}. */
     public static final int ALC_MAX_AUXILIARY_SENDS = 0x20003;
 
     /* Listener properties. */
     //#define AL_METERS_PER_UNIT                       0x20004
 
     /* Source properties. */
+    /** OpenAL constant {@code AL_DIRECT_FILTER}. */
     public static final int AL_DIRECT_FILTER = 0x20005;
+    /** OpenAL constant {@code AL_AUXILIARY_SEND_FILTER}. */
     public static final int AL_AUXILIARY_SEND_FILTER = 0x20006;
     //#define AL_AIR_ABSORPTION_FACTOR                 0x20007
     //#define AL_ROOM_ROLLOFF_FACTOR                   0x20008
     //#define AL_CONE_OUTER_GAINHF                     0x20009
 
+    /** OpenAL constant {@code AL_DIRECT_FILTER_GAINHF_AUTO}. */
     public static final int AL_DIRECT_FILTER_GAINHF_AUTO = 0x2000A;
     //#define AL_AUXILIARY_SEND_FILTER_GAIN_AUTO       0x2000B
     //#define AL_AUXILIARY_SEND_FILTER_GAINHF_AUTO     0x2000C
@@ -27,18 +37,31 @@ public interface EFX {
     /* Effect properties. */
 
     /* Reverb effect parameters */
+    /** OpenAL constant {@code AL_REVERB_DENSITY}. */
     public static final int AL_REVERB_DENSITY               = 0x0001;
+    /** OpenAL constant {@code AL_REVERB_DIFFUSION}. */
     public static final int AL_REVERB_DIFFUSION             = 0x0002;
+    /** OpenAL constant {@code AL_REVERB_GAIN}. */
     public static final int AL_REVERB_GAIN                  = 0x0003;
+    /** OpenAL constant {@code AL_REVERB_GAINHF}. */
     public static final int AL_REVERB_GAINHF                = 0x0004;
+    /** OpenAL constant {@code AL_REVERB_DECAY_TIME}. */
     public static final int AL_REVERB_DECAY_TIME            = 0x0005;
+    /** OpenAL constant {@code AL_REVERB_DECAY_HFRATIO}. */
     public static final int AL_REVERB_DECAY_HFRATIO         = 0x0006;
+    /** OpenAL constant {@code AL_REVERB_REFLECTIONS_GAIN}. */
     public static final int AL_REVERB_REFLECTIONS_GAIN      = 0x0007;
+    /** OpenAL constant {@code AL_REVERB_REFLECTIONS_DELAY}. */
     public static final int AL_REVERB_REFLECTIONS_DELAY     = 0x0008;
+    /** OpenAL constant {@code AL_REVERB_LATE_REVERB_GAIN}. */
     public static final int AL_REVERB_LATE_REVERB_GAIN      = 0x0009;
+    /** OpenAL constant {@code AL_REVERB_LATE_REVERB_DELAY}. */
     public static final int AL_REVERB_LATE_REVERB_DELAY     = 0x000A;
+    /** OpenAL constant {@code AL_REVERB_AIR_ABSORPTION_GAINHF}. */
     public static final int AL_REVERB_AIR_ABSORPTION_GAINHF = 0x000B;
+    /** OpenAL constant {@code AL_REVERB_ROOM_ROLLOFF_FACTOR}. */
     public static final int AL_REVERB_ROOM_ROLLOFF_FACTOR   = 0x000C;
+    /** OpenAL constant {@code AL_REVERB_DECAY_HFLIMIT}. */
     public static final int AL_REVERB_DECAY_HFLIMIT         = 0x000D;
 
     /* EAX Reverb effect parameters */
@@ -142,10 +165,12 @@ public interface EFX {
     /* Effect type */
     //#define AL_EFFECT_FIRST_PARAMETER                0x0000
     //#define AL_EFFECT_LAST_PARAMETER                 0x8000
+    /** OpenAL constant {@code AL_EFFECT_TYPE}. */
     public static final int AL_EFFECT_TYPE = 0x8001;
 
     /* Effect types, used with the AL_EFFECT_TYPE property */
     //#define AL_EFFECT_NULL                           0x0000
+    /** OpenAL constant {@code AL_EFFECT_REVERB}. */
     public static final int AL_EFFECT_REVERB = 0x0001;
     //#define AL_EFFECT_CHORUS                         0x0002
     //#define AL_EFFECT_DISTORTION                     0x0003
@@ -161,6 +186,7 @@ public interface EFX {
     //#define AL_EFFECT_EAXREVERB                      0x8000
 
     /* Auxiliary Effect Slot properties. */
+    /** OpenAL constant {@code AL_EFFECTSLOT_EFFECT}. */
     public static final int AL_EFFECTSLOT_EFFECT = 0x0001;
     //#define AL_EFFECTSLOT_GAIN                       0x0002
     //#define AL_EFFECTSLOT_AUXILIARY_SEND_AUTO        0x0003
@@ -171,27 +197,39 @@ public interface EFX {
     ///* Filter properties. */
 
     /* Lowpass filter parameters */
+    /** OpenAL constant {@code AL_LOWPASS_GAIN}. */
     public static final int AL_LOWPASS_GAIN     = 0x0001;
+    /** OpenAL constant {@code AL_LOWPASS_GAINHF}. */
     public static final int AL_LOWPASS_GAINHF   = 0x0002;
 
     // * Highpass filter parameters */
+    /** OpenAL constant {@code AL_HIGHPASS_GAIN}. */
     public static final int AL_HIGHPASS_GAIN    = 0x0001;
+    /** OpenAL constant {@code AL_HIGHPASS_GAINLF}. */
     public static final int AL_HIGHPASS_GAINLF  = 0x0002;
 
     // * Bandpass filter parameters */
+    /** OpenAL constant {@code AL_BANDPASS_GAIN}. */
     public static final int AL_BANDPASS_GAIN    = 0x0001;
+    /** OpenAL constant {@code AL_BANDPASS_GAINLF}. */
     public static final int AL_BANDPASS_GAINLF  = 0x0002;
+    /** OpenAL constant {@code AL_BANDPASS_GAINHF}. */
     public static final int AL_BANDPASS_GAINHF  = 0x0003;
 
     /* Filter type */
     //#define AL_FILTER_FIRST_PARAMETER                0x0000
     //#define AL_FILTER_LAST_PARAMETER                 0x8000
+    /** OpenAL constant {@code AL_FILTER_TYPE}. */
     public static final int AL_FILTER_TYPE      = 0x8001;
 
     /* Filter types, used with the AL_FILTER_TYPE property */
+    /** OpenAL constant {@code AL_FILTER_NULL}. */
     public static final int AL_FILTER_NULL      = 0x0000;
+    /** OpenAL constant {@code AL_FILTER_LOWPASS}. */
     public static final int AL_FILTER_LOWPASS   = 0x0001;
+    /** OpenAL constant {@code AL_FILTER_HIGHPASS}. */
     public static final int AL_FILTER_HIGHPASS  = 0x0002;
+    /** OpenAL constant {@code AL_FILTER_BANDPASS}. */
     public static final int AL_FILTER_BANDPASS  = 0x0003;
 
     ///* Filter ranges and defaults. */

@@ -71,14 +71,19 @@ public class Environment {
     /** Flag limiting high-frequency decay by the overall decay time. */
     private boolean decayHfLimit = true;
 
+    /** Reverb of a garage. */
     public static final Environment Garage = new Environment(
             1, 1, 1, 1, .9f, .5f, .751f, .0039f, .661f, .0137f);
+    /** Reverb of a dungeon. */
     public static final Environment Dungeon = new Environment(
             .75f, 1, 1, .75f, 1.6f, 1, 0.95f, 0.0026f, 0.93f, 0.0103f);
+    /** Reverb of a cavern. */
     public static final Environment Cavern = new Environment(
             .5f, 1, 1, .5f, 2.25f, 1, .908f, .0103f, .93f, .041f);
+    /** Reverb of an acoustic lab. */
     public static final Environment AcousticLab = new Environment(
             .5f, 1, 1, 1, .28f, 1, .87f, .002f, .81f, .008f);
+    /** Reverb of a closet. */
     public static final Environment Closet = new Environment(
             1, 1, 1, 1, .15f, 1, .6f, .0025f, .5f, .0006f);
 

@@ -2,6 +2,9 @@ package com.jme3.audio.openal;
 
 import java.nio.IntBuffer;
 
+/**
+ * OpenAL context interface, implemented by each audio backend.
+ */
 public interface ALC {
 
     /**
@@ -38,29 +41,39 @@ public interface ALC {
      * The Specifier string for default device
      */
     public static final int ALC_DEFAULT_DEVICE_SPECIFIER = 0x1004;
+    /** OpenAL constant {@code ALC_DEVICE_SPECIFIER}. */
     public static final int ALC_DEVICE_SPECIFIER = 0x1005;
+    /** OpenAL constant {@code ALC_EXTENSIONS}. */
     public static final int ALC_EXTENSIONS = 0x1006;
 
+    /** OpenAL constant {@code ALC_MAJOR_VERSION}. */
     public static final int ALC_MAJOR_VERSION = 0x1000;
+    /** OpenAL constant {@code ALC_MINOR_VERSION}. */
     public static final int ALC_MINOR_VERSION = 0x1001;
 
+    /** OpenAL constant {@code ALC_ATTRIBUTES_SIZE}. */
     public static final int ALC_ATTRIBUTES_SIZE = 0x1002;
+    /** OpenAL constant {@code ALC_ALL_ATTRIBUTES}. */
     public static final int ALC_ALL_ATTRIBUTES = 0x1003;
 
     /**
      * Capture extension
      */
     public static final int ALC_CAPTURE_DEVICE_SPECIFIER = 0x310;
+    /** OpenAL constant {@code ALC_CAPTURE_DEFAULT_DEVICE_SPECIFIER}. */
     public static final int ALC_CAPTURE_DEFAULT_DEVICE_SPECIFIER = 0x311;
+    /** OpenAL constant {@code ALC_CAPTURE_SAMPLES}. */
     public static final int ALC_CAPTURE_SAMPLES = 0x312;
 
     /**
      * ALC_ENUMERATE_ALL_EXT enums
      */
     public static final int ALC_DEFAULT_ALL_DEVICES_SPECIFIER = 0x1012;
+    /** OpenAL constant {@code ALC_ALL_DEVICES_SPECIFIER}. */
     public static final int ALC_ALL_DEVICES_SPECIFIER = 0x1013;
 
     //public static ALCCapabilities createCapabilities(long device);
+    /** OpenAL constant {@code ALC_CONNECTED}. */
     public static final int ALC_CONNECTED = 0x313;
 
     /**

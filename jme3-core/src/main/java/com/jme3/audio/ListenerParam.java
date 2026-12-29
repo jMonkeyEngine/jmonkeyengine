@@ -31,9 +31,16 @@
  */
 package com.jme3.audio;
 
+/**
+ * Parameter of the listener the renderer is told to update.
+ */
 public enum ListenerParam {
+    /** Position. */
     Position,
+    /** Velocity. */
     Velocity,
+    /** Rotation. */
     Rotation,
+    /** Volume. */
     Volume;
 }

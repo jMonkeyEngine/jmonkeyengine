@@ -99,6 +99,8 @@ public class AudioBuffer extends AudioData {
     }
 
     /**
+     * Returns the audio data.
+     *
      * @return The buffered audio data.
      */
     public ByteBuffer getData() {

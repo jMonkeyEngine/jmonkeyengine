@@ -48,6 +48,12 @@ public class CameraAudioListenerState implements App {
     private final Camera camera;
     private final AudioListener audioListener;
 
+    /**
+     * Creates a state moving a listener with a camera.
+     *
+     * @param camera camera to follow
+     * @param audioListener listener to move
+     */
     public CameraAudioListenerState(Camera camera, AudioListener audioListener) {
         this.camera = camera;
         this.audioListener = audioListener;

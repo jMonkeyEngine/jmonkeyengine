@@ -76,6 +76,11 @@ public class AudioKey extends AssetKey<AudioData> {
         this.stream = stream;
     }
 
+    /**
+     * Creates a key for audio loaded as a buffer.
+     *
+     * @param name asset path
+     */
     public AudioKey(String name) {
         super(name);
         this.stream = false;
@@ -95,6 +100,8 @@ public class AudioKey extends AssetKey<AudioData> {
     }
 
     /**
+     * Tests whether the audio is loaded as a stream.
+     *
      * @return True if the loaded audio should be a {@link AudioStream} or
      * false if it should be a {@link AudioBuffer}.
      */
