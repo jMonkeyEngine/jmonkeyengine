@@ -448,32 +448,16 @@ public class AndroidTouchInput implements TouchInput {
     // TODO: Ring Buffer for mouse events?
     public InputEvent generateMouseEvent(TouchEvent event) {
         InputEvent inputEvent = null;
-        int newX;
-        int newY;
-        int newDX;
-        int newDY;
 
         // MouseEvents do not support multi-touch, so only evaluate 1 finger pointer events
         if (!isSimulateMouse() || numPointers > 1) {
             return null;
         }
 
-
-        if (isMouseEventsInvertX()) {
-            newX = (int) (invertX(event.getX()));
-            newDX = (int)event.getDeltaX() * -1;
-        } else {
-            newX = (int) event.getX();
-            newDX = (int)event.getDeltaX();
-        }
-
-        if (isMouseEventsInvertY()) {
-            newY = (int) (invertY(event.getY()));
-            newDY = (int)event.getDeltaY() * -1;
-        } else {
-            newY = (int) event.getY();
-            newDY = (int)event.getDeltaY();
-        }
+        boolean flipX = isMouseEventsInvertX();
+        boolean flipY = isMouseEventsInvertY();
+        int newX = (int) (flipX ? invertX(event.getX()) : event.getX());
+        int newY = (int) (flipY ? invertY(event.getY()) : event.getY());
 
         switch (event.getType()) {
             case DOWN:
@@ -490,7 +474,13 @@ public class AndroidTouchInput implements TouchInput {
 
             case HOVER_MOVE:
             case MOVE:
-                inputEvent = new MouseMotionEvent(newX, newY, newDX, newDY, (int)event.getScaleSpan(), (int)event.getDeltaScaleSpan());
+                // Derive deltas from quantized positions so subpixel moves build up across events.
+                float previousX = event.getX() - event.getDeltaX();
+                float previousY = event.getY() - event.getDeltaY();
+                int oldX = (int) (flipX ? invertX(previousX) : previousX);
+                int oldY = (int) (flipY ? invertY(previousY) : previousY);
+                inputEvent = new MouseMotionEvent(newX, newY, newX - oldX, newY - oldY,
+                        (int) event.getScaleSpan(), (int) event.getDeltaScaleSpan());
                 inputEvent.setTime(event.getTime());
                 break;
         }

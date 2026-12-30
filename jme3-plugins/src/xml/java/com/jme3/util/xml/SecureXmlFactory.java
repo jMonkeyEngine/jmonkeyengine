@@ -31,43 +31,116 @@
  */
 package com.jme3.util.xml;
 
+import java.io.IOException;
+import java.io.InputStream;
 import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParserFactory;
+import org.w3c.dom.Document;
 import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
+import org.xml.sax.ext.DefaultHandler2;
 
-/** Factory methods for XML parsers that must not resolve external entities. */
+/**
+ * Factory methods for XML parsers that must not resolve external entities.
+ */
 public final class SecureXmlFactory {
+
+    private static final String ANDROID_SAX_FACTORY = "org.apache.harmony.xml.parsers.SAXParserFactoryImpl";
+    private static final String ANDROID_DOM_FACTORY = "org.apache.harmony.xml.parsers.DocumentBuilderFactoryImpl";
+    private static final String EXTERNAL_GENERAL_ENTITIES = "http://xml.org/sax/features/external-general-entities";
+    private static final String EXTERNAL_PARAMETER_ENTITIES = "http://xml.org/sax/features/external-parameter-entities";
 
     private SecureXmlFactory() {
     }
 
     public static SAXParserFactory createSaxParserFactory()
             throws ParserConfigurationException, SAXException {
-        SAXParserFactory factory = SAXParserFactory.newInstance();
+        return configureSaxFactory(SAXParserFactory.newInstance());
+    }
+
+    private static SAXParserFactory configureSaxFactory(SAXParserFactory factory)
+            throws ParserConfigurationException, SAXException {
         factory.setNamespaceAware(true);
         setSaxFeature(factory, XMLConstants.FEATURE_SECURE_PROCESSING, true);
         setSaxFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
-        setSaxFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
-        setSaxFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
+        setSaxFeature(factory, EXTERNAL_GENERAL_ENTITIES, false);
+        setSaxFeature(factory, EXTERNAL_PARAMETER_ENTITIES, false);
         setSaxFeature(factory, "http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
         return factory;
     }
 
+    /**
+     * Creates a SAX reader that rejects DTDs, including with Android's built-in parser.
+     */
+    public static XMLReader createXmlReader() throws ParserConfigurationException, SAXException {
+        SAXParserFactory factory = SAXParserFactory.newInstance();
+        if (!ANDROID_SAX_FACTORY.equals(factory.getClass().getName())) {
+            return configureSaxFactory(factory).newSAXParser().getXMLReader();
+        }
+
+        /*
+         * Android's Expat reader keeps external entities disabled. It reports DTDs
+         * via the lexical handler, which can stop parsing at the declaration.
+         */
+        factory.setNamespaceAware(true);
+        factory.setFeature(EXTERNAL_GENERAL_ENTITIES, false);
+        factory.setFeature(EXTERNAL_PARAMETER_ENTITIES, false);
+        XMLReader reader = factory.newSAXParser().getXMLReader();
+        reader.setProperty("http://xml.org/sax/properties/lexical-handler", new DefaultHandler2() {
+            @Override
+            public void startDTD(String name, String publicId, String systemId) throws SAXException {
+                throw new SAXException("DOCTYPE declarations are not allowed");
+            }
+        });
+        return reader;
+    }
+
     public static DocumentBuilderFactory createDocumentBuilderFactory()
             throws ParserConfigurationException {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        return configureDomFactory(DocumentBuilderFactory.newInstance());
+    }
+
+    private static DocumentBuilderFactory configureDomFactory(DocumentBuilderFactory factory)
+            throws ParserConfigurationException {
         setDocumentFeature(factory, XMLConstants.FEATURE_SECURE_PROCESSING, true);
         setDocumentFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
-        setDocumentFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
-        setDocumentFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
+        setDocumentFeature(factory, EXTERNAL_GENERAL_ENTITIES, false);
+        setDocumentFeature(factory, EXTERNAL_PARAMETER_ENTITIES, false);
         setDocumentFeature(factory, "http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
         factory.setXIncludeAware(false);
         factory.setExpandEntityReferences(false);
         setAttribute(factory, XMLConstants.ACCESS_EXTERNAL_DTD, "");
         setAttribute(factory, XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
         return factory;
+    }
+
+    /**
+     * Parses an XML asset into a DOM without resolving external entities.
+     */
+    public static Document parseDocument(InputStream input)
+            throws IOException, ParserConfigurationException, SAXException {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        if (!ANDROID_DOM_FACTORY.equals(factory.getClass().getName())) {
+            return configureDomFactory(factory).newDocumentBuilder().parse(input);
+        }
+
+        /*
+         * Android's DOM builder leaves KXmlParser's DTD processing disabled.
+         * The DOM can still contain the declaration, so reject the document
+         * before passing it to an asset loader.
+         */
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        builder.setEntityResolver((publicId, systemId) -> {
+            throw new SAXException("External XML entities are not allowed");
+        });
+        Document document = builder.parse(input);
+        if (document.getDoctype() != null) {
+            throw new SAXException("DOCTYPE declarations are not allowed");
+        }
+        return document;
     }
 
     private static void setSaxFeature(SAXParserFactory factory, String feature, boolean value)

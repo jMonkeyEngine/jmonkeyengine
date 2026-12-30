@@ -92,7 +92,9 @@ public class DOMSerializer {
      * @throws IOException for various error conditions
      */
     public void serialize(Document doc, File file) throws IOException {
-        serialize(doc, new FileOutputStream(file));
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            serialize(doc, out);
+        }
     }
 
     /**

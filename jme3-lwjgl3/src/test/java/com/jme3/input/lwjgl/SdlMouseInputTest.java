@@ -2,6 +2,7 @@ package com.jme3.input.lwjgl;
 
 import com.jme3.input.event.MouseButtonEvent;
 import com.jme3.input.event.MouseMotionEvent;
+import com.jme3.math.Vector2f;
 import com.jme3.system.AppSettings;
 import com.jme3.system.lwjgl.LwjglWindow;
 import java.lang.reflect.Field;
@@ -13,6 +14,7 @@ import java.util.Queue;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.sdl.SDL_Event;
 import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.system.MemoryStack;
 import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -119,6 +121,70 @@ public class SdlMouseInputTest {
 
             assertEquals(804, (int) getField(mouseInput, "mouseX"));
             assertEquals(-4, (int) getField(mouseInput, "mouseY"));
+        }
+    }
+
+    @Test
+    public void shouldAccumulateFractionalRelativeMotionSymmetrically() throws Exception {
+        LwjglWindow context = mockRenderableContext(800, 600);
+        when(context.getWindowId()).thenReturn(7);
+        when(context.getMouseInputScale(any(Vector2f.class)))
+                .thenAnswer(invocation -> invocation.<Vector2f>getArgument(0).set(2f, 4f));
+
+        try (MockedStatic<SDLMouse> sdlMouse = mockStatic(SDLMouse.class);
+             MemoryStack stack = MemoryStack.stackPush()) {
+            sdlMouse.when(() -> SDLMouse.SDL_GetWindowRelativeMouseMode(42L)).thenReturn(true);
+            SdlMouseInput mouseInput = new SdlMouseInput(context);
+            Queue<MouseMotionEvent> mouseMotionEvents = getField(mouseInput, "mouseMotionEvents");
+            SDL_Event event = SDL_Event.calloc(stack);
+            event.type(SDL_EVENT_MOUSE_MOTION);
+            event.motion().windowID(7);
+
+            event.motion().xrel(0.25f);
+            event.motion().yrel(-0.125f);
+            mouseInput.onSDLEvent(event);
+            assertTrue(mouseMotionEvents.isEmpty());
+            mouseInput.onSDLEvent(event);
+            MouseMotionEvent forward = mouseMotionEvents.remove();
+            assertEquals(1, forward.getDX());
+            assertEquals(1, forward.getDY());
+
+            event.motion().xrel(-0.25f);
+            event.motion().yrel(0.125f);
+            mouseInput.onSDLEvent(event);
+            assertTrue(mouseMotionEvents.isEmpty());
+            mouseInput.onSDLEvent(event);
+            MouseMotionEvent backward = mouseMotionEvents.remove();
+            assertEquals(-1, backward.getDX());
+            assertEquals(-1, backward.getDY());
+            assertTrue(mouseMotionEvents.isEmpty());
+        }
+    }
+
+    @Test
+    public void shouldDiscardFractionalMotionWhenRelativeModeEnds() throws Exception {
+        LwjglWindow context = mockRenderableContext(800, 600);
+        when(context.getWindowId()).thenReturn(7);
+
+        try (MockedStatic<SDLMouse> sdlMouse = mockStatic(SDLMouse.class);
+             MemoryStack stack = MemoryStack.stackPush()) {
+            sdlMouse.when(() -> SDLMouse.SDL_GetWindowRelativeMouseMode(42L)).thenReturn(true);
+            SdlMouseInput mouseInput = new SdlMouseInput(context);
+            Queue<MouseMotionEvent> mouseMotionEvents = getField(mouseInput, "mouseMotionEvents");
+            SDL_Event event = SDL_Event.calloc(stack);
+            event.type(SDL_EVENT_MOUSE_MOTION);
+            event.motion().windowID(7);
+            event.motion().xrel(0.25f);
+
+            mouseInput.setCursorVisible(false);
+            mouseInput.onSDLEvent(event);
+            mouseInput.setCursorVisible(true);
+            mouseMotionEvents.clear(); // Discard the cursor position sync event.
+            mouseInput.setCursorVisible(false);
+
+            event.motion().xrel(0.75f);
+            mouseInput.onSDLEvent(event);
+            assertTrue(mouseMotionEvents.isEmpty());
         }
     }
 

@@ -2,6 +2,7 @@ package com.jme3.input.ios;
 
 import com.jme3.input.RawInputListener;
 import com.jme3.input.MouseInput;
+import com.jme3.input.MouseMotionAccumulator;
 import com.jme3.input.TouchInput;
 import com.jme3.input.event.InputEvent;
 import com.jme3.input.event.KeyInputEvent;
@@ -35,6 +36,9 @@ public class IosInputHandler implements TouchInput {
     private IosTouchHandler touchHandler;
     private float scaleX = 1f;
     private float scaleY = 1f;
+    private float mouseScaleX = 1f;
+    private float mouseScaleY = 1f;
+    private final MouseMotionAccumulator mouseMotion = new MouseMotionAccumulator();
 
     private int toJmeMouseButton(int sdlButton) {
         switch (sdlButton) {
@@ -93,6 +97,7 @@ public class IosInputHandler implements TouchInput {
     @Override
     public void destroy() {
         initialized = false;
+        mouseMotion.clear();
         touchEventPool.destroy();
         if (touchHandler != null) {
             touchHandler.destroy();
@@ -147,6 +152,7 @@ public class IosInputHandler implements TouchInput {
         mouseEventsEnabled = settings.isEmulateMouse();
         mouseEventsInvertX = settings.isEmulateMouseFlipX();
         mouseEventsInvertY = settings.isEmulateMouseFlipY();
+        mouseMotion.clear();
 
         // view width and height are 0 until the view is displayed on the screen
         //if (view.getWidth() != 0 && view.getHeight() != 0) {
@@ -164,11 +170,33 @@ public class IosInputHandler implements TouchInput {
     }
 
     public void setFramebufferSize(int width, int height) {
+        if ((width > 0 && this.width != width) || (height > 0 && this.height != height)) {
+            mouseMotion.clear();
+        }
         if (width > 0) {
             this.width = width;
         }
         if (height > 0) {
             this.height = height;
+        }
+    }
+
+    /**
+     * Updates the input dimensions and the scale from SDL window coordinates to jME coordinates.
+     *
+     * @param width the jME input width
+     * @param height the jME input height
+     * @param windowWidth the SDL window width
+     * @param windowHeight the SDL window height
+     */
+    public void setInputSize(int width, int height, int windowWidth, int windowHeight) {
+        setFramebufferSize(width, height);
+        float newScaleX = this.width > 0 && windowWidth > 0 ? (float) this.width / windowWidth : 1f;
+        float newScaleY = this.height > 0 && windowHeight > 0 ? (float) this.height / windowHeight : 1f;
+        if (mouseScaleX != newScaleX || mouseScaleY != newScaleY) {
+            mouseScaleX = newScaleX;
+            mouseScaleY = newScaleY;
+            mouseMotion.clear();
         }
     }
 
@@ -242,17 +270,20 @@ public class IosInputHandler implements TouchInput {
         int type = intData[0];
         switch (type) {
             case LibJGLIOSInputBridge.EVENT_TOUCH_DOWN:
-                if (!IosJoyInput.dispatchPointerDown(intData[1], nativeX(floatData[0]), touchY(floatData[1]), time)) {
+                // The joystick uses the GUI camera size, which can differ from the touch surface size.
+                if (width <= 0 || height <= 0 || !IosJoyInput.dispatchNormalizedPointerDown(intData[1],
+                        nativeX(floatData[0]) / width, touchY(floatData[1]) / height, time)) {
                     injectTouchDown(intData[1], time, nativeX(floatData[0]), nativeY(floatData[1]));
                 }
                 break;
             case LibJGLIOSInputBridge.EVENT_TOUCH_UP:
-                if (!IosJoyInput.dispatchPointerUp(intData[1], nativeX(floatData[0]), touchY(floatData[1]), time)) {
+                if (!IosJoyInput.dispatchPointerUp(intData[1], time)) {
                     injectTouchUp(intData[1], time, nativeX(floatData[0]), nativeY(floatData[1]));
                 }
                 break;
             case LibJGLIOSInputBridge.EVENT_TOUCH_MOVE:
-                if (!IosJoyInput.dispatchPointerMove(intData[1], nativeX(floatData[0]), touchY(floatData[1]), time)) {
+                if (width <= 0 || height <= 0 || !IosJoyInput.dispatchNormalizedPointerMove(intData[1],
+                        nativeX(floatData[0]) / width, touchY(floatData[1]) / height, time)) {
                     injectTouchMove(intData[1], time, nativeX(floatData[0]), nativeY(floatData[1]));
                 }
                 break;
@@ -269,8 +300,8 @@ public class IosInputHandler implements TouchInput {
                 MouseMotionEvent motion = new MouseMotionEvent(
                         Math.round(mouseX(floatData[0])),
                         Math.round(mouseY(floatData[1])),
-                        Math.round(mouseDeltaX(floatData[2])),
-                        Math.round(mouseDeltaY(floatData[3])),
+                        mouseMotion.addX(mouseDeltaX(floatData[2])),
+                        mouseMotion.addY(mouseDeltaY(floatData[3])),
                         0,
                         0);
                 motion.setTime(time);
@@ -315,21 +346,13 @@ public class IosInputHandler implements TouchInput {
         return isNormalized(value) ? value * Math.max(height, 1) : value;
     }
 
-    private float nativeDeltaX(float value) {
-        return Math.abs(value) <= 1f ? value * Math.max(width, 1) : value;
-    }
-
-    private float nativeDeltaY(float value) {
-        return Math.abs(value) <= 1f ? value * Math.max(height, 1) : value;
-    }
-
     private float mouseX(float value) {
-        float x = nativeX(value);
+        float x = value * mouseScaleX;
         return mouseEventsInvertX ? invertX(x) : x;
     }
 
     private float mouseY(float value) {
-        float y = invertY(nativeY(value));
+        float y = invertY(value * mouseScaleY);
         return mouseEventsInvertY ? invertY(y) : y;
     }
 
@@ -338,12 +361,12 @@ public class IosInputHandler implements TouchInput {
     }
 
     private float mouseDeltaX(float value) {
-        float deltaX = nativeDeltaX(value);
+        float deltaX = value * mouseScaleX;
         return mouseEventsInvertX ? -deltaX : deltaX;
     }
 
     private float mouseDeltaY(float value) {
-        float deltaY = -nativeDeltaY(value);
+        float deltaY = -value * mouseScaleY;
         return mouseEventsInvertY ? -deltaY : deltaY;
     }
 

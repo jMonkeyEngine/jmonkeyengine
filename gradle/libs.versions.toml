@@ -7,9 +7,9 @@ jacoco = "0.8.12"
 jmh = "1.37"
 lwjgl3 = "3.4.3"
 angle = "2026-05-09"
-libjglios = "0.10"
-saferalloc = "0.0.11"
-native-bootstrap = "0.1.4"
+libjglios = "0.11"
+saferalloc = "0.0.12"
+native-bootstrap = "0.1.6"
 nifty = "1.4.3"
 spotbugs = "4.9.8"
 jmeAndroidNatives = "3.10.0-xt16kb-alloc"
@@ -37,7 +37,7 @@ androidx-fragment-testing-manifest = { module = "androidx.fragment:fragment-test
 gradle-git = "org.ajoberstar:gradle-git:1.2.0"
 androidx-test-runner = "androidx.test:runner:1.7.0"
 groovy-test = "org.apache.groovy:groovy-test:6.0.0"
-gson = "com.google.code.gson:gson:2.14.0"
+gson = "com.google.code.gson:gson:2.15.0"
 googleMaterial = { module = "com.google.android.material:material", version.ref = "googleMaterial" }
 j-ogg-vorbis = "com.github.stephengold:j-ogg-vorbis:1.0.6"
 jme3-android-natives = { module = "org.jmonkeyengine:jme3-android-native", version.ref = "jmeAndroidNatives" }
@@ -74,7 +74,7 @@ nifty-default-controls = { module = "com.github.nifty-gui:nifty-default-controls
 nifty-examples         = { module = "com.github.nifty-gui:nifty-examples",         version.ref = "nifty" }
 nifty-style-black      = { module = "com.github.nifty-gui:nifty-style-black",      version.ref = "nifty" }
 
-spotbugs-gradle-plugin = "com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.11"
+spotbugs-gradle-plugin = "com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.13"
 vecmath = "javax.vecmath:vecmath:1.5.2"
 
 stb-image = "org.ngengine:stb-image:2.30.5"
@@ -87,6 +87,8 @@ libjglios-gradle-plugin = { module = "org.ngengine:libjglios-gradle-plugin", ver
 libjglios-openal-ios = { module = "org.ngengine:libjglios-openal-ios", version.ref = "libjglios" }
 libjglios-sdl3-ios = { module = "org.ngengine:libjglios-sdl3-ios", version.ref = "libjglios" }
 native-directories = { module = "org.jmonkeyengine:native-directories", version.ref = "native-bootstrap" }
+native-loader = { module = "org.jmonkeyengine:native-loader", version.ref = "native-bootstrap" }
+native-os = { module = "org.jmonkeyengine:native-os", version.ref = "native-bootstrap" }
 saferalloc = { module = "org.ngengine:saferalloc", version.ref = "saferalloc" }
 saferalloc-natives-linux-x8664 = { module = "org.ngengine:saferalloc-natives-linux-x86_64", version.ref = "saferalloc" }
 saferalloc-natives-linux-aarch64 = { module = "org.ngengine:saferalloc-natives-linux-aarch64", version.ref = "saferalloc" }

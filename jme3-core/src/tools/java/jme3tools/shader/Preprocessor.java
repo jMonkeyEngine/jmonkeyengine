@@ -186,7 +186,7 @@ public class Preprocessor {
                             for (int i = 0; i < structBodyLines.length; i++) {
                                 String structBodyLine = structBodyLines[i];
                                 structBodyLine = structBodyLine.trim();
-                                if (structBodyLine == "") continue;
+                                if (structBodyLine.isEmpty()) continue;
                                 // remove comments if any
                                 int commentIndex = structBodyLine.indexOf("//");
                                 if (commentIndex >= 0)

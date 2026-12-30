@@ -99,7 +99,7 @@ public class XMLImporter implements JmeImporter {
 
     public Savable load(InputStream f) throws IOException {
         try {
-            domIn = new DOMInputCapsule(SecureXmlFactory.createDocumentBuilderFactory().newDocumentBuilder().parse(f), this);
+            domIn = new DOMInputCapsule(SecureXmlFactory.parseDocument(f), this);
             return domIn.readSavable(null, null);
         } catch (SAXException | ParserConfigurationException e) {
             IOException ex = new IOException();

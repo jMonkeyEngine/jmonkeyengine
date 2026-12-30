@@ -348,9 +348,6 @@ public class IGLESContext implements JmeContext {
             settings.setResolution(logicalWidth, logicalHeight);
             settings.setWindowSize(logicalWidth, logicalHeight);
         }
-        if (input != null) {
-            input.setFramebufferSize(logicalWidth, logicalHeight);
-        }
         if (framebufferWidth != oldWidth || framebufferHeight != oldHeight
                 || logicalWidth != oldLogicalWidth || logicalHeight != oldLogicalHeight
                 || displayScaleModeChanged) {
@@ -369,12 +366,6 @@ public class IGLESContext implements JmeContext {
         displayScale.set(scale, scale);
 
         appliedDisplayScaleMode = settings.getDisplayScaleMode();
-        if (DisplayScaleUtils.isNativePixelsMode(appliedDisplayScaleMode)) {
-            logicalWidth = Math.max(framebufferWidth, 1);
-            logicalHeight = Math.max(framebufferHeight, 1);
-            return;
-        }
-
         int windowWidth = LibJGLIOSEglBridge.windowWidth();
         int windowHeight = LibJGLIOSEglBridge.windowHeight();
         if (windowWidth <= 0) {
@@ -384,11 +375,19 @@ public class IGLESContext implements JmeContext {
             windowHeight = Math.max(Math.round(framebufferHeight / scale), 1);
         }
 
-        int[] logicalSize = DisplayScaleUtils.resolveLogicalSize(AppSettings.DISPLAY_SCALE_DPI_AWARE,
-                windowWidth, windowHeight,
-                framebufferWidth, framebufferHeight, displayScale.x, displayScale.y);
-        logicalWidth = logicalSize[0];
-        logicalHeight = logicalSize[1];
+        if (DisplayScaleUtils.isNativePixelsMode(appliedDisplayScaleMode)) {
+            logicalWidth = Math.max(framebufferWidth, 1);
+            logicalHeight = Math.max(framebufferHeight, 1);
+        } else {
+            int[] logicalSize = DisplayScaleUtils.resolveLogicalSize(AppSettings.DISPLAY_SCALE_DPI_AWARE,
+                    windowWidth, windowHeight,
+                    framebufferWidth, framebufferHeight, displayScale.x, displayScale.y);
+            logicalWidth = logicalSize[0];
+            logicalHeight = logicalSize[1];
+        }
+        if (input != null) {
+            input.setInputSize(logicalWidth, logicalHeight, windowWidth, windowHeight);
+        }
     }
 
     private void applyDisplayScaleModeIfNeeded() {
@@ -399,9 +398,6 @@ public class IGLESContext implements JmeContext {
         updateLogicalSize();
         settings.setResolution(logicalWidth, logicalHeight);
         settings.setWindowSize(logicalWidth, logicalHeight);
-        if (input != null) {
-            input.setFramebufferSize(logicalWidth, logicalHeight);
-        }
         linearFrameBufferDirty = true;
         if (renderable.get() && listener != null) {
             listener.reshape(logicalWidth, logicalHeight, getRenderFramebufferWidth(), getRenderFramebufferHeight());
