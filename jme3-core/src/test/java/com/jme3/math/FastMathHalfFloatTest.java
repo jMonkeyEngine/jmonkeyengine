@@ -36,8 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jme3.texture.Image;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.texture.image.ImageRaster;
+import com.jme3.image.raster.ColorSpace;
+import com.jme3.image.raster.ImageRaster;
 import com.jme3.util.BufferUtils;
 import org.junit.jupiter.api.Test;
 

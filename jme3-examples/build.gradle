@@ -1,7 +1,5 @@
-import org.gradle.jvm.toolchain.JavaLanguageVersion
-import org.gradle.jvm.toolchain.JvmVendorSpec
-
 import groovy.json.JsonOutput
+
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.security.MessageDigest
@@ -391,11 +389,11 @@ dependencies {
     implementation project(':jme3-effects')
     implementation project(':jme3-jbullet')
     implementation project(':jme3-jogg')
-    // implementation project(':jme3-lwjgl')
+//    implementation project(':jme3-lwjgl')
     implementation project(':jme3-lwjgl3')
     implementation project(':jme3-saferallocator')
     implementation project(':jme3-networking')
-    implementation project(':jme3-niftygui')
+//    implementation project(':jme3-niftygui')
     implementation project(':jme3-plugins')
     implementation project(':jme3-plugins-json')
     implementation project(':jme3-plugins-json-gson')

@@ -31,7 +31,6 @@
  */
 package jme3test.input;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.font.BitmapText;
 import com.jme3.input.ChaseCamera;
 import com.jme3.input.KeyInput;
@@ -42,8 +41,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 
 /**
  * A test for issue https://github.com/jMonkeyEngine/jmonkeyengine/pull/1692.

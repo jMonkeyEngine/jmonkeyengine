@@ -35,18 +35,20 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.JmeExporter;
 import com.jme3.export.JmeImporter;
 import com.jme3.export.OutputCapsule;
-import com.jme3.util.NativeObject;
 
 import java.io.IOException;
 
 /**
  * Represents an OpenAL EFX Band-Pass Filter.
  */
-public class BandPassFilter extends Filter {
+public class BandPassFilter extends AudioFilter {
 
     // Default values based on OpenAL EFX specification defaults
+    /** Overall volume. */
     protected float volume = 1.0f;
+    /** Volume of high frequencies. */
     protected float highFreqVolume = 1.0f;
+    /** Volume of low frequencies. */
     protected float lowFreqVolume = 1.0f;
 
     /**
@@ -55,10 +57,13 @@ public class BandPassFilter extends Filter {
      */
     public BandPassFilter() {}
 
-    protected BandPassFilter(int id) {
-        super(id);
-    }
-
+    /**
+     * Creates a band pass filter.
+     *
+     * @param volume overall volume
+     * @param highFreqVolume volume of high frequencies
+     * @param lowFreqVolume volume of low frequencies
+     */
     public BandPassFilter(float volume, float highFreqVolume, float lowFreqVolume) {
         super();
         setVolume(volume);
@@ -66,6 +71,11 @@ public class BandPassFilter extends Filter {
         setLowFreqVolume(lowFreqVolume);
     }
 
+    /**
+     * Returns the volume.
+     *
+     * @return volume
+     */
     public float getVolume() {
         return volume;
     }
@@ -83,6 +93,11 @@ public class BandPassFilter extends Filter {
         this.updateNeeded = true;
     }
 
+    /**
+     * Returns the high freq volume.
+     *
+     * @return high freq volume
+     */
     public float getHighFreqVolume() {
         return highFreqVolume;
     }
@@ -100,6 +115,11 @@ public class BandPassFilter extends Filter {
         this.updateNeeded = true;
     }
 
+    /**
+     * Returns the low freq volume.
+     *
+     * @return low freq volume
+     */
     public float getLowFreqVolume() {
         return lowFreqVolume;
     }
@@ -115,21 +135,6 @@ public class BandPassFilter extends Filter {
 
         this.lowFreqVolume = lowFreqVolume;
         this.updateNeeded = true;
-    }
-
-    @Override
-    public NativeObject createDestructableClone() {
-        return new BandPassFilter(this.id);
-    }
-
-    /**
-     * Retrieves a unique identifier for this filter. Used internally for native object management.
-     *
-     * @return a unique long identifier.
-     */
-    @Override
-    public long getUniqueId() {
-        return ((long) OBJTYPE_FILTER << 32) | (0xffffffffL & (long) id);
     }
 
     @Override

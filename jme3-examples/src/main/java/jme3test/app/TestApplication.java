@@ -32,7 +32,6 @@
 
 package jme3test.app;
 
-import com.jme3.app.LegacyApplication;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext.Type;
 

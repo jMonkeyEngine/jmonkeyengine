@@ -59,8 +59,6 @@ import java.util.TreeSet;
  * {@link #buildAnimation(com.jme3.anim.util.HasLocalTransform)} to negate the
  * final rotation. To prevent an unwanted rotation at the end of the loop, you
  * may need to add intermediate rotation keyframes.
- *
- * Inspired by Nehon's {@link com.jme3.animation.AnimationFactory}.
  */
 public class AnimFactory {
 
@@ -193,7 +191,7 @@ public class AnimFactory {
     /**
      * Add a keyframe for the specified rotation at the specified time, based on
      * Tait-Bryan angles. Note that this is NOT equivalent to
-     * {@link com.jme3.animation.AnimationFactory#addTimeRotationAngles(float, float, float, float)}.
+     * {@code com.jme3.animation.AnimationFactory.addTimeRotationAngles(float, float, float, float)}.
      *
      * @param time the animation time when full rotation should be achieved
      * (&ge;0, &le;duration)

@@ -33,16 +33,13 @@ package com.jme3.material;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.renderer.Caps;
-import com.jme3.renderer.RenderManager;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.shader.VarType;
-import com.jme3.system.NullRenderer;
 import com.jme3.system.TestUtil;
-import com.jme3.texture.Image;
+import com.jme3.opengl.GlImage;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.Image.Format;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.opengl.GlImage.Format;
+import com.jme3.image.raster.ColorSpace;
 import com.jme3.util.BufferUtils;
 
 import java.util.Arrays;
@@ -132,8 +129,8 @@ public class MaterialTest {
     @Test
     public void testForcedColorSpace(){
        
-        Image img=new Image(Format.RGBA8,2,2,BufferUtils.createByteBuffer(16),null,ColorSpace.sRGB);
-        Image img2=new Image(Format.RGBA8,2,2,BufferUtils.createByteBuffer(16),null,ColorSpace.sRGB);
+        GlImage img=new GlImage(Format.RGBA8,2,2,BufferUtils.createByteBuffer(16),null,ColorSpace.sRGB);
+        GlImage img2=new GlImage(Format.RGBA8,2,2,BufferUtils.createByteBuffer(16),null,ColorSpace.sRGB);
         Texture2D tx=new Texture2D(img);
         Texture2D tx2=new Texture2D(img2);
 

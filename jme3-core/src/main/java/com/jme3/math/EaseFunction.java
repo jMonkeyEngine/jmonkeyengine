@@ -36,6 +36,8 @@ package com.jme3.math;
  */
 public interface EaseFunction {
     /**
+     * Returns the blended value.
+     *
      * @param value a value from 0 to 1. Passing a value out of this range will have unexpected behavior.
      * @return the blended value
      */

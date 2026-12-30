@@ -41,6 +41,7 @@ import java.io.*;
  */
 public class LittleEndien extends InputStream implements DataInput {
 
+    /** Stream being read. */
     protected BufferedInputStream in;
 
     /**

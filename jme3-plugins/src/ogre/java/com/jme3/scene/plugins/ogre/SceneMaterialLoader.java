@@ -33,7 +33,6 @@ package com.jme3.scene.plugins.ogre;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
-import com.jme3.material.MaterialList;
 import com.jme3.scene.plugins.ogre.matext.OgreMaterialKey;
 import com.jme3.util.xml.SecureXmlFactory;
 import java.io.File;
@@ -103,7 +102,7 @@ class SceneMaterialLoader extends DefaultHandler {
                 String materialName = new File(materialPath).getName();
                 String matFile = folderName + materialName;
                 try {
-                    MaterialList loadedMaterialList = assetManager.loadAsset(new OgreMaterialKey(matFile));
+                    MaterialList loadedMaterialList = assetManager.loadImmutableAsync(new OgreMaterialKey(matFile));
                     materialList.putAll(loadedMaterialList);
                 } catch (AssetNotFoundException ex) {
                     logger.log(Level.WARNING, "Cannot locate material file: {0}", matFile);

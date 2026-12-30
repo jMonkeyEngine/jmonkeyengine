@@ -32,7 +32,6 @@
 
 package jme3test.games;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.bounding.BoundingVolume;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
@@ -44,10 +43,8 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Node;
-import com.jme3.scene.shape.Box;
-import com.jme3.scene.shape.Dome;
+import com.jme3.mesh.shape.Box;
+import com.jme3.mesh.shape.Dome;
 import java.util.ArrayList;
 import java.util.logging.Level;
 import java.util.logging.Logger;

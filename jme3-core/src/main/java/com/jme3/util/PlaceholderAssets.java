@@ -32,18 +32,25 @@
 package com.jme3.util;
 
 import com.jme3.asset.AssetManager;
+import com.jme3.asset.TextureKey;
 import com.jme3.audio.AudioBuffer;
 import com.jme3.audio.AudioData;
-import com.jme3.material.Material;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.shape.Box;
-import com.jme3.texture.Image;
-import com.jme3.texture.Image.Format;
-import com.jme3.texture.Texture;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.math.ColorRGBA;
+import com.jme3.mesh.shape.Box;
+import com.jme3.image.GpuImage;
+import com.jme3.image.ImageData;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.formats.Format;
+import com.jme3.material.unshaded.UnshadedTechnique;
+import com.jme3.scene.Node;
+import com.jme3.scene.Scene;
+import com.jme3.scene.properties.BaseColor;
+
 import java.nio.ByteBuffer;
 
+/**
+ * Placeholder assets used when an asset fails to load.
+ */
 public class PlaceholderAssets {
     
     /**
@@ -77,38 +84,51 @@ public class PlaceholderAssets {
     private PlaceholderAssets() {
     }
 
+    /**
+     * Creates a 4x4 checkerboard of white and red texels in host memory, which can be uploaded to
+     * any engine with {@link com.jme3.image.ImageUploader}.
+     *
+     * @return placeholder image data
+     * @deprecated prefer {@link #getPlaceholderImage(AssetManager)}
+     */
     @Deprecated
-    public static Image getPlaceholderImage(){
+    public static ImageData getPlaceholderImage(){
         ByteBuffer tempData = BufferUtils.createByteBuffer(3 * 4 * 4);
         tempData.put(imageData).flip();
-        return new Image(Format.RGB8, 4, 4, tempData, null, ColorSpace.Linear);
+        return new ImageData(tempData, 4, 4, Format.RGB8_SRGB);
+    }
+
+    /**
+     * Loads the "missing texture" image with {@code assetManager}. The image belongs to the engine
+     * whose loaders are registered with {@code assetManager}.
+     *
+     * @param assetManager asset manager to load the image with
+     * @return placeholder image
+     */
+    public static GpuImage getPlaceholderImage(AssetManager assetManager){
+        return assetManager.loadImmutable(new TextureKey("Common/Textures/MissingTexture.png")).getImage();
     }
     
-    public static Image getPlaceholderImage(AssetManager assetManager){
-        return assetManager.loadTexture("Common/Textures/MissingTexture.png").getImage();
+    /**
+     * Creates a magenta unshaded box node.
+     *
+     * @param allocator allocates the box mesh
+     * @param scene scene to create the node in
+     * @return node
+     */
+    public static Node getPlaceholderModel(MemoryAllocator allocator, Scene scene) {
+        Node node = scene.createNode();
+        node.setTag(UnshadedTechnique.TAG);
+        node.setMesh(new Box(allocator, 1, 1, 1));
+        node.set(BaseColor.class, ColorRGBA.Magenta);
+        return node;
     }
     
-    public static Material getPlaceholderMaterial(AssetManager assetManager){
-        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        Texture tex = assetManager.loadTexture("Common/Textures/MissingMaterial.png");
-        tex.setWrap(Texture.WrapMode.Repeat);
-        mat.setTexture("ColorMap", tex);
-        return mat;
-    }
-    
-    public static Spatial getPlaceholderModel(AssetManager assetManager){
-        // What should be the size? Nobody knows
-        // the user's expected scale...
-        Box box = new Box(1, 1, 1);
-        Geometry geom = new Geometry("placeholder", box);
-        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        Texture tex = assetManager.loadTexture("Common/Textures/MissingModel.png");
-        tex.setWrap(Texture.WrapMode.Repeat);
-        mat.setTexture("ColorMap", tex);
-        geom.setMaterial(mat);
-        return geom;
-    }
-    
+    /**
+     * Creates a silent one-sample audio clip.
+     *
+     * @return audio data
+     */
     public static AudioData getPlaceholderAudio(){
         AudioBuffer audioBuf = new AudioBuffer();
         audioBuf.setupFormat(1, 8, 44100);

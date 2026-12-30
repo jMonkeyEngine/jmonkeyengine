@@ -51,11 +51,6 @@ import java.util.logging.Logger;
  * Callback targets and argument payloads remain shared and are not
  * automatically retargeted when cloning.</p>
  *
- * <p>Custom subclasses of {@link AbstractTween} inherit shallow field copying:
- * primitive fields are copied and referenced objects remain shared. Override
- * {@link AbstractTween#cloneFields(Cloner, Object)} to clone or remap those
- * referenced fields; an override is not required to preserve their values.</p>
- *
  * @author Paul Speed
  */
 public class Tweens {
@@ -895,7 +890,7 @@ public class Tweens {
         }
     }
 
-    private static class Invert extends AbstractTween implements ContainsTweens {
+    private static class Invert extends AbstractTween implements ContainsTweens, JmeCloneable {
 
         private Tween[] delegate = new Tween[1];
 
@@ -905,8 +900,16 @@ public class Tweens {
         }
 
         @Override
+        public Object jmeClone() {
+            try {
+                return super.clone();
+            } catch (CloneNotSupportedException exception) {
+                throw new RuntimeException(exception);
+            }
+        }
+
+        @Override
         public void cloneFields(Cloner cloner, Object original) {
-            super.cloneFields(cloner, original);
             delegate = cloneTweens(cloner, delegate);
         }
 

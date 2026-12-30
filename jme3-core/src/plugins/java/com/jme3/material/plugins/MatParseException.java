@@ -40,6 +40,7 @@ import java.io.IOException;
  *
  * @author Nehon
  */
+@Deprecated
 public class MatParseException extends IOException {
 
     /**

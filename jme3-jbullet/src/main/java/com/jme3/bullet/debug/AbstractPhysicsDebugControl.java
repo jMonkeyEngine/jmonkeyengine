@@ -33,8 +33,6 @@ package com.jme3.bullet.debug;
 
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.control.AbstractControl;
 
 /**
  * The abstract base class for physics-debug controls (such as

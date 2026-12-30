@@ -38,40 +38,72 @@ package com.jme3.input;
  */
 public interface JoystickButton {
 
+    /** Logical id of button 0. */
     public static final String BUTTON_0 = "0";
+    /** Logical id of button 1. */
     public static final String BUTTON_1 = "1";
+    /** Logical id of button 2. */
     public static final String BUTTON_2 = "2";
+    /** Logical id of button 3. */
     public static final String BUTTON_3 = "3";
+    /** Logical id of button 4. */
     public static final String BUTTON_4 = "4";
+    /** Logical id of button 5. */
     public static final String BUTTON_5 = "5";
+    /** Logical id of button 6. */
     public static final String BUTTON_6 = "6";
+    /** Logical id of button 7. */
     public static final String BUTTON_7 = "7";
+    /** Logical id of button 8. */
     public static final String BUTTON_8 = "8";
+    /** Logical id of button 9. */
     public static final String BUTTON_9 = "9";
+    /** Logical id of button 10. */
     public static final String BUTTON_10 = "10";
+    /** Logical id of button 11. */
     public static final String BUTTON_11 = "11";
+    /** Logical id of button 12. */
     public static final String BUTTON_12 = "12";
+    /** Logical id of button 13. */
     public static final String BUTTON_13 = "13";
+    /** Logical id of button 14. */
     public static final String BUTTON_14 = "14";
+    /** Logical id of button 15. */
     public static final String BUTTON_15 = "15";
 
 
+    /** Logical id of the Xbox controller A button. */
     public static final String BUTTON_XBOX_A = BUTTON_2;
+    /** Logical id of the Xbox controller B button. */
     public static final String BUTTON_XBOX_B = BUTTON_1;
+    /** Logical id of the Xbox controller X button. */
     public static final String BUTTON_XBOX_X = BUTTON_3;
+    /** Logical id of the Xbox controller Y button. */
     public static final String BUTTON_XBOX_Y = BUTTON_0;
+    /** Logical id of the Xbox controller left bumper button. */
     public static final String BUTTON_XBOX_LB = BUTTON_4;
+    /** Logical id of the Xbox controller right bumper button. */
     public static final String BUTTON_XBOX_RB = BUTTON_5;
+    /** Logical id of the Xbox controller left trigger button. */
     public static final String BUTTON_XBOX_LT = BUTTON_6;
+    /** Logical id of the Xbox controller right trigger button. */
     public static final String BUTTON_XBOX_RT = BUTTON_7;
+    /** Logical id of the Xbox controller back button. */
     public static final String BUTTON_XBOX_BACK = BUTTON_8;
+    /** Logical id of the Xbox controller start button. */
     public static final String BUTTON_XBOX_START = BUTTON_9;
+    /** Logical id of the Xbox controller left stick press button. */
     public static final String BUTTON_XBOX_L3 = BUTTON_10;
+    /** Logical id of the Xbox controller right stick press button. */
     public static final String BUTTON_XBOX_R3 = BUTTON_11;
 
+    /** Logical id of the Xbox controller D-pad up button. */
     public static final String BUTTON_XBOX_DPAD_UP = BUTTON_12;
+    /** Logical id of the Xbox controller D-pad down button. */
     public static final String BUTTON_XBOX_DPAD_DOWN = BUTTON_13;
+    /** Logical id of the Xbox controller D-pad left button. */
     public static final String BUTTON_XBOX_DPAD_LEFT = BUTTON_14;
+    /** Logical id of the Xbox controller D-pad right button. */
     public static final String BUTTON_XBOX_DPAD_RIGHT = BUTTON_15;
 
 

@@ -47,20 +47,37 @@ public class VirtualJoystickTheme implements Savable {
 
     private static final String DEFAULT_FONT = "Interface/Fonts/Default.j3o";
 
+    /**
+     * Textures of a theme.
+     */
     public enum TextureKey {
+        /** Button background. */
         BUTTON,
+        /** Wide button background. */
         BUTTON_WIDE,
+        /** A button icon. */
         BUTTON_A_ICON,
+        /** B button icon. */
         BUTTON_B_ICON,
+        /** X button icon. */
         BUTTON_X_ICON,
+        /** Y button icon. */
         BUTTON_Y_ICON,
+        /** Back button icon. */
         BUTTON_BACK_ICON,
+        /** Start button icon. */
         BUTTON_START_ICON,
+        /** Stick pad. */
         STICK_PAD,
+        /** Stick nub. */
         STICK_NUB,
+        /** D-pad up. */
         DPAD_UP,
+        /** D-pad down. */
         DPAD_DOWN,
+        /** D-pad left. */
         DPAD_LEFT,
+        /** D-pad right. */
         DPAD_RIGHT
     }
 
@@ -68,10 +85,16 @@ public class VirtualJoystickTheme implements Savable {
     private volatile String fontPath = DEFAULT_FONT;
     private transient volatile boolean updateNeeded = true;
 
+    /**
+     * Creates the default theme.
+     */
     public VirtualJoystickTheme() {
         resetToDefault();
     }
 
+    /**
+     * Resets every texture and the font to the defaults.
+     */
     public synchronized final void resetToDefault() {
         textures.clear();
         fontPath = DEFAULT_FONT;
@@ -92,19 +115,41 @@ public class VirtualJoystickTheme implements Savable {
         markUpdateNeeded();
     }
 
+    /**
+     * Returns the font path.
+     *
+     * @return font path
+     */
     public String getFontPath() {
         return fontPath;
     }
 
+    /**
+     * Sets the font.
+     *
+     * @param fontPath font asset path
+     */
     public void setFontPath(String fontPath) {
         this.fontPath = fontPath;
         markUpdateNeeded();
     }
 
+    /**
+     * Returns the texture of a key.
+     *
+     * @param key texture key
+     * @return texture asset path
+     */
     public synchronized String getTexture(TextureKey key) {
         return textures.get(key);
     }
 
+    /**
+     * Sets the texture of a key.
+     *
+     * @param key texture key
+     * @param texturePath texture asset path
+     */
     public synchronized void setTexture(TextureKey key, String texturePath) {
         if (key == null) {
             throw new IllegalArgumentException("Texture key cannot be null.");

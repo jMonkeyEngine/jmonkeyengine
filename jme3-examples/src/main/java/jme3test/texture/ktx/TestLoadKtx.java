@@ -31,12 +31,10 @@
  */
 package jme3test.texture.ktx;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.math.ColorRGBA;
-import com.jme3.renderer.RenderManager;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.plugins.ktx.KTXLoader;
-import com.jme3.ui.Picture;
+import com.jme3.opengl.GlKTXLoader;
+import com.jme3.scene.Picture;
 
 /**
  * test
@@ -53,7 +51,7 @@ public class TestLoadKtx extends SimpleApplication {
     @Override
     public void simpleInitApp() {
         viewPort.setBackgroundColor(ColorRGBA.DarkGray);
-        assetManager.registerLoader(KTXLoader.class, "ktx");
+        assetManager.registerLoader(GlKTXLoader.class, "ktx");
              
         
         Texture2D t = (Texture2D)assetManager.loadTexture("Textures/ktx/down-reference.ktx");

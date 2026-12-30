@@ -34,6 +34,7 @@ package com.jme3.collision.bih;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.bounding.BoundingSphere;
 import com.jme3.bounding.BoundingVolume;
+import com.jme3.bounding.NullVolume;
 import com.jme3.collision.Collidable;
 import com.jme3.collision.CollisionResults;
 import com.jme3.collision.UnsupportedCollisionException;
@@ -45,22 +46,25 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.CollisionData;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.Mesh.Mode;
-import com.jme3.scene.VertexBuffer;
-import com.jme3.scene.VertexBuffer.Type;
-import com.jme3.scene.mesh.IndexBuffer;
-import com.jme3.scene.mesh.VirtualIndexBuffer;
-import com.jme3.scene.mesh.WrappedIndexBuffer;
+import com.jme3.mesh.CollisionData;
+import com.jme3.mesh.IdxBuffer;
+import com.jme3.mesh.Mesh;
 import com.jme3.util.TempVars;
-import java.io.IOException;
-import static java.lang.Math.max;
-import java.nio.FloatBuffer;
+import com.jme3.util.struct.FieldArray;
+import com.jme3.util.struct.ValueField;
 
+import java.io.IOException;
+
+import static java.lang.Math.max;
+
+/**
+ * Bounding interval hierarchy over a mesh's triangles, for fast triangle-accurate collisions.
+ */
 public class BIHTree implements CollisionData {
 
+    /** Maximum depth of the tree. */
     public static final int MAX_TREE_DEPTH = 100;
+    /** Default maximum number of triangles in a leaf. */
     public static final int MAX_TRIS_PER_NODE = 21;
     private Mesh mesh;
     private BIHNode root;
@@ -72,24 +76,17 @@ public class BIHTree implements CollisionData {
     // private transient CollisionResults boundResults = new CollisionResults();
     private transient float[] bihSwapTmp;
 
-    private void initTriList(FloatBuffer vb, IndexBuffer ib) {
+    private void initTriList(FieldArray<? extends ValueField<Vector3f>> vb, IdxBuffer ib) {
         pointData = new float[numTris * 3 * 3];
         int p = 0;
-        for (int i = 0; i < numTris * 3; i += 3) {
-            int vert = ib.get(i) * 3;
-            pointData[p++] = vb.get(vert++);
-            pointData[p++] = vb.get(vert++);
-            pointData[p++] = vb.get(vert);
 
-            vert = ib.get(i + 1) * 3;
-            pointData[p++] = vb.get(vert++);
-            pointData[p++] = vb.get(vert++);
-            pointData[p++] = vb.get(vert);
-
-            vert = ib.get(i + 2) * 3;
-            pointData[p++] = vb.get(vert++);
-            pointData[p++] = vb.get(vert++);
-            pointData[p++] = vb.get(vert);
+        Vector3f pos = new Vector3f();
+        for (int i = 0; i < numTris * 3; i++) {
+            //pos = vb.get(ib.get(i), pos);
+            vb.index(ib.get(0, i)).get(pos);
+            pointData[p++] = pos.x;
+            pointData[p++] = pos.y;
+            pointData[p++] = pos.z;
         }
 
         triIndices = new int[numTris];
@@ -98,6 +95,28 @@ public class BIHTree implements CollisionData {
         }
     }
 
+    /**
+     * Creates a tree over indexed triangles.
+     *
+     * @param positions vertex positions
+     * @param indices triangle indices
+     */
+    public BIHTree(FieldArray<? extends ValueField<Vector3f>> positions, IdxBuffer indices) {
+        maxTrisPerNode = MAX_TRIS_PER_NODE;
+        bihSwapTmp = new float[9];
+        numTris = indices.getIndexCount() / 3;
+        initTriList(positions, indices);
+    }
+
+    /**
+     * Creates a tree over a mesh.
+     *
+     * @param mesh mesh
+     * @param maxTrisPerNode maximum number of triangles in a leaf
+     * @throws IllegalArgumentException if the mesh is null or the maximum is below 1
+     * @deprecated does not read the mesh's triangles; use {@link #BIHTree(FieldArray, IdxBuffer)}
+     */
+    @Deprecated
     public BIHTree(Mesh mesh, int maxTrisPerNode) {
         this.mesh = mesh;
         this.maxTrisPerNode = maxTrisPerNode;
@@ -111,30 +130,45 @@ public class BIHTree implements CollisionData {
 
         bihSwapTmp = new float[9];
 
-        VertexBuffer vBuffer = mesh.getBuffer(Type.Position);
-        if (vBuffer == null) {
-            throw new IllegalArgumentException("A mesh should at least contain a Position buffer");
-        }
-        IndexBuffer ib = mesh.getIndexBuffer();
-        FloatBuffer vb = (FloatBuffer) vBuffer.getData();
+        // Code incompatible with new Mesh interface
 
-        if (ib == null) {
-            ib = new VirtualIndexBuffer(mesh.getVertexCount(), mesh.getMode());
-        } else if (mesh.getMode() != Mode.Triangles) {
-            ib = new WrappedIndexBuffer(mesh);
-        }
+//        VertexBuffer vBuffer = mesh.getBuffer(Type.Position);
+//        if (vBuffer == null) {
+//            throw new IllegalArgumentException("A mesh should at least contain a Position buffer");
+//        }
+//        IndexBuffer ib = mesh.getIndexBuffer();
+//        FloatBuffer vb = (FloatBuffer) vBuffer.getData();
 
-        numTris = ib.size() / 3;
-        initTriList(vb, ib);
+//        if (ib == null) {
+//            ib = new VirtualIndexBuffer(mesh.getVertexCount(), mesh.getMode());
+//        } else if (mesh.getMode() != Mode.Triangles) {
+//            ib = new WrappedIndexBuffer(mesh);
+//        }
+
+        //numTris = ib.size() / 3;
+        //initTriList(vb, ib);
     }
 
+    /**
+     * Creates a tree over a mesh. Like {@link #BIHTree(Mesh, int)}, it does not read the mesh's
+     *
+     * <p>triangles; use {@link #BIHTree(FieldArray, IdxBuffer)} instead.
+     *
+     * @param mesh mesh
+     */
     public BIHTree(Mesh mesh) {
         this(mesh, MAX_TRIS_PER_NODE);
     }
 
+    /**
+     * Creates a bih tree.
+     */
     public BIHTree() {
     }
 
+    /**
+     * Builds the tree.
+     */
     public void construct() {
         BoundingBox sceneBbox = createBox(0, numTris - 1);
         root = createNode(0, numTris - 1, sceneBbox, 0);
@@ -360,6 +394,14 @@ public class BIHTree implements CollisionData {
         }
     }
 
+    /**
+     * Reads a triangle.
+     *
+     * @param index triangle index
+     * @param v1 first vertex, modified
+     * @param v2 second vertex, modified
+     * @param v3 third vertex, modified
+     */
     public void getTriangle(int index, Vector3f v1, Vector3f v2, Vector3f v3) {
         int pointIndex = index * 9;
 
@@ -376,6 +418,12 @@ public class BIHTree implements CollisionData {
         v3.z = pointData[pointIndex++];
     }
 
+    /**
+     * Swaps two triangles.
+     *
+     * @param index1 first triangle
+     * @param index2 second triangle
+     */
     public void swapTriangles(int index1, int index2) {
         int p1 = index1 * 9;
         int p2 = index2 * 9;
@@ -400,11 +448,19 @@ public class BIHTree implements CollisionData {
             BoundingVolume worldBound,
             CollisionResults results) {
 
+        if (worldBound instanceof NullVolume) {
+            return 0;
+        }
+        if (!(worldBound instanceof Collidable)) {
+            // the ray is first clipped to the world bound, which needs a volume that can collide with rays
+            throw new UnsupportedCollisionException("World bound: " + worldBound);
+        }
+
         TempVars vars = TempVars.get();
         try {
             CollisionResults boundResults = vars.collisionResults;
             boundResults.clear();
-            worldBound.collideWith(r, boundResults);
+            ((Collidable) worldBound).collideWith(r, boundResults);
             if (boundResults.size() > 0) {
                 float tMin = boundResults.getClosestCollision().getDistance();
                 float tMax = boundResults.getFarthestCollision().getDistance();
@@ -438,20 +494,24 @@ public class BIHTree implements CollisionData {
     private int collideWithBoundingVolume(BoundingVolume bv,
             Matrix4f worldMatrix,
             CollisionResults results) {
+        // the volume is tested against each triangle it reaches, so it must be Collidable
+        Collidable col;
         BoundingBox bbox;
         if (bv instanceof BoundingSphere) {
             BoundingSphere sphere = (BoundingSphere) bv;
-            bbox = new BoundingBox(bv.getCenter().clone(), sphere.getRadius(),
+            col = sphere;
+            bbox = new BoundingBox(sphere.getCenter().clone(), sphere.getRadius(),
                     sphere.getRadius(),
                     sphere.getRadius());
         } else if (bv instanceof BoundingBox) {
+            col = (BoundingBox) bv;
             bbox = new BoundingBox((BoundingBox) bv);
         } else {
             throw new UnsupportedCollisionException("BoundingVolume:" + bv);
         }
 
         bbox.transform(worldMatrix.invert(), bbox);
-        return root.intersectWhere(bv, bbox, worldMatrix, this, results);
+        return root.intersectWhere(col, bbox, worldMatrix, this, results);
     }
 
     @Override
@@ -474,7 +534,7 @@ public class BIHTree implements CollisionData {
     @Override
     public void write(JmeExporter ex) throws IOException {
         OutputCapsule oc = ex.getCapsule(this);
-        oc.write(mesh, "mesh", null);
+        //oc.write(mesh, "mesh", null);
         oc.write(root, "root", null);
         oc.write(maxTrisPerNode, "tris_per_node", 0);
         oc.write(pointData, "points", null);

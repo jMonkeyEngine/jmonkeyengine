@@ -32,6 +32,8 @@
 
 package com.jme3.util.clone;
 
+import com.jme3.util.collections.SafeArrayList;
+
 import java.lang.reflect.Array;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -79,7 +81,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *  <li>java.util.concurrent.CopyOnWriteArrayList: ListCloneFunction
  *  <li>java.util.Vector: ListCloneFunction
  *  <li>java.util.Stack: ListCloneFunction
- *  <li>com.jme3.util.SafeArrayList: ListCloneFunction
+ *  <li>com.jme3.util.collections.SafeArrayList: ListCloneFunction
  *  </ul>
  *
  *  <p>Usage:</p>
@@ -128,7 +130,7 @@ public class Cloner {
         functions.put(java.util.concurrent.CopyOnWriteArrayList.class, listFunction);
         functions.put(java.util.Vector.class, listFunction);
         functions.put(java.util.Stack.class, listFunction);
-        functions.put(com.jme3.util.SafeArrayList.class, listFunction);
+        functions.put(SafeArrayList.class, listFunction);
     }
 
     /**

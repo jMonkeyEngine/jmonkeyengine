@@ -85,6 +85,13 @@ public class JoystickCompatibilityMappings {
     private JoystickCompatibilityMappings() {
     }
 
+    /**
+     * Gets the remappings of a joystick.
+     *
+     * @param joystickName name of the joystick
+     * @param create true to create the remappings if absent
+     * @return remappings by component id, or null
+     */
     protected static Map<String, String> getMappings(String joystickName, boolean create) {
         Map<String, String> result = joystickMappings.get(joystickName.trim());
         if (result == null && create) {
@@ -521,6 +528,12 @@ public class JoystickCompatibilityMappings {
         nameRemappings.put(Pattern.compile(regex), name);
     }
 
+    /**
+     * Normalizes a joystick name for lookups, caching the result.
+     *
+     * @param name joystick name
+     * @return normalized name
+     */
     protected static String getNormalizedName(String name) {
         String result = nameCache.get(name);
         if (result != null) {
@@ -556,6 +569,12 @@ public class JoystickCompatibilityMappings {
         }
     }
 
+    /**
+     * Loads remappings from every resource at a path.
+     *
+     * @param path resource path
+     * @throws IOException if a resource cannot be read
+     */
     protected static void loadMappings(String path) throws IOException {
         logger.log(Level.FINE, "Searching for mappings for path:{0}", path);
         for (Enumeration<URL> en = Resources.getResources(path); en.hasMoreElements(); ) {

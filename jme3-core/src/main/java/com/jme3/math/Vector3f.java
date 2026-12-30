@@ -32,6 +32,8 @@
 package com.jme3.math;
 
 import com.jme3.export.*;
+import org.checkerframework.checker.nullness.qual.Nullable;
+
 import java.io.IOException;
 import java.util.logging.Logger;
 
@@ -966,11 +968,25 @@ public final class Vector3f implements Savable, Cloneable, java.io.Serializable 
         return true;
     }
 
+    /**
+     * Makes {@code u}, {@code v} and {@code w} an orthonormal basis, after normalizing {@code w}.
+     *
+     * @param u set to the first basis vector
+     * @param v set to the second basis vector
+     * @param w third basis vector, normalized in place
+     */
     public static void generateOrthonormalBasis(Vector3f u, Vector3f v, Vector3f w) {
         w.normalizeLocal();
         generateComplementBasis(u, v, w);
     }
 
+    /**
+     * Makes {@code u} and {@code v} complete an orthonormal basis with the unit vector {@code w}.
+     *
+     * @param u set to the first basis vector
+     * @param v set to the second basis vector
+     * @param w unit vector
+     */
     public static void generateComplementBasis(Vector3f u, Vector3f v,
             Vector3f w) {
         float fInvLength;
@@ -1246,4 +1262,171 @@ public final class Vector3f implements Savable, Cloneable, java.io.Serializable 
         }
         throw new IllegalArgumentException("index must be either 0, 1 or 2");
     }
+
+    /**
+     * Returns {@code store}, or a new vector if it is null.
+     *
+     * @param store vector to return, or null
+     * @return {@code store} or a new vector
+     */
+    public static Vector3f storage(Vector3f store) {
+        return store != null ? store : new Vector3f();
+    }
+
+    /**
+     * Adds vector3 {@code i1} to vector3 {@code i2} to produce vector3 {@code i3}.
+     *
+     * @param d1 first input vector3 data array
+     * @param i1 first input vector3 index
+     * @param d2 second input vector3 data array
+     * @param i2 second input vector3 index
+     * @param d3 output vector3 data array
+     * @param i3 output vector3 index
+     */
+    public static void add(float[] d1, int i1, float[] d2, int i2, float[] d3, int i3) {
+        d3[i3] = d1[i1] + d2[i2];
+        d3[i3 + 1] = d1[i1 + 1] + d2[i2 + 1];
+        d3[i3 + 2] = d1[i1 + 2] + d2[i2 + 2];
+    }
+
+
+    /**
+     * Multiplies vector3 {@code i1} by vector3 {@code i2} to produce vector3 {@code i3}.
+     *
+     * @param d1 first input vector3 data array
+     * @param i1 first input vector3 index
+     * @param d2 second input vector3 data array
+     * @param i2 second input vector3 index
+     * @param d3 output vector3 data array
+     * @param i3 output vector3 index
+     */
+    public static void mult(float[] d1, int i1, float[] d2, int i2, float[] d3, int i3) {
+        d3[i3] = d1[i1] * d2[i2];
+        d3[i3 + 1] = d1[i1 + 1] * d2[i2 + 1];
+        d3[i3 + 2] = d1[i1 + 2] * d2[i2 + 2];
+    }
+
+    /**
+     * Extracts vector3 {@code i} as a {@link Vector3f}.
+     *
+     * @param d vector3 data array
+     * @param i vector3 index
+     * @param store stores the result
+     * @return extracted vector
+     */
+    public static Vector3f extract(float[] d, int i, @Nullable Vector3f store) {
+        store = storage(store);
+        store.x = d[i];
+        store.y = d[i + 1];
+        store.z = d[i + 2];
+        return store;
+    }
+
+    /**
+     * Sets vector3 {@code i} from {@code vec}.
+     *
+     * @param d vector3 data array
+     * @param i vector3 index
+     * @param vec vector to assign with
+     */
+    public static void inject(float[] d, int i, Vector3f vec) {
+        d[i] = vec.x;
+        d[i + 1] = vec.y;
+        d[i + 2] = vec.z;
+    }
+
+    /**
+     * Writes the given components into an array.
+     *
+     * @param d data array
+     * @param i index of the first component
+     * @param x x component
+     * @param y y component
+     * @param z z component
+     */
+    public static void inject(float[] d, int i, float x, float y, float z) {
+        d[i] = x;
+        d[i + 1] = y;
+        d[i + 2] = z;
+    }
+
+    /**
+     * Multiplies an array-packed vector by a vector component-wise.
+     *
+     * @param d1 input data array
+     * @param i1 input index
+     * @param d2 output data array
+     * @param i2 output index
+     * @param vec vector to multiply by
+     */
+    public static void mult(float[] d1, int i1, float[] d2, int i2, Vector3f vec) {
+        d2[i2] = d1[i1] * vec.x;
+        d2[i2 + 1] = d1[i1 + 1] * vec.y;
+        d2[i2 + 2] = d1[i1 + 2] * vec.z;
+    }
+
+    /**
+     * Multiplies an array-packed vector by the given components.
+     *
+     * @param d1 input data array
+     * @param i1 input index
+     * @param d2 output data array
+     * @param i2 output index
+     * @param x x factor
+     * @param y y factor
+     * @param z z factor
+     */
+    public static void mult(float[] d1, int i1, float[] d2, int i2, float x, float y, float z) {
+        d2[i2] = d1[i1] * x;
+        d2[i2 + 1] = d1[i1 + 1] * y;
+        d2[i2 + 2] = d1[i1 + 2] * z;
+    }
+
+    /**
+     * Multiplies an array-packed vector by a scalar.
+     *
+     * @param d1 input data array
+     * @param i1 input index
+     * @param d2 output data array
+     * @param i2 output index
+     * @param scalar scalar
+     */
+    public static void mult(float[] d1, int i1, float[] d2, int i2, float scalar) {
+        for (int j = 0; j < 3; j++) {
+            d2[i2 + j] = d1[i1 + j] * scalar;
+        }
+    }
+
+    /**
+     * Adds a vector to an array-packed vector.
+     *
+     * @param d1 input data array
+     * @param i1 input index
+     * @param d2 output data array
+     * @param i2 output index
+     * @param vec vector to add
+     */
+    public static void add(float[] d1, int i1, float[] d2, int i2, Vector3f vec) {
+        d2[i2] = d1[i1] + vec.x;
+        d2[i2 + 1] = d1[i1 + 1] + vec.y;
+        d2[i2 + 2] = d1[i1 + 2] + vec.z;
+    }
+
+    /**
+     * Adds the given components to an array-packed vector.
+     *
+     * @param d1 input data array
+     * @param i1 input index
+     * @param d2 output data array
+     * @param i2 output index
+     * @param x x to add
+     * @param y y to add
+     * @param z z to add
+     */
+    public static void add(float[] d1, int i1, float[] d2, int i2, float x, float y, float z) {
+        d2[i2] = d1[i1] + x;
+        d2[i2 + 1] = d1[i1 + 1] + y;
+        d2[i2 + 2] = d1[i1 + 2] + z;
+    }
+
 }

@@ -299,7 +299,7 @@ public class AndroidJoystickJoyInput14 {
         private Map<Integer, JoystickAxis> axisIndex = new HashMap<>();
         private Map<Integer, JoystickButton> buttonIndex = new HashMap<>();
 
-        public AndroidJoystick( InputManager inputManager, JoyInput joyInput, InputDevice device,
+        public AndroidJoystick(InputManager inputManager, JoyInput joyInput, InputDevice device,
                                int joyId, String name ) {
             super( inputManager, joyInput, joyId, name );
 

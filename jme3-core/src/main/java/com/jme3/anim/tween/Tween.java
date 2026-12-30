@@ -38,7 +38,7 @@ package com.jme3.anim.tween;
  *
  * @author Paul Speed
  */
-public interface Tween extends Cloneable {
+public interface Tween {
 
     /**
      * Returns the length of the tween.  If 't' represents time in

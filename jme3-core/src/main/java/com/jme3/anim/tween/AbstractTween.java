@@ -31,8 +31,6 @@
  */
 package com.jme3.anim.tween;
 
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
 
 /**
  * Base implementation of the Tween interface that provides
@@ -43,10 +41,15 @@ import com.jme3.util.clone.JmeCloneable;
  *
  * @author Paul Speed
  */
-public abstract class AbstractTween implements JmeCloneable, Tween {
+public abstract class AbstractTween implements Tween {
 
     private double length;
 
+    /**
+     * Creates a tween.
+     *
+     * @param length length in seconds
+     */
     protected AbstractTween(double length) {
         this.length = length;
     }
@@ -56,6 +59,12 @@ public abstract class AbstractTween implements JmeCloneable, Tween {
         return length;
     }
 
+    /**
+     * Sets the length.
+     *
+     * @param length length in seconds, at least 0
+     * @throws IllegalArgumentException if negative
+     */
     public void setLength(double length) {
         if (length < 0.0) {
             throw new IllegalArgumentException("length must be greater than or equal to 0");
@@ -89,33 +98,11 @@ public abstract class AbstractTween implements JmeCloneable, Tween {
         return !done;
     }
 
+    /**
+     * Interpolates at a fraction of the length.
+     *
+     * @param t fraction from 0 to 1
+     */
     protected abstract void doInterpolate(double t);
 
-    /**
-     * Create a shallow clone for the JME cloner.
-     *
-     * @return a new tween (not null)
-     */
-    @Override
-    public AbstractTween jmeClone() {
-        try {
-            AbstractTween clone = (AbstractTween) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException exception) {
-            throw new RuntimeException(exception);
-        }
-    }
-
-    /**
-     * Callback from {@link com.jme3.util.clone.Cloner} to convert this
-     * shallow-cloned tween into a deep-cloned one, using the specified cloner
-     * and original to resolve copied fields.
-     *
-     * @param cloner the cloner that's cloning this tween (not null)
-     * @param original the tween from which this tween was shallow-cloned
-     * (unused)
-     */
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-    }
 }

@@ -62,7 +62,6 @@ import com.bulletphysics.dynamics.constraintsolver.SequentialImpulseConstraintSo
 import com.bulletphysics.dynamics.constraintsolver.TypedConstraint;
 import com.bulletphysics.dynamics.vehicle.RaycastVehicle;
 import com.bulletphysics.extras.gimpact.GImpactCollisionAlgorithm;
-import com.jme3.app.AppTask;
 import com.jme3.bullet.collision.PhysicsCollisionEvent;
 import com.jme3.bullet.collision.PhysicsCollisionEventFactory;
 import com.jme3.bullet.collision.PhysicsCollisionGroupListener;
@@ -81,9 +80,7 @@ import com.jme3.bullet.objects.PhysicsVehicle;
 import com.jme3.bullet.util.Converter;
 import com.jme3.math.Transform;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.util.SafeArrayList;
+import com.jme3.util.collections.SafeArrayList;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Iterator;

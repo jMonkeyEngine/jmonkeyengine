@@ -33,6 +33,7 @@ package com.jme3.input;
 
 import com.jme3.input.controls.JoyAxisTrigger;
 import com.jme3.input.controls.JoyButtonTrigger;
+
 import java.util.*;
 
 /**
@@ -66,18 +67,38 @@ public abstract class AbstractJoystick implements Joystick {
         this.name = name;
     }
 
+    /**
+     * Returns the input manager.
+     *
+     * @return input manager
+     */
     protected InputManager getInputManager() {
         return inputManager;
     }
 
+    /**
+     * Returns the joy input.
+     *
+     * @return joy input
+     */
     protected JoyInput getJoyInput() {
         return joyInput;
     }
 
+    /**
+     * Adds an axis.
+     *
+     * @param axis axis to add
+     */
     protected void addAxis(JoystickAxis axis) {
         axes.add(axis);
     }
 
+    /**
+     * Adds a button.
+     *
+     * @param button button to add
+     */
     protected void addButton(JoystickButton button) {
         buttons.add(button);
     }

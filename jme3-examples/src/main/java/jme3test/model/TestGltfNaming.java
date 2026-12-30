@@ -33,7 +33,6 @@ package jme3test.model;
 
 import com.jme3.app.*;
 import com.jme3.scene.*;
-import com.jme3.scene.Spatial.CullHint;
 import com.jme3.scene.plugins.gltf.GltfModelKey;
 
 public class TestGltfNaming extends SimpleApplication {

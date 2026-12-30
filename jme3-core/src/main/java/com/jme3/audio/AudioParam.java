@@ -31,20 +31,38 @@
  */
 package com.jme3.audio;
 
+/**
+ * Parameter of an audio source the renderer is told to update.
+ */
 public enum AudioParam {
+    /** Volume. */
     Volume,
+    /** Pitch. */
     Pitch,
+    /** Looping. */
     Looping,
+    /** Position. */
     Position,
+    /** Whether the source is positional. */
     IsPositional,
+    /** Direction. */
     Direction,
+    /** Whether the source is directional. */
     IsDirectional,
+    /** Velocity. */
     Velocity,
+    /** Outer cone angle. */
     OuterAngle,
+    /** Inner cone angle. */
     InnerAngle,
+    /** Reference distance. */
     RefDistance,
+    /** Maximum distance. */
     MaxDistance,
+    /** Dry filter. */
     DryFilter,
+    /** Reverb filter. */
     ReverbFilter,
+    /** Whether reverb is enabled. */
     ReverbEnabled;
 }

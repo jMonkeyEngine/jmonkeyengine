@@ -41,17 +41,28 @@ import java.util.concurrent.*;
  */
 public class ThreadingManager {
 
+    /** Pool of loading threads. */
     protected final ExecutorService executor =
             Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors(),
                     new LoadingThreadFactory());
 
+    /** Asset manager assets are loaded with. */
     protected final AssetManager owner;
+    /** Number given to the next loading thread. */
     protected int nextThreadId = 0;
 
+    /**
+     * Creates a threading manager.
+     *
+     * @param owner asset manager assets are loaded with
+     */
     public ThreadingManager(AssetManager owner) {
         this.owner = owner;
     }
 
+    /**
+     * Creates low-priority daemon loading threads.
+     */
     protected class LoadingThreadFactory implements ThreadFactory {
         @Override
         public Thread newThread(Runnable r) {
@@ -62,24 +73,46 @@ public class ThreadingManager {
         }
     }
 
+    /**
+     * Task loading an asset.
+     *
+     * @param <T> type of the asset
+     */
     protected class LoadingTask<T> implements Callable<T> {
 
         private final AssetKey<T> assetKey;
 
+        /**
+         * Creates a task.
+         *
+         * @param assetKey key of the asset
+         */
         public LoadingTask(AssetKey<T> assetKey) {
             this.assetKey = assetKey;
         }
 
         @Override
         public T call() throws Exception {
-            return owner.loadAsset(assetKey);
+            return owner.loadImmutable(assetKey);
         }
     }
 
+    /**
+     * Loads an asset on a loading thread.
+     *
+     * @param assetKey key of the asset
+     * @param <T> type of the asset
+     * @return future of the asset
+     */
     public <T> Future<T> loadAsset(AssetKey<T> assetKey) {
         return executor.submit(new LoadingTask<>(assetKey));
     }
 
+    /**
+     * Tests whether the current thread is a loading thread.
+     *
+     * @return true if a loading thread
+     */
     public static boolean isLoadingThread() {
         return Thread.currentThread().getName().startsWith("jME3-threadpool");
     }

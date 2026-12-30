@@ -40,13 +40,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jme3.renderer.Caps;
 import com.jme3.renderer.Limits;
-import com.jme3.renderer.RenderContext;
 import com.jme3.renderer.RendererException;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.Image;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;

@@ -40,7 +40,9 @@ import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.Matrix3f;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
+import com.jme3.camera.Camera;
+import com.jme3.camera.ParallelCamera;
+import com.jme3.camera.PerspectiveCamera;
 
 /**
  * A first-person camera controller.
@@ -50,7 +52,8 @@ import com.jme3.renderer.Camera;
  * <p>
  * Controls:
  *  - Move (or, in drag-to-rotate mode, drag) the mouse to rotate the camera
- *  - Mouse wheel for zooming in or out
+ *  - Mouse wheel for zooming in or out, if the camera is a {@link PerspectiveCamera} or a
+ *    {@link ParallelCamera}
  *  - WASD keys for moving forward/backward and strafing
  *  - QZ keys raise or lower the camera
  */
@@ -106,6 +109,7 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
      * zoom-rate multiplier (1=default)
      */
     protected float zoomSpeed = 1f;
+    /** Decides whether a motion is allowed, or null to allow all. */
     protected MotionAllowedListener motionAllowed = null;
     /**
      * enable flag for controller (false&rarr;ignoring input)
@@ -115,8 +119,11 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
      * drag-to-rotate mode flag
      */
     protected boolean dragToRotate = false;
+    /** True while the camera may rotate. */
     protected boolean canRotate = false;
+    /** True to invert vertical rotation. */
     protected boolean invertY = false;
+    /** Input manager the camera's mappings are registered with. */
     protected InputManager inputManager;
     private boolean inputMappingsRegistered;
 
@@ -148,6 +155,11 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
         initialUpVec.set(upVec);
     }
 
+    /**
+     * Sets the motion allowed listener.
+     *
+     * @param listener motion allowed listener
+     */
     public void setMotionAllowedListener(MotionAllowedListener listener) {
         this.motionAllowed = listener;
     }
@@ -422,33 +434,34 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
         tempQuat.fromAxes(tempLeft, tempUp, tempDir);
         tempQuat.normalizeLocal(); // Ensure quaternion is normalized
 
-        cam.setAxes(tempQuat);
+        cam.setRotation(tempQuat);
     }
 
     /**
-     * Zooms the camera by the specified amount. This method handles both
+     * Zooms the camera by the specified amount: a {@link PerspectiveCamera} by changing its
+     * field of view, a {@link ParallelCamera} by scaling its frustum. Other cameras are not
+     * zoomed. This method handles both
      * perspective and parallel projections.
      *
      * @param value The amount to zoom. Positive values typically zoom in, negative out.
      */
     protected void zoomCamera(float value) {
-        if (cam.isParallelProjection()) {
+        // checked first, since perspective cameras are parallel cameras
+        if (cam instanceof PerspectiveCamera) {
+            PerspectiveCamera perspective = (PerspectiveCamera) cam;
+            ParallelCamera.Frustum frustum = perspective.getFrustum();
+            float newFov = perspective.getFov() + value * 0.1F * zoomSpeed;
+            // a small epsilon prevents near-zero fields of view
+            if (newFov > 0.01f && newFov < 179f && frustum.getTop() != 0) {
+                perspective.setFov(newFov, frustum.getRight() / frustum.getTop());
+            }
+        } else if (cam instanceof ParallelCamera) {
             float zoomFactor = 1.0F + value * 0.01F * zoomSpeed;
             if (zoomFactor > 0F) {
-                float left   = zoomFactor * cam.getFrustumLeft();
-                float right  = zoomFactor * cam.getFrustumRight();
-                float top    = zoomFactor * cam.getFrustumTop();
-                float bottom = zoomFactor * cam.getFrustumBottom();
-                float near   = cam.getFrustumNear();
-                float far    = cam.getFrustumFar();
-                cam.setFrustum(near, far, left, right, top, bottom);
-            }
-
-        } else { // perspective projection
-            float newFov = cam.getFov() + value * 0.1F * zoomSpeed;
-            // Use a small epsilon to prevent near-zero FoV issues
-            if (newFov > 0.01f && newFov < 179f) {
-                cam.setFov(newFov);
+                ParallelCamera.Frustum frustum = ((ParallelCamera) cam).getFrustum();
+                frustum.set(frustum.getNear(), frustum.getFar(),
+                        zoomFactor * frustum.getLeft(), zoomFactor * frustum.getRight(),
+                        zoomFactor * frustum.getTop(), zoomFactor * frustum.getBottom());
             }
         }
     }
@@ -509,7 +522,6 @@ public class FlyByCamera implements AnalogListener, ActionListener, JoystickConn
     public void onAnalog(String name, float value, float tpf) {
         if (!enabled)
             return;
-
         if (name.equals(CameraInput.FLYCAM_LEFT)) {
             rotateCamera(value, initialUpVec);
         } else if (name.equals(CameraInput.FLYCAM_RIGHT)) {

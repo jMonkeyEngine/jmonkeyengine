@@ -39,17 +39,13 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.jme3.app.Application;
 import com.jme3.input.AWTKeyInput;
 import com.jme3.input.AWTMouseInput;
-import com.jme3.post.SceneProcessor;
 import com.jme3.profile.AppProfiler;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
-import com.jme3.renderer.queue.RenderQueue;
+import com.jme3.camera.Camera;
+import com.jme3.camera.ViewPort;
 import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.Image;
+import com.jme3.opengl.GlImage;
 
 /**
  * A frame processor that enables to render JMonkey frame buffer onto an AWT component.
@@ -620,8 +616,8 @@ public class AWTFrameProcessor implements SceneProcessor, PropertyChangeListener
         if (found) {
 
             FrameBuffer frameBuffer = new FrameBuffer(width, height, 1);
-            frameBuffer.setDepthTarget(FrameBuffer.FrameBufferTarget.newTarget(Image.Format.Depth));
-            frameBuffer.addColorTarget(FrameBuffer.FrameBufferTarget.newTarget(Image.Format.RGBA8));
+            frameBuffer.setDepthTarget(FrameBuffer.FrameBufferTarget.newTarget(GlImage.Format.Depth));
+            frameBuffer.addColorTarget(FrameBuffer.FrameBufferTarget.newTarget(GlImage.Format.RGBA8));
             frameBuffer.setSrgb(true);
 
             viewPort.setOutputFrameBuffer(frameBuffer);

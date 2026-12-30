@@ -31,7 +31,6 @@
  */
 package jme3test.renderer;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
@@ -39,11 +38,8 @@ import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.control.AbstractControl;
-import com.jme3.scene.shape.Box;
+import com.jme3.camera.ViewPort;
+import com.jme3.mesh.shape.Box;
 import com.jme3.system.AppSettings;
 
 /**

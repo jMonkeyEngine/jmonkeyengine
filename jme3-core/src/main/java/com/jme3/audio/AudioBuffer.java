@@ -32,7 +32,6 @@
 package com.jme3.audio;
 
 import com.jme3.util.BufferUtils;
-import com.jme3.util.NativeObject;
 
 import java.nio.ByteBuffer;
 
@@ -51,12 +50,11 @@ public class AudioBuffer extends AudioData {
      */
     protected ByteBuffer audioData;
 
+    /**
+     * Creates an audio buffer.
+     */
     public AudioBuffer() {
         super();
-    }
-
-    protected AudioBuffer(int id) {
-        super(id);
     }
 
     @Override
@@ -101,37 +99,23 @@ public class AudioBuffer extends AudioData {
     }
 
     /**
+     * Returns the audio data.
+     *
      * @return The buffered audio data.
      */
     public ByteBuffer getData() {
         return audioData;
     }
 
+    /**
+     * Destroys the native buffer, and immediately frees the buffered audio data.
+     */
     @Override
-    public void resetObject() {
-        id = -1;
-        setUpdateNeeded();
-    }
-
-    @Override
-    protected void deleteNativeBuffers() {
+    public void destroy() {
+        super.destroy();
         if (audioData != null) {
             BufferUtils.destroyDirectBuffer(audioData);
+            audioData = null;
         }
-    }
-
-    @Override
-    public void deleteObject(Object rendererObject) {
-        ((AudioRenderer) rendererObject).deleteAudioData(this);
-    }
-
-    @Override
-    public NativeObject createDestructableClone() {
-        return new AudioBuffer(id);
-    }
-
-    @Override
-    public long getUniqueId() {
-        return ((long) OBJTYPE_AUDIOBUFFER << 32) | (0xffffffffL & (long) id);
     }
 }

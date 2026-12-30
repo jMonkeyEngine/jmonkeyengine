@@ -34,8 +34,6 @@ package jme3test.model;
 import com.jme3.app.*;
 import com.jme3.math.*;
 import com.jme3.renderer.Limits;
-import com.jme3.renderer.queue.RenderQueue;
-import com.jme3.scene.*;
 import com.jme3.scene.plugins.gltf.GltfModelKey;
 
 public class TestGltfVertexColor extends SimpleApplication {

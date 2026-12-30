@@ -55,7 +55,7 @@ public class TouchEventPool {
     private final int maxEvents;
     
     public TouchEventPool (int maxEvents) {
-        eventPool = new RingBuffer<TouchEvent>(maxEvents);
+        eventPool = new RingBuffer<>(maxEvents);
         this.maxEvents = maxEvents;
     } 
 

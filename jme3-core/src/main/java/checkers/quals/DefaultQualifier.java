@@ -41,6 +41,10 @@ public @interface DefaultQualifier {
      */
     String value();
 
-    /** @return the locations to which the annotation should be applied */
+    /**
+     * Locations the default applies to.
+     *
+     * @return the locations to which the annotation should be applied
+     */
     DefaultLocation[] locations() default {DefaultLocation.ALL};
 }

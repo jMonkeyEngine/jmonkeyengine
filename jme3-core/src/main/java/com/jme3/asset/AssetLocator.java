@@ -38,11 +38,14 @@ package com.jme3.asset;
  */
 public interface AssetLocator {
     /**
+     * Sets the root path to look for assets under.
+     *
      * @param rootPath The root path where to look for assets.
      * Typically, this method will only be called once for each
      * instance of an asset locator.
      */
-    public void setRootPath(String rootPath);
+    @Deprecated
+    void setRootPath(String rootPath);
 
     /**
      * Request to locate an asset. The asset key
@@ -55,5 +58,15 @@ public interface AssetLocator {
      * @param key identifies the asset to be located
      * @return The {@link AssetInfo} that was located, or null if not found.
      */
-    public AssetInfo locate(AssetManager manager, AssetKey key);
+    @Deprecated
+    AssetInfo locate(AssetManager manager, AssetKey key);
+
+    /**
+     * Locates an asset.
+     *
+     * @param key identifies the asset
+     * @return located asset, or null if not found
+     */
+    AssetInfo locate(AssetKey<?> key);
+
 }

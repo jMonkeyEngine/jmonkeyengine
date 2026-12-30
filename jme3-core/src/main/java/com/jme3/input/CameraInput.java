@@ -139,6 +139,7 @@ public class CameraInput {
      */
     public static final String FLYCAM_LOWER = "FLYCAM_Lower";
     
+    /** Mapping that inverts the fly camera's vertical rotation. */
     public static final String FLYCAM_INVERTY = "FLYCAM_InvertY";
     
     /**

@@ -32,11 +32,13 @@ import java.util.ArrayList;
  * call. It stores them into an ArrayList
  *
  * @author Kevin Bales
+ * @deprecated handle a list of {@link DisplayInfo} instead
  */
+@Deprecated
 public class Displays {
 
     /** List of monitors. */
-    private ArrayList<DisplayInfo> displays = new ArrayList<>();
+    private final ArrayList<DisplayInfo> displays = new ArrayList<>();
 
     /**
      * Add a new monitor to the list

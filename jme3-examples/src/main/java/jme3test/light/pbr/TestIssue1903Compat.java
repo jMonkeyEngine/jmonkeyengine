@@ -31,12 +31,10 @@
  */
 package jme3test.light.pbr;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.light.LightProbe;
 import com.jme3.material.Material;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.shape.CenterQuad;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.shape.CenterQuad;
 import com.jme3.system.AppSettings;
 
 /**

@@ -31,12 +31,6 @@
  */
 package com.jme3.anim;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
-import com.jme3.export.OutputCapsule;
-import java.io.IOException;
-
 /**
  * Mask that excludes joints from participating in the layer if a higher layer
  * is using those joints in an animation.
@@ -47,13 +41,7 @@ public class SingleLayerInfluenceMask extends ArmatureMask {
 
     private String targetLayer;
     private AnimComposer animComposer;
-    
-    /**
-     * For serialization only. Do not use
-     */
-    protected SingleLayerInfluenceMask() {
-    }
-    
+
     /**
      * Instantiate a mask that affects all joints in the specified Armature.
      *
@@ -137,20 +125,6 @@ public class SingleLayerInfluenceMask extends ArmatureMask {
             }
         }
         return false;
-    }
-    
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        super.write(ex);
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(targetLayer, "targetLayer", null);
-    }
-
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        super.read(im);
-        InputCapsule ic = im.getCapsule(this);
-        targetLayer = ic.readString("targetLayer", null);
     }
 
 }

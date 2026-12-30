@@ -31,9 +31,8 @@
  */
 package jme3test.niftygui;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.niftygui.NiftyJmeDisplay;
-import com.jme3.texture.image.ColorSpace;
+import com.jme3.image.raster.ColorSpace;
 import de.lessvoid.nifty.Nifty;
 import de.lessvoid.nifty.screen.Screen;
 import de.lessvoid.nifty.screen.ScreenController;

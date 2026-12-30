@@ -40,8 +40,6 @@ import com.jme3.material.Material;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.control.UpdateControl;
 import com.jme3.terrain.Terrain;
 import java.io.IOException;
 import java.util.HashSet;

@@ -45,6 +45,14 @@ public class KeyInputEvent extends InputEvent {
     private final boolean pressed;
     private final boolean repeating;
 
+    /**
+     * Creates an event.
+     *
+     * @param keyCode key code
+     * @param keyChar character typed
+     * @param pressed true if pressed
+     * @param repeating true if a repeat of a held key
+     */
     public KeyInputEvent(int keyCode, char keyChar, boolean pressed, boolean repeating) {
         this.keyCode = keyCode;
         this.keyChar = keyChar;

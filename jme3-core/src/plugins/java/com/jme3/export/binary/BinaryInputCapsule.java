@@ -35,7 +35,7 @@ import com.jme3.export.InputCapsule;
 import com.jme3.export.Savable;
 import com.jme3.export.SavableClassUtil;
 import com.jme3.util.BufferUtils;
-import com.jme3.util.IntMap;
+import com.jme3.util.collections.IntMap;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -54,15 +54,15 @@ final class BinaryInputCapsule implements InputCapsule {
 
     protected BinaryImporter importer;
     protected BinaryClassObject cObj;
-    protected Savable savable;
+    protected Class savableType;
     protected HashMap<Byte, Object> fieldData;
 
     protected int index = 0;
 
-    public BinaryInputCapsule(BinaryImporter importer, Savable savable, BinaryClassObject bco) {
+    public BinaryInputCapsule(BinaryImporter importer, Class savableType, BinaryClassObject bco) {
         this.importer = importer;
         this.cObj = bco;
-        this.savable = savable;
+        this.savableType = savableType;
     }
 
     public void setContent(byte[] content, int start, int limit) throws IOException {
@@ -249,7 +249,7 @@ final class BinaryInputCapsule implements InputCapsule {
     
     @Override
     public int getSavableVersion(Class<? extends Savable> desiredClass){
-        return SavableClassUtil.getSavedSavableVersion(savable, desiredClass, 
+        return SavableClassUtil.getSavedSavableVersion(savableType, desiredClass,
                                             cObj.classHierarchyVersions, importer.getFormatVersion());
     }
 

@@ -1068,6 +1068,8 @@ public final class FastMath {
     }
 
     /**
+     * Returns x with its sign changed to match the sign of y.
+     *
      * @param x   the value whose sign is to be adjusted.
      * @param y   the value whose sign is to be used.
      * @return x with its sign changed to match the sign of y.
@@ -1207,7 +1209,7 @@ public final class FastMath {
     /**
      * Align n to a multiple of p, where p must be a power of two.
      * This is an optimized version that uses bitwise operations.
-     * 
+     *
      * @param n the value to align
      * @param p the alignment value (must be a power of two)
      * @return the smallest value greater than or equal to n that is a multiple of p
@@ -1221,9 +1223,22 @@ public final class FastMath {
     }
 
     /**
+     * Rounds a value up to a multiple of a power of two.
+     *
+     * @param n value to round
+     * @param p power of two
+     * @return smallest multiple of {@code p} not less than {@code n}
+     * @deprecated use {@link #alignToPowerOfTwo(int, int)}
+     */
+    @Deprecated
+    public static int toMultipleOfPow2(int n, int p) {
+        return ((n - 1) | (p - 1)) + 1;
+    }
+
+    /**
      * Round n up to the nearest multiple of p.
      * This works for any positive integer p.
-     * 
+     *
      * @param n the value to round
      * @param p the multiple (must be positive)
      * @return the smallest value greater than or equal to n that is a multiple of p
@@ -1243,6 +1258,48 @@ public final class FastMath {
             return n;
         }
         return n + (p - remainder);
+    }
+
+    /**
+     * Computes the logarithm of {@code n} in base 2.
+     *
+     * @param n non-negative value
+     * @return log base 2 of n
+     */
+    public static int log2(int n) {
+        assert n >= 0 : "N must be non-negative.";
+        return Integer.SIZE - 1 - Integer.numberOfTrailingZeros(n);
+    }
+
+    /**
+     * Computes the logarithm of {@code n} in base 2.
+     *
+     * @param n non-negative value
+     * @return log base 2 of n
+     */
+    public static int log2(long n) {
+        assert n >= 0 : "N must be non-negative.";
+        return Long.SIZE - 1 - Long.numberOfLeadingZeros(n);
+    }
+
+    /**
+     * Tests whether one value is a multiple of another.
+     *
+     * @param n value to test
+     * @param p divisor
+     * @return true if {@code n} is a multiple of {@code p}
+     */
+    public static boolean isMultipleOf(int n, int p) {
+        return n % p == 0;
+    }
+
+    /**
+     * Creates a random vector of unit length.
+     *
+     * @return new unit vector
+     */
+    public static Vector3f randomUnitVector() {
+        return new Vector3f(rand.nextFloat() * 2 - 1, rand.nextFloat() * 2 - 1, rand.nextFloat() * 2 - 1).normalizeLocal();
     }
 
 }

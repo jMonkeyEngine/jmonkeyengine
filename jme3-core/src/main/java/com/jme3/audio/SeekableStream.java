@@ -32,11 +32,17 @@
 package com.jme3.audio;
 
 /**
+ * Stream that can seek to a time.
  *
  * @author Nehon
  */
 public interface SeekableStream{
     
+    /**
+     * Seeks to a time.
+     *
+     * @param time time in seconds
+     */
     public void setTime(float time);
     
 }

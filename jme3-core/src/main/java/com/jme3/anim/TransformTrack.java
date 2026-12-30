@@ -33,13 +33,9 @@ package com.jme3.anim;
 
 import com.jme3.anim.interpolator.FrameInterpolator;
 import com.jme3.anim.util.HasLocalTransform;
-import com.jme3.animation.CompactQuaternionArray;
-import com.jme3.animation.CompactVector3Array;
-import com.jme3.export.*;
+import com.jme3.anim.util.CompactQuaternionArray;
+import com.jme3.anim.util.CompactVector3Array;
 import com.jme3.math.*;
-import com.jme3.util.clone.Cloner;
-
-import java.io.IOException;
 
 /**
  * An AnimTrack that transforms a Joint or Spatial
@@ -64,12 +60,6 @@ public class TransformTrack implements AnimTrack<Transform> {
     private CompactQuaternionArray rotations;
     private CompactVector3Array scales;
     private float[] times;
-
-    /**
-     * Serialization-only. Do not use.
-     */
-    protected TransformTrack() {
-    }
 
     /**
      * Creates a transform track for the given target.
@@ -123,7 +113,6 @@ public class TransformTrack implements AnimTrack<Transform> {
     public Vector3f[] getTranslations() {
         return translations == null ? null : translations.toObjectArray();
     }
-
 
     /**
      * Sets the keyframe times.
@@ -207,7 +196,6 @@ public class TransformTrack implements AnimTrack<Transform> {
 
         assert times != null && times.length == rotations.length;
     }
-
 
     /**
      * Sets the translations, rotations, and/or scales.
@@ -337,53 +325,4 @@ public class TransformTrack implements AnimTrack<Transform> {
         this.target = target;
     }
 
-    /**
-     * Serializes this track to the specified exporter, for example when
-     * saving to a J3O file.
-     *
-     * @param ex the exporter to write to (not null)
-     * @throws IOException from the exporter
-     */
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        OutputCapsule oc = ex.getCapsule(this);
-        oc.write(translations, "translations", null);
-        oc.write(rotations, "rotations", null);
-        oc.write(times, "times", null);
-        oc.write(scales, "scales", null);
-        oc.write(target, "target", null);
-    }
-
-    /**
-     * De-serializes this track from the specified importer, for example when
-     * loading from a J3O file.
-     *
-     * @param im the importer to read from (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        translations = (CompactVector3Array) ic.readSavable("translations", null);
-        rotations = (CompactQuaternionArray) ic.readSavable("rotations", null);
-        times = ic.readFloatArray("times", null);
-        scales = (CompactVector3Array) ic.readSavable("scales", null);
-        target = (HasLocalTransform) ic.readSavable("target", null);
-        setTimes(times);
-    }
-
-    @Override
-    public TransformTrack jmeClone() {
-        try {
-            TransformTrack clone = (TransformTrack) super.clone();
-            return clone;
-        } catch (CloneNotSupportedException ex) {
-            throw new AssertionError();
-        }
-    }
-
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        this.target = cloner.clone(target);
-    }
 }

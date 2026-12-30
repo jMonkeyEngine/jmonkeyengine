@@ -37,12 +37,12 @@ package com.jme3.vectoreffect;
  */
 public interface VectorEffect {
 
-    public boolean isFinished();
-    public void update(float tpf);
-    public void setIsFinished(boolean b);
-    public VectorGroup getVectorsToModify();
-    public void reset();
-    public String getName();
-    
-    
+    boolean isFinished();
+    void update(float tpf);
+    void setIsFinished(boolean b);
+    VectorGroup getVectorsToModify();
+    void reset();
+    String getName();
+
+
 }

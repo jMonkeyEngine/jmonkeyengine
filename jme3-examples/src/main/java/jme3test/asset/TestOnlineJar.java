@@ -32,11 +32,9 @@
 
 package jme3test.asset;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.asset.plugins.HttpZipLocator;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Quad;
-import com.jme3.ui.Picture;
+import com.jme3.mesh.shape.Quad;
+import com.jme3.scene.Picture;
 
 /**
  * This tests loading a file from a jar stored online.

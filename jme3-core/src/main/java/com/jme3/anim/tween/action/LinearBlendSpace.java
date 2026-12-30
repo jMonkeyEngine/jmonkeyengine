@@ -3,6 +3,9 @@ package com.jme3.anim.tween.action;
 import com.jme3.util.clone.Cloner;
 import com.jme3.util.clone.JmeCloneable;
 
+/**
+ * {@link BlendSpace} that maps a value in a range linearly across the child actions.
+ */
 public class LinearBlendSpace implements BlendSpace, JmeCloneable {
 
     private BlendAction action;
@@ -11,6 +14,12 @@ public class LinearBlendSpace implements BlendSpace, JmeCloneable {
     final private float minValue;
     private float step;
 
+    /**
+     * Creates a blend space.
+     *
+     * @param minValue value selecting the first action
+     * @param maxValue value selecting the last action
+     */
     public LinearBlendSpace(float minValue, float maxValue) {
         this.maxValue = maxValue;
         this.minValue = minValue;

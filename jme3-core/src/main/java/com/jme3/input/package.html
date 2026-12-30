@@ -9,16 +9,17 @@
 
 The <code>com.jme3.input</code> package is used for all input handling in
 jMonkeyEngine. User code should use the {@link com.jme3.input.InputManager} to register
-for and receive input events. The <code>InputManager</code> can be
-retrieved for an application by using {@link com.jme3.app.Application#getInputManager()}.
+for and receive input events. An <code>InputManager</code> reads the
+inputs of a {@link com.jme3.window.Window}, given to
+{@link com.jme3.input.InputManager#InputManager(com.jme3.window.Window) its constructor}.
 
-<h3>Usage</h3>
+<h2>Usage</h2>
 
 <p>
 Using ActionListener:<br>
 <code>
-// Retrieve an input manager for the application "app"<br>
-InputManager inputManager = app.getInputManager();<br>
+// Create an input manager reading the inputs of the window "window"<br>
+InputManager inputManager = new InputManager(window);<br>
 <br>
 // Adds a new mapping "PrintHello" that will be invoked when the Return/Enter key is pressed<br>
 inputManager.addMapping("PrintHello", new KeyTrigger(KeyInput.KEY_RETURN));<br>
@@ -27,7 +28,7 @@ inputManager.addListener(new ActionListener() {<br>
     public void onAction(String name, boolean isPressed, float tpf) {<br>
         // Only invoke the event when the mapping is "PrintHello" <br>
         // and isPressed is true, meaning it was a key press and not release.<br>
-        if (name.equals("PrintHello") && isPressed){<br>
+        if (name.equals("PrintHello") &amp;&amp; isPressed){<br>
             System.out.println("Hello!");<br>
         }<br>
     }<br>

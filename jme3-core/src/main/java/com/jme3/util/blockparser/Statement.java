@@ -34,41 +34,91 @@ package com.jme3.util.blockparser;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Line of a block language, with the statements of the block it opens.
+ */
 public class Statement {
 
+    /** Line number in the source. */
     protected int lineNumber;
+    /** Text of the statement. */
     protected String line;
+    /** Statements of the block the statement opens. */
     protected List<Statement> contents = new ArrayList<>();
 
+    /**
+     * Creates a statement.
+     *
+     * @param lineNumber line number in the source
+     * @param line text of the statement
+     */
     protected Statement(int lineNumber, String line) {
         this.lineNumber = lineNumber;
         this.line = line;
     }
 
+    /**
+     * Adds a statement to the block.
+     *
+     * @param statement statement to add
+     */
     protected void addStatement(Statement statement) {
         contents.add(statement);
     }
 
+    /**
+     * Inserts a statement into the block.
+     *
+     * @param index index to insert at
+     * @param statement statement to add
+     */
     protected void addStatement(int index, Statement statement) {
         contents.add(index, statement);
     }
 
+    /**
+     * Returns the line number.
+     *
+     * @return line number
+     */
     public int getLineNumber() {
         return lineNumber;
     }
 
+    /**
+     * Returns the line.
+     *
+     * @return line
+     */
     public String getLine() {
         return line;
     }
 
+    /**
+     * Returns the contents.
+     *
+     * @return contents
+     */
     public List<Statement> getContents() {
         return contents;
     }
 
+    /**
+     * Returns spaces for an indent.
+     *
+     * @param indent number of spaces
+     * @return spaces
+     */
     protected String getIndent(int indent) {
         return "                               ".substring(0, indent);
     }
 
+    /**
+     * Formats the statement and its block.
+     *
+     * @param indent number of spaces to indent by
+     * @return formatted statement
+     */
     protected String toString(int indent) {
         StringBuilder sb = new StringBuilder();
         sb.append(getIndent(indent));

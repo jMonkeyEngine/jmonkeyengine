@@ -5,6 +5,8 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 /**
+ * OpenAL 1.1 interface, implemented by each audio backend.
+ *
  * @author iwgeric
  */
 public interface AL {
@@ -20,6 +22,7 @@ public interface AL {
     public static final int AL_TRUE = 1;
 
     /* "no distance model" or "no buffer" */
+    /** OpenAL constant {@code AL_NONE}. */
     public static final int AL_NONE = 0;
 
     /**
@@ -113,22 +116,29 @@ public interface AL {
      * Source state information.
      */
     public static final int AL_SOURCE_STATE = 0x1010;
+    /** OpenAL constant {@code AL_INITIAL}. */
     public static final int AL_INITIAL = 0x1011;
+    /** OpenAL constant {@code AL_PLAYING}. */
     public static final int AL_PLAYING = 0x1012;
+    /** OpenAL constant {@code AL_PAUSED}. */
     public static final int AL_PAUSED = 0x1013;
+    /** OpenAL constant {@code AL_STOPPED}. */
     public static final int AL_STOPPED = 0x1014;
 
     /**
      * Buffer Queue params
      */
     public static final int AL_BUFFERS_QUEUED = 0x1015;
+    /** OpenAL constant {@code AL_BUFFERS_PROCESSED}. */
     public static final int AL_BUFFERS_PROCESSED = 0x1016;
 
     /**
      * Source buffer position information
      */
     public static final int AL_SEC_OFFSET = 0x1024;
+    /** OpenAL constant {@code AL_SAMPLE_OFFSET}. */
     public static final int AL_SAMPLE_OFFSET = 0x1025;
+    /** OpenAL constant {@code AL_BYTE_OFFSET}. */
     public static final int AL_BYTE_OFFSET = 0x1026;
 
     /**
@@ -138,16 +148,22 @@ public interface AL {
      * Source is undetermined when it has the NULL buffer attached
      */
     public static final int AL_SOURCE_TYPE = 0x1027;
+    /** OpenAL constant {@code AL_STATIC}. */
     public static final int AL_STATIC = 0x1028;
+    /** OpenAL constant {@code AL_STREAMING}. */
     public static final int AL_STREAMING = 0x1029;
+    /** OpenAL constant {@code AL_UNDETERMINED}. */
     public static final int AL_UNDETERMINED = 0x1030;
 
     /**
      * Sound samples: format specifier.
      */
     public static final int AL_FORMAT_MONO8 = 0x1100;
+    /** OpenAL constant {@code AL_FORMAT_MONO16}. */
     public static final int AL_FORMAT_MONO16 = 0x1101;
+    /** OpenAL constant {@code AL_FORMAT_STEREO8}. */
     public static final int AL_FORMAT_STEREO8 = 0x1102;
+    /** OpenAL constant {@code AL_FORMAT_STEREO16}. */
     public static final int AL_FORMAT_STEREO16 = 0x1103;
 
     /**
@@ -184,8 +200,11 @@ public interface AL {
      * significant frequency component.
      */
     public static final int AL_FREQUENCY = 0x2001;
+    /** OpenAL constant {@code AL_BITS}. */
     public static final int AL_BITS = 0x2002;
+    /** OpenAL constant {@code AL_CHANNELS}. */
     public static final int AL_CHANNELS = 0x2003;
+    /** OpenAL constant {@code AL_SIZE}. */
     public static final int AL_SIZE = 0x2004;
 
     /**
@@ -194,7 +213,9 @@ public interface AL {
      * Not supported for public use (yet).
      */
     public static final int AL_UNUSED = 0x2010;
+    /** OpenAL constant {@code AL_PENDING}. */
     public static final int AL_PENDING = 0x2011;
+    /** OpenAL constant {@code AL_PROCESSED}. */
     public static final int AL_PROCESSED = 0x2012;
 
     /**
@@ -231,8 +252,11 @@ public interface AL {
      * Context strings: Vendor Name.
      */
     public static final int AL_VENDOR = 0xB001;
+    /** OpenAL constant {@code AL_VERSION}. */
     public static final int AL_VERSION = 0xB002;
+    /** OpenAL constant {@code AL_RENDERER}. */
     public static final int AL_RENDERER = 0xB003;
+    /** OpenAL constant {@code AL_EXTENSIONS}. */
     public static final int AL_EXTENSIONS = 0xB004;
 
     /*
@@ -261,11 +285,17 @@ public interface AL {
      * implicit: NONE, which disables distance attenuation.
      */
     public static final int AL_DISTANCE_MODEL = 0xD000;
+    /** OpenAL constant {@code AL_INVERSE_DISTANCE}. */
     public static final int AL_INVERSE_DISTANCE = 0xD001;
+    /** OpenAL constant {@code AL_INVERSE_DISTANCE_CLAMPED}. */
     public static final int AL_INVERSE_DISTANCE_CLAMPED = 0xD002;
+    /** OpenAL constant {@code AL_LINEAR_DISTANCE}. */
     public static final int AL_LINEAR_DISTANCE = 0xD003;
+    /** OpenAL constant {@code AL_LINEAR_DISTANCE_CLAMPED}. */
     public static final int AL_LINEAR_DISTANCE_CLAMPED = 0xD004;
+    /** OpenAL constant {@code AL_EXPONENT_DISTANCE}. */
     public static final int AL_EXPONENT_DISTANCE = 0xD005;
+    /** OpenAL constant {@code AL_EXPONENT_DISTANCE_CLAMPED}. */
     public static final int AL_EXPONENT_DISTANCE_CLAMPED = 0xD006;
 
     //
@@ -274,6 +304,13 @@ public interface AL {
     //#define AL_MAX_METERS_PER_UNIT                   FLT_MAX
     //#define AL_DEFAULT_METERS_PER_UNIT               (1.0f)
 
+    /**
+     * Returns an OpenAL string.
+     *
+     * @param parameter {@link #AL_VENDOR}, {@link #AL_VERSION}, {@link #AL_RENDERER} or {@link
+     *     #AL_EXTENSIONS}
+     * @return string
+     */
     public String alGetString(int parameter);
 
     /**

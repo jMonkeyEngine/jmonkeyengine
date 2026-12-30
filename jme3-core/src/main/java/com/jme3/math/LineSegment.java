@@ -737,7 +737,6 @@ public class LineSegment implements Cloneable, Savable, java.io.Serializable {
     }
 
     /**
-    /**
      * <p>Evaluates whether a given point is contained within the axis aligned bounding box
      * that contains this LineSegment.</p><p>This function is float error aware.</p>
      *

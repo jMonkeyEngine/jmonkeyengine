@@ -40,14 +40,23 @@ package com.jme3.profile;
  *  @author    Paul Speed
  */
 public enum VpStep {
+    /** Start of rendering. */
     BeginRender,
+    /** Rendering the scene. */
     RenderScene,
+    /** Pre-frame processing. */
     PreFrame,
+    /** Post-queue processing. */
     PostQueue,
+    /** Flushing the render queue. */
     FlushQueue,
+    /** Post-frame processing. */
     PostFrame,
+    /** Processors at end of rendering. */
     ProcEndRender,
+    /** Rendering a bucket. */
     RenderBucket,
+    /** End of rendering. */
     EndRender
 }
 

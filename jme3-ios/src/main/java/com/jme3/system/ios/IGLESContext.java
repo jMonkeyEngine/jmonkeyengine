@@ -31,7 +31,8 @@
  */
 package com.jme3.system.ios;
 
-import com.jme3.app.Application;
+import com.jme3.app.NanoTimer;
+import com.jme3.app.SystemTimer;
 import com.jme3.input.JoyInput;
 import com.jme3.input.KeyInput;
 import com.jme3.input.MouseInput;
@@ -54,10 +55,10 @@ import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.FrameBuffer.FrameBufferTarget;
 import com.jme3.texture.Image;
 import com.jme3.texture.Image.Format;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.ui.Picture;
+import com.jme3.image.raster.ColorSpace;
+import com.jme3.scene.Picture;
 import com.jme3.util.LibJGLIOSNativeBufferAllocator;
 import com.jme3.util.BufferAllocatorFactory;
 import org.ngengine.libjglios.core.LibJGLIOSEglBridge;
@@ -87,7 +88,7 @@ public class IGLESContext implements JmeContext {
      * >= OpenGL ES 2.0 (iOS)
      */
     protected GLRenderer renderer;
-    protected Timer timer;
+    protected SystemTimer timer;
     protected SystemListener listener;
     protected IosInputHandler input;
     protected IosJoyInput joyInput;
@@ -132,7 +133,7 @@ public class IGLESContext implements JmeContext {
         logger.log(Level.FINE, "IGLESContext constructor");
     }
 
-    
+
 
     @Override
     public Type getType() {
@@ -209,7 +210,7 @@ public class IGLESContext implements JmeContext {
     }
 
     @Override
-    public Timer getTimer() {
+    public SystemTimer getTimer() {
         return timer;
     }
 

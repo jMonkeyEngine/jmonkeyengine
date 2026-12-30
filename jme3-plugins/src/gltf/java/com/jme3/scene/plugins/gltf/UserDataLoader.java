@@ -36,7 +36,6 @@ import com.jme3.plugins.json.JsonArray;
 import com.jme3.plugins.json.JsonElement;
 import com.jme3.plugins.json.JsonObject;
 import com.jme3.plugins.json.JsonPrimitive;
-import com.jme3.scene.Spatial;
 
 import java.lang.reflect.Array;
 import java.util.*;

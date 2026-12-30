@@ -34,13 +34,10 @@ package org.jmonkeyengine.screenshottests.scenarios.export;
 import static org.jmonkeyengine.screenshottests.testframework.ScreenshotTestBase.screenshotTest;
 
 import com.jme3.anim.AnimComposer;
-import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
-import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.export.binary.BinaryExporter;
 import com.jme3.export.binary.BinaryImporter;
-import com.jme3.light.DirectionalLight;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;

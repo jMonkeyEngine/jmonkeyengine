@@ -43,6 +43,7 @@ public class AnimInterpolators {
 
     //Rotation interpolators
 
+    /** Normalized linear interpolation of rotations. */
     public static final AnimInterpolator<Quaternion> NLerp = new AnimInterpolator<Quaternion>() {
         private Quaternion next = new Quaternion();
 
@@ -55,6 +56,7 @@ public class AnimInterpolators {
         }
     };
 
+    /** Spherical linear interpolation of rotations. */
     public static final AnimInterpolator<Quaternion> SLerp = new AnimInterpolator<Quaternion>() {
         private Quaternion next = new Quaternion();
 
@@ -68,6 +70,7 @@ public class AnimInterpolators {
         }
     };
 
+    /** Spherical quadrangle interpolation of rotations. */
     public static final AnimInterpolator<Quaternion> SQuad = new AnimInterpolator<Quaternion>() {
         private Quaternion a = new Quaternion();
         private Quaternion b = new Quaternion();
@@ -89,6 +92,7 @@ public class AnimInterpolators {
     };
 
     //Position / Scale interpolators
+    /** Linear interpolation of vectors. */
     public static final AnimInterpolator<Vector3f> LinearVec3f = new AnimInterpolator<Vector3f>() {
         private Vector3f next = new Vector3f();
 
@@ -105,6 +109,9 @@ public class AnimInterpolators {
      */
     public static final CatmullRomInterpolator CatmullRom = new CatmullRomInterpolator();
 
+    /**
+     * Catmull-Rom spline interpolation of vectors.
+     */
     public static class CatmullRomInterpolator extends AnimInterpolator<Vector3f> {
         final private Vector3f p0 = new Vector3f();
         final private Vector3f p1 = new Vector3f();
@@ -112,10 +119,18 @@ public class AnimInterpolators {
         final private Vector3f p3 = new Vector3f();
         private float tension = 0.7f;
 
+        /**
+         * Creates an interpolator.
+         *
+         * @param tension spline tension
+         */
         public CatmullRomInterpolator(float tension) {
             this.tension = tension;
         }
 
+        /**
+         * Creates a catmull rom interpolator.
+         */
         public CatmullRomInterpolator() {
         }
 
@@ -133,9 +148,17 @@ public class AnimInterpolators {
 
     //Time Interpolators
 
+    /**
+     * Eases the interpolation fraction with an {@link EaseFunction}.
+     */
     public static class TimeInterpolator extends AnimInterpolator<Float> {
         final private EaseFunction ease;
 
+        /**
+         * Creates an interpolator.
+         *
+         * @param ease easing applied to the fraction
+         */
         public TimeInterpolator(EaseFunction ease) {
             this.ease = ease;
         }
@@ -147,33 +170,54 @@ public class AnimInterpolators {
     }
 
     //in
+    /** Quadratic ease in. */
     public static final TimeInterpolator easeInQuad = new TimeInterpolator(Easing.inQuad);
+    /** Cubic ease in. */
     public static final TimeInterpolator easeInCubic = new TimeInterpolator(Easing.inCubic);
+    /** Quartic ease in. */
     public static final TimeInterpolator easeInQuart = new TimeInterpolator(Easing.inQuart);
+    /** Quintic ease in. */
     public static final TimeInterpolator easeInQuint = new TimeInterpolator(Easing.inQuint);
+    /** Bounce ease in. */
     public static final TimeInterpolator easeInBounce = new TimeInterpolator(Easing.inBounce);
+    /** Elastic ease in. */
     public static final TimeInterpolator easeInElastic = new TimeInterpolator(Easing.inElastic);
 
     //out
+    /** Quadratic ease out. */
     public static final TimeInterpolator easeOutQuad = new TimeInterpolator(Easing.outQuad);
+    /** Cubic ease out. */
     public static final TimeInterpolator easeOutCubic = new TimeInterpolator(Easing.outCubic);
+    /** Quartic ease out. */
     public static final TimeInterpolator easeOutQuart = new TimeInterpolator(Easing.outQuart);
+    /** Quintic ease out. */
     public static final TimeInterpolator easeOutQuint = new TimeInterpolator(Easing.outQuint);
+    /** Bounce ease out. */
     public static final TimeInterpolator easeOutBounce = new TimeInterpolator(Easing.outBounce);
+    /** Elastic ease out. */
     public static final TimeInterpolator easeOutElastic = new TimeInterpolator(Easing.outElastic);
 
     //inout
+    /** Quadratic ease in and out. */
     public static final TimeInterpolator easeInOutQuad = new TimeInterpolator(Easing.inOutQuad);
+    /** Cubic ease in and out. */
     public static final TimeInterpolator easeInOutCubic = new TimeInterpolator(Easing.inOutCubic);
+    /** Quartic ease in and out. */
     public static final TimeInterpolator easeInOutQuart = new TimeInterpolator(Easing.inOutQuart);
+    /** Quintic ease in and out. */
     public static final TimeInterpolator easeInOutQuint = new TimeInterpolator(Easing.inOutQuint);
+    /** Bounce ease in and out. */
     public static final TimeInterpolator easeInOutBounce = new TimeInterpolator(Easing.inOutBounce);
+    /** Elastic ease in and out. */
     public static final TimeInterpolator easeInOutElastic = new TimeInterpolator(Easing.inOutElastic);
 
     //extra
+    /** Smoothstep easing. */
     public static final TimeInterpolator smoothStep = new TimeInterpolator(Easing.smoothStep);
+    /** Smootherstep easing. */
     public static final TimeInterpolator smootherStep = new TimeInterpolator(Easing.smootherStep);
 
+    /** Constant easing. */
     public static final TimeInterpolator constant = new TimeInterpolator(Easing.constant);
 
     /**

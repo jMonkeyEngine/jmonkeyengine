@@ -32,7 +32,6 @@
 package com.jme3.scene.plugins.ogre;
 
 import com.jme3.asset.ModelKey;
-import com.jme3.material.MaterialList;
 
 /**
  * OgreMeshKey is used to load Ogre3D mesh.xml models with a specific

@@ -928,4 +928,15 @@ public final class Vector2f implements Savable, Cloneable, java.io.Serializable 
         x = newX;
         y = newY;
     }
+
+    /**
+     * Returns {@code store}, or a new vector if it is null.
+     *
+     * @param store vector to return, or null
+     * @return {@code store} or a new vector
+     */
+    public static Vector2f storage(Vector2f store) {
+        return store != null ? store : new Vector2f();
+    }
+
 }

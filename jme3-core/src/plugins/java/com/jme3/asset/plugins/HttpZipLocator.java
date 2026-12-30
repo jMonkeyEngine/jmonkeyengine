@@ -308,6 +308,13 @@ public class HttpZipLocator implements AssetLocator {
         tableOffset = get32(header, offset + ZipEntry.ENDOFF);
     }
 
+    /**
+     * Reads the directory of a zip file over HTTP.
+     *
+     * @param url URL of the zip file
+     * @throws IOException if reading fails
+     * @throws UnsupportedOperationException if not an HTTP or HTTPS URL
+     */
     public void load(URL url) throws IOException {
         if (!url.getProtocol().equals("http") && !url.getProtocol().equals("https"))
             throw new UnsupportedOperationException("HttpZipLocator only supports HTTP(S) URLs");
@@ -339,6 +346,13 @@ public class HttpZipLocator implements AssetLocator {
         return in;
     }
 
+    /**
+     * Opens an entry of the zip file.
+     *
+     * @param name entry name
+     * @return stream of the entry
+     * @throws IOException if reading fails
+     */
     public InputStream openStream(String name) throws IOException{
         ZipEntry2 entry = entries.get(name);
         if (entry == null)
@@ -361,7 +375,7 @@ public class HttpZipLocator implements AssetLocator {
 
     @Override
     public AssetInfo locate(AssetManager manager, AssetKey key){
-        final ZipEntry2 entry = entries.get(key.getName());
+        final ZipEntry2 entry = entries.get(key.getPath());
         if (entry == null)
             return null;
 
@@ -376,6 +390,12 @@ public class HttpZipLocator implements AssetLocator {
                 }
             }
         };
+    }
+
+    @Override
+    public AssetInfo locate(AssetKey<?> key) {
+        // the manager attaches itself to the located info
+        return locate(null, key);
     }
 
 }

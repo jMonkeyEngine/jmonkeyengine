@@ -71,14 +71,19 @@ public class Environment {
     /** Flag limiting high-frequency decay by the overall decay time. */
     private boolean decayHfLimit = true;
 
+    /** Reverb of a garage. */
     public static final Environment Garage = new Environment(
             1, 1, 1, 1, .9f, .5f, .751f, .0039f, .661f, .0137f);
+    /** Reverb of a dungeon. */
     public static final Environment Dungeon = new Environment(
             .75f, 1, 1, .75f, 1.6f, 1, 0.95f, 0.0026f, 0.93f, 0.0103f);
+    /** Reverb of a cavern. */
     public static final Environment Cavern = new Environment(
             .5f, 1, 1, .5f, 2.25f, 1, .908f, .0103f, .93f, .041f);
+    /** Reverb of an acoustic lab. */
     public static final Environment AcousticLab = new Environment(
             .5f, 1, 1, 1, .28f, 1, .87f, .002f, .81f, .008f);
+    /** Reverb of a closet. */
     public static final Environment Closet = new Environment(
             1, 1, 1, 1, .15f, 1, .6f, .0025f, .5f, .0006f);
 
@@ -205,106 +210,236 @@ public class Environment {
         // e[27]
     }
 
+    /**
+     * Returns the air absorb gain hf.
+     *
+     * @return air absorb gain hf
+     */
     public float getAirAbsorbGainHf() {
         return airAbsorbGainHf;
     }
 
+    /**
+     * Sets the air absorb gain hf.
+     *
+     * @param airAbsorbGainHf air absorb gain hf
+     */
     public void setAirAbsorbGainHf(float airAbsorbGainHf) {
         this.airAbsorbGainHf = airAbsorbGainHf;
     }
 
+    /**
+     * Returns the decay HF ratio.
+     *
+     * @return decay HF ratio
+     */
     public float getDecayHFRatio() {
         return decayHFRatio;
     }
 
+    /**
+     * Sets the decay HF ratio.
+     *
+     * @param decayHFRatio decay HF ratio
+     */
     public void setDecayHFRatio(float decayHFRatio) {
         this.decayHFRatio = decayHFRatio;
     }
 
+    /**
+     * Returns the decay hf limit flag.
+     *
+     * @return decay hf limit flag
+     */
     public boolean isDecayHfLimit() {
         return decayHfLimit;
     }
 
+    /**
+     * Sets the decay hf limit.
+     *
+     * @param decayHfLimit decay hf limit
+     */
     public void setDecayHfLimit(boolean decayHfLimit) {
         this.decayHfLimit = decayHfLimit;
     }
 
+    /**
+     * Returns the decay time.
+     *
+     * @return decay time
+     */
     public float getDecayTime() {
         return decayTime;
     }
 
+    /**
+     * Sets the decay time.
+     *
+     * @param decayTime decay time
+     */
     public void setDecayTime(float decayTime) {
         this.decayTime = decayTime;
     }
 
+    /**
+     * Returns the density.
+     *
+     * @return density
+     */
     public float getDensity() {
         return density;
     }
 
+    /**
+     * Sets the density.
+     *
+     * @param density density
+     */
     public void setDensity(float density) {
         this.density = density;
     }
 
+    /**
+     * Returns the diffusion.
+     *
+     * @return diffusion
+     */
     public float getDiffusion() {
         return diffusion;
     }
 
+    /**
+     * Sets the diffusion.
+     *
+     * @param diffusion diffusion
+     */
     public void setDiffusion(float diffusion) {
         this.diffusion = diffusion;
     }
 
+    /**
+     * Returns the gain.
+     *
+     * @return gain
+     */
     public float getGain() {
         return gain;
     }
 
+    /**
+     * Sets the gain.
+     *
+     * @param gain gain
+     */
     public void setGain(float gain) {
         this.gain = gain;
     }
 
+    /**
+     * Returns the gain hf.
+     *
+     * @return gain hf
+     */
     public float getGainHf() {
         return gainHf;
     }
 
+    /**
+     * Sets the gain hf.
+     *
+     * @param gainHf gain hf
+     */
     public void setGainHf(float gainHf) {
         this.gainHf = gainHf;
     }
 
+    /**
+     * Returns the late reverb delay.
+     *
+     * @return late reverb delay
+     */
     public float getLateReverbDelay() {
         return lateReverbDelay;
     }
 
+    /**
+     * Sets the late reverb delay.
+     *
+     * @param lateReverbDelay late reverb delay
+     */
     public void setLateReverbDelay(float lateReverbDelay) {
         this.lateReverbDelay = lateReverbDelay;
     }
 
+    /**
+     * Returns the late reverb gain.
+     *
+     * @return late reverb gain
+     */
     public float getLateReverbGain() {
         return lateReverbGain;
     }
 
+    /**
+     * Sets the late reverb gain.
+     *
+     * @param lateReverbGain late reverb gain
+     */
     public void setLateReverbGain(float lateReverbGain) {
         this.lateReverbGain = lateReverbGain;
     }
 
+    /**
+     * Returns the reflect delay.
+     *
+     * @return reflect delay
+     */
     public float getReflectDelay() {
         return reflectDelay;
     }
 
+    /**
+     * Sets the reflect delay.
+     *
+     * @param reflectDelay reflect delay
+     */
     public void setReflectDelay(float reflectDelay) {
         this.reflectDelay = reflectDelay;
     }
 
+    /**
+     * Returns the reflect gain.
+     *
+     * @return reflect gain
+     */
     public float getReflectGain() {
         return reflectGain;
     }
 
+    /**
+     * Sets the reflect gain.
+     *
+     * @param reflectGain reflect gain
+     */
     public void setReflectGain(float reflectGain) {
         this.reflectGain = reflectGain;
     }
 
+    /**
+     * Returns the room rolloff factor.
+     *
+     * @return room rolloff factor
+     */
     public float getRoomRolloffFactor() {
         return roomRolloffFactor;
     }
 
+    /**
+     * Sets the room rolloff factor.
+     *
+     * @param roomRolloffFactor room rolloff factor
+     */
     public void setRoomRolloffFactor(float roomRolloffFactor) {
         this.roomRolloffFactor = roomRolloffFactor;
     }

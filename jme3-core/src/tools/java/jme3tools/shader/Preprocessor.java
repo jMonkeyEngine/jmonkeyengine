@@ -45,6 +45,13 @@ import java.util.regex.Pattern;
  */
 public class Preprocessor {
 
+    /**
+     * Expands the {@code #for} and {@code #struct} macros of GLSL source.
+     *
+     * @param in UTF-8 source, closed when done
+     * @return expanded source
+     * @throws IOException if reading fails
+     */
     public static InputStream apply(InputStream in) throws IOException {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte chunk[] = new byte[1024];
@@ -70,6 +77,12 @@ public class Preprocessor {
      */
     private static final Pattern FOR_REGEX = Pattern.compile("([^=]+)=\\s*([0-9]+)\\s*\\.\\.\\s*([0-9]+)\\s*\\((.+)\\)");
 
+    /**
+     * Expands {@code #for} macros.
+     *
+     * @param code source
+     * @return expanded source
+     */
     public static String forMacro(String code) {
         StringBuilder expandedCode = new StringBuilder();
         StringBuilder currentFor = null;
@@ -135,6 +148,12 @@ public class Preprocessor {
     private static final Pattern STRUCT_REGEX = Pattern
             .compile("(\\w+)(?:\\s+extends\\s+(\\w+(?:,\\s*\\w+)*))?");
 
+    /**
+     * Expands {@code #struct} macros.
+     *
+     * @param code source
+     * @return expanded source
+     */
     public static String structMacro(String code) {
         StringBuilder expandedCode = new StringBuilder();
         StringBuilder currentStruct = null;

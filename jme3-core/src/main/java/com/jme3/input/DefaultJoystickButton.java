@@ -46,6 +46,15 @@ public class DefaultJoystickButton implements JoystickButton {
     private final String name;
     private final String logicalId;
 
+    /**
+     * Creates a joystick button.
+     *
+     * @param inputManager input manager the button reports to
+     * @param parent joystick the button belongs to
+     * @param buttonIndex index of the button
+     * @param name name of the button
+     * @param logicalId logical id of the button
+     */
     public DefaultJoystickButton(InputManager inputManager, Joystick parent, int buttonIndex,
             String name, String logicalId) {
         this.inputManager = inputManager;

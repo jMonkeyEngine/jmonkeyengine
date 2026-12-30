@@ -58,6 +58,11 @@ public class MouseButtonTrigger implements Trigger {
         this.mouseButton = mouseButton;
     }
 
+    /**
+     * Returns the mouse button.
+     *
+     * @return mouse button
+     */
     public int getMouseButton() {
         return mouseButton;
     }
@@ -67,6 +72,12 @@ public class MouseButtonTrigger implements Trigger {
         return "Mouse Button " + mouseButton;
     }
 
+    /**
+     * Computes the hash identifying a mouse button trigger.
+     *
+     * @param mouseButton button, from 0 to 255
+     * @return hash
+     */
     public static int mouseButtonHash(int mouseButton){
         assert mouseButton >= 0 && mouseButton <= 255;
         return 256 | (mouseButton & 0xff);

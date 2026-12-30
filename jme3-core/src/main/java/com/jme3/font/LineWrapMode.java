@@ -36,8 +36,12 @@ package com.jme3.font;
  * @author YongHoon
  */
 public enum LineWrapMode {
+    /** No wrapping. */
     NoWrap,
+    /** Wrap at any character. */
     Character,
+    /** Wrap between words. */
     Word,
+    /** Clip the text at the border. */
     Clip
 }

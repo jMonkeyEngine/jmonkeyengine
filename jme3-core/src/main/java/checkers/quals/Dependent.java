@@ -26,11 +26,15 @@ import java.lang.annotation.RetentionPolicy;
 public @interface Dependent {
 
     /**
+     * Refined qualifier to apply.
+     *
      * @return the class of the refined qualifier to be applied.
      */
     Class<? extends Annotation> result();
 
     /**
+     * Receiver qualifier that causes the refined qualifier to apply.
+     *
      * @return the qualifier class of the receiver that causes the {@code result}
      * qualifier to be applied.
      */

@@ -41,7 +41,6 @@ import com.jme3.input.virtual.VirtualJoystick;
 import com.jme3.input.virtual.VirtualJoystickDynamicLayout;
 import com.jme3.input.virtual.VirtualJoystickXboxLayout;
 import com.jme3.light.AmbientLight;
-import com.jme3.light.DirectionalLight;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Spatial;

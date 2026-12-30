@@ -38,9 +38,9 @@ import com.aventstack.extentreports.reporter.configuration.Theme;
 import com.jme3.math.ColorRGBA;
 import com.jme3.system.JmeSystem;
 import com.jme3.texture.Image;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.texture.image.DefaultImageRaster;
-import com.jme3.texture.image.ImageRaster;
+import com.jme3.image.raster.ColorSpace;
+import com.jme3.image.raster.DefaultImageRaster;
+import com.jme3.image.raster.ImageRaster;
 
 import org.jmonkeyengine.screenshottests.testframework.ExtentReportLogCapture;
 import org.jmonkeyengine.screenshottests.testframework.TestReportCaptureBase;

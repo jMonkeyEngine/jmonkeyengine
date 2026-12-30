@@ -31,7 +31,6 @@
  */
 package jme3test.bullet.shape;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.bullet.BulletAppState;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.bullet.collision.shapes.GImpactCollisionShape;
@@ -42,17 +41,13 @@ import com.jme3.font.BitmapText;
 import com.jme3.input.KeyInput;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.KeyTrigger;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
-import com.jme3.scene.Node;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.shape.PQTorus;
-import com.jme3.scene.shape.Torus;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.shape.PQTorus;
+import com.jme3.mesh.shape.Torus;
 import com.jme3.system.AppSettings;
 import java.util.ArrayList;
 import java.util.List;

@@ -111,7 +111,6 @@ include 'jme3-saferallocator'
 
 // Other external dependencies
 include 'jme3-jbullet'
-include 'jme3-niftygui'
 include 'jme3-jogg'
 include 'jme3-android'
 include 'jme3-ios'
@@ -137,3 +136,7 @@ include 'jme3-screenshot-tests:jme3-screenshot-tests-desktop'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-android'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-proto-report'
 
+
+include 'jme3-vulkan'
+include 'jme3-opengl'
+include 'jme3-agnostic'

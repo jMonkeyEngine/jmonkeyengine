@@ -31,7 +31,6 @@
  */
 package com.jme3.view.surfaceview;
 
-import com.jme3.app.LegacyApplication;
 import com.jme3.system.AppSettings;
 
 /**

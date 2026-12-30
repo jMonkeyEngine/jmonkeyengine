@@ -83,7 +83,7 @@ public class FileLocator implements AssetLocator {
 
     @Override
     public AssetInfo locate(AssetManager manager, AssetKey key) {
-        String name = key.getName();
+        String name = key.getPath();
         File file = new File(root, name);
         if (file.exists() && file.isFile()){
             try {
@@ -102,6 +102,12 @@ public class FileLocator implements AssetLocator {
         }else{
             return null;
         }
+    }
+
+    @Override
+    public AssetInfo locate(AssetKey<?> key) {
+        // the manager attaches itself to the located info
+        return locate(null, key);
     }
 
 }

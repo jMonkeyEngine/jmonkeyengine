@@ -36,19 +36,36 @@ import com.jme3.asset.AssetKey;
 /**
  * Created by Nehon on 28/10/2017.
  */
+@Deprecated
 public class ShaderAssetKey extends AssetKey {
 
     private boolean injectDependencies = false;
 
+    /**
+     * Creates a key.
+     *
+     * @param name asset path
+     * @param injectDependencies true to insert the source of its dependencies
+     */
     public ShaderAssetKey(String name, boolean injectDependencies) {
         super(name);
         this.injectDependencies = injectDependencies;
     }
 
+    /**
+     * Returns the inject dependencies flag.
+     *
+     * @return inject dependencies flag
+     */
     public boolean isInjectDependencies() {
         return injectDependencies;
     }
 
+    /**
+     * Sets the inject dependencies.
+     *
+     * @param injectDependencies inject dependencies
+     */
     public void setInjectDependencies(boolean injectDependencies) {
         this.injectDependencies = injectDependencies;
     }

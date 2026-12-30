@@ -51,6 +51,7 @@ import com.jme3.asset.AssetKey;
  * 
  * @author Kirill Vainer
  */
+@Deprecated
 public interface AssetCache {
     /**
      * Adds an asset to the cache.

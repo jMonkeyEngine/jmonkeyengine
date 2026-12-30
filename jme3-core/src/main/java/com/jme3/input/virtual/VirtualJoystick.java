@@ -31,19 +31,11 @@
  */
 package com.jme3.input.virtual;
 
+import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
-import com.jme3.input.AbstractJoystick;
-import com.jme3.input.DefaultJoystickAxis;
-import com.jme3.input.DefaultJoystickButton;
-import com.jme3.input.InputManager;
-import com.jme3.input.JoyInput;
-import com.jme3.input.JoystickAxis;
-import com.jme3.input.JoystickButton;
-import com.jme3.input.MouseInput;
-import com.jme3.input.RawInputListener;
-import com.jme3.input.TouchInput;
+import com.jme3.input.*;
 import com.jme3.input.controls.JoyAxisTrigger;
 import com.jme3.input.controls.JoyButtonTrigger;
 import com.jme3.input.controls.MouseAxisTrigger;
@@ -54,10 +46,17 @@ import com.jme3.input.event.JoyButtonEvent;
 import com.jme3.input.virtual.VirtualJoystickLayout.Element;
 import com.jme3.input.virtual.VirtualJoystickTheme.TextureKey;
 import com.jme3.math.FastMath;
-import com.jme3.scene.Node;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeSystem;
-import com.jme3.ui.Picture;
+import com.jme3.image.Texture;
+import com.jme3.scene.Picture;
+import com.jme3.memory.MemoryAllocator;
+import com.jme3.scene.Node;
+import com.jme3.scene.Scene;
+import com.jme3.input.JoyInput;
+import com.jme3.input.MouseInput;
+import com.jme3.input.TouchInput;
+
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
@@ -74,8 +73,6 @@ public class VirtualJoystick extends AbstractJoystick {
     private static final int AXIS_LEFT_TRIGGER = 4;
     private static final int AXIS_RIGHT_TRIGGER = 5;
     private static final int AXIS_POV_X_ID = 6;
-
-    private static final String ROOT_NAME = "Virtual Joystick";
 
     private final Map<String, JoystickAxis> axesByLogicalId = new HashMap<>();
     private final Map<String, JoystickButton> buttonsByLogicalId = new HashMap<>();
@@ -98,9 +95,16 @@ public class VirtualJoystick extends AbstractJoystick {
     private volatile int visualWidth;
     private volatile int visualHeight;
     private Node visualRoot;
-    private Node visualParent;
+    private VirtualJoystickLayout visualLayout; // layout whose elements own visuals
     private BitmapFont font;
 
+    /**
+     * Creates a virtual joystick.
+     *
+     * @param inputManager input manager it reports to
+     * @param joyInput joystick input it belongs to
+     * @param joyId joystick id
+     */
     public VirtualJoystick(InputManager inputManager, JoyInput joyInput, int joyId) {
         super(inputManager, joyInput, joyId, "Virtual Joystick");
         addAxes();
@@ -131,19 +135,39 @@ public class VirtualJoystick extends AbstractJoystick {
         }
     }
 
+    /**
+     * Returns the theme.
+     *
+     * @return theme
+     */
     public VirtualJoystickTheme getTheme() {
         return theme;
     }
 
+    /**
+     * Sets the theme.
+     *
+     * @param theme theme, or null for the default
+     */
     public void setTheme(VirtualJoystickTheme theme) {
         this.theme = theme == null ? new VirtualJoystickTheme() : theme;
         this.theme.markUpdateNeeded();
     }
 
+    /**
+     * Returns the layout.
+     *
+     * @return layout
+     */
     public VirtualJoystickLayout getLayout() {
         return layout;
     }
 
+    /**
+     * Sets the layout.
+     *
+     * @param layout layout
+     */
     public void setLayout(VirtualJoystickLayout layout) {
         synchronized (inputLock) {
             releaseAllLocked(0L);
@@ -152,6 +176,13 @@ public class VirtualJoystick extends AbstractJoystick {
         }
     }
 
+    /**
+     * Creates a layout by name.
+     *
+     * @param layout layout name, such as {@link AppSettings#VIRTUAL_JOYSTICK_LAYOUT_XBOX}
+     * @return layout
+     */
+    @Deprecated
     public static VirtualJoystickLayout createLayout(String layout) {
         if (AppSettings.VIRTUAL_JOYSTICK_LAYOUT_XBOX.equalsIgnoreCase(layout)) {
             return new VirtualJoystickXboxLayout();
@@ -174,6 +205,10 @@ public class VirtualJoystick extends AbstractJoystick {
     /**
      * Processes a pointer-down event.
      *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
      * @return true if the pointer was captured by a virtual control
      */
     public boolean onPointerDown(int pointerId, float x, float y, long time) {
@@ -226,6 +261,10 @@ public class VirtualJoystick extends AbstractJoystick {
     /**
      * Processes a pointer-move event.
      *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
      * @return true if the pointer is captured by a virtual control
      */
     public boolean onPointerMove(int pointerId, float x, float y, long time) {
@@ -259,6 +298,10 @@ public class VirtualJoystick extends AbstractJoystick {
     /**
      * Processes a pointer-up event.
      *
+     * @param pointerId pointer id
+     * @param x x position
+     * @param y y position
+     * @param time event time
      * @return true if the pointer was captured by a virtual control
      */
     public boolean onPointerUp(int pointerId, float x, float y, long time) {
@@ -314,6 +357,7 @@ public class VirtualJoystick extends AbstractJoystick {
     /**
      * Releases all active pointer captures.
      *
+     * @param time event time
      * @return true if at least one pointer was captured
      */
     public boolean onPointerCancel(long time) {
@@ -360,22 +404,32 @@ public class VirtualJoystick extends AbstractJoystick {
     }
 
     /**
-     * Synchronizes GUI spatials with the current joystick state.
+     * Synchronizes the GUI nodes with the current joystick state. Must be called on the
+     * thread that owns the scene of {@code parent}.
+     *
+     * <p>The controls are drawn in the order the scene's GUI rendering gives them; unlike
+     * before the move to scenes, they are not kept on top by reattaching them last.
+     * Call {@link #destroyVisuals()} to destroy the nodes this creates.</p>
      *
      * @param parent GUI node that should contain the controls
+     * @param allocator allocates the buffers of the controls' meshes
      * @param assetManager asset manager used to load default textures
      * @param width GUI width in pixels
      * @param height GUI height in pixels
      * @param tpf time per frame
      */
-    public void updateVisuals(Node parent, AssetManager assetManager, int width, int height, float tpf) {
-        if (parent == null || assetManager == null || width <= 0 || height <= 0) {
+    public void updateVisuals(Node parent, MemoryAllocator allocator, AssetManager assetManager,
+                              int width, int height, float tpf) {
+        if (parent == null || allocator == null || assetManager == null || width <= 0 || height <= 0) {
             return;
         }
-        if (visualRoot == null) {
-            visualRoot = new Node(ROOT_NAME);
+        if (visualRoot != null && visualRoot.getScene() != parent.getScene()) {
+            destroyVisuals();
         }
-        attachVisualRootOnTop(parent);
+        if (visualRoot == null) {
+            visualRoot = parent.getScene().createNode();
+        }
+        parent.attachChild(visualRoot);
         if (width != visualWidth || height != visualHeight) {
             synchronized (inputLock) {
                 if (width != visualWidth || height != visualHeight) {
@@ -387,7 +441,7 @@ public class VirtualJoystick extends AbstractJoystick {
         }
 
         if (!enabled) {
-            if (visualRoot.getQuantity() > 0) {
+            if (!visualRoot.children().isEmpty()) {
                 visualRoot.detachAllChildren();
             }
             return;
@@ -395,6 +449,13 @@ public class VirtualJoystick extends AbstractJoystick {
 
         VirtualJoystickTheme currentTheme = theme;
         VirtualJoystickLayout currentLayout = layout;
+        if (visualLayout != currentLayout) {
+            // the layout was replaced: destroy the visuals of the previous one
+            if (visualLayout != null) {
+                clearVisuals(visualLayout);
+            }
+            visualLayout = currentLayout;
+        }
         currentLayout.update(this);
         boolean themeUpdateNeeded = currentTheme.isUpdateNeeded();
         if (themeUpdateNeeded || currentLayout.isUpdateNeeded()) {
@@ -407,33 +468,34 @@ public class VirtualJoystick extends AbstractJoystick {
         }
         String fontPath = currentTheme.getFontPath();
         if (font == null && fontPath != null) {
-            font = assetManager.loadFont(fontPath);
+            font = assetManager.loadImmutable(new AssetKey<BitmapFont>(fontPath));
         }
 
         float scale = currentLayout.getScale();
 
         for (Element element : currentLayout.getButtons()) {
-            syncElement(element, assetManager, width, height, scale);
+            syncElement(element, allocator, assetManager, width, height, scale);
         }
         for (Element element : currentLayout.getAxisElements()) {
-            syncElement(element, assetManager, width, height, scale);
+            syncElement(element, allocator, assetManager, width, height, scale);
         }
     }
 
-    private void attachVisualRootOnTop(Node parent) {
-        if (visualParent != parent || visualRoot.getParent() != parent) {
-            visualRoot.removeFromParent();
-            parent.attachChild(visualRoot);
-            visualParent = parent;
+    /**
+     * Destroys the GUI nodes created by
+     * {@link #updateVisuals(Node, MemoryAllocator, AssetManager, int, int, float)}. They are
+     * created again by its next call. Must be called on the thread that owns their scene.
+     */
+    public void destroyVisuals() {
+        if (visualRoot == null) {
             return;
         }
-
-        int childIndex = parent.getChildIndex(visualRoot);
-        int topIndex = parent.getQuantity() - 1;
-        if (childIndex >= 0 && childIndex < topIndex) {
-            visualRoot.removeFromParent();
-            parent.attachChild(visualRoot);
+        if (visualLayout != null) {
+            clearVisuals(visualLayout);
+            visualLayout = null;
         }
+        visualRoot.getScene().destroyTree(visualRoot.getId());
+        visualRoot = null;
     }
 
     @Override
@@ -456,6 +518,11 @@ public class VirtualJoystick extends AbstractJoystick {
         return null;
     }
 
+    /**
+     * Tests whether any axis or button is mapped.
+     *
+     * @return true if something is mapped
+     */
     public boolean hasInputBindings() {
         for (JoystickAxis axis : getAxes()) {
             if (isAxisBound(axis.getLogicalId())) {
@@ -470,6 +537,12 @@ public class VirtualJoystick extends AbstractJoystick {
         return false;
     }
 
+    /**
+     * Tests whether an axis is mapped.
+     *
+     * @param logicalId logical id of the axis
+     * @return true if mapped
+     */
     public boolean isAxisBound(String logicalId) {
         JoystickAxis axis = axesByLogicalId.get(logicalId);
         if (axis == null) {
@@ -481,6 +554,12 @@ public class VirtualJoystick extends AbstractJoystick {
                 || manager.hasTriggerMapping(JoyAxisTrigger.joyAxisHash(getJoyId(), axis.getAxisId(), true)));
     }
 
+    /**
+     * Tests whether a button is mapped.
+     *
+     * @param logicalId logical id of the button
+     * @return true if mapped
+     */
     public boolean isButtonBound(String logicalId) {
         JoystickButton button = buttonsByLogicalId.get(logicalId);
         if (button == null) {
@@ -491,6 +570,11 @@ public class VirtualJoystick extends AbstractJoystick {
                 && manager.hasTriggerMapping(JoyButtonTrigger.joyButtonHash(getJoyId(), button.getButtonId()));
     }
 
+    /**
+     * Tests whether touch, or simulated mouse movement, is mapped for looking around.
+     *
+     * @return true if mapped
+     */
     public boolean hasPointerLookBindings() {
         InputManager manager = getInputManager();
         if (manager == null) {
@@ -666,30 +750,31 @@ public class VirtualJoystick extends AbstractJoystick {
         }
     }
 
-    private void syncElement(Element element, AssetManager assetManager, int width, int height, float scale) {
+    private void syncElement(Element element, MemoryAllocator allocator, AssetManager assetManager,
+                             int width, int height, float scale) {
         if (element == null) {
             return;
         }
         if (!element.visible) {
-            if (element.node != null && element.node.getParent() != null) {
-                element.node.removeFromParent();
+            if (element.node != null && element.node.hasParent()) {
+                element.node.detach();
             }
             return;
         }
         if (element.node == null) {
-            createVisual(element, assetManager);
+            createVisual(element, allocator, assetManager);
         }
-        if (element.node.getParent() != visualRoot) {
-            visualRoot.attachChild(element.node);
-        }
+        // attaching to the current parent does nothing
+        visualRoot.attachChild(element.node);
         JoystickButton button = buttonsByLogicalId.get(element.id);
         boolean pressed = button != null && (buttonStateMask & (1 << button.getButtonId())) != 0;
         element.sync(width, height, scale, pressed);
     }
 
-    private void createVisual(Element element, AssetManager assetManager) {
-        element.node = new Node("Virtual Joystick " + element.id);
-        element.base = new Picture(element.id);
+    private void createVisual(Element element, MemoryAllocator allocator, AssetManager assetManager) {
+        Scene scene = visualRoot.getScene();
+        element.node = scene.createNode();
+        element.base = scene.createNode(new Picture(allocator));
         TextureKey baseTextureKey;
         TextureKey nubTextureKey;
         TextureKey iconTextureKey;
@@ -698,45 +783,43 @@ public class VirtualJoystick extends AbstractJoystick {
         nubTextureKey = element.nubTextureKey;
         iconTextureKey = element.iconTextureKey;
         label = element.label;
-        element.base.setImage(assetManager, texture(baseTextureKey), true);
-        element.node.attachChild(element.base);
+        element.base.setTexture(texture(assetManager, baseTextureKey), true);
+        element.node.attachChild(element.base.getNode());
 
         if (nubTextureKey != null) {
-            element.nub = new Picture(element.id + " Nub");
-            element.nub.setImage(assetManager, texture(nubTextureKey), true);
-            element.node.attachChild(element.nub);
+            element.nub = scene.createNode(new Picture(allocator));
+            element.nub.setTexture(texture(assetManager, nubTextureKey), true);
+            element.node.attachChild(element.nub.getNode());
         }
 
         if (iconTextureKey != null) {
-            element.icon = new Picture(element.id + " Icon");
-            element.icon.setImage(assetManager, texture(iconTextureKey), true);
-            element.node.attachChild(element.icon);
+            element.icon = scene.createNode(new Picture(allocator));
+            element.icon.setTexture(texture(assetManager, iconTextureKey), true);
+            element.node.attachChild(element.icon.getNode());
         }
 
         if (font != null && !label.isEmpty()) {
-            element.text = new BitmapText(font, false);
+            element.text = scene.createNode(new BitmapText(font, allocator));
             element.text.setText(label);
-            element.node.attachChild(element.text);
+            element.node.attachChild(element.text.getNode());
         }
     }
 
-    private String texture(TextureKey textureKey) {
+    private Texture texture(AssetManager assetManager, TextureKey textureKey) {
         String texturePath = theme.getTexture(textureKey);
         if (texturePath == null) {
             throw new IllegalStateException("No virtual joystick texture bound for key: " + textureKey);
         }
-        return texturePath;
+        return assetManager.loadImmutable(new com.jme3.asset.TextureKey(texturePath, true));
     }
 
     private void clearVisuals(VirtualJoystickLayout layout) {
+        // each element destroys its own nodes, including ones detached from the root
         for (Element element : layout.getButtons()) {
             element.clearVisuals();
         }
         for (Element element : layout.getAxisElements()) {
             element.clearVisuals();
-        }
-        if (visualRoot != null) {
-            visualRoot.detachAllChildren();
         }
     }
 

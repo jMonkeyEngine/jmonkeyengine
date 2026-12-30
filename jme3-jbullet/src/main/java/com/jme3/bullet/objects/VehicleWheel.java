@@ -37,7 +37,7 @@ import com.jme3.bullet.util.Converter;
 import com.jme3.export.*;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Spatial;
+
 import java.io.IOException;
 
 /**

@@ -35,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.jme3.scene.mesh.MorphTarget;
+import com.jme3.mesh.Mesh;
+import com.jme3.mesh.MorphTarget;
 import org.junit.jupiter.api.Test;
 
 /**

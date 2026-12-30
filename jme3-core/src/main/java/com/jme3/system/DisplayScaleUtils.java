@@ -74,10 +74,23 @@ public final class DisplayScaleUtils {
         return new int[] { scaledWidth, scaledHeight };
     }
 
+    /**
+     * Returns a scale, or 1 if it is not finite and positive.
+     *
+     * @param value scale
+     * @return usable scale
+     */
     public static float sanitizeScale(float value) {
         return Float.isFinite(value) && value > 0f ? value : 1f;
     }
 
+    /**
+     * Normalizes a display scale mode, mapping invalid values to {@link
+     * AppSettings#DISPLAY_SCALE_DISABLED}.
+     *
+     * @param mode display scale mode
+     * @return normalized mode
+     */
     public static float normalizeDisplayScaleMode(float mode) {
         if (!Float.isFinite(mode)) {
             return AppSettings.DISPLAY_SCALE_DISABLED;
@@ -91,22 +104,52 @@ public final class DisplayScaleUtils {
         return mode;
     }
 
+    /**
+     * Tests whether a mode renders in native pixels.
+     *
+     * @param mode display scale mode
+     * @return true if native pixels
+     */
     public static boolean isNativePixelsMode(float mode) {
         return mode == AppSettings.DISPLAY_SCALE_NATIVE_PIXELS;
     }
 
+    /**
+     * Tests whether a mode is DPI aware.
+     *
+     * @param mode display scale mode
+     * @return true if DPI aware
+     */
     public static boolean isDpiAwareMode(float mode) {
         return mode >= AppSettings.DISPLAY_SCALE_DPI_AWARE;
     }
 
+    /**
+     * Tests whether a mode emulates a scale above the DPI aware mode.
+     *
+     * @param mode display scale mode
+     * @return true if emulated
+     */
     public static boolean isEmulatedScaleMode(float mode) {
         return mode > AppSettings.DISPLAY_SCALE_DPI_AWARE;
     }
 
+    /**
+     * Tests whether display scaling is disabled by a mode.
+     *
+     * @param mode display scale mode
+     * @return true if disabled
+     */
     public static boolean isDisabledMode(float mode) {
         return !isNativePixelsMode(mode) && !isDpiAwareMode(mode);
     }
 
+    /**
+     * Tests whether a mode requests a high density framebuffer.
+     *
+     * @param mode display scale mode
+     * @return true if requested
+     */
     public static boolean requestsHighDensityFramebuffer(float mode) {
         return isNativePixelsMode(mode) || isDpiAwareMode(mode);
     }

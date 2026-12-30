@@ -51,6 +51,9 @@ public class JmeFormatter extends Formatter {
     private final Object args[] = new Object[1];
     private final StringBuffer store = new StringBuffer();
 
+    /**
+     * Creates a formatter.
+     */
     public JmeFormatter(){
         lineSeparator = System.getProperty("line.separator");
         format = new MessageFormat("{0,time}");

@@ -4,26 +4,43 @@ import com.jme3.bounding.*;
 import com.jme3.export.*;
 import com.jme3.math.Matrix4f;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
+import com.jme3.camera.Camera;
 import com.jme3.util.TempVars;
 
 import java.io.IOException;
 
+/**
+ * Spherical {@link ProbeArea}.
+ */
 public class SphereProbeArea implements ProbeArea {
 
     private Vector3f center = new Vector3f();
     private float radius = 1;
     private final Matrix4f uniformMatrix = new Matrix4f();
 
+    /**
+     * Creates a sphere probe area.
+     */
     public SphereProbeArea() {
     }
 
+    /**
+     * Creates a sphere probe area.
+     *
+     * @param center center
+     * @param radius radius
+     */
     public SphereProbeArea(Vector3f center, float radius) {
         this.center.set(center);
         this.radius = radius;
         updateMatrix();
     }
 
+    /**
+     * Returns the center.
+     *
+     * @return center
+     */
     public Vector3f getCenter() {
         return center;
     }

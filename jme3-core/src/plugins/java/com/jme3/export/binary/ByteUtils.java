@@ -53,6 +53,13 @@ public class ByteUtils {
     }
 
 
+    /**
+     * Reads bytes until an array is full.
+     *
+     * @param in stream
+     * @param b array to fill
+     * @throws IOException if the stream ends first
+     */
     public static void readFully(InputStream in, byte[] b) throws IOException {
         int bytesRead = 0;
         int read = 0;
@@ -66,10 +73,25 @@ public class ByteUtils {
     }
 
 
+    /**
+     * Skips bytes.
+     *
+     * @param in stream
+     * @param n number of bytes
+     * @throws IOException if the stream ends first
+     */
     public static void skipFully(InputStream in, long n) throws IOException {
         skipFully(in, n, true);
     }
 
+    /**
+     * Skips bytes.
+     *
+     * @param in stream
+     * @param n number of bytes
+     * @param throwOnEOF true to throw if the stream ends first, otherwise return
+     * @throws IOException if reading fails, or the stream ends first and {@code throwOnEOF} is true
+     */
     public static void skipFully(InputStream in, long n, boolean throwOnEOF) throws IOException {
         while (n > 0) {
             long skipped = in.skip(n);
@@ -94,10 +116,25 @@ public class ByteUtils {
         }
     }
 
+    /**
+     * Skips bytes.
+     *
+     * @param in input
+     * @param n number of bytes
+     * @throws IOException if the input ends first
+     */
     public static void skipFully(DataInput in, int n) throws IOException {
         skipFully(in, n, true);
     }
 
+    /**
+     * Skips bytes.
+     *
+     * @param in input
+     * @param n number of bytes
+     * @param throwOnEOF true to throw if the input ends first, otherwise return
+     * @throws IOException if reading fails, or the input ends first and {@code throwOnEOF} is true
+     */
     public static void skipFully(DataInput in, int n, boolean throwOnEOF) throws IOException {
         while (n > 0) {
             long skipped = in.skipBytes(n);
@@ -177,6 +214,12 @@ public class ByteUtils {
         return;
     }
 
+    /**
+     * Converts a short to 2 big-endian bytes.
+     *
+     * @param value value
+     * @return bytes
+     */
     public static byte[] convertToBytes(short value) {
         byte[] byteArray = new byte[2];
 
@@ -205,10 +248,23 @@ public class ByteUtils {
         return number;
     }
 
+    /**
+     * Converts 2 big-endian bytes to a short.
+     *
+     * @param byteArray bytes
+     * @return value
+     */
     public static short convertShortFromBytes(byte[] byteArray) {
         return convertShortFromBytes(byteArray, 0);
     }
 
+    /**
+     * Converts 2 big-endian bytes at an offset to a short.
+     *
+     * @param byteArray bytes
+     * @param offset offset
+     * @return value
+     */
     public static short convertShortFromBytes(byte[] byteArray, int offset) {
         // Convert it to a short
         short number = (short) ((byteArray[offset+1] & 0xFF) + ((byteArray[offset+0] & 0xFF) << 8));
@@ -237,6 +293,12 @@ public class ByteUtils {
         return;
     }
 
+    /**
+     * Converts an int to 4 big-endian bytes.
+     *
+     * @param integer value
+     * @return bytes
+     */
     public static byte[] convertToBytes(int integer) {
         byte[] byteArray = new byte[4];
 
@@ -267,10 +329,23 @@ public class ByteUtils {
         return number;
     }
 
+    /**
+     * Converts 4 big-endian bytes to an int.
+     *
+     * @param byteArray bytes
+     * @return value
+     */
     public static int convertIntFromBytes(byte[] byteArray) {
         return convertIntFromBytes(byteArray, 0);
     }
     
+    /**
+     * Converts 4 big-endian bytes at an offset to an int.
+     *
+     * @param byteArray bytes
+     * @param offset offset
+     * @return value
+     */
     public static int convertIntFromBytes(byte[] byteArray, int offset) {
         // Convert it to an int
         int number = ((byteArray[offset] & 0xFF) << 24)
@@ -301,6 +376,12 @@ public class ByteUtils {
         return;
     }
 
+    /**
+     * Converts a long to 8 big-endian bytes.
+     *
+     * @param n value
+     * @return bytes
+     */
     public static byte[] convertToBytes(long n) {
         byte[] bytes = new byte[8];
 
@@ -343,10 +424,23 @@ public class ByteUtils {
         return number;
     }
 
+    /**
+     * Converts 8 big-endian bytes to a long.
+     *
+     * @param bytes bytes
+     * @return value
+     */
     public static long convertLongFromBytes(byte[] bytes) {
         return convertLongFromBytes(bytes, 0);
     }
 
+    /**
+     * Converts 8 big-endian bytes at an offset to a long.
+     *
+     * @param bytes bytes
+     * @param offset offset
+     * @return value
+     */
     public static long convertLongFromBytes(byte[] bytes, int offset) {
         // Convert it to a long
         return    ((((long) bytes[offset+7]) & 0xFF) 
@@ -381,6 +475,12 @@ public class ByteUtils {
         return;
     }
 
+    /**
+     * Converts a double to 8 big-endian bytes.
+     *
+     * @param n value
+     * @return bytes
+     */
     public static byte[] convertToBytes(double n) {
         long bits = Double.doubleToLongBits(n);
         return convertToBytes(bits);
@@ -406,10 +506,23 @@ public class ByteUtils {
         return number;
     }
 
+    /**
+     * Converts 8 big-endian bytes to a double.
+     *
+     * @param bytes bytes
+     * @return value
+     */
     public static double convertDoubleFromBytes(byte[] bytes) {
         return convertDoubleFromBytes(bytes, 0);
     }
 
+    /**
+     * Converts 8 big-endian bytes at an offset to a double.
+     *
+     * @param bytes bytes
+     * @param offset offset
+     * @return value
+     */
     public static double convertDoubleFromBytes(byte[] bytes, int offset) {
         // Convert it to a double
         long bits = convertLongFromBytes(bytes, offset);
@@ -437,6 +550,12 @@ public class ByteUtils {
         return;
     }
 
+    /**
+     * Converts a float to 4 big-endian bytes.
+     *
+     * @param f value
+     * @return bytes
+     */
     public static byte[] convertToBytes(float f) {
         int temp = Float.floatToIntBits(f);
         return convertToBytes(temp);
@@ -462,9 +581,22 @@ public class ByteUtils {
         return number;
     }
 
+    /**
+     * Converts 4 big-endian bytes to a float.
+     *
+     * @param byteArray bytes
+     * @return value
+     */
     public static float convertFloatFromBytes(byte[] byteArray) {
         return convertFloatFromBytes(byteArray, 0); 
     }
+    /**
+     * Converts 4 big-endian bytes at an offset to a float.
+     *
+     * @param byteArray bytes
+     * @param offset offset
+     * @return value
+     */
     public static float convertFloatFromBytes(byte[] byteArray, int offset) {
         // Convert it to an int
         int number = convertIntFromBytes(byteArray, offset);
@@ -494,6 +626,12 @@ public class ByteUtils {
         return;
     }
 
+    /**
+     * Converts a boolean to a byte, 1 or 0.
+     *
+     * @param b value
+     * @return bytes
+     */
     public static byte[] convertToBytes(boolean b) {
         byte[] rVal = new byte[1];
         rVal[0] = b ? (byte)1 : (byte)0;
@@ -518,9 +656,22 @@ public class ByteUtils {
         return convertBooleanFromBytes(byteArray);
     }
 
+    /**
+     * Converts a byte to a boolean.
+     *
+     * @param byteArray bytes
+     * @return true if the byte is nonzero
+     */
     public static boolean convertBooleanFromBytes(byte[] byteArray) {
         return convertBooleanFromBytes(byteArray, 0); 
     }
+    /**
+     * Converts a byte at an offset to a boolean.
+     *
+     * @param byteArray bytes
+     * @param offset offset
+     * @return true if the byte is nonzero
+     */
     public static boolean convertBooleanFromBytes(byte[] byteArray, int offset) {
         return byteArray[offset] != 0;
     }
@@ -547,6 +698,13 @@ public class ByteUtils {
         return store;
     }
 
+    /**
+     * Pads bytes with leading zeros to a width.
+     *
+     * @param bytes bytes
+     * @param width width
+     * @return padded bytes, or {@code bytes} if already that width
+     */
     public static byte[] rightAlignBytes(byte[] bytes, int width) {
         if (bytes.length != width) {
             byte[] rVal = new byte[width];

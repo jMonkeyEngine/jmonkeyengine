@@ -38,6 +38,7 @@ import java.util.List;
  *  A CloneFunction implementation that deep clones a list by
  *  creating a new list and cloning its values using the cloner.
  *
+ * @param <T> type of the cloned lists
  *  @author    Paul Speed
  */
 public class ListCloneFunction<T extends List> implements CloneFunction<T> {

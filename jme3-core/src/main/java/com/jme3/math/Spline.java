@@ -40,15 +40,24 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
+ * Curve through a sequence of control points, interpolated as a linear, Catmull-Rom, Bezier or
+ * NURBS spline.
  *
  * @author Nehon
  */
 public class Spline implements JmeCloneable, Savable {
 
+    /**
+     * Interpolation used between control points.
+     */
     public enum SplineType {
+        /** Straight lines between control points. */
         Linear,
+        /** Catmull-Rom spline through every control point. */
         CatmullRom,
+        /** Cubic Bezier curves. */
         Bezier,
+        /** Non-uniform rational B-spline. */
         Nurb
     }
 
@@ -63,6 +72,9 @@ public class Spline implements JmeCloneable, Savable {
     private float curveTension = 0.5f;
     private SplineType type = SplineType.CatmullRom;
 
+    /**
+     * Creates a spline.
+     */
     public Spline() {
     }
 
@@ -208,6 +220,9 @@ public class Spline implements JmeCloneable, Savable {
         }
     }
 
+    /**
+     * Removes every control point.
+     */
     public void clearControlPoints() {
         controlPoints.clear();
         totalLength = 0;
@@ -334,6 +349,8 @@ public class Spline implements JmeCloneable, Savable {
     }
 
     /**
+     * Tests whether the spline cycles.
+     *
      * @return true if the spline cycles
      */
     public boolean isCycle() {
@@ -363,6 +380,8 @@ public class Spline implements JmeCloneable, Savable {
     }
 
     /**
+     * Returns the total length of the spline.
+     *
      * @return the total length of the spline
      */
     public float getTotalLength() {

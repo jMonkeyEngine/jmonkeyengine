@@ -31,7 +31,6 @@
  */
 package jme3test.light.pbr;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.environment.EnvironmentCamera;
 import com.jme3.environment.LightProbeFactory;
 import com.jme3.environment.FastLightProbeFactory;
@@ -47,9 +46,7 @@ import com.jme3.material.Material;
 import com.jme3.math.*;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.ToneMapFilter;
-import com.jme3.scene.*;
-import com.jme3.texture.plugins.ktx.KTXLoader;
-import com.jme3.util.MaterialDebugAppState;
+import com.jme3.opengl.GlKTXLoader;
 import com.jme3.util.SkyFactory;
 import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 
@@ -78,7 +75,7 @@ public class TestPBRLighting extends SimpleApplication {
 
     @Override
     public void simpleInitApp() {
-        assetManager.registerLoader(KTXLoader.class, "ktx");
+        assetManager.registerLoader(GlKTXLoader.class, "ktx");
 
         viewPort.setBackgroundColor(ColorRGBA.White);
         modelNode = new Node("modelNode");

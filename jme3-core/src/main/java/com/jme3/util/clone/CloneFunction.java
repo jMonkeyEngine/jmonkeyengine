@@ -43,6 +43,7 @@ package com.jme3.util.clone;
  *  <p>This two step process is important because this is what allows
  *  circular references in the cloned object graph.</p>
  *
+ * @param <T> type of the cloned objects
  *  @author    Paul Speed
  */
 public interface CloneFunction<T> {

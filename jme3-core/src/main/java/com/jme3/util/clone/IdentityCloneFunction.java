@@ -39,6 +39,7 @@ package com.jme3.util.clone;
  *  forcing some object types (like Meshes) to be shared between
  *  the original and cloned object graph.
  *
+ * @param <T> type of the shared objects
  *  @author    Paul Speed
  */
 public class IdentityCloneFunction<T> implements CloneFunction<T> {

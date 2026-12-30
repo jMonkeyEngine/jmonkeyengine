@@ -274,8 +274,8 @@ public class JInputJoyInput implements JoyInput {
         private Map<Component, JoystickAxis> axisIndex = new HashMap<>();
         private Map<Component, JoystickButton> buttonIndex = new HashMap<>();
     
-        public JInputJoystick( InputManager inputManager, JoyInput joyInput, Controller controller,
-                               int joyId, String name ) {
+        public JInputJoystick(InputManager inputManager, JoyInput joyInput, Controller controller,
+                              int joyId, String name ) {
             super( inputManager, joyInput, joyId, name );
 
             this.controller = controller;

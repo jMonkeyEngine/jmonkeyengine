@@ -31,74 +31,118 @@
  */
 package com.jme3.input;
 
-import com.jme3.export.InputCapsule;
-import com.jme3.export.JmeExporter;
-import com.jme3.export.JmeImporter;
 import com.jme3.input.controls.*;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
-import com.jme3.scene.Spatial;
-import com.jme3.scene.control.Control;
-import com.jme3.util.clone.Cloner;
-import com.jme3.util.clone.JmeCloneable;
-import java.io.IOException;
+import com.jme3.camera.Camera;
+import com.jme3.scene.controls.Control;
+import com.jme3.scene.Node;
 
 /**
- * A camera that follows a spatial and can turn around it by dragging the mouse
+ * A camera that follows a node and can turn around it by dragging the mouse.
+ * <p>
+ * The camera follows the node it is {@link Node#addControl(Control) added} to as a
+ * controller, and is moved each time the node's scene updates its controllers. A chase camera
+ * follows one node at a time.
  * @author nehon
  */
-public class ChaseCamera implements ActionListener, AnalogListener, Control, JmeCloneable, JoystickConnectionListener {
+public class ChaseCamera implements ActionListener, AnalogListener, Control, JoystickConnectionListener {
 
-    protected Spatial target = null;
+    /** Node the camera follows. */
+    protected Node target = null;
+    /** Minimum vertical rotation, in radians. */
     protected float minVerticalRotation = 0.00f;
+    /** Maximum vertical rotation, in radians. */
     protected float maxVerticalRotation = FastMath.PI / 2;
+    /** Minimum distance to the target. */
     protected float minDistance = 1.0f;
+    /** Maximum distance to the target. */
     protected float maxDistance = 40.0f;
+    /** Current distance to the target. */
     protected float distance = 20;
+    /** Rotation speed. */
     protected float rotationSpeed = 1.0f;
+    /** Current horizontal rotation, in radians. */
     protected float rotation = 0;
+    /** Inertia of trailing rotation. */
     protected float trailingRotationInertia = 0.05f;
+    /** Zoom sensitivity, when smooth motion is enabled. */
     protected float zoomSensitivity = 2f;
+    /** Rotation sensitivity, when smooth motion is enabled. */
     protected float rotationSensitivity = 5f;
+    /** Chasing sensitivity, when smooth motion is enabled. */
     protected float chasingSensitivity = 5f;
+    /** Trailing sensitivity, when smooth motion is enabled. */
     protected float trailingSensitivity = 0.5f;
+    /** Current vertical rotation, in radians. */
     protected float vRotation = FastMath.PI / 6;
+    /** True to smooth the camera motion. */
     protected boolean smoothMotion = false;
+    /** True to trail behind the target when it moves. */
     protected boolean trailingEnabled = true;
+    /** Interpolation progress of the horizontal rotation. */
     protected float rotationLerpFactor = 0;
+    /** Interpolation progress of trailing. */
     protected float trailingLerpFactor = 0;
+    /** True while rotating horizontally. */
     protected boolean rotating = false;
+    /** True while rotating vertically. */
     protected boolean vRotating = false;
+    /** Horizontal rotation being interpolated to. */
     protected float targetRotation = rotation;
+    /** Input manager the camera's mappings are registered with. */
     protected InputManager inputManager;
+    /** Up vector of the camera when it was created. */
     protected Vector3f initialUpVec;
+    /** Vertical rotation being interpolated to. */
     protected float targetVRotation = vRotation;
+    /** Interpolation progress of the vertical rotation. */
     protected float vRotationLerpFactor = 0;
+    /** Distance being interpolated to. */
     protected float targetDistance = distance;
+    /** Interpolation progress of the distance. */
     protected float distanceLerpFactor = 0;
+    /** True while zooming. */
     protected boolean zooming = false;
+    /** True while trailing. */
     protected boolean trailing = false;
+    /** True while chasing. */
     protected boolean chasing = false;
+    /** True to allow rotating below the horizon only when fully zoomed in. */
     protected boolean veryCloseRotation = true;
+    /** True while the camera may rotate. */
     protected boolean canRotate;
+    /** Distance the camera may lag behind before it chases. */
     protected float offsetDistance = 0.002f;
+    /** Target location in the previous update. */
     protected Vector3f prevPos;
+    /** True if the target moved since the previous update. */
     protected boolean targetMoves = false;
+    /** True if the camera is enabled. */
     protected boolean enabled = true;
+    /** Camera being moved. */
     protected Camera cam = null;
+    /** Direction from the camera to the target. */
     protected final Vector3f targetDir = new Vector3f();
+    /** Rotation before trailing started. */
     protected float previousTargetRotation;
+    /** Position computed for the camera. */
     protected final Vector3f pos = new Vector3f();
+    /** Location the camera looks at. */
     protected Vector3f targetLocation = new Vector3f(0, 0, 0);
+    /** True to rotate only while a rotate button is held. */
     protected boolean dragToRotate = true;
+    /** Offset from the target's location to look at. */
     protected Vector3f lookAtOffset = new Vector3f(0, 0, 0);
+    /** True to rotate while the left button is held. */
     protected boolean leftClickRotate = true;
+    /** True to rotate while the right button is held. */
     protected boolean rightClickRotate = true;
+    /** Temporary vector. */
     protected Vector3f temp = new Vector3f(0, 0, 0);
+    /** True to invert vertical rotation. */
     protected boolean invertYaxis = false;
+    /** True to invert horizontal rotation. */
     protected boolean invertXaxis = false;
 
     /**
@@ -144,23 +188,25 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     private static final String CHASECAM_JOYZOOMIN = "ChaseCamJoyZoomIn";
     private static final String CHASECAM_JOYZOOMOUT = "ChaseCamJoyZoomOut";
 
+    /** True while zooming in. */
     protected boolean zoomin;
+    /** True to hide the cursor while rotating. */
     protected boolean hideCursorOnRotate = true;
 
     /**
      * Constructs the chase camera
      * @param cam the application camera
-     * @param target the spatial to follow
+     * @param target the node to follow
      */
-    public ChaseCamera(Camera cam, final Spatial target) {
+    public ChaseCamera(Camera cam, final Node target) {
         this(cam);
         target.addControl(this);
     }
 
     /**
      * Constructs the chase camera
-     * if you use this constructor you have to attach the cam later to a spatial
-     * doing spatial.addControl(chaseCamera);
+     * if you use this constructor you have to attach the cam later to a node
+     * doing node.addController(chaseCamera);
      * @param cam the application camera
      */
     public ChaseCamera(Camera cam) {
@@ -170,8 +216,8 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
 
     /**
      * Constructs the chase camera, and registers inputs
-     * if you use this constructor you have to attach the cam later to a spatial
-     * doing spatial.addControl(chaseCamera);
+     * if you use this constructor you have to attach the cam later to a node
+     * doing node.addController(chaseCamera);
      * @param cam the application camera
      * @param inputManager the inputManager of the application to register inputs
      */
@@ -183,10 +229,10 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     /**
      * Constructs the chase camera, and registers inputs
      * @param cam the application camera
-     * @param target the spatial to follow
+     * @param target the node to follow
      * @param inputManager the inputManager of the application to register inputs
      */
-    public ChaseCamera(Camera cam, final Spatial target, InputManager inputManager) {
+    public ChaseCamera(Camera cam, final Node target, InputManager inputManager) {
         this(cam, target);
         registerWithInput(inputManager);
     }
@@ -428,6 +474,9 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
         inputManager.addListener(this, CameraInput.CHASECAM_ZOOMOUT);
     }
 
+    /**
+     * Computes the camera position from the target, distance and rotations.
+     */
     protected void computePosition() {
 
         float hDistance = (distance) * FastMath.sin((FastMath.PI / 2) - vRotation);
@@ -436,10 +485,21 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     //rotate the camera around the target on the horizontal plane
+    /**
+     * Rotates the camera horizontally, if rotation is allowed.
+     *
+     * @param value rotation amount
+     */
     protected void rotateCamera(float value) {
         rotateCamera(value, false);
     }
 
+    /**
+     * Rotates the camera horizontally.
+     *
+     * @param value rotation amount
+     * @param forceRotate true to rotate even if rotation is not allowed
+     */
     protected void rotateCamera(float value, boolean forceRotate) {
         if ((!forceRotate && !canRotate) || !enabled) {
             return;
@@ -451,6 +511,11 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     //move the camera toward or away the target
+    /**
+     * Zooms the camera.
+     *
+     * @param value zoom amount
+     */
     protected void zoomCamera(float value) {
         if (!enabled) {
             return;
@@ -472,10 +537,21 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     //rotate the camera around the target on the vertical plane
+    /**
+     * Rotates the camera vertically, if rotation is allowed.
+     *
+     * @param value rotation amount
+     */
     protected void vRotateCamera(float value) {
         vRotateCamera(value, false);
     }
 
+    /**
+     * Rotates the camera vertically.
+     *
+     * @param value rotation amount
+     * @param forceRotate true to rotate even if rotation is not allowed
+     */
     protected void vRotateCamera(float value, boolean forceRotate) {
         if ((!forceRotate && !canRotate) || !enabled) {
             return;
@@ -708,95 +784,44 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
-     * clone this camera for a spatial
+     * Starts following {@code node}, placing the camera at its current distance and rotation
+     * from it. Called when this camera is added to {@code node}; should only be used internally.
      *
-     * @param spatial ignored
-     * @return never
+     * @param node the node to follow
      */
-    @Deprecated
     @Override
-    public Control cloneForSpatial(Spatial spatial) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public Object jmeClone() {
-        ChaseCamera cc = new ChaseCamera(cam, inputManager);
-        cc.target = target;
-        cc.setMaxDistance(getMaxDistance());
-        cc.setMinDistance(getMinDistance());
-        return cc;
-    }
-
-    @Override
-    public void cloneFields(Cloner cloner, Object original) {
-        this.target = cloner.clone(target);
+    public void onAttached(Node node) {
+        target = node;
         computePosition();
         prevPos = new Vector3f(target.getWorldTranslation());
         cam.setLocation(pos);
     }
 
     /**
-     * Sets the spatial for the camera control, should only be used internally
+     * Stops following {@code node}. Called when this camera is removed from {@code node},
+     * including when the node is destroyed; should only be used internally.
      *
-     * @param spatial the desired camera target, or null for none
+     * @param node the node no longer followed
      */
     @Override
-    public void setSpatial(Spatial spatial) {
-        target = spatial;
-        if (spatial == null) {
-            return;
-        }
-        computePosition();
-        prevPos = new Vector3f(target.getWorldTranslation());
-        cam.setLocation(pos);
+    public void onDetached(Node node) {
+        target = null;
     }
 
     /**
      * update the camera control, should only be used internally
      *
+     * @param node the node followed
      * @param tpf time per frame (in seconds)
      */
     @Override
-    public void update(float tpf) {
+    public void update(Node node, float tpf) {
         updateCamera(tpf);
     }
 
     /**
-     * renders the camera control, should only be used internally
+     * Returns the maximum vertical rotation.
      *
-     * @param rm ignored
-     * @param vp ignored
-     */
-    @Override
-    public void render(RenderManager rm, ViewPort vp) {
-        //nothing to render
-    }
-
-    /**
-     * Write the camera
-     * @param ex the exporter
-     * @throws IOException from the exporter
-     */
-    @Override
-    public void write(JmeExporter ex) throws IOException {
-        throw new UnsupportedOperationException("remove ChaseCamera before saving");
-    }
-
-    /**
-     * Read the camera
-     *
-     * @param im the importer (not null)
-     * @throws IOException from the importer
-     */
-    @Override
-    public void read(JmeImporter im) throws IOException {
-        InputCapsule ic = im.getCapsule(this);
-        maxDistance = ic.readFloat("maxDistance", 40);
-        minDistance = ic.readFloat("minDistance", 1);
-    }
-
-    /**
      * @return The maximal vertical rotation angle in radian of the camera around the target
      */
     public float getMaxVerticalRotation() {
@@ -813,6 +838,7 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
+     * Returns the minimum vertical rotation.
      *
      * @return The minimal vertical rotation angle in radian of the camera around the target
      */
@@ -830,6 +856,8 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
+     * Tests whether smooth motion is enabled.
+     *
      * @return True is smooth motion is enabled for this chase camera
      */
     public boolean isSmoothMotion() {
@@ -1010,6 +1038,8 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
+     * Tests whether drag to rotate is enabled.
+     *
      * @return If drag to rotate feature is enabled.
      *
      * @see #setDragToRotate(boolean)
@@ -1019,6 +1049,8 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
+     * Sets whether the mouse must be dragged to rotate the camera.
+     *
      * @param dragToRotate When true, the user must hold the mouse button
      * and drag over the screen to rotate the camera, and the cursor is
      * visible until dragged. Otherwise, the cursor is invisible at all times
@@ -1032,8 +1064,10 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
+     * Sets whether rotating below the horizon is only allowed when fully zoomed in.
+     *
      * @param rotateOnlyWhenClose When this flag is set to false the chase
-     * camera will always rotate around its spatial independently of their
+     * camera will always rotate around its node independently of their
      * distance to one another. If set to true, the chase camera will only
      * be allowed to rotated below the "horizon" when the distance is smaller
      * than minDistance + 1.0f (when fully zoomed-in).
@@ -1043,7 +1077,9 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
     }
 
     /**
-     * @return True if rotation below the vertical plane of the spatial tied
+     * Tests whether rotating below the horizon is only allowed when fully zoomed in.
+     *
+     * @return True if rotation below the vertical plane of the node tied
      * to the camera is allowed only when zoomed in at minDistance + 1.0f.
      * False if vertical rotation is always allowed.
      */
@@ -1109,10 +1145,20 @@ public class ChaseCamera implements ActionListener, AnalogListener, Control, Jme
         return initialUpVec;
     }
 
+    /**
+     * Returns the hide cursor on rotate flag.
+     *
+     * @return hide cursor on rotate flag
+     */
     public boolean isHideCursorOnRotate() {
         return hideCursorOnRotate;
     }
 
+    /**
+     * Sets the hide cursor on rotate.
+     *
+     * @param hideCursorOnRotate hide cursor on rotate
+     */
     public void setHideCursorOnRotate(boolean hideCursorOnRotate) {
         this.hideCursorOnRotate = hideCursorOnRotate;
     }

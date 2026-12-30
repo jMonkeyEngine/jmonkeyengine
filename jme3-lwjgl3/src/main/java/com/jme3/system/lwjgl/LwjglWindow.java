@@ -31,7 +31,6 @@
  */
 package com.jme3.system.lwjgl;
 
-import com.jme3.app.Application;
 import com.jme3.asset.AssetManager;
 import com.jme3.input.JoyInput;
 import com.jme3.input.KeyInput;
@@ -54,7 +53,7 @@ import com.jme3.system.Displays;
 import com.jme3.system.DisplayScaleUtils;
 import com.jme3.system.JmeContext;
 import com.jme3.system.JmeSystem;
-import com.jme3.system.NanoTimer;
+import com.jme3.app.NanoTimer;
 import com.jme3.system.NativeLibraries.LibraryInfo;
 import com.jme3.system.NativeLibraryLoader;
 import com.jme3.system.Platform;
@@ -62,10 +61,10 @@ import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.FrameBuffer.FrameBufferTarget;
 import com.jme3.texture.Image;
 import com.jme3.texture.Image.Format;
-import com.jme3.texture.Texture;
+import com.jme3.image.Texture;
 import com.jme3.texture.Texture2D;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.ui.Picture;
+import com.jme3.image.raster.ColorSpace;
+import com.jme3.scene.Picture;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.SafeArrayList;
 

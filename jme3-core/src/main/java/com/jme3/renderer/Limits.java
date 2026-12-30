@@ -32,13 +32,13 @@
 package com.jme3.renderer;
 
 /**
- * Allows querying the limits of certain features in
- * {@link Renderer}.
+ * Allows querying the limits of certain features in the device.
  *
  * <p>For example, maximum texture sizes or number of samples.
  *
  * @author Kirill Vainer
  */
+@Deprecated
 public enum Limits {
     /**
      * Maximum number of vertex texture units, or number of textures that can be

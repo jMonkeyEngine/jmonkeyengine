@@ -54,6 +54,10 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.ANNOTATION_TYPE)
 public @interface SubtypeOf {
-    /** @return supertype qualifiers of the annotated qualifier **/
+    /**
+     * Supertype qualifiers of the annotated qualifier.
+     *
+     * @return supertype qualifiers of the annotated qualifier *
+     */
     Class<? extends Annotation>[] value();
 }

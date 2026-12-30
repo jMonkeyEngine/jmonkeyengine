@@ -31,11 +31,9 @@
  */
 package jme3test.renderer;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 
 /**
  * Simple application to test a viewport/camera with a different aspect ratio

@@ -38,10 +38,10 @@ import java.util.*;
 import com.jme3.asset.*;
 import com.jme3.font.*;
 import com.jme3.light.*;
-import com.jme3.material.*;
 import com.jme3.math.*;
+import com.jme3.mesh.shape.Box;
 import com.jme3.scene.*;
-import com.jme3.scene.control.*;
+import com.jme3.scene.controls.*;
 import com.jme3.scene.shape.*;
 
 

@@ -32,8 +32,9 @@
 
 package com.jme3.vectoreffect;
 
-import com.jme3.app.Application;
-import com.jme3.app.state.BaseAppState;
+import com.jme3.app.AbstractAppState;
+import com.jme3.app.AppRunner;
+
 import java.util.ArrayList;
 import java.util.Iterator;
 
@@ -41,48 +42,38 @@ import java.util.Iterator;
  *
  * @author yaRnMcDonuts
  */
-public class VectorEffectManagerState extends BaseAppState {
+public class VectorEffectManagerState extends AbstractAppState {
     
     private final ArrayList<VectorEffect> activeVectorEffects = new ArrayList<>();
 
     @Override
-    protected void initialize(Application aplctn) {
-    
+    protected void stateInit(AppRunner runner) { }
+
+    @Override
+    protected void stateUpdate(AppRunner runner) {
+        for (Iterator<VectorEffect> it = activeVectorEffects.iterator(); it.hasNext(); ) {
+            VectorEffect vectorEffect = it.next();
+            if (vectorEffect.isFinished()) {
+                it.remove();
+            } else {
+                vectorEffect.update(runner.tpf());
+            }
+        }
     }
 
     @Override
-    protected void cleanup(Application aplctn) {
-    
-    }
+    protected void stateDestroy(AppRunner runner) { }
 
     @Override
-    protected void onEnable() {
-    
-    }
+    protected void stateEnabled() { }
 
     @Override
-    protected void onDisable() {
-    
-    }
+    protected void stateDisabled() { }
     
     public void playVectorEffect(VectorEffect vectorEffect){
         if(!activeVectorEffects.contains(vectorEffect)){
             activeVectorEffects.add(vectorEffect);
         }     
-    }
-    
-    @Override
-    public void update(float tpf) {
-        super.update(tpf);
-        for (Iterator<VectorEffect> it = activeVectorEffects.iterator(); it.hasNext(); ) {
-            VectorEffect vectorEffect = it.next();
-
-            if (vectorEffect.isFinished()) {
-                it.remove(); 
-            } else {
-                vectorEffect.update(tpf);
-            }
-        }
     }
 
     public void cancelEffects(VectorGroup vectorObject) {

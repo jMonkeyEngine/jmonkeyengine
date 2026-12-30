@@ -32,8 +32,7 @@
 
 package jme3test.gui;
 
-import com.jme3.app.SimpleApplication;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 
 public class TestZOrder extends SimpleApplication {
 

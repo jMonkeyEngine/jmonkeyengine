@@ -60,9 +60,9 @@ public final class AreaUtils {
     * @return The area in pixels on the screen of the bounding volume.
     */
     public static float calcScreenArea(BoundingVolume bound, float distance, float screenWidth) {
-        if (bound.getType() == BoundingVolume.Type.Sphere) {
+        if (bound instanceof BoundingSphere) {
             return calcScreenArea((BoundingSphere) bound, distance, screenWidth);
-        } else if (bound.getType() == BoundingVolume.Type.AABB) {
+        } else if (bound instanceof BoundingBox) {
             return calcScreenArea((BoundingBox) bound, distance, screenWidth);
         }
         return 0.0f;

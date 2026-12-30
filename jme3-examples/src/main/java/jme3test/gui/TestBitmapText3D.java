@@ -32,13 +32,10 @@
 
 package jme3test.gui;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
 import com.jme3.font.Rectangle;
-import com.jme3.renderer.queue.RenderQueue.Bucket;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 
 public class TestBitmapText3D extends SimpleApplication {
 

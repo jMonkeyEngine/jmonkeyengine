@@ -33,9 +33,17 @@ package com.jme3.anim.util;
 
 import com.jme3.anim.tween.action.Action;
 
+/**
+ * Object belonging to a parent action.
+ */
 public interface Weighted {
 
     // public void setWeight(float weight);
 
+    /**
+     * Sets the parent action.
+     *
+     * @param action parent action
+     */
     public void setParentAction(Action action);
 }

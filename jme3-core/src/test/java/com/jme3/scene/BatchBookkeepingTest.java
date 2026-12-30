@@ -34,7 +34,7 @@ package com.jme3.scene;
 import com.jme3.asset.DesktopAssetManager;
 import com.jme3.material.Material;
 import com.jme3.material.MaterialDef;
-import com.jme3.scene.shape.Quad;
+import com.jme3.mesh.shape.Quad;
 import com.jme3.shader.VarType;
 import org.junit.jupiter.api.Test;
 

@@ -2,8 +2,6 @@ package com.jme3.audio.android;
 
 import com.jme3.asset.AssetKey;
 import com.jme3.audio.AudioData;
-import com.jme3.audio.AudioRenderer;
-import com.jme3.util.NativeObject;
 
 public class AndroidAudioData extends AudioData {
 
@@ -12,10 +10,6 @@ public class AndroidAudioData extends AudioData {
 
     public AndroidAudioData(){
         super();
-    }
-    
-    protected AndroidAudioData(int id){
-        super(id);
     }
     
     public AssetKey<?> getAssetKey() {
@@ -36,17 +30,6 @@ public class AndroidAudioData extends AudioData {
         return 0; // TODO: ???
     }
 
-    @Override
-    public void resetObject() {
-        this.id = -1;
-        setUpdateNeeded();  
-    }
-
-    @Override
-    public void deleteObject(Object rendererObject) {
-        ((AudioRenderer)rendererObject).deleteAudioData(this);
-    }
-
     public float getCurrentVolume() {
         return currentVolume;
     }
@@ -55,13 +38,4 @@ public class AndroidAudioData extends AudioData {
         this.currentVolume = currentVolume;
     }
 
-    @Override
-    public NativeObject createDestructableClone() {
-        return new AndroidAudioData(id);
-    }
-
-    @Override
-    public long getUniqueId() {
-        return ((long)OBJTYPE_AUDIOBUFFER << 32) | ((long)id);
-    }
 }

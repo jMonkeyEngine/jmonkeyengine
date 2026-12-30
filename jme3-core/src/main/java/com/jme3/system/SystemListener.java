@@ -42,19 +42,7 @@ public interface SystemListener {
      * is called in the GL/Rendering thread so any GL-dependent resources
      * can be initialized.
      */
-    public void initialize();
-
-    /**
-     * Called to notify the application that the resolution has changed.
-     * @param width the new logical width of the display (&ge;0)
-     * @param height the new logical height of the display (&ge;0)
-     *
-     * @deprecated Implement {@link #reshape(int, int, int, int)} instead.
-     * This one is kept only for backward compatibility.
-     */
-    @Deprecated
-    public default void reshape(int width, int height) {
-    }
+    void initialize();
 
     /**
      * Called to notify the application that logical application size and
@@ -65,30 +53,14 @@ public interface SystemListener {
      * @param framebufferWidth the physical framebuffer width in pixels
      * @param framebufferHeight the physical framebuffer height in pixels
      */
-    public default void reshape(int logicalWidth, int logicalHeight, int framebufferWidth, int framebufferHeight) {
-    }
-
-    /**
-     * Called to notify the application that the scale has changed.
-     *
-     * @deprecated Display scale changes are reported through
-     * {@link #reshape(int, int, int, int)}. Built-in contexts no longer call
-     * this method.
-     *
-     * @param x the new horizontal scale of the display 
-     * @param y the new vertical scale of the display
-     */
-    @Deprecated
-    public default void rescale(float x, float y){
-
-    }
+    void reshape(int logicalWidth, int logicalHeight, int framebufferWidth, int framebufferHeight);
 
 
     /**
      * Callback to update the application state, and render the scene
      * to the back buffer.
      */
-    public void update();
+    void update();
 
     /**
      * Called when the user requests to close the application. This
@@ -97,21 +69,21 @@ public interface SystemListener {
      * the task manager, or presses ESC. 
      * @param esc If true, the user pressed ESC to close the application.
      */
-    public void requestClose(boolean esc);
+    void requestClose(boolean esc);
 
     /**
      * Called when the application gained focus. The display
      * implementation is not allowed to call this method before
      * initialize() has been called or after destroy() has been called.
      */
-    public void gainFocus();
+    void gainFocus();
 
     /**
      * Called when the application lost focus. The display
      * implementation is not allowed to call this method before
      * initialize() has been called or after destroy() has been called.
      */
-    public void loseFocus();
+    void loseFocus();
 
     /**
      * Called when an error has occurred. This is typically
@@ -119,7 +91,7 @@ public interface SystemListener {
      * @param errorMsg The error message, if any, or null.
      * @param t Throwable object, or null.
      */
-    public void handleError(String errorMsg, Throwable t);
+    void handleError(String errorMsg, Throwable t);
 
     /**
      * Callback to indicate that the context has been destroyed (either
@@ -127,5 +99,5 @@ public interface SystemListener {
      * cleanup of native resources should happen here. This method is called
      * in the GL/Rendering thread.
      */
-    public void destroy();
+    void destroy();
 }

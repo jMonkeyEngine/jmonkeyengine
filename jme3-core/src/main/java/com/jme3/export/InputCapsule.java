@@ -31,7 +31,7 @@
  */
 package com.jme3.export;
 
-import com.jme3.util.IntMap;
+import com.jme3.util.collections.IntMap;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -42,118 +42,452 @@ import java.util.BitSet;
 import java.util.Map;
 
 /**
+ * Reads the named fields of one {@link Savable} during import.
+ *
+ * <p>A savable gets its capsule from {@link JmeImporter#getCapsule(Savable)} in {@link
+ * Savable#read(JmeImporter)}, then reads each field by the name it was written with. A field that
+ * is absent, such as one written by an older version or omitted because it equalled its default,
+ * reads as the supplied default value.
+ *
  * @author Joshua Slack
  */
 public interface InputCapsule {
 
-    public int getSavableVersion(Class<? extends Savable> clazz);
+    /**
+     * Returns the version of a class in the savable's hierarchy that the data was saved with.
+     *
+     * @param clazz class in the savable's hierarchy
+     * @return saved version, or 0 if unversioned
+     */
+    int getSavableVersion(Class<? extends Savable> clazz);
     
     // byte primitive
 
-    public byte readByte(String name, byte defVal) throws IOException;
-    public byte[] readByteArray(String name, byte[] defVal) throws IOException;
-    public byte[][] readByteArray2D(String name, byte[][] defVal) throws IOException;
+    /**
+     * Reads a byte.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    byte readByte(String name, byte defVal) throws IOException;
+    /**
+     * Reads an array of bytes.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    byte[] readByteArray(String name, byte[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of bytes.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    byte[][] readByteArray2D(String name, byte[][] defVal) throws IOException;
 
     // int primitive
 
-    public int readInt(String name, int defVal) throws IOException;
-    public int[] readIntArray(String name, int[] defVal) throws IOException;
-    public int[][] readIntArray2D(String name, int[][] defVal) throws IOException;
+    /**
+     * Reads an int.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    int readInt(String name, int defVal) throws IOException;
+    /**
+     * Reads an array of ints.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    int[] readIntArray(String name, int[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of ints.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    int[][] readIntArray2D(String name, int[][] defVal) throws IOException;
 
 
     // float primitive
 
-    public float readFloat(String name, float defVal) throws IOException;
-    public float[] readFloatArray(String name, float[] defVal) throws IOException;
-    public float[][] readFloatArray2D(String name, float[][] defVal) throws IOException;
+    /**
+     * Reads a float.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    float readFloat(String name, float defVal) throws IOException;
+    /**
+     * Reads an array of floats.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    float[] readFloatArray(String name, float[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of floats.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    float[][] readFloatArray2D(String name, float[][] defVal) throws IOException;
 
 
     // double primitive
 
-    public double readDouble(String name, double defVal) throws IOException;
-    public double[] readDoubleArray(String name, double[] defVal) throws IOException;
-    public double[][] readDoubleArray2D(String name, double[][] defVal) throws IOException;
+    /**
+     * Reads a double.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    double readDouble(String name, double defVal) throws IOException;
+    /**
+     * Reads an array of doubles.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    double[] readDoubleArray(String name, double[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of doubles.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    double[][] readDoubleArray2D(String name, double[][] defVal) throws IOException;
 
 
     // long primitive
 
-    public long readLong(String name, long defVal) throws IOException;
-    public long[] readLongArray(String name, long[] defVal) throws IOException;
-    public long[][] readLongArray2D(String name, long[][] defVal) throws IOException;
+    /**
+     * Reads a long.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    long readLong(String name, long defVal) throws IOException;
+    /**
+     * Reads an array of longs.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    long[] readLongArray(String name, long[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of longs.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    long[][] readLongArray2D(String name, long[][] defVal) throws IOException;
 
 
     // short primitive
 
-    public short readShort(String name, short defVal) throws IOException;
-    public short[] readShortArray(String name, short[] defVal) throws IOException;
-    public short[][] readShortArray2D(String name, short[][] defVal) throws IOException;
+    /**
+     * Reads a short.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    short readShort(String name, short defVal) throws IOException;
+    /**
+     * Reads an array of shorts.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    short[] readShortArray(String name, short[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of shorts.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    short[][] readShortArray2D(String name, short[][] defVal) throws IOException;
 
 
     // boolean primitive
 
-    public boolean readBoolean(String name, boolean defVal) throws IOException;
-    public boolean[] readBooleanArray(String name, boolean[] defVal) throws IOException;
-    public boolean[][] readBooleanArray2D(String name, boolean[][] defVal) throws IOException;
+    /**
+     * Reads a boolean.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    boolean readBoolean(String name, boolean defVal) throws IOException;
+    /**
+     * Reads an array of booleans.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    boolean[] readBooleanArray(String name, boolean[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of booleans.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    boolean[][] readBooleanArray2D(String name, boolean[][] defVal) throws IOException;
 
 
     // String
 
-    public String readString(String name, String defVal) throws IOException;
-    public String[] readStringArray(String name, String[] defVal) throws IOException;
-    public String[][] readStringArray2D(String name, String[][] defVal) throws IOException;
+    /**
+     * Reads a string.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    String readString(String name, String defVal) throws IOException;
+    /**
+     * Reads an array of strings.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    String[] readStringArray(String name, String[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of strings.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    String[][] readStringArray2D(String name, String[][] defVal) throws IOException;
 
 
     // BitSet
 
-    public BitSet readBitSet(String name, BitSet defVal) throws IOException;
+    /**
+     * Reads a bit set.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    BitSet readBitSet(String name, BitSet defVal) throws IOException;
 
 
-    // BinarySavable
+    // Savable
 
-    public Savable readSavable(String name, Savable defVal) throws IOException;
-    public Savable[] readSavableArray(String name, Savable[] defVal) throws IOException;
-    public Savable[][] readSavableArray2D(String name, Savable[][] defVal) throws IOException;
+    /**
+     * Reads a savable.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    Savable readSavable(String name, Savable defVal) throws IOException;
+    /**
+     * Reads an array of savables.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    Savable[] readSavableArray(String name, Savable[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of savables.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    Savable[][] readSavableArray2D(String name, Savable[][] defVal) throws IOException;
 
 
-    // ArrayLists
+    // Lists
 
-    public ArrayList readSavableArrayList(String name, ArrayList defVal) throws IOException;
-    public ArrayList[] readSavableArrayListArray(String name, ArrayList[] defVal) throws IOException;
-    public ArrayList[][] readSavableArrayListArray2D(String name, ArrayList[][] defVal) throws IOException;
+    /**
+     * Reads a list of savables.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    ArrayList readSavableArrayList(String name, ArrayList defVal) throws IOException;
+    /**
+     * Reads an array of savable lists.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    ArrayList[] readSavableArrayListArray(String name, ArrayList[] defVal) throws IOException;
+    /**
+     * Reads a 2D array of savable lists.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    ArrayList[][] readSavableArrayListArray2D(String name, ArrayList[][] defVal) throws IOException;
 
-    public ArrayList<FloatBuffer> readFloatBufferArrayList(String name, ArrayList<FloatBuffer> defVal) throws IOException;
-    public ArrayList<ByteBuffer> readByteBufferArrayList(String name, ArrayList<ByteBuffer> defVal) throws IOException;
+    /**
+     * Reads a list of float buffers.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    ArrayList<FloatBuffer> readFloatBufferArrayList(String name, ArrayList<FloatBuffer> defVal) throws IOException;
+    /**
+     * Reads a list of byte buffers.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    ArrayList<ByteBuffer> readByteBufferArrayList(String name, ArrayList<ByteBuffer> defVal) throws IOException;
 
 
     // Maps
 
-    public Map<? extends Savable, ? extends Savable> readSavableMap(String name, Map<? extends Savable, ? extends Savable> defVal) throws IOException;
-    public Map<String, ? extends Savable> readStringSavableMap(String name, Map<String, ? extends Savable> defVal) throws IOException;
-    public IntMap<? extends Savable> readIntSavableMap(String name, IntMap<? extends Savable> defVal) throws IOException;
+    /**
+     * Reads a map from savables to savables.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    Map<? extends Savable, ? extends Savable> readSavableMap(String name, Map<? extends Savable, ? extends Savable> defVal) throws IOException;
+    /**
+     * Reads a map from strings to savables.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    Map<String, ? extends Savable> readStringSavableMap(String name, Map<String, ? extends Savable> defVal) throws IOException;
+    /**
+     * Reads a map from ints to savables.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    IntMap<? extends Savable> readIntSavableMap(String name, IntMap<? extends Savable> defVal) throws IOException;
+
 
     // NIO BUFFERS
-    // float buffer
 
-    public FloatBuffer readFloatBuffer(String name, FloatBuffer defVal) throws IOException;
-
-
-    // int buffer
-
-    public IntBuffer readIntBuffer(String name, IntBuffer defVal) throws IOException;
-
-
-    // byte buffer
-
-    public ByteBuffer readByteBuffer(String name, ByteBuffer defVal) throws IOException;
-
-
-    // short buffer
-
-    public ShortBuffer readShortBuffer(String name, ShortBuffer defVal) throws IOException;
+    /**
+     * Reads a byte buffer.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    ByteBuffer readByteBuffer(String name, ByteBuffer defVal) throws IOException;
+    /**
+     * Reads a float buffer.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    @Deprecated
+    FloatBuffer readFloatBuffer(String name, FloatBuffer defVal) throws IOException;
+    /**
+     * Reads an int buffer.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    @Deprecated
+    IntBuffer readIntBuffer(String name, IntBuffer defVal) throws IOException;
+    /**
+     * Reads a short buffer.
+     *
+     * @param name field name
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    @Deprecated
+    ShortBuffer readShortBuffer(String name, ShortBuffer defVal) throws IOException;
 
 
     // enums
 
-    public <T extends Enum<T>> T readEnum(String name, Class<T> enumType, T defVal) throws IOException;
+    /**
+     * Reads an enum constant.
+     *
+     * @param name field name
+     * @param enumType enum class
+     * @param <T> enum type
+     * @param defVal value returned if the field is absent
+     * @return the value read, or {@code defVal}
+     * @throws IOException if reading fails
+     */
+    <T extends Enum<T>> T readEnum(String name, Class<T> enumType, T defVal) throws IOException;
 
 }

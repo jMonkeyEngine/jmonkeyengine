@@ -40,6 +40,8 @@ import com.jme3.input.event.TouchEvent;
  */
 public interface TouchListener extends InputListener {
     /**
+     * Called when a touch event occurs.
+     *
      * @param name the name of the event
      * @param event the touch event
      * @param tpf how much time has passed since the last frame

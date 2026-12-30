@@ -33,9 +33,6 @@ package com.jme3.app.state;
 
 import java.awt.Component;
 
-import com.jme3.app.Application;
-import com.jme3.app.state.AbstractAppState;
-import com.jme3.app.state.AppStateManager;
 import com.jme3.system.AWTFrameProcessor;
 import com.jme3.system.AWTTaskExecutor;
 
@@ -59,7 +56,7 @@ public class AWTComponentAppState extends AbstractAppState {
   }
  
   @Override
-  public void stateAttached(final AppStateManager stateManager) {
+  public void attached(final AppStateManager stateManager) {
     processor = new AWTFrameProcessor();
     processor.setTransferMode(transferMode);
 

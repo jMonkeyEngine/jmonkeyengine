@@ -32,7 +32,8 @@
 
 package com.jme3.vectoreffect;
 
-import com.jme3.app.state.AppStateManager;
+import com.jme3.app.AppRunner;
+
 import java.util.ArrayList;
 
 /**
@@ -84,6 +85,7 @@ public abstract class AbstractVectorEffect implements VectorEffect {
         this.name = name;
     }
 
+    @Override
     public String getName() {
         return name;
     }    
@@ -98,9 +100,9 @@ public abstract class AbstractVectorEffect implements VectorEffect {
     }    
         
     // convenience registration method so users can avoid repeatedly writing this AppState fetching code
-    public void registerTo(AppStateManager stateManager) {
-        if(stateManager != null){
-            VectorEffectManagerState vectorEffectManagerState = stateManager.getState(VectorEffectManagerState.class);
+    public void registerTo(AppRunner runner) {
+        if(runner != null){
+            VectorEffectManagerState vectorEffectManagerState = runner.getApp(VectorEffectManagerState.class);
             if(vectorEffectManagerState != null){
                 vectorEffectManagerState.playVectorEffect(this);
             }

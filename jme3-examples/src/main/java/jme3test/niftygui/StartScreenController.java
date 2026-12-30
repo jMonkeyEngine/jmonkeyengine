@@ -31,7 +31,6 @@
  */
 package jme3test.niftygui;
 
-import com.jme3.app.Application;
 import de.lessvoid.nifty.Nifty;
 import de.lessvoid.nifty.screen.Screen;
 import de.lessvoid.nifty.screen.ScreenController;

@@ -1,0 +1,26 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+
+<head>
+<title></title>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+
+The <code>com.jme3.mesh</code> package contains the {@link com.jme3.mesh.Mesh} interface,
+which stores the vertex, index and instance data for drawing indexed meshes, and the
+types it is built from:
+<ul>
+    <li>{@link com.jme3.mesh.BasicMesh} - General-purpose mesh storing its buffers and draw state in fields</li>
+    <li>{@link com.jme3.mesh.IdxBuffer} - Index data divided into levels of detail, with the
+    {@link com.jme3.mesh.BasicIndexBuffer} and {@link com.jme3.mesh.LodIndexBuffer} implementations</li>
+    <li>{@link com.jme3.mesh.VertexAttr} and {@link com.jme3.mesh.CommonAttributes} - Named vertex attributes</li>
+    <li>{@link com.jme3.mesh.VertexInput} - Vertex input layout of a graphics pipeline</li>
+    <li>{@link com.jme3.mesh.MorphTarget} - Per-vertex deltas blended onto a mesh</li>
+    <li>{@link com.jme3.mesh.MeshBuffers} - Creates the buffers of procedurally generated meshes</li>
+</ul>
+Level of detail selection is in <code>com.jme3.mesh.lod</code>, and procedural shapes are in
+<code>com.jme3.mesh.shape</code>.
+
+</body>
+</html>

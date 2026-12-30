@@ -279,7 +279,7 @@ public class WAVLoader implements AssetLoader {
                     int skippedBytes = in.skipBytes(chunkSize);
                     if (skippedBytes <= 0) {
                         logger.log(Level.WARNING, "Reached end of stream prematurely while skipping unknown chunk of size {0}. Asset: {1}",
-                                new Object[]{chunkSize, info.getKey().getName()});
+                                new Object[]{chunkSize, info.getKey().getPath()});
                         return null;
                     }
                     inOffset += skippedBytes;

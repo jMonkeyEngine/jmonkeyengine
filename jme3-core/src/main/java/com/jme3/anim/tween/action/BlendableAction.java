@@ -36,10 +36,15 @@ import com.jme3.anim.tween.Tween;
 import com.jme3.anim.util.HasLocalTransform;
 import com.jme3.math.Transform;
 import com.jme3.util.clone.Cloner;
+
 import java.util.Collection;
 
+/**
+ * Action whose transforms can be blended with other actions, with a transition when it starts.
+ */
 public abstract class BlendableAction extends Action {
 
+    /** Action collecting this action's transforms instead, or null. */
     protected BlendableAction collectTransformDelegate;
     private float transitionWeight = 1.0f;
     private double maxTransitionWeight = 1.0;
@@ -47,10 +52,20 @@ public abstract class BlendableAction extends Action {
     private float weight = 1f;
     private TransitionTween transition = new TransitionTween(transitionLength);
 
+    /**
+     * Creates an action.
+     *
+     * @param tweens child tweens
+     */
     public BlendableAction(Tween... tweens) {
         super(tweens);
     }
 
+    /**
+     * Sets the collect transform delegate.
+     *
+     * @param delegate collect transform delegate
+     */
     public void setCollectTransformDelegate(BlendableAction delegate) {
         this.collectTransformDelegate = delegate;
     }
@@ -86,24 +101,63 @@ public abstract class BlendableAction extends Action {
         return t < getLength();
     }
 
+    /**
+     * Returns the weight.
+     *
+     * @return weight
+     */
     public float getWeight() {
         return weight;
     }
 
+    /**
+     * Sets the weight.
+     *
+     * @param weight weight
+     */
     public void setWeight(float weight) {
         this.weight = weight;
     }
 
+    /**
+     * Interpolates at a time.
+     *
+     * @param t time in seconds
+     */
     protected abstract void doInterpolate(double t);
 
+    /**
+     * Returns the objects this action transforms.
+     *
+     * @return targets
+     */
     public abstract Collection<HasLocalTransform> getTargets();
 
+    /**
+     * Blends this action's transform of a target into a transform.
+     *
+     * @param target object transformed
+     * @param t transform to blend into
+     * @param weight blend weight
+     * @param source action collecting the transform
+     */
     public abstract void collectTransform(HasLocalTransform target, Transform t, float weight, BlendableAction source);
 
+    /**
+     * Returns the transition length.
+     *
+     * @return transition length
+     */
     public double getTransitionLength() {
         return transitionLength;
     }
 
+    /**
+     * Sets the transition length.
+     *
+     * @param transitionLength length in seconds, at least 0
+     * @throws IllegalArgumentException if negative
+     */
     public void setTransitionLength(double transitionLength) {
         if (transitionLength < 0.0) {
             throw new IllegalArgumentException("transitionLength must be greater than or equal to 0");
@@ -112,11 +166,18 @@ public abstract class BlendableAction extends Action {
         this.transition.setLength(transitionLength);
     }
 
+    /**
+     * Returns the transition weight.
+     *
+     * @return transition weight
+     */
     protected float getTransitionWeight() {
         return transitionWeight;
     }
 
     /**
+     * Sets the maximum transition weight.
+     *
      * @param maxTransitionWeight The max transition weight. Must be &gt;=0 and &lt;=1 (default=1)
      * @throws IllegalArgumentException If maxTransitionWeight is not between 0 and 1.
      */
@@ -129,6 +190,7 @@ public abstract class BlendableAction extends Action {
     }
 
     /**
+     * Returns the maximum transition weight.
      *
      * @return The max transition weight (default=1)
      */
@@ -169,7 +231,6 @@ public abstract class BlendableAction extends Action {
     }
 
     private class TransitionTween extends AbstractTween {
-
 
         public TransitionTween(double length) {
             super(length);

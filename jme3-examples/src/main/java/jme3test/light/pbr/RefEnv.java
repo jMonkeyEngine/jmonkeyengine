@@ -31,7 +31,6 @@
  */
 package jme3test.light.pbr;
 
-import com.jme3.app.SimpleApplication;
 import com.jme3.environment.EnvironmentCamera;
 import com.jme3.environment.LightProbeFactory;
 import com.jme3.environment.generation.JobProgressAdapter;
@@ -42,8 +41,7 @@ import com.jme3.input.controls.KeyTrigger;
 import com.jme3.light.LightProbe;
 import com.jme3.material.Material;
 import com.jme3.math.*;
-import com.jme3.scene.*;
-import com.jme3.ui.Picture;
+import com.jme3.scene.Picture;
 import com.jme3.util.SkyFactory;
 
 /**

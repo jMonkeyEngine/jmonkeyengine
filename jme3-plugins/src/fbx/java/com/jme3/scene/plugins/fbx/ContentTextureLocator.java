@@ -60,7 +60,7 @@ public class ContentTextureLocator implements AssetLocator {
     @Override
     public AssetInfo locate(AssetManager manager, AssetKey key) {
         if(key instanceof ContentTextureKey) {
-            String name = key.getName();
+            String name = key.getPath();
             byte[] content = ((ContentTextureKey) key).getContent();
             if(content != null) {
                 return new ContentAssetInfo(manager, key, content);

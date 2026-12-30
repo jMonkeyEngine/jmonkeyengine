@@ -1,6 +1,6 @@
 package com.jme3.scene.mesh;
 
-import com.jme3.scene.Mesh.Mode;
+import com.jme3.mesh.Mesh.Mode;
 import java.nio.IntBuffer;
 import org.junit.jupiter.api.Test;
 

@@ -5,6 +5,7 @@ import com.jme3.font.BitmapFont;
 import com.jme3.font.BitmapText;
 import com.jme3.font.Rectangle;
 import com.jme3.input.*;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.controls.*;
 import com.jme3.input.event.*;
 import com.jme3.math.ColorRGBA;

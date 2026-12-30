@@ -32,10 +32,11 @@
 package com.jme3.util;
 
 import com.jme3.bounding.BoundingBox;
+import com.jme3.bounding.BoundingSphere;
 import com.jme3.collision.CollisionResults;
 import com.jme3.collision.bih.BIHNode.BIHStackData;
 import com.jme3.math.*;
-import com.jme3.scene.Spatial;
+
 import java.io.Closeable;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
@@ -146,18 +147,24 @@ public class TempVars implements Closeable {
      * For interfacing with OpenGL in Renderer.
      */
     public final IntBuffer intBuffer1 = BufferUtils.createIntBuffer(1);
+    /** Int buffer of 16 values. */
     public final IntBuffer intBuffer16 = BufferUtils.createIntBuffer(16);
+    /** Float buffer of 16 values. */
     public final FloatBuffer floatBuffer16 = BufferUtils.createFloatBuffer(16);
     /**
      * BoundingVolumes (for shadows etc.)
      */
     public final BoundingBox bbox = new BoundingBox();
+    /** Bounding sphere. */
+    public final BoundingSphere bsphere = new BoundingSphere();
     /**
      * Skinning buffers
      */
     public final float[] skinPositions = new float[512 * 3];
+    /** Skinned normals. */
     public final float[] skinNormals = new float[512 * 3];
     // tangent buffer has 4 components by elements
+    /** Skinned tangents. */
     public final float[] skinTangents = new float[512 * 4];
     /**
      * Fetching triangle from mesh
@@ -171,18 +178,30 @@ public class TempVars implements Closeable {
      * General vectors.
      */
     public final Vector3f vect1 = new Vector3f();
+    /** General vector. */
     public final Vector3f vect2 = new Vector3f();
+    /** General vector. */
     public final Vector3f vect3 = new Vector3f();
+    /** General vector. */
     public final Vector3f vect4 = new Vector3f();
+    /** General vector. */
     public final Vector3f vect5 = new Vector3f();
+    /** General vector. */
     public final Vector3f vect6 = new Vector3f();
+    /** General vector. */
     public final Vector3f vect7 = new Vector3f();
     //seems the maximum number of vector used is 7 in com.jme3.bounding.java
+    /** General vector. */
     public final Vector3f vect8 = new Vector3f();
+    /** General vector. */
     public final Vector3f vect9 = new Vector3f();
+    /** General vector. */
     public final Vector3f vect10 = new Vector3f();
+    /** General 4D vector. */
     public final Vector4f vect4f1 = new Vector4f();
+    /** General 4D vector. */
     public final Vector4f vect4f2 = new Vector4f();
+    /** Vertices of a triangle. */
     public final Vector3f[] tri = {new Vector3f(),
         new Vector3f(),
         new Vector3f()};
@@ -190,22 +209,41 @@ public class TempVars implements Closeable {
      * 2D vector
      */
     public final Vector2f vect2d = new Vector2f();
+    /** 2D vector. */
     public final Vector2f vect2d2 = new Vector2f();
+    /**
+     * Integer vectors.
+     */
+    public final Vector2i vect2i1 = new Vector2i();
+    /** Integer vector. */
+    public final Vector2i vect2i2 = new Vector2i();
+    /** Integer vector. */
+    public final Vector3i vect3i1 = new Vector3i();
+    /** Integer vector. */
+    public final Vector3i vect3i2 = new Vector3i();
+    /** Integer vector. */
+    public final Vector4i vect4i1 = new Vector4i();
+    /** Integer vector. */
+    public final Vector4i vect4i2 = new Vector4i();
     /**
      * General matrices.
      */
     public final Matrix3f tempMat3 = new Matrix3f();
+    /** General matrix. */
     public final Matrix4f tempMat4 = new Matrix4f();
+    /** General matrix. */
     public final Matrix4f tempMat42 = new Matrix4f();
     /**
      * General quaternions.
      */
     public final Quaternion quat1 = new Quaternion();
+    /** General quaternion. */
     public final Quaternion quat2 = new Quaternion();
     /**
      * General transforms
      */
     public final Transform tr1 = new Transform();
+    /** General transform. */
     public final Transform tr2 = new Transform();
     
     /**
@@ -220,20 +258,23 @@ public class TempVars implements Closeable {
      * BoundingBox ray collision
      */
     public final float[] fWdU = new float[3];
+    /** BoundingBox ray collision. */
     public final float[] fAWdU = new float[3];
+    /** BoundingBox ray collision. */
     public final float[] fDdU = new float[3];
+    /** BoundingBox ray collision. */
     public final float[] fADdU = new float[3];
+    /** BoundingBox ray collision. */
     public final float[] fAWxDdU = new float[3];
-    /**
-     * Maximum tree depth .. 32 levels??
-     */
-    public final Spatial[] spatialStack = new Spatial[32];
+    /** Matrix written to buffers. */
     public final float[] matrixWrite = new float[16];
     /**
      * BIHTree
      */
     public final CollisionResults collisionResults = new CollisionResults();
+    /** BIHTree swap space. */
     public final float[] bihSwapTmp = new float[9];
+    /** BIHTree traversal stack. */
     public final ArrayList<BIHStackData> bihStack = new ArrayList<>();
 
     /**
@@ -247,7 +288,6 @@ public class TempVars implements Closeable {
     private void clear() {
         collisionResults.clear();
         bihStack.clear();
-        Arrays.fill(spatialStack, null);
     }
 
     @Override

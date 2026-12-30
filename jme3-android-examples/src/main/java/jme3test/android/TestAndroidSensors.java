@@ -3,7 +3,7 @@ package jme3test.android;
 import com.jme3.app.SimpleApplication;
 import com.jme3.input.Joystick;
 import com.jme3.input.JoystickAxis;
-import com.jme3.input.MouseInput;
+import com.jme3.window.input.MouseInput;
 import com.jme3.input.SensorJoystickAxis;
 import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.AnalogListener;

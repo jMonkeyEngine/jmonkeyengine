@@ -1,14 +1,12 @@
 package com.jme3.anim;
 
-import com.jme3.export.Savable;
-import com.jme3.util.clone.JmeCloneable;
 
 /**
  * Interface to derive animation data from a track.
  *
  * @param <T> the type of data that's being animated, such as Transform
  */
-public interface AnimTrack<T> extends Savable, JmeCloneable {
+public interface AnimTrack<T> {
 
     /**
      * Determine the track value for the specified time.

@@ -53,7 +53,7 @@ public class TestMusicPlayer extends javax.swing.JFrame {
     private AudioNode musicSource;
     private float musicLength = 0;
     private float curTime = 0;
-    final private Listener listener = new Listener();
+    final private AudioListener audioListener = new AudioListener();
 
     static {
         // Load lwjgl and openal natives if lwjgl version 2 is in classpath.
@@ -78,7 +78,7 @@ public class TestMusicPlayer extends javax.swing.JFrame {
         settings.setAudioRenderer("LWJGL");
         ar = JmeSystem.newAudioRenderer(settings);
         ar.initialize();
-        ar.setListener(listener);
+        ar.setListener(audioListener);
         AudioContext.setAudioRenderer(ar);
     }
 
@@ -262,8 +262,8 @@ public class TestMusicPlayer extends javax.swing.JFrame {
     }//GEN-LAST:event_formWindowClosing
 
     private void sldVolumeStateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_sldVolumeStateChanged
-       listener.setVolume(sldVolume.getValue() / 100f);
-       ar.setListener(listener);
+       audioListener.setVolume(sldVolume.getValue() / 100f);
+       ar.setListener(audioListener);
     }//GEN-LAST:event_sldVolumeStateChanged
 
     private void btnStopActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnStopActionPerformed

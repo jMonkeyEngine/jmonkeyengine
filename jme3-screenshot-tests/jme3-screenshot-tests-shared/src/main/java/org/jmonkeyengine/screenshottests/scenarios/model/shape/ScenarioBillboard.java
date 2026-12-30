@@ -33,19 +33,17 @@ package org.jmonkeyengine.screenshottests.scenarios.model.shape;
 
 import static org.jmonkeyengine.screenshottests.testframework.ScreenshotTestBase.screenshotTest;
 
-import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
-import com.jme3.app.state.BaseAppState;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.scene.Node;
-import com.jme3.scene.control.BillboardControl;
-import com.jme3.scene.debug.Arrow;
-import com.jme3.scene.debug.Grid;
-import com.jme3.scene.shape.Quad;
+import com.jme3.scene.controls.BillboardControl;
+import com.jme3.mesh.shape.Arrow;
+import com.jme3.mesh.shape.Grid;
+import com.jme3.mesh.shape.Quad;
 import org.jmonkeyengine.screenshottests.testframework.ScreenshotTest;
 
 public class ScenarioBillboard {

@@ -136,18 +136,26 @@ public class Easing {
      * Out
      */
     public static EaseFunction outQuad = new Invert(inQuad);
+    /** Cubic ease out. */
     public static EaseFunction outCubic = new Invert(inCubic);
+    /** Quartic ease out. */
     public static EaseFunction outQuart = new Invert(inQuart);
+    /** Quintic ease out. */
     public static EaseFunction outQuint = new Invert(inQuint);
 
     /**
      * inOut
      */
     public static EaseFunction inOutQuad = new InOut(inQuad, outQuad);
+    /** Cubic ease in and out. */
     public static EaseFunction inOutCubic = new InOut(inCubic, outCubic);
+    /** Quartic ease in and out. */
     public static EaseFunction inOutQuart = new InOut(inQuart, outQuart);
+    /** Quintic ease in and out. */
     public static EaseFunction inOutQuint = new InOut(inQuint, outQuint);
+    /** Elastic ease in and out. */
     public static EaseFunction inOutElastic = new InOut(inElastic, outElastic);
+    /** Bouncing ease in and out. */
     public static EaseFunction inOutBounce = new InOut(inBounce, outBounce);
 
     /**
@@ -160,6 +168,10 @@ public class Easing {
         }
     };
 
+    /**
+     * Smootherstep: {@code 6t^5 - 15t^4 + 10t^3}, with zero first and second derivatives at both
+     * ends.
+     */
     public static EaseFunction smootherStep = new EaseFunction() {
         @Override
         public float apply(float t) {

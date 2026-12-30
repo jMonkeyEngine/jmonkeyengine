@@ -31,6 +31,9 @@
  */
 package com.jme3.system;
 
+/**
+ * Creates platform dialogs for errors and settings.
+ */
 public interface JmeDialogsFactory {
     /**
      * Set a function to handle app settings. The default implementation shows a

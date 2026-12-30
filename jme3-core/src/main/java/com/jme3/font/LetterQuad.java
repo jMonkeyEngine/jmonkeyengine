@@ -32,6 +32,7 @@
 package com.jme3.font;
 
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.ColorRGBA8;
 
 /**
  * LetterQuad contains the position, color, and UV texture information for a character in text.
@@ -61,7 +62,7 @@ class LetterQuad {
 
     private LetterQuad previous;
     private LetterQuad next;
-    private int colorInt = 0xFFFFFFFF;
+    private final ColorRGBA8 color = new ColorRGBA8();
 
     private final boolean rightToLeft;
     private float alignX;
@@ -109,7 +110,7 @@ class LetterQuad {
         this.c = original.c;
         this.index = previous.index + 1;
         this.style = original.style;
-        this.colorInt = original.colorInt;
+        this.color.set(original.color);
         invalidate();
         previous.insert(this);
     }
@@ -122,7 +123,7 @@ class LetterQuad {
     void reset(char c) {
         this.c = c;
         style = 0;
-        colorInt = 0xFFFFFFFF;
+        color.set(255, 255, 255, 255);
         xAdvance = 0;
         lineY = 0;
         sizeScale = 1;
@@ -296,12 +297,11 @@ class LetterQuad {
     }
 
     void setColor(ColorRGBA color) {
-        this.colorInt = color.asIntRGBA();
+        this.color.set(color);
     }
 
     void setAlpha(float alpha) {
-        int i = (int) (alpha * 255) & 0xFF;
-        colorInt = (colorInt & 0xffffff00) | i;
+        color.setAlpha(alpha);
     }
 
     void setBitmapChar(char c) {
@@ -487,7 +487,14 @@ class LetterQuad {
         return c == ' ' || isTab();
     }
 
-    void storeToArrays(float[] pos, float[] tc, byte[] colors) {
+    /**
+     * @return color of this letter (an internal object subject to re-use)
+     */
+    ColorRGBA8 getColor() {
+        return color;
+    }
+
+    void storeToArrays(float[] pos, float[] tc) {
         float x = x0+alignX;
         float y = y0-alignY;
         float xpw = x+width;
@@ -505,18 +512,6 @@ class LetterQuad {
         tc[2] = u0; tc[3] = v1;
         tc[4] = u1; tc[5] = v1;
         tc[6] = u1; tc[7] = v0;
-
-        storeColors(colors);
-    }
-
-    void storeColors(byte[] colors) {
-        colors[3] = (byte) (colorInt & 0xff);
-        colors[2] = (byte) ((colorInt >> 8) & 0xff);
-        colors[1] = (byte) ((colorInt >> 16) & 0xff);
-        colors[0] = (byte) ((colorInt >> 24) & 0xff);
-        System.arraycopy(colors, 0, colors, 4, 4);
-        System.arraycopy(colors, 0, colors, 8, 4);
-        System.arraycopy(colors, 0, colors, 12, 4);
     }
 
     @Override

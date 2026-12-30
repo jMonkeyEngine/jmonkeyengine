@@ -32,4 +32,5 @@
 /**
  * interface with the underlying operating system
  */
+@Deprecated
 package com.jme3.system;

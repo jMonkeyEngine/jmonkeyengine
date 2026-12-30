@@ -38,6 +38,8 @@ package com.jme3.input.controls;
 public interface Trigger {
 
     /**
+     * Returns a name for the trigger.
+     *
      * @return A user friendly name for the trigger.
      */
     public String getName();

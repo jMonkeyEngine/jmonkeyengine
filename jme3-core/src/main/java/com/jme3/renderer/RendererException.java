@@ -37,6 +37,7 @@ package com.jme3.renderer;
  *
  * @author Kirill Vainer
  */
+@Deprecated
 public class RendererException extends RuntimeException {
 
     /**
@@ -47,6 +48,11 @@ public class RendererException extends RuntimeException {
     public RendererException(String message) {
         super(message);
     }
+    /**
+     * Creates an exception.
+     *
+     * @param e cause
+     */
     public RendererException(Exception e) {
         super(e);
     }

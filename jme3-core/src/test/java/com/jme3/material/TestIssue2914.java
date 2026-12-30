@@ -36,7 +36,7 @@ import com.jme3.material.RenderState.FaceCullMode;
 import com.jme3.renderer.Caps;
 import com.jme3.renderer.RenderManager;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
+import com.jme3.mesh.shape.Box;
 import com.jme3.system.NullRenderer;
 import com.jme3.system.TestUtil;
 

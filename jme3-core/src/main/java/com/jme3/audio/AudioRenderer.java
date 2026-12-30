@@ -39,10 +39,12 @@ package com.jme3.audio;
 public interface AudioRenderer {
 
     /**
-     * @param listener The listener camera, all 3D sounds will be
+     * Sets the listener.
+     *
+     * @param audioListener The listener camera, all 3D sounds will be
      * oriented around the listener.
      */
-    public void setListener(Listener listener);
+    public void setListener(AudioListener audioListener);
 
     /**
      * Sets the environment, used for reverb effects.
@@ -52,16 +54,64 @@ public interface AudioRenderer {
      */
     public void setEnvironment(Environment env);
 
+    /**
+     * Plays a source as an independent instance, which cannot be paused or stopped.
+     *
+     * @param src source
+     */
     public void playSourceInstance(AudioSource src);
+    /**
+     * Plays a source.
+     *
+     * @param src source
+     */
     public void playSource(AudioSource src);
+    /**
+     * Pauses a source.
+     *
+     * @param src source
+     */
     public void pauseSource(AudioSource src);
+    /**
+     * Stops a source.
+     *
+     * @param src source
+     */
     public void stopSource(AudioSource src);
 
+    /**
+     * Applies a changed parameter of a source.
+     *
+     * @param src source
+     * @param param parameter
+     */
     public void updateSourceParam(AudioSource src, AudioParam param);
-    public void updateListenerParam(Listener listener, ListenerParam param);
+    /**
+     * Applies a changed parameter of the listener.
+     *
+     * @param audioListener listener
+     * @param param parameter
+     */
+    public void updateListenerParam(AudioListener audioListener, ListenerParam param);
+    /**
+     * Returns the playback position of a source.
+     *
+     * @param src source
+     * @return position in seconds
+     */
     public float getSourcePlaybackTime(AudioSource src);
 
-    public void deleteFilter(Filter filter);
+    /**
+     * Deletes the native object of a filter.
+     *
+     * @param filter filter
+     */
+    public void deleteFilter(AudioFilter filter);
+    /**
+     * Deletes the native objects of audio data.
+     *
+     * @param ad audio data
+     */
     public void deleteAudioData(AudioData ad);
 
     /**

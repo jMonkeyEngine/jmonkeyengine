@@ -298,7 +298,7 @@
         surface.viewDir = wViewDir;
         surface.geometryNormal = normalize(wNormal);
 
-        //set default values
+        //location default values
         surface.frontFacing = true;
         surface.depth = 0.0;
         surface.tbnMat = mat3(1.0);
@@ -320,7 +320,7 @@
         surface.bakedLightContribution = vec3(0.0);
         surface.directLightContribution = vec3(0.0);
         surface.envLightContribution = vec3(0.0);
-        surface.brightestNonGlobalLightStrength = 0.0;        
+        surface.brightestNonGlobalLightStrength = 0.0;
         
         return surface;
     }
@@ -353,18 +353,18 @@
             newTexCoord = texCoord;
             #if (defined(PARALLAXMAP) || (defined(NORMALMAP_PARALLAX) && defined(NORMALMAP)))
                 if (surface.hasTangents) {
-                    vec3 vViewDir =  surface.viewDir * surface.tbnMat;  
+                    vec3 vViewDir =  surface.viewDir * surface.tbnMat;
                     #ifdef STEEP_PARALLAX
                         #ifdef NORMALMAP_PARALLAX
-                            //parallax map is stored in the alpha channel of the normal map         
+                            //parallax map is stored in the alpha channel of the normal map
                             newTexCoord = steepParallaxOffset(m_NormalMap, vViewDir, texCoord, m_ParallaxHeight);
                         #else
                             //parallax map is a texture
-                            newTexCoord = steepParallaxOffset(m_ParallaxMap, vViewDir, texCoord, m_ParallaxHeight);         
+                            newTexCoord = steepParallaxOffset(m_ParallaxMap, vViewDir, texCoord, m_ParallaxHeight);
                         #endif
                     #else
                         #ifdef NORMALMAP_PARALLAX
-                            //parallax map is stored in the alpha channel of the normal map         
+                            //parallax map is stored in the alpha channel of the normal map
                             newTexCoord = classicParallaxOffset(m_NormalMap, vViewDir, texCoord, m_ParallaxHeight);
                         #else
                         //parallax map is a texture
@@ -527,7 +527,7 @@
                 surface.fZero = mix(vec3(0.04), surface.albedo.rgb, surface.metallic);        
             #endif
 
-            if(surface.hasBasicLightMap == true){ 
+            if(surface.hasBasicLightMap == true){
                 // The basic light map path is diffuse baked lighting, not baked
                 // indirect specular. Keep it out of the specular/F0 terms.
                 surface.bakedLightContribution += surface.diffuseColor.rgb * surface.lightMapColor;

@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.jme3.renderer.Caps;
 import com.jme3.renderer.RendererException;
 import com.jme3.renderer.Statistics;
-import com.jme3.scene.Mesh;
+import com.jme3.mesh.Mesh;
 import com.jme3.scene.VertexBuffer;
 import com.jme3.shader.Shader;
 import com.jme3.util.BufferUtils;

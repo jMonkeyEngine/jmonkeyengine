@@ -45,10 +45,16 @@ import java.util.regex.Pattern;
  *
  * @author Nehon
  */
+@Deprecated
 public class ConditionParser {
 
     private String formattedExpression = "";
 
+    /**
+     * Prints the defines of a sample expression.
+     *
+     * @param argv ignored
+     */
     public static void main(String argv[]) {
         ConditionParser parser = new ConditionParser();
         //List<String> defines = parser.extractDefines("(LightMap && SeparateTexCoord) || !ColorMap");
@@ -103,6 +109,7 @@ public class ConditionParser {
     }
 
     /**
+     * Returns the formatted expression.
      *
      * @return the formatted expression previously updated by extractDefines
      */

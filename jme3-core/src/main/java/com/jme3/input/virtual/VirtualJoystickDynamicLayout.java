@@ -42,6 +42,12 @@ public class VirtualJoystickDynamicLayout extends VirtualJoystickXboxLayout {
     private final boolean useTouchForRightAnalog;
     private long visibilityMask = -1L;
 
+    /**
+     * Creates a dynamic layout.
+     *
+     * @param useTouchForRightAnalog true to drive the right stick by touch instead of a stick
+     *     element
+     */
     public VirtualJoystickDynamicLayout(boolean useTouchForRightAnalog) {
         this.useTouchForRightAnalog = useTouchForRightAnalog;
     }
