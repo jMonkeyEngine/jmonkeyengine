@@ -97,7 +97,7 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
     private int width;
     private int height;
     private Camera sceneCamera;
-    private final Camera multiViewRenderCamera = new Camera(1, 1);
+    private final MultiViewCamera multiViewRenderCamera = new MultiViewCamera();
     private final Camera processingCamera = new Camera(1, 1);
     private float bottom;
     private float left;
@@ -567,8 +567,21 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
      */
     @Override
     public void reshape(ViewPort vp, int w, int h) {
+        boolean resumeSplitView = multiViewRenderCameraInstalled && vp.getCamera() == multiViewRenderCamera;
         restoreSceneCamera();
         Camera cam = vp.getCamera();
+        if (resumeSplitView && resizeWithDefaultFramebuffer && multiViewRenderCamera.resized) {
+            // RenderManager resized the temporary camera to the full logical window size.
+            cam.resize(multiViewRenderCamera.getWidth(), multiViewRenderCamera.getHeight(), true);
+        }
+        FrameBuffer target = vp.getOutputFrameBuffer();
+        if (outputBuffer != null && target != null
+                && (target == renderFrameBuffer || target == renderFrameBufferMS)) {
+            // The intermediate buffer is already cropped. Split the original target only once.
+            w = outputBuffer.getWidth();
+            h = outputBuffer.getHeight();
+        }
+
         cameraWidth = cam.getWidth();
         cameraHeight = cam.getHeight();
         left = cam.getViewPortLeft();
@@ -648,18 +661,44 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
         setupViewPortFrameBuffer();
         // Flags may change before filters receive their processor during init.
         updateLastFilterIndex();
+        if (resumeSplitView && multiView && lastFilterIndex >= 0) {
+            installMultiViewRenderCamera();
+        }
     }
 
     private static int viewSize(int size, float start, float end) {
         return Math.max(1, Math.abs((int) (end * size) - (int) (start * size)));
     }
 
+    /**
+     * Tracks window resizes separately from changes to the filter's physical target.
+     * The new window size can equal the previous sub-view size.
+     */
+    private static final class MultiViewCamera extends Camera {
+        private boolean resized;
+
+        private MultiViewCamera() {
+            super(1, 1);
+        }
+
+        private void configure(Camera source, int width, int height) {
+            copyFrom(source);
+            super.resize(width, height, false);
+            setViewPort(0f, 1f, 0f, 1f);
+            resized = false;
+        }
+
+        @Override
+        public void resize(int width, int height, boolean fixAspect) {
+            super.resize(width, height, fixAspect);
+            resized = true;
+        }
+    }
+
     private void installMultiViewRenderCamera() {
         restoreSceneCamera();
         sceneCamera = viewPort.getCamera();
-        multiViewRenderCamera.copyFrom(sceneCamera);
-        multiViewRenderCamera.resize(logicalViewWidth, logicalViewHeight, false);
-        multiViewRenderCamera.setViewPort(0f, 1f, 0f, 1f);
+        multiViewRenderCamera.configure(sceneCamera, logicalViewWidth, logicalViewHeight);
         viewPort.setCamera(multiViewRenderCamera);
         multiViewRenderCameraInstalled = true;
     }

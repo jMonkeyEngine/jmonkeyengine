@@ -31,11 +31,16 @@
  */
 package com.jme3.environment;
 
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import com.jme3.post.Filter;
+import com.jme3.post.FilterPostProcessor;
 import com.jme3.renderer.Camera;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.Renderer;
@@ -45,6 +50,46 @@ import com.jme3.texture.FrameBuffer;
 import org.junit.jupiter.api.Test;
 
 class EnvironmentProbeControlTest {
+
+    @Test
+    void scaleChangeDuringBakeRestoresTheResizedSplitView() {
+        Renderer renderer = spy(new NullRenderer());
+        RenderManager manager = new RenderManager(renderer);
+        Camera camera = new Camera(320, 240);
+        camera.setViewPort(0.5f, 1f, 0f, 1f);
+        ViewPort view = manager.createMainView("right", camera);
+        FilterPostProcessor processor = new FilterPostProcessor(null);
+        Filter filter = mock(Filter.class);
+        when(filter.isEnabled()).thenReturn(true);
+        processor.addFilter(filter);
+        view.addProcessor(processor);
+        manager.notifyReshape(320, 240, 640, 480);
+        processor.preFrame(0f);
+        manager.applyViewPort(view);
+        FrameBuffer oldBuffer = view.getOutputFrameBuffer();
+        EnvironmentProbeControl probe = new EnvironmentProbeControl() {
+            @Override
+            void rebakeNow(RenderManager manager) {
+                manager.setCamera(new Camera(128, 128), false);
+                manager.notifyReshape(320, 240, 960, 720);
+            }
+        };
+
+        probe.render(manager, view);
+
+        // The intermediate buffer already covers just the right half of the screen.
+        assertNotSame(oldBuffer, view.getOutputFrameBuffer());
+        verify(renderer).setFrameBuffer(view.getOutputFrameBuffer());
+        verify(renderer).setViewPort(0, 0, 480, 720);
+        verify(renderer).setClipRect(0, 0, 480, 720);
+
+        when(filter.isEnabled()).thenReturn(false);
+        processor.postFrame(null);
+        assertSame(camera, view.getCamera());
+        verify(renderer).setViewPort(480, 0, 480, 720);
+        verify(renderer).setClipRect(480, 0, 480, 720);
+        processor.cleanup();
+    }
 
     @Test
     void failedBakeRestoresTheSceneCameraAndPixelBounds() {

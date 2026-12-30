@@ -170,6 +170,69 @@ class FilterPostProcessorTest {
     }
 
     @Test
+    void windowResizeDuringSplitPassUpdatesTheSceneCamera() {
+        RenderManager manager = outputRenderManager();
+        Camera camera = new Camera(320, 240);
+        camera.setViewPort(0.5f, 1f, 0f, 1f);
+        ViewPort view = manager.createMainView("right", camera);
+        final FilterPostProcessor processor = beginFilteredFrame(manager, view);
+
+        // The new window happens to be the size of the old half-view.
+        manager.notifyReshape(160, 240, 480, 720);
+
+        assertEquals(80, view.getCamera().getWidth());
+        assertEquals(240, view.getCamera().getHeight());
+        assertEquals(240, view.getRenderTargetWidth());
+        assertEquals(720, view.getRenderTargetHeight());
+        processor.postFrame(null);
+        assertSame(camera, view.getCamera());
+        assertEquals(160, camera.getWidth());
+        assertEquals(240, camera.getHeight());
+        assertEquals(0.5f, camera.getViewPortLeft());
+        processor.cleanup();
+    }
+
+    @Test
+    void reshapingOnlyTheFilterPreservesTheLogicalWindowSize() {
+        RenderManager manager = outputRenderManager();
+        Camera camera = new Camera(320, 240);
+        camera.setViewPort(0.5f, 1f, 0f, 1f);
+        ViewPort view = manager.createMainView("right", camera);
+        final FilterPostProcessor processor = beginFilteredFrame(manager, view);
+
+        processor.reshape(view, 960, 720);
+
+        assertEquals(160, view.getCamera().getWidth());
+        assertEquals(480, view.getRenderTargetWidth());
+        processor.postFrame(null);
+        assertSame(camera, view.getCamera());
+        assertEquals(320, camera.getWidth());
+        processor.cleanup();
+    }
+
+    @Test
+    void displayResizeDoesNotCropTheOffscreenBufferTwice() {
+        RenderManager manager = outputRenderManager();
+        Camera camera = new Camera(320, 240);
+        camera.setViewPort(0.5f, 1f, 0f, 1f);
+        ViewPort view = manager.createMainView("right", camera);
+        FrameBuffer output = new FrameBuffer(641, 480, 1);
+        view.setOutputFrameBuffer(output);
+        final FilterPostProcessor processor = beginFilteredFrame(manager, view);
+
+        manager.notifyReshape(400, 300, 1200, 900);
+
+        assertEquals(321, view.getRenderTargetWidth());
+        assertEquals(480, view.getRenderTargetHeight());
+        assertEquals(160, view.getCamera().getWidth());
+        processor.postFrame(null);
+        assertSame(output, view.getOutputFrameBuffer());
+        assertSame(camera, view.getCamera());
+        assertEquals(320, camera.getWidth());
+        processor.cleanup();
+    }
+
+    @Test
     void fullViewAtDisplayScaleUsesPhysicalFppTargetAndLogicalCamera() {
         RecordingRenderer renderer = new RecordingRenderer();
         RenderManager renderManager = new RenderManager(renderer);
@@ -317,6 +380,15 @@ class FilterPostProcessorTest {
         processor.postFrame(null);
         assertSame(output, filter.output);
         processor.cleanup();
+    }
+
+    private static FilterPostProcessor beginFilteredFrame(RenderManager manager, ViewPort view) {
+        FilterPostProcessor processor = new FilterPostProcessor(null);
+        processor.addFilter(new OutputFilter());
+        view.addProcessor(processor);
+        manager.notifyReshape(320, 240, 640, 480);
+        processor.preFrame(0f);
+        return processor;
     }
 
     private static RenderManager outputRenderManager() {
