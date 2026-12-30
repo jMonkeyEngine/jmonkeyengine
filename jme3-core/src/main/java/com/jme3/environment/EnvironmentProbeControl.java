@@ -271,7 +271,7 @@ public class EnvironmentProbeControl extends LightProbe implements Control {
                 rebakeNow(rm);
             } finally {
                 rm.getRenderer().setFrameBuffer(vp.getOutputFrameBuffer());
-                rm.setCamera(vp.getCamera(), false);
+                rm.setViewPortCamera(vp, false);
             }
         }
     }

@@ -852,7 +852,6 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
 
         renderer.setMainFrameBufferOverride(null);
         RenderManager renderManager = application.getRenderManager();
-        Camera previousCamera = renderManager.getCurrentCamera();
         try {
             if (linearResolveFrameBuffer != null) {
                 try {
@@ -869,18 +868,14 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
             if (blitCamera.getWidth() != blitWidth || blitCamera.getHeight() != blitHeight) {
                 blitCamera.resize(blitWidth, blitHeight, true);
             }
-            renderManager.setCamera(blitCamera, true);
             if (blitGeometry.getWidth() != blitWidth || blitGeometry.getHeight() != blitHeight) {
                 blitGeometry.setWidth(blitWidth);
                 blitGeometry.setHeight(blitHeight);
             }            
             blitGeometry.updateGeometricState();
-            renderManager.renderGeometry(blitGeometry);
+            renderManager.renderGeometry(blitGeometry, blitCamera, true);
         } finally {
             renderer.setMainFrameBufferOverride(restoreMainFramebuffer);
-            if (previousCamera != null) {
-                renderManager.setCamera(previousCamera, false);
-            }
         }
         return true;
     }

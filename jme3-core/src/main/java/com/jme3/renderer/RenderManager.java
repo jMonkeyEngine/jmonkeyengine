@@ -113,6 +113,7 @@ public class RenderManager {
     private final LinkedList<RenderPipeline<? extends PipelineContext>> usedPipelines = new LinkedList<>();
     private RenderPipeline<? extends PipelineContext> defaultPipeline = new ForwardPipeline();
     private Camera prevCam = null;
+    private boolean prevOrtho;
     private int prevViewportWidth = -1;
     private int prevViewportHeight = -1;
     private int defaultFramebufferWidth = -1;
@@ -825,6 +826,31 @@ public class RenderManager {
     }
 
     /**
+     * Renders one geometry through a temporary camera sized to its target.
+     * Restores the previous camera, projection mode and physical target size.
+     *
+     * @param geom the geometry to render
+     * @param camera the temporary camera
+     * @param ortho true to use the GUI projection
+     */
+    public void renderGeometry(Geometry geom, Camera camera, boolean ortho) {
+        Camera previous = prevCam;
+        boolean previousOrtho = prevOrtho;
+        int previousWidth = prevViewportWidth;
+        int previousHeight = prevViewportHeight;
+        try {
+            setCamera(camera, ortho);
+            renderGeometry(geom);
+        } finally {
+            if (previous != null) {
+                setCamera(previous, previousOrtho, previousWidth, previousHeight);
+            } else {
+                prevCam = null;
+            }
+        }
+    }
+
+    /**
      * Auto-scale singlePassLightBatchSize exponentially (powers of 2) up to maxSinglePassLightBatchSize only
      * when a tecnique needs it
      * 
@@ -1281,9 +1307,9 @@ public class RenderManager {
                 prof.vpStep(VpStep.RenderBucket, vp, Bucket.Gui);
             }
             renderer.setDepthRange(0, 0);
-            setCamera(cam, true, vp.getRenderTargetWidth(), vp.getRenderTargetHeight());
+            setViewPortCamera(vp, true);
             rq.renderQueue(Bucket.Gui, this, cam, flush);
-            setCamera(cam, false, vp.getRenderTargetWidth(), vp.getRenderTargetHeight());
+            setViewPortCamera(vp, false);
             depthRangeChanged = true;
         }
 
@@ -1317,18 +1343,18 @@ public class RenderManager {
     }
 
     private void setViewPort(Camera cam, int surfaceWidth, int surfaceHeight) {
-        // this will make sure to clearReservations viewport only if needed
+        int viewX = (int) (cam.getViewPortLeft() * surfaceWidth);
+        int viewY = (int) (cam.getViewPortBottom() * surfaceHeight);
+        int viewWidth = (int) (cam.getViewPortRight() * surfaceWidth) - viewX;
+        int viewHeight = (int) (cam.getViewPortTop() * surfaceHeight) - viewY;
+
+        // Framebuffer binds and pipeline cleanup can reset these even when the camera is unchanged.
+        // The renderer caches the actual graphics API state.
+        renderer.setViewPort(viewX, viewY, viewWidth, viewHeight);
+        renderer.setClipRect(viewX, viewY, viewWidth, viewHeight);
         if (cam != prevCam || cam.isViewportChanged()
                 || surfaceWidth != prevViewportWidth || surfaceHeight != prevViewportHeight) {
-            int viewX  = (int) (cam.getViewPortLeft() * surfaceWidth);
-            int viewY  = (int) (cam.getViewPortBottom() * surfaceHeight);
-            int viewX2 = (int) (cam.getViewPortRight() * surfaceWidth);
-            int viewY2 = (int) (cam.getViewPortTop() * surfaceHeight);
-            int viewWidth  = viewX2 - viewX;
-            int viewHeight = viewY2 - viewY;
             uniformBindingManager.setViewPort(viewX, viewY, viewWidth, viewHeight);
-            renderer.setViewPort(viewX, viewY, viewWidth, viewHeight);
-            renderer.setClipRect(viewX, viewY, viewWidth, viewHeight);
             cam.clearViewportChanged();
             prevCam = cam;
             prevViewportWidth = surfaceWidth;
@@ -1380,6 +1406,17 @@ public class RenderManager {
     }
 
     /**
+     * Applies the view's camera using its render target's pixel dimensions.
+     * Unlike {@link #applyViewPort(ViewPort)}, this does not bind or clear a framebuffer.
+     *
+     * @param vp the view whose camera and target size to use
+     * @param ortho true to use the GUI projection in logical coordinates
+     */
+    public void setViewPortCamera(ViewPort vp, boolean ortho) {
+        setCamera(vp.getCamera(), ortho, vp.getRenderTargetWidth(), vp.getRenderTargetHeight());
+    }
+
+    /**
      * Sets the camera while applying its normalized viewport to an explicit
      * render-target size.
      *
@@ -1397,6 +1434,7 @@ public class RenderManager {
         if (lightFilter != null) {
             lightFilter.setCamera(cam);
         }
+        prevOrtho = ortho;
         setViewPort(cam, targetWidth, targetHeight);
         setViewProjection(cam, ortho);
     }
@@ -1410,7 +1448,7 @@ public class RenderManager {
      * @see #renderViewPort(com.jme3.renderer.ViewPort, float)
      */
     public void renderViewPortRaw(ViewPort vp) {
-        setCamera(vp.getCamera(), false, vp.getRenderTargetWidth(), vp.getRenderTargetHeight());
+        setViewPortCamera(vp, false);
         List<Spatial> scenes = vp.getScenes();
         for (int i = scenes.size() - 1; i >= 0; i--) {
             renderScene(scenes.get(i), vp);
@@ -1426,7 +1464,7 @@ public class RenderManager {
      */
     public void applyViewPort(ViewPort vp) {
         renderer.setFrameBuffer(vp.getOutputFrameBuffer());
-        setCamera(vp.getCamera(), false, vp.getRenderTargetWidth(), vp.getRenderTargetHeight());
+        setViewPortCamera(vp, false);
         if (vp.isClearDepth() || vp.isClearColor() || vp.isClearStencil()) {
             if (vp.isClearColor()) {
                 renderer.setBackgroundColor(vp.getBackgroundColor());

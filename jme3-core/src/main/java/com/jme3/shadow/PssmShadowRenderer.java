@@ -473,7 +473,7 @@ public class PssmShadowRenderer implements SceneProcessor {
         r.setFrameBuffer(viewPort.getOutputFrameBuffer());
         renderManager.setForcedMaterial(null);
         renderManager.setForcedTechnique(null);
-        renderManager.setCamera(viewCam, false);
+        renderManager.setViewPortCamera(viewPort, false);
 
     }
 
@@ -490,7 +490,7 @@ public class PssmShadowRenderer implements SceneProcessor {
     //debug only : displays depth shadow maps
     protected void displayShadowMap(Renderer r) {
         Camera cam = viewPort.getCamera();
-        renderManager.setCamera(cam, true);
+        renderManager.setViewPortCamera(viewPort, true);
         int h = cam.getHeight();
         for (int i = 0; i < dispPic.length; i++) {
             dispPic[i].setPosition((128 * i) + (150 + 64 * (i + 1)), h / 20f);
@@ -499,7 +499,7 @@ public class PssmShadowRenderer implements SceneProcessor {
             dispPic[i].updateGeometricState();
             renderManager.renderGeometry(dispPic[i]);
         }
-        renderManager.setCamera(cam, false);
+        renderManager.setViewPortCamera(viewPort, false);
     }
 
     /**
@@ -535,7 +535,7 @@ public class PssmShadowRenderer implements SceneProcessor {
             //resetting renderManager settings
             renderManager.setForcedTechnique(null);
             renderManager.setForcedMaterial(null);
-            renderManager.setCamera(cam, false);
+            renderManager.setViewPortCamera(viewPort, false);
 
         }
 
