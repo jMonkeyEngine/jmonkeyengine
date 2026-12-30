@@ -1,0 +1,83 @@
+plugins {
+    id 'org.jmonkeyengine.webimage'
+}
+
+// The shared test framework targets Java 17. This harness registers no annotated reflection roots.
+tasks.named('compileJava', JavaCompile) {
+    options.compilerArgs.add('-proc:none')
+}
+
+// JUnit and desktop asset import are build-time dependencies only.
+Project desktop = evaluationDependsOn(':jme3-screenshot-tests:jme3-screenshot-tests-desktop')
+Project shared = evaluationDependsOn(':jme3-screenshot-tests:jme3-screenshot-tests-shared')
+SourceSet catalog = sourceSets.create('catalog')
+catalog.compileClasspath = desktop.sourceSets.test.compileClasspath
+catalog.runtimeClasspath = catalog.output + desktop.sourceSets.test.runtimeClasspath
+Provider<Directory> generated = layout.buildDirectory.dir('generated/screenshots')
+TaskProvider<JavaExec> generate = tasks.register('generateScreenshotCatalog', JavaExec) {
+    classpath = catalog.runtimeClasspath
+    mainClass = 'org.jmonkeyengine.screenshottests.GenerateScreenshotCatalog'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    FileCollection classes = shared.sourceSets.main.output.classesDirs
+    inputs.files(classes)
+    outputs.dir(generated)
+    args generated.get().asFile
+    args classes.files
+}
+
+sourceSets.main.java.srcDir(generated.map { Directory dir -> dir.dir('java') })
+sourceSets.main.resources.srcDir(generated.map { Directory dir -> dir.dir('resources') })
+tasks.named('compileJava') { dependsOn generate }
+tasks.named('processResources') { dependsOn generate }
+
+configurations {
+    screenshotData {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    implementation project(':jme3-webgl2')
+    implementation project(':jme3-effects')
+    implementation project(':jme3-terrain')
+    implementation project(':jme3-plugins')
+    // Use the shared scene definitions without desktop report and test-runner dependencies.
+    implementation(project(':jme3-screenshot-tests:jme3-screenshot-tests-shared')) {
+        transitive = false
+    }
+    compileOnly libs.mokavm.jso.apis
+    screenshotData libs.jme3.testdata
+}
+
+jmeWebImage {
+    mainClass = 'org.jmonkeyengine.screenshottests.testframework.BrowserScreenshots'
+    title = 'jMonkeyEngine screenshot tests'
+    assets.from(providers.provider {
+        zipTree(configurations.screenshotData.singleFile).matching {
+            include 'Models/Teapot/**', 'Models/Jaime/**', 'Models/MonkeyHead/**', 'Models/Tank/**'
+            include 'Models/Oto/Oto.jpg', 'Models/Oto/Oto.j3m', 'Models/Terrain/**'
+            include 'Textures/BumpMapTest/**', 'Textures/ColorRamp/**', 'Textures/singleChannel/**'
+            include 'Textures/Terrain/splat/**', 'Textures/Terrain/PBR/**', 'Textures/Terrain/Rocky/**'
+            include 'Textures/Sky/Bright/**', 'Textures/Sky/Path.hdr', 'Scenes/Beach/FullskiesSunset0068.dds'
+            include 'Scenes/LightProbes/quarry_Probe.j3o', 'Interface/Logo/Monkey.jpg'
+            include 'Effects/Explosion/*.png', 'Effects/Smoke/Smoke.png'
+        }
+    })
+}
+
+tasks.register('screenshotTest', Exec) {
+    group = 'verification'
+    description = 'Render shared jME screenshot scenarios in Chrome using WebGL2.'
+    dependsOn tasks.named('webImage')
+    String mode = providers.gradleProperty('screenshot.mode').getOrElse('')
+    String references = providers.gradleProperty('screenshot.referenceDir')
+            .getOrElse(layout.buildDirectory.dir('reference-images').get().asFile.absolutePath)
+    doFirst {
+        if (!(mode in ['generate', 'compare'])) {
+            throw new GradleException('Set -Pscreenshot.mode=generate or -Pscreenshot.mode=compare')
+        }
+        commandLine 'node', 'screenshots.mjs', mode, jmeWebImage.outputDirectory.get().asFile,
+                file(references), layout.buildDirectory.get().asFile
+    }
+}

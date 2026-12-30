@@ -55,13 +55,24 @@ import java.io.IOException;
 public class ScenarioOgreConvert {
 
     public static ScreenshotTest testOgreConvert() {
+        return roundTrip("Models/Oto/Oto.mesh.xml");
+    }
+
+    /**
+     * Runs the binary round trip after importing the mesh at build time or at runtime.
+     *
+     * @param modelPath
+     *            asset path of the animated model
+     * @return the configured screenshot test
+     */
+    public static ScreenshotTest roundTrip(String modelPath) {
         return screenshotTest(new BaseAppState() {
             @Override
             protected void initialize(Application app) {
                 AssetManager assetManager = app.getAssetManager();
                 Node rootNode = ((SimpleApplication) app).getRootNode();
                 Camera cam = app.getCamera();
-                Spatial ogreModel = assetManager.loadModel("Models/Oto/Oto.mesh.xml");
+                Spatial ogreModel = assetManager.loadModel(modelPath);
 
                 DirectionalLight dl = new DirectionalLight();
                 dl.setColor(ColorRGBA.White);

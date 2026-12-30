@@ -33,10 +33,18 @@ package com.jme3.renderer.opengl;
 
 import com.jme3.renderer.Caps;
 import com.jme3.texture.Image;
+import com.jme3.texture.image.ColorSpace;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -111,6 +119,53 @@ public class GLImageFormatsTest {
         assertNotNull(formats[0][Image.Format.ETC2.ordinal()]);
         assertNotNull(formats[0][Image.Format.Depth32F.ordinal()]);
         assertNotNull(formats[0][Image.Format.Depth24Stencil8.ordinal()]);
+    }
+
+    @Test
+    public void testWebGlLuminanceUploadsWithoutSwizzling() {
+        List<ByteBuffer> uploads = new ArrayList<>();
+        GL gl = (GL) Proxy.newProxyInstance(GL.class.getClassLoader(), new Class<?>[] {GL.class},
+                (Object proxy, Method method, Object[] args) -> {
+                    if (method.getName().equals("glTexImage2D")) {
+                        ByteBuffer data = (ByteBuffer) args[8];
+                        uploads.add(ByteBuffer.allocate(data.remaining()).put(data.duplicate()).flip());
+                    }
+                    return null;
+                });
+        TextureUtil util = new TextureUtil(gl, null, null);
+        EnumSet<Caps> caps = EnumSet.of(Caps.OpenGLES20, Caps.OpenGLES30, Caps.CoreProfile,
+                Caps.Srgb, Caps.FloatTexture, Caps.HalfFloatTexture);
+        util.initialize(caps);
+        assertTrue(util.getImageFormat(Image.Format.Luminance8, false).swizzleRequired);
+        caps.add(Caps.WebGL);
+        util.initialize(caps);
+        assertFalse(util.getImageFormat(Image.Format.Luminance8, false).swizzleRequired);
+        assertEquals(GL.GL_LUMINANCE, util.getImageFormat(Image.Format.Luminance8, false).format);
+        assertEquals(GL.GL_LUMINANCE_ALPHA, util.getImageFormat(Image.Format.Luminance8Alpha8, false).format);
+        assertEquals(GL.GL_ALPHA, util.getImageFormat(Image.Format.Alpha8, false).format);
+
+        short half = 0x3800;
+        short alpha = 0x3400;
+        uploadPixel(util, Image.Format.Luminance16F, buffer(2).putShort(half));
+        uploadPixel(util, Image.Format.Luminance16FAlpha16F, buffer(4).putShort(half).putShort(alpha));
+        uploadPixel(util, Image.Format.Luminance32F, buffer(4).putFloat(0.25f));
+        assertEquals(3, uploads.size());
+        assertEquals(buffer(8).putShort(half).putShort(half).putShort(half).putShort((short) 0x3c00).flip(),
+                uploads.get(0));
+        assertEquals(buffer(8).putShort(half).putShort(half).putShort(half).putShort(alpha).flip(),
+                uploads.get(1));
+        assertEquals(buffer(16).putFloat(0.25f).putFloat(0.25f).putFloat(0.25f).putFloat(1f).flip(),
+                uploads.get(2));
+    }
+
+    private static void uploadPixel(TextureUtil util, Image.Format format, ByteBuffer pixel) {
+        assertFalse(util.getImageFormat(format, false).swizzleRequired);
+        Image image = new Image(format, 1, 1, pixel.flip(), ColorSpace.Linear);
+        util.uploadTexture(image, GL.GL_TEXTURE_2D, 0, true);
+    }
+
+    private static ByteBuffer buffer(int bytes) {
+        return ByteBuffer.allocate(bytes).order(ByteOrder.nativeOrder());
     }
 
     @Test

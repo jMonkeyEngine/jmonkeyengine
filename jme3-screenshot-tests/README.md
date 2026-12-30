@@ -69,6 +69,30 @@ Any images that differ can then be fetched with `adb pull $STORAGE/test_outputfi
 ANGLE records into files suffixed with `_angle` (e.g. `..._f1_angle.png`) so that the two desktop
 backends never overwrite each other's reference images.
 
+## Browser screenshots
+
+The web suite runs shared scenes in headless Chrome with WebGL2 and SwiftShader.
+The build discovers public static `test*` factories returning `ScreenshotTest` under
+`scenarios` and expands the desktop JUnit parameters on the build JVM. The browser
+runs the generated calls, including all frames and alternative scenarios. For the
+Ogre test, the build imports the XML model and the browser tests its binary round trip.
+
+Install Chrome and Node.js 24, then install the test dependencies in each checkout.
+Run both passes on the same machine, using one reference directory.
+
+```bash
+npm ci --prefix jme3-screenshot-tests/jme3-screenshot-tests-web --ignore-scripts
+TASK=:jme3-screenshot-tests:jme3-screenshot-tests-web:screenshotTest
+./gradlew "$TASK" -Pscreenshot.mode=generate
+# Switch to the branch under test and reinstall the test dependencies if they changed.
+./gradlew "$TASK" -Pscreenshot.mode=compare
+```
+
+Open `jme3-screenshot-tests-web/build/report/index.html` under this directory to
+inspect the captured frames and pixel differences. The Web Screenshot Test workflow
+publishes this directory as `web-screenshot-report`. If the base revision predates
+the browser suite, CI runs the target and lists its captures as new images.
+
 ## The report
 
 A run produces `jme3-screenshot-tests/build/reports/ScreenshotDiffReport.html` showing the

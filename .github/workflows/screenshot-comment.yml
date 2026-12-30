@@ -1,8 +1,8 @@
 ######################################################################################
 # Screenshot comment
 ######################################################################################
-# Lists the screenshots a pull request changed in a comment on it, once the desktop or
-# Android screenshot workflow has finished. Changed images do not fail those workflows;
+# Lists the screenshots a pull request changed in a comment on it, once a screenshot
+# workflow has finished. Changed images do not fail those workflows;
 # this comment is how the reviewer finds out about them.
 #
 # It has to be a separate workflow because the comparisons run the pull request's code
@@ -26,7 +26,7 @@ name: Screenshot Comment
 
 on:
   workflow_run:
-    workflows: [Screenshot Comparison, Android Screenshot Test]
+    workflows: [Screenshot Comparison, Android Screenshot Test, Web Screenshot Test]
     types: [completed]
 
 permissions: {}

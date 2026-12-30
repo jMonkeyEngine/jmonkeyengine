@@ -31,9 +31,10 @@
  */
 package com.jme3.network;
 
-import java.util.Collection;
-
 import com.jme3.network.service.HostedServiceManager;
+import java.nio.ByteBuffer;
+import java.util.Collection;
+import javax.net.ssl.SSLContext;
 
 /**
  *  Represents a host that can send and receive messages to
@@ -44,6 +45,74 @@ import com.jme3.network.service.HostedServiceManager;
  */
 public interface Server
 {
+    /**
+     * Sets the maximum number of simultaneous clients before the server starts.
+     * Each primary TCP or WebSocket connection occupies one slot, including during
+     * registration. UDP and additional reliable channels share the client's slot.
+     *
+     * @param maximum the number of clients to allow, or zero for no limit (the default)
+     * @throws IllegalArgumentException if the limit is negative
+     * @throws IllegalStateException if the server is already running
+     */
+    default void setConnectionLimit(int maximum) {
+        throw new UnsupportedOperationException("Connection limits unavailable");
+    }
+
+    /**
+     * Enables or disables browser connections before start. Network servers enable them by default.
+     */
+    default void setWebSocketEnabled(boolean enabled) {
+        if (enabled) {
+            throw new UnsupportedOperationException("WebSocket transport unavailable");
+        }
+    }
+
+    /**
+     * Returns whether browser connections are enabled.
+     */
+    default boolean isWebSocketEnabled() {
+        return false;
+    }
+
+    /**
+     * Sets an explicit listening port before start. Zero requests an ephemeral port.
+     */
+    default void setWebSocketPort(int port) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
+    /**
+     * Returns the configured or bound WebSocket port, or -1 if disabled.
+     */
+    default int getWebSocketPort() {
+        return -1;
+    }
+
+    /**
+     * Sets the WebSocket origin filter before the server starts. By default, the server
+     * accepts all origins. Set a filter to restrict which websites can connect.
+     *
+     * @param filter checks the Origin header (empty if absent), or null to allow all origins
+     */
+    default void setWebSocketOriginFilter(Filter<String> filter) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
+    /**
+     * Filters browser messages before deserialization. The read-only buffer starts at the serializer ID.
+     * The filter must also accept the initial client registration message.
+     */
+    default void setWebSocketMessageFilter(Filter<ByteBuffer> filter) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
+    /**
+     * Configures direct TLS before start. Leave unset for plain WebSockets or a TLS reverse proxy.
+     */
+    default void setWebSocketSSLContext(SSLContext context) {
+        throw new UnsupportedOperationException("WebSocket transport unavailable");
+    }
+
     /**
      *  Returns the 'game name' for this server.  This should match the
      *  'game name' set on connecting clients or they will be turned away.

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <link rel="icon" href="data:," />
+        <title></title>
+        <style>
+            :root {
+                color-scheme: dark;
+                font:
+                    16px/1.5 Inter,
+                    system-ui,
+                    sans-serif;
+                color: #f2f2ee;
+                background: #0b0b0d;
+            }
+
+            body {
+                margin: 0;
+                overflow: hidden;
+            }
+
+            canvas {
+                position: fixed;
+                inset: 0;
+                visibility: hidden;
+                outline: none;
+            }
+
+            #splash {
+                position: fixed;
+                inset: 0;
+                display: grid;
+                container-type: size;
+                grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+                overflow: auto;
+                padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                    env(safe-area-inset-bottom) env(safe-area-inset-left);
+                background: #0b0b0d;
+            }
+
+            main {
+                display: flex;
+                flex-direction: column;
+                justify-content: safe center;
+                gap: clamp(1.4rem, 4.25vw, 3.2rem) 5%;
+                text-align: center;
+                width: min(90%, 54rem);
+                padding: min(1.75rem, 7.5cqh) 0;
+                margin: 0 auto;
+            }
+
+            main > * {
+                flex: none;
+            }
+
+            /* In short windows wrap the two groups only when their combined height no longer fits. */
+            @container (max-height: 32rem) {
+                main {
+                    flex-wrap: wrap;
+                }
+
+                main > * {
+                    min-width: 47.5%;
+                    contain: inline-size;
+                }
+            }
+
+            #logo {
+                display: block;
+                width: auto;
+                max-width: 90%;
+                max-height: clamp(min(72px, 30cqh), 20cqh, 144px);
+                object-fit: contain;
+                margin: 0 auto min(1.8rem, 8cqh);
+            }
+
+            h1 {
+                font-size: clamp(1.7rem, min(5vw, 13cqh), 3.8rem);
+                line-height: 1.1;
+                letter-spacing: -0.05em;
+                margin: 0;
+                overflow-wrap: anywhere;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: min(0.55rem, 1.5vw);
+                white-space: nowrap;
+                color: #a8a8a2;
+                font-size: 0.8rem;
+                margin: min(2rem, 9cqh) 0 0;
+            }
+
+            .brand img {
+                width: 124px;
+                min-width: 0;
+                height: auto;
+            }
+
+            button {
+                font: inherit;
+                cursor: pointer;
+                border: 0;
+            }
+
+            #play {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: min(0.68rem, 2vw);
+                font-size: clamp(0.84rem, 3.9vw, 1rem);
+                margin: 0 auto;
+                width: min(100%, 13rem);
+                padding: 0.83rem min(0.83rem, 2vw);
+                font-weight: 750;
+                background: #ffd000;
+                border-radius: 999px;
+                color: #0b0b0d;
+            }
+
+            #play::before {
+                content: "";
+                border: 6px solid transparent;
+                border-right: 0;
+                border-left: 10px solid currentColor;
+            }
+
+            #play:hover {
+                background: #ffe04d;
+            }
+
+            #play:focus-visible {
+                outline: 2px solid #f2f2ee;
+                outline-offset: 5px;
+            }
+
+            #status {
+                display: flex;
+                justify-content: space-between;
+                color: #a8a8a2;
+                font:
+                    0.78rem/1.5 system-ui,
+                    sans-serif;
+                width: min(100%, 78vw, 20rem);
+                margin: auto;
+                font-variant-numeric: tabular-nums;
+            }
+
+            progress {
+                display: block;
+                margin: 0.48rem auto min(1.65rem, 8cqh);
+                width: min(100%, 78vw, 20rem);
+                height: 4px;
+                accent-color: #ffd000;
+                background: #28282e;
+                border: none;
+                border-radius: 2px;
+                overflow: hidden;
+            }
+
+            progress::-webkit-progress-bar {
+                background: #28282e;
+            }
+
+            progress::-webkit-progress-value {
+                background: #ffd000;
+            }
+
+            #jmeLoading,
+            #failure {
+                position: fixed;
+                inset: 0;
+                display: grid;
+                align-content: center;
+                justify-items: center;
+                padding: 2rem;
+                background: #0b0b0d;
+                z-index: 2;
+                text-align: center;
+            }
+
+            #failure {
+                z-index: 3;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+
+            [hidden] {
+                display: none !important;
+            }
+
+            .jmeLoader {
+                border: 3px solid #28282e;
+                border-top-color: #ffd000;
+                border-radius: 50%;
+                width: 2.5rem;
+                height: 2.5rem;
+                animation: spin 0.85s linear infinite;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            #jmeFullscreenButton {
+                position: fixed;
+                right: 1rem;
+                bottom: 1rem;
+                border-radius: 0.4rem;
+                width: 2.65rem;
+                height: 2.65rem;
+                background: #0b0b0da6;
+                font-size: 1.5rem;
+            }
+
+            .jmeFullscreenIcon::before {
+                content: "⛶";
+            }
+        </style>
+    </head>
+
+    <body>
+        <canvas id="jme" tabindex="0" aria-label="Game"></canvas>
+        <section id="splash" hidden>
+            <main>
+                <header>
+                    <img id="logo" alt="" />
+                    <h1></h1>
+                </header>
+                <div>
+                    <div id="status"><span>Preloading</span><span id="percent">0%</span></div>
+                    <progress aria-label="Preload" max="100" value="0"></progress>
+                    <button id="play" type="button">Skip and Play</button>
+                    <p class="brand" hidden>Powered by <img alt="jMonkeyEngine" /></p>
+                </div>
+            </main>
+        </section>
+        <div id="failure" role="alert" hidden></div>
+        <script type="module" src="./start.js"></script>
+    </body>
+</html>

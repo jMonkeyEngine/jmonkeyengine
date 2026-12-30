@@ -1,0 +1,130 @@
+name: Web Screenshot Test
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      reference_ref:
+        description: Ref to generate reference images from
+        required: true
+      target_ref:
+        description: Reviewed ref to test
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUITE: jme3-screenshot-tests/jme3-screenshot-tests-web
+      TASK: :jme3-screenshot-tests:jme3-screenshot-tests-web:screenshotTest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: ./.github/actions/screenshot-reference-checkout
+        id: refs
+        with:
+          reference_ref: ${{ inputs.reference_ref }}
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/wrapper-validation@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-read-only: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Render reference and target in the same Chrome with SwiftShader
+        id: compare
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          npm ci --prefix "$SUITE" --ignore-scripts
+          if [[ -f "reference/$SUITE/build.gradle" ]]; then
+            (
+              cd reference
+              npm ci --prefix "$SUITE" --ignore-scripts
+              ./gradlew "$TASK" -Pscreenshot.mode=generate
+            )
+            ./gradlew "$TASK" -Pscreenshot.mode=compare \
+              -Pscreenshot.referenceDir="$GITHUB_WORKSPACE/reference/$SUITE/build/reference-images"
+          else
+            # The first PR adding this backend has no reference runner. Still render every
+            # scene and check equivalent scenarios, reporting the captures as new images.
+            echo "::notice::WebGL2 screenshot tests are new on this branch"
+            ./gradlew "$TASK" -Pscreenshot.mode=generate
+            cp "$SUITE"/build/reference-images/*_web.png "$SUITE/build/changed-images/"
+          fi
+
+      - name: Summarise
+        if: always()
+        uses: ./.github/actions/screenshot-summary
+        with:
+          platform: WebGL2 (Chrome)
+          reference_ref: ${{ steps.refs.outputs.reference_ref }}
+          target_ref: ${{ steps.refs.outputs.target_ref }}
+          reference_images: reference/${{ env.SUITE }}/build/reference-images
+          changed_images: ${{ env.SUITE }}/build/changed-images
+          artifact_name: web-screenshot-report
+          report_file: index.html
+          outcome: ${{ steps.compare.outcome }}
+          results_dir: screenshot-results
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshot-results-web
+          path: screenshot-results
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-screenshot-report
+          path: ${{ env.SUITE }}/build/report
+          if-no-files-found: warn
+
+  launcher:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.target_ref }}
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-read-only: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Check archive formats, offline restart and direct loading
+        run: |
+          set -euo pipefail
+          ./gradlew :jme3-webgl2:test :jme3-webimage-plugin:test :jme3-webimage-plugin:validatePlugins \
+            :jme3-webgl2-examples:buildUnpackedWebApp :jme3-webgl2-examples:buildWebBundle
+          cd jme3-webgl2-examples
+          npm ci --ignore-scripts
+          node web-release-test.mjs
+          jwebserver -b 127.0.0.1 -p 8080 -d "$PWD/build" -o none &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/web/ -o /dev/null
+          node service-worker-test.mjs

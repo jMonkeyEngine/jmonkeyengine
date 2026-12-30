@@ -1,0 +1,61 @@
+plugins {
+    id 'groovy'
+    id 'java-gradle-plugin'
+    id 'maven-publish'
+    id 'signing'
+    id 'io.github.gradle-nexus.publish-plugin' version '2.0.0'
+}
+
+gradlePlugin {
+    website = 'https://jmonkeyengine.org'
+    vcsUrl = 'https://github.com/jMonkeyEngine/jmonkeyengine'
+    plugins {
+        webImage {
+            id = 'org.jmonkeyengine.webimage'
+            displayName = 'jMonkeyEngine Web Image'
+            description = 'Builds a WebGL2 application with MokaVM Wasm GC.'
+            implementationClass = 'org.jmonkeyengine.gradle.webimage.JmeWebImagePlugin'
+            tags.set(['jmonkeyengine', 'webgl2', 'wasm-gc'])
+        }
+    }
+}
+
+apply from: file('../gradle/image-plugin.gradle')
+
+sourceSets {
+    webCompiler
+}
+dependencies {
+    implementation gradleApi()
+    implementation localGroovy()
+    implementation "org.jmonkeyengine:jme3-nativeimage-plugin:${version}"
+    implementation libs.mokavm.gradle.plugin
+    webCompilerCompileOnly libs.mokavm.core
+    webCompilerCompileOnly libs.gson
+
+    testImplementation platform('org.junit:junit-bom:6.1.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// Keep compiler services out of Gradle and the JVM application's runtime classpath.
+TaskProvider<Jar> compilerJar = tasks.register('webCompilerJar', Jar) {
+    from sourceSets.webCompiler.output
+    archiveClassifier = 'web-compiler'
+}
+TaskProvider<Zip> launcherZip = tasks.register('launcherZip', Zip) {
+    from 'src/launcher'
+    archiveClassifier = 'launcher'
+}
+tasks.named('processResources') {
+    from(compilerJar) { rename { 'web-compiler.jar' } }
+    from(launcherZip) { rename { 'web-launcher.zip' } }
+}
+tasks.named('sourcesJar') {
+    from sourceSets.webCompiler.allSource
+    from('src/launcher') { into 'launcher' }
+}

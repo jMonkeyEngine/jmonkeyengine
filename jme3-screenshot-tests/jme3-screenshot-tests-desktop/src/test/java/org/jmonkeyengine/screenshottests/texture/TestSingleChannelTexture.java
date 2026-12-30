@@ -31,14 +31,7 @@
  */
 package org.jmonkeyengine.screenshottests.texture;
 
-import com.jme3.app.Application;
-import com.jme3.app.SimpleApplication;
-import com.jme3.app.state.BaseAppState;
-import com.jme3.texture.Texture;
-import com.jme3.texture.Texture2D;
-import com.jme3.ui.Picture;
-
-import org.jmonkeyengine.screenshottests.testframework.TestResolution;
+import org.jmonkeyengine.screenshottests.scenarios.texture.ScenarioSingleChannelTexture;
 import org.jmonkeyengine.screenshottests.testframework.desktop.DesktopRunner;
 import org.jmonkeyengine.screenshottests.testframework.desktop.ScreenshotTestDesktopBase;
 import org.junit.jupiter.api.Test;
@@ -48,45 +41,8 @@ import org.junit.jupiter.api.Test;
  */
 public class TestSingleChannelTexture extends ScreenshotTestDesktopBase {
 
-    private static final int TEXTURE_SIZE = 251;
-
     @Test
     public void testSingleChannelTexture() {
-        screenshotTest(new BaseAppState() {
-            @Override
-            protected void initialize(Application app) {
-                SimpleApplication simpleApplication = (SimpleApplication) app;
-
-                attachPicture(simpleApplication, "single-channel-r16",
-                        "Textures/singleChannel/R16.png", 0f);
-                attachPicture(simpleApplication, "single-channel-r8",
-                        "Textures/singleChannel/R8.png", TEXTURE_SIZE);
-            }
-
-            private void attachPicture(SimpleApplication app, String name, String texturePath, float x) {
-                Texture texture = app.getAssetManager().loadTexture(texturePath);
-                Picture picture = new Picture(name);
-                picture.setTexture(app.getAssetManager(), (Texture2D) texture, false);
-                picture.setPosition(x, 0f);
-                picture.setWidth(TEXTURE_SIZE);
-                picture.setHeight(TEXTURE_SIZE);
-                app.getGuiNode().attachChild(picture);
-            }
-
-            @Override
-            protected void cleanup(Application app) {
-            }
-
-            @Override
-            protected void onEnable() {
-            }
-
-            @Override
-            protected void onDisable() {
-            }
-        })
-        .setTestResolution(new TestResolution(TEXTURE_SIZE * 2, TEXTURE_SIZE))
-        .setFramesToTakeScreenshotsOn(1)
-        .run(new DesktopRunner());
+        ScenarioSingleChannelTexture.testSingleChannelTexture().run(new DesktopRunner());
     }
 }

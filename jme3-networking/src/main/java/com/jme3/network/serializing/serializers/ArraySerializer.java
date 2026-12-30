@@ -90,8 +90,24 @@ public class ArraySerializer extends Serializer {
 
         if (Modifier.isFinal(elementClass.getModifiers())) elementSerializer = Serializer.getSerializer(elementClass);
         // Create array and read in the data.
-        T array = (T)Array.newInstance(elementClass, dimensions);
+        T array = c.cast(createArray(c, dimensions, 0));
         readArray(elementSerializer, elementClass, data, array, 0, dimensions);
+        return array;
+    }
+
+    // Allocate one dimension at a time for runtimes without Array.newInstance(Class, int...).
+    private static Object createArray(Class<?> type, int[] dimensions, int depth) throws IOException {
+        Class<?> component = type.getComponentType();
+        if (component == null || component.isArray() != (depth + 1 < dimensions.length)) {
+            throw new IOException("Unexpected array dimensions for " + type);
+        }
+        Object array = Array.newInstance(component, dimensions[depth]);
+        if (component.isArray()) {
+            Object[] rows = (Object[]) array;
+            for (int i = 0; i < rows.length; i++) {
+                rows[i] = createArray(component, dimensions, depth + 1);
+            }
+        }
         return array;
     }
 

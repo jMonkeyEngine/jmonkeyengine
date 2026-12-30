@@ -301,7 +301,7 @@ public class KernelAdapter extends Thread
         // Should be complete... and maybe we should check, but we don't.
         Message m = null;
         while( (m = protocol.pollMessage()) != null ) {
-            m.setReliable(reliable);
+            m.setReliable(env.isReliable());
             dispatch(env.getSource(), m);
         }
     } 
@@ -313,10 +313,11 @@ public class KernelAdapter extends Thread
      */
     protected void createAndDispatch( EndpointEvent event )
     {
-        // Only need to tell the server about disconnects 
-        if( event.getType() == EndpointEvent.Type.REMOVE ) {            
-            connectionClosed( event.getEndpoint() );
-        }            
+        if (event.getType() == EndpointEvent.Type.ADD) {
+            server.connectionOpened(this, event.getEndpoint());
+        } else {
+            connectionClosed(event.getEndpoint());
+        }
     }
  
     /**

@@ -408,6 +408,22 @@ public final class GLImageFormats {
             format(formatToGL, Format.RGBA32UI, GL3.GL_RGBA32UI, GL3.GL_RGBA_INTEGER, GL.GL_UNSIGNED_INT, true, false, false);
         }
         
+        if (webgl) {
+            // WebGL 2 omits TEXTURE_SWIZZLE_*. Its legacy formats accept unsigned bytes only.
+            format(formatToGL, Format.Alpha8, GL.GL_ALPHA, GL.GL_ALPHA, GL.GL_UNSIGNED_BYTE,
+                    false, false, true);
+            format(formatToGL, Format.Luminance8, GL.GL_LUMINANCE, GL.GL_LUMINANCE, GL.GL_UNSIGNED_BYTE,
+                    false, false, true);
+            format(formatToGL, Format.Luminance8Alpha8, GL.GL_LUMINANCE_ALPHA, GL.GL_LUMINANCE_ALPHA,
+                    GL.GL_UNSIGNED_BYTE, false, false, true);
+            formatToGL[1][Format.Luminance8.ordinal()] = null;
+            formatToGL[1][Format.Luminance8Alpha8.ordinal()] = null;
+
+            // TextureUtil expands floating-point luminance when uploading to RGBA storage.
+            formatToGL[0][Format.Luminance16F.ordinal()] = formatToGL[0][Format.RGBA16F.ordinal()];
+            formatToGL[0][Format.Luminance16FAlpha16F.ordinal()] = formatToGL[0][Format.RGBA16F.ordinal()];
+            formatToGL[0][Format.Luminance32F.ordinal()] = formatToGL[0][Format.RGBA32F.ordinal()];
+        }
         return formatToGL;
     }
 }

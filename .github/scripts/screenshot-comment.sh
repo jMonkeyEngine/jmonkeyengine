@@ -19,6 +19,7 @@ MAX_ARTIFACT_BYTES=1000000
 case "$RUN_NAME" in
   "Screenshot Comparison") key=desktop; title="Desktop screenshot changes"; platform_emoji="🖥️" ;;
   "Android Screenshot Test") key=android; title="Android screenshot changes"; platform_emoji="📱" ;;
+  "Web Screenshot Test") key=web; title="WebGL2 screenshot changes"; platform_emoji="🌐" ;;
   *) echo "Not a screenshot workflow: $RUN_NAME"; exit 0 ;;
 esac
 
@@ -146,6 +147,7 @@ while IFS=$'\t' read -r name id size; do
     label="$suffix"
     report_artifact="$suffix-screenshot-report"
     report_file="extentReport/index.html"
+    if [[ "$suffix" == web ]]; then report_file="index.html"; fi
   fi
 
   outcome=$(head -n 1 "$dir/outcome" 2>/dev/null || true)

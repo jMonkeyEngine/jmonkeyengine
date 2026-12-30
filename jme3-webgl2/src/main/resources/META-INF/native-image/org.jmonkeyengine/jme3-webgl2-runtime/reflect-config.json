@@ -1,0 +1,6 @@
+[
+  {
+    "name": "com.jme3.web.context.HeapAllocator",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  }
+]

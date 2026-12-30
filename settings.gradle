@@ -3,6 +3,7 @@
  **/
 pluginManagement {
     includeBuild 'jme3-nativeimage-plugin'
+    includeBuild 'jme3-webimage-plugin'
     repositories {
         gradlePluginPortal()
         mavenCentral()
@@ -33,6 +34,12 @@ def isIosExamplesTaskRequested = {
             || taskName == 'jme3-ios-examples'
             || taskName.startsWith(':jme3-ios-examples:')
             || taskName.startsWith('jme3-ios-examples:')
+    }
+}
+Closure<Boolean> isWebGL2ExamplesTaskRequested = {
+    gradle.startParameter.taskNames.any { String taskName ->
+        String path = taskName.replaceFirst('^:', '')
+        path == 'runWebGL2Examples' || path == 'jme3-webgl2-examples' || path.startsWith('jme3-webgl2-examples:')
     }
 }
 def isJmhTaskRequested = {
@@ -92,6 +99,7 @@ def findAndroidSdk = {
 
 // Core classes, should work on all java platforms
 include 'jme3-core'
+include 'jme3-webgl2'
 if (isJmhTaskRequested()) {
     include 'jme3-benchmark'
 }
@@ -120,6 +128,9 @@ include 'jme3-ios'
 include 'jme3-examples'
 include 'jme3-awt-dialogs'
 
+if (isWebGL2ExamplesTaskRequested()) {
+    include 'jme3-webgl2-examples'
+}
 if (isAndroidExamplesTaskRequested()) {
     def androidSdk = findAndroidSdk()
     if (androidSdk != null) {
@@ -134,6 +145,9 @@ if (isIosExamplesTaskRequested()) {
 include 'jme3-screenshot-tests'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-shared'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-desktop'
+if (gradle.startParameter.taskNames.any { String name -> name.contains('jme3-screenshot-tests-web') }) {
+    include 'jme3-screenshot-tests:jme3-screenshot-tests-web'
+}
 include 'jme3-screenshot-tests:jme3-screenshot-tests-android'
 include 'jme3-screenshot-tests:jme3-screenshot-tests-proto-report'
 

@@ -1,3 +1,5 @@
 dependencies {
     api project(':jme3-core')
+    implementation libs.java.websocket
+    compileOnly libs.mokavm.interop
 }

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="./jme-icon.png" />
+        <title>jMonkeyEngine Examples</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                font:
+                    16px/1.5 system-ui,
+                    sans-serif;
+                color: #f4f4f0;
+                background: #0b0b0d;
+            }
+            body {
+                margin: 0;
+            }
+            [hidden] {
+                display: none !important;
+            }
+            main {
+                width: min(90%, 68rem);
+                margin: clamp(2rem, 6vh, 5rem) auto;
+            }
+            header,
+            .toolbar {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 1rem;
+            }
+            header {
+                color: #ffd000;
+                font-size: 0.8rem;
+                font-weight: 700;
+                letter-spacing: 0.12em;
+            }
+            header img {
+                width: 9rem;
+                padding-right: 1rem;
+                border-right: 1px solid #444;
+            }
+            .toolbar {
+                justify-content: space-between;
+                margin: 1.75rem 0 2rem;
+            }
+            h1 {
+                margin: 0;
+                font-size: clamp(2rem, 6vw, 3.3rem);
+                line-height: 1.15;
+                letter-spacing: -0.05em;
+            }
+            input {
+                font: inherit;
+                width: min(100%, 22rem);
+                background: #18181c;
+                border: 1px solid #424247;
+                border-radius: 0.6rem;
+                padding: 0.7rem 1rem;
+            }
+            #examples {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+                gap: 0.8rem;
+            }
+            a {
+                color: inherit;
+                text-decoration: none;
+                border-radius: 0.6rem;
+                background: #19191d;
+            }
+            #examples a {
+                position: relative;
+                padding: 1.1rem 2.6rem 1.1rem 1.25rem;
+                border: 1px solid #28282d;
+                overflow-wrap: anywhere;
+                font-weight: 650;
+            }
+            #examples a::after {
+                content: "";
+                position: absolute;
+                right: 1.1rem;
+                top: calc(50% - 6px);
+                border: 6px solid transparent;
+                border-right: 0;
+                border-left: 10px solid #ffd000;
+            }
+            #examples small {
+                display: block;
+                color: #b3b3bd;
+                font-size: 0.86rem;
+                font-weight: 400;
+                margin-top: 0.25rem;
+            }
+            #examples a:hover,
+            #back:hover {
+                background: #26262b;
+                border-color: #ffd000;
+            }
+            :focus-visible {
+                outline: 2px solid #ffd000;
+                outline-offset: 3px;
+            }
+            #back {
+                position: fixed;
+                right: 1rem;
+                top: 1rem;
+                z-index: 3;
+                padding: 0.5rem 0.85rem;
+                background: #0b0b0dcc;
+                font-size: 0.875rem;
+            }
+            canvas {
+                position: fixed;
+                inset: 0;
+                visibility: hidden;
+                outline: none !important;
+            }
+            #loading,
+            #jmeLoading,
+            #failure {
+                position: fixed;
+                inset: 0;
+                display: grid;
+                place-content: center;
+                padding: 1rem;
+                background: #0b0b0d;
+                text-align: center;
+            }
+            #failure {
+                z-index: 2;
+                overflow-wrap: anywhere;
+            }
+            .jmeLoader {
+                border: 3px solid #28282e;
+                border-top-color: #ffd000;
+                border-radius: 50%;
+                width: 2.5rem;
+                height: 2.5rem;
+                animation: spin 0.85s linear infinite;
+            }
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main hidden>
+            <header><img src="./jme-logo.png" alt="jMonkeyEngine" />WEBGL2</header>
+            <div class="toolbar">
+                <h1>Examples</h1>
+                <input type="search" aria-label="Filter examples" placeholder="Filter by name or topic" />
+            </div>
+            <nav id="examples" aria-label="Examples"></nav>
+            <p id="empty" role="status" hidden>No matching examples.</p>
+        </main>
+        <canvas id="jme" tabindex="0"></canvas>
+        <div id="loading" role="status">Loading examples…</div>
+        <div id="failure" role="alert" hidden></div>
+        <a id="back" href="./" hidden>← Examples &nbsp; Esc</a>
+        <script type="module" src="./examples.js"></script>
+    </body>
+</html>
