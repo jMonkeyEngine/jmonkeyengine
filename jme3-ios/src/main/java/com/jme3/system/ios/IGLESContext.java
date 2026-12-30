@@ -40,10 +40,8 @@ import com.jme3.input.dummy.DummyKeyInput;
 import com.jme3.input.dummy.DummyMouseInput;
 import com.jme3.input.ios.IosInputHandler;
 import com.jme3.input.ios.IosJoyInput;
-import com.jme3.material.Material;
 import com.jme3.math.Vector2f;
 import com.jme3.renderer.Caps;
-import com.jme3.renderer.Camera;
 import com.jme3.renderer.Limits;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.RendererException;
@@ -57,7 +55,6 @@ import com.jme3.texture.Image.Format;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.image.ColorSpace;
-import com.jme3.ui.Picture;
 import com.jme3.util.LibJGLIOSNativeBufferAllocator;
 import com.jme3.util.BufferAllocatorFactory;
 import org.ngengine.libjglios.core.LibJGLIOSEglBridge;
@@ -68,7 +65,6 @@ import java.util.logging.Logger;
 
 public class IGLESContext implements JmeContext {
 
-    private static final String BLIT_MATERIAL = "Common/MatDefs/Blit/Blit.j3md";
     private static final Logger logger = Logger.getLogger(IGLESContext.class.getName());
     private static final String SAFER_BUFFER_ALLOCATOR_CLASS = "com.jme3.util.SaferBufferAllocator";
     protected final AtomicBoolean created = new AtomicBoolean(false);
@@ -95,15 +91,11 @@ public class IGLESContext implements JmeContext {
     protected long lastFrameTimeNanos;
     private boolean allowSwapBuffers = true;
     private Application application;
-    private Material blitMaterial;
-    private Picture blitGeometry;
-    private final Camera blitCamera = new Camera(1, 1);
     private FrameBuffer linearFrameBuffer;
     private FrameBuffer linearResolveFrameBuffer;
     // Cache the request, since a hardware fallback can use fewer samples.
     private int linearRequestedSamples;
     private Texture2D linearFrameBufferColorTexture;
-    private boolean linearFrameBufferDirty;
     private boolean multisampleTextureWarningIssued;
     private boolean multisampleResolveWarningIssued;
 
@@ -351,7 +343,6 @@ public class IGLESContext implements JmeContext {
         if (framebufferWidth != oldWidth || framebufferHeight != oldHeight
                 || logicalWidth != oldLogicalWidth || logicalHeight != oldLogicalHeight
                 || displayScaleModeChanged) {
-            linearFrameBufferDirty = true;
             if (renderable.get() && listener != null) {
                 logger.log(Level.FINE, "iOS framebuffer resized, width: {0} height: {1}",
                         new Object[]{framebufferWidth, framebufferHeight});
@@ -398,7 +389,6 @@ public class IGLESContext implements JmeContext {
         updateLogicalSize();
         settings.setResolution(logicalWidth, logicalHeight);
         settings.setWindowSize(logicalWidth, logicalHeight);
-        linearFrameBufferDirty = true;
         if (renderable.get() && listener != null) {
             listener.reshape(logicalWidth, logicalHeight, getRenderFramebufferWidth(), getRenderFramebufferHeight());
             listener.reshape(logicalWidth, logicalHeight);
@@ -587,7 +577,6 @@ public class IGLESContext implements JmeContext {
 
         linearFrameBufferColorTexture = colorTexture;
         linearFrameBuffer = frameBuffer;
-        linearFrameBufferDirty = true;
     }
 
     private Format getLinearFrameBufferColorFormat() {
@@ -597,43 +586,6 @@ public class IGLESContext implements JmeContext {
         logger.warning("RGBA16F color framebuffer is not supported. "
                 + "Falling back to RGBA8 for iOS sRGB blit conversion.");
         return Format.RGBA8;
-    }
-
-    private boolean ensureBlitResources() {
-        if (!useBlitFrameBuffer()) {
-            return false;
-        }
-
-        RenderManager renderManager = application.getRenderManager();
-        if (application.getAssetManager() == null || renderManager == null) {
-            return false;
-        }
-
-        if (blitMaterial == null) {
-            blitMaterial = new Material(application.getAssetManager(), BLIT_MATERIAL);
-            blitMaterial.getAdditionalRenderState().setDepthTest(false);
-            blitMaterial.getAdditionalRenderState().setDepthWrite(false);
-        }
-        blitMaterial.setBoolean("Srgb", useBlitSrgbConversion());
-
-        if (blitGeometry == null) {
-            blitGeometry = new Picture("Linear to sRGB Blit");
-            blitGeometry.setWidth(1f);
-            blitGeometry.setHeight(1f);
-            blitGeometry.setMaterial(blitMaterial);
-        }
-
-        if (linearFrameBufferDirty && linearFrameBufferColorTexture != null) {
-            blitMaterial.setTexture("Texture", linearFrameBufferColorTexture);
-            if (linearFrameBuffer != null && linearResolveFrameBuffer == null && linearFrameBuffer.getSamples() > 1) {
-                blitMaterial.setInt("NumSamples", linearFrameBuffer.getSamples());
-            } else {
-                blitMaterial.clearParam("NumSamples");
-            }
-            linearFrameBufferDirty = false;
-        }
-
-        return true;
     }
 
     private void destroyLinearFrameBuffer() {
@@ -649,13 +601,10 @@ public class IGLESContext implements JmeContext {
             linearFrameBufferColorTexture.getImage().dispose();
         }
         linearFrameBufferColorTexture = null;
-        linearFrameBufferDirty = true;
     }
 
     private void destroyLinearFrameBufferResources() {
         destroyLinearFrameBuffer();
-        blitMaterial = null;
-        blitGeometry = null;
         multisampleTextureWarningIssued = false;
         multisampleResolveWarningIssued = false;
     }
@@ -671,7 +620,8 @@ public class IGLESContext implements JmeContext {
         }
 
         rebuildLinearFrameBufferIfNeeded();
-        if (linearFrameBuffer == null || !ensureBlitResources()) {
+        if (linearFrameBuffer == null || application.getAssetManager() == null
+                || application.getRenderManager() == null) {
             return false;
         }
 
@@ -686,12 +636,15 @@ public class IGLESContext implements JmeContext {
             }
         } finally {
             renderer.setMainFrameBufferOverride(restoreMainFramebuffer);
+            if (restoreMainFramebuffer == null) {
+                renderer.setFrameBuffer(null);
+            }
         }
 
         RenderManager renderManager = application.getRenderManager();
         if (linearResolveFrameBuffer != null) {
             try {
-                renderer.copyFrameBuffer(linearFrameBuffer, linearResolveFrameBuffer, true, false);
+                renderManager.blitFrameBuffer(linearFrameBuffer, linearResolveFrameBuffer);
             } catch (RuntimeException | Error failure) {
                 renderer.invalidateState();
                 renderer.setFrameBuffer(null);
@@ -700,15 +653,9 @@ public class IGLESContext implements JmeContext {
         }
         int blitWidth = Math.max(1, framebufferWidth);
         int blitHeight = Math.max(1, framebufferHeight);
-        if (blitCamera.getWidth() != blitWidth || blitCamera.getHeight() != blitHeight) {
-            blitCamera.resize(blitWidth, blitHeight, true);
-        }
-        if (blitGeometry.getWidth() != blitWidth || blitGeometry.getHeight() != blitHeight) {
-            blitGeometry.setWidth(blitWidth);
-            blitGeometry.setHeight(blitHeight);
-        }
-        blitGeometry.updateGeometricState();
-        renderManager.renderFrameBufferBlit(blitGeometry, blitCamera, restoreMainFramebuffer);
+        FrameBuffer source = linearResolveFrameBuffer == null ? linearFrameBuffer : linearResolveFrameBuffer;
+        renderManager.blitFrameBufferWithShader(application.getAssetManager(), source,
+                blitWidth, blitHeight, useBlitSrgbConversion());
         return true;
     }
 

@@ -34,7 +34,6 @@ package com.jme3.renderer;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.jme3.app.state.ScreenshotAppState;
 import com.jme3.asset.DesktopAssetManager;
@@ -43,7 +42,6 @@ import com.jme3.effect.ParticleMesh;
 import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.Vector3f;
-import com.jme3.scene.Geometry;
 import com.jme3.shadow.DirectionalLightShadowRenderer;
 import com.jme3.system.NullRenderer;
 import com.jme3.texture.FrameBuffer;
@@ -94,42 +92,6 @@ class RenderTargetRestoreTest {
     }
 
     @Test
-    void blitRestoresTheSplitViewportAfterBindingTheApplicationOverride() {
-        FrameBuffer target = new FrameBuffer(641, 480, 1);
-        camera.setViewPort(0.5f, 1f, 0f, 1f);
-        RenderManager blit = new RenderManager(renderer) {
-            @Override
-            public void renderGeometry(Geometry geometry) {
-                renderer.assertBounds(0, 0, 320, 240);
-            }
-        };
-        blit.setCamera(camera, false, target.getWidth(), target.getHeight());
-
-        blit.renderFrameBufferBlit(new Geometry(), new Camera(320, 240), target);
-
-        assertSame(target, renderer.override);
-        assertSame(camera, blit.getCurrentCamera());
-        renderer.assertBounds(320, 0, 321, 480);
-    }
-
-    @Test
-    void blitRestoresTheOriginalTargetEvenWhenDrawingFails() {
-        RenderManager failing = new RenderManager(renderer) {
-            @Override
-            public void renderGeometry(Geometry geometry) {
-                renderer.assertBounds(0, 0, 160, 120);
-                throw new IllegalStateException("test draw failure");
-            }
-        };
-        failing.setCamera(camera, false, 640, 480);
-        Camera temporary = new Camera(160, 120);
-        assertThrows(IllegalStateException.class,
-                () -> failing.renderFrameBufferBlit(new Geometry(), temporary, null));
-        assertSame(camera, failing.getCurrentCamera());
-        renderer.assertBounds(0, 0, 640, 480);
-    }
-
-    @Test
     void pointSpriteSizesUseTheRenderedWidth() {
         camera.setViewPort(0.25f, 0.5f, 0f, 1f);
         view.setOutputFrameBuffer(new FrameBuffer(800, 600, 1));
@@ -165,16 +127,6 @@ class RenderTargetRestoreTest {
         private int[] viewport;
         private int[] clipRect;
         private int bytesRead;
-        private FrameBuffer override;
-
-        @Override
-        public void setMainFrameBufferOverride(FrameBuffer buffer) {
-            override = buffer;
-            if (buffer != null) {
-                // GLRenderer sets the full viewport when binding an offscreen framebuffer.
-                setViewPort(0, 0, buffer.getWidth(), buffer.getHeight());
-            }
-        }
 
         @Override
         public void setViewPort(int x, int y, int width, int height) {

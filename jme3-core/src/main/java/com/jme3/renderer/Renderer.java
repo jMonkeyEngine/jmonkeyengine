@@ -584,6 +584,33 @@ public interface Renderer {
      */
     public FrameBuffer getCurrentFrameBuffer();
 
+    /**
+     * @return the framebuffer substituted for the window, or null if none
+     */
+    default FrameBuffer getMainFrameBufferOverride() {
+        return null;
+    }
+
+    /**
+     * Queries the current viewport in physical pixels.
+     *
+     * @param store receives x, y, width and height
+     * @return true if the renderer tracks the viewport
+     */
+    default boolean getViewPort(int[] store) {
+        return false;
+    }
+
+    /**
+     * Queries the current scissor rectangle in physical pixels.
+     *
+     * @param store receives x, y, width and height when scissoring is enabled
+     * @return true if an active rectangle was stored
+     */
+    default boolean getClipRect(int[] store) {
+        return false;
+    }
+
     public void setShaderStorageBufferObject(int bindingPoint, BufferObject bufferObject) ;
     public void setUniformBufferObject(int bindingPoint, BufferObject bufferObject) ;
 

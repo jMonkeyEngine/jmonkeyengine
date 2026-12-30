@@ -31,6 +31,7 @@
  */
 package com.jme3.renderer;
 
+import com.jme3.asset.AssetManager;
 import com.jme3.light.DefaultLightFilter;
 import com.jme3.light.LightFilter;
 import com.jme3.light.LightList;
@@ -66,12 +67,15 @@ import com.jme3.shader.VarType;
 import com.jme3.system.NullRenderer;
 import com.jme3.system.Timer;
 import com.jme3.texture.FrameBuffer;
+import com.jme3.texture.Texture;
+import com.jme3.ui.Picture;
 import com.jme3.util.SafeArrayList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -121,7 +125,12 @@ public class RenderManager {
     private Material forcedMaterial = null;
     private String forcedTechnique = null;
     private RenderState forcedRenderState = null;
-    private final SafeArrayList<MatParamOverride> forcedOverrides = new SafeArrayList<>(MatParamOverride.class);
+    private Material blitMaterial;
+    private Picture blitGeometry;
+    private final int[] blitViewport = new int[4];
+    private final int[] blitClip = new int[4];
+    private final SafeArrayList<MatParamOverride> blitOverrides = new SafeArrayList<>(MatParamOverride.class);
+    private SafeArrayList<MatParamOverride> forcedOverrides = new SafeArrayList<>(MatParamOverride.class);
 
     private final Matrix4f orthoMatrix = new Matrix4f();
     private final LightList filteredLightList = new LightList(null);
@@ -826,31 +835,243 @@ public class RenderManager {
     }
 
     /**
-     * Presents a full-screen geometry on the window framebuffer, then restores
-     * the application's framebuffer override and camera in that order.
+     * Copies color attachment zero to attachment zero, leaving depth untouched.
      *
-     * @param geom the geometry used to present the rendered image
-     * @param camera the orthographic camera sized to the window framebuffer
-     * @param mainFrameBuffer the application override to restore, or null for the window
+     * @param source the framebuffer to read (not null)
+     * @param destination the framebuffer to write, or null for the physical window
      */
-    public void renderFrameBufferBlit(Geometry geom, Camera camera, FrameBuffer mainFrameBuffer) {
-        Camera previous = prevCam;
-        boolean previousOrtho = prevOrtho;
-        int previousWidth = prevViewportWidth;
-        int previousHeight = prevViewportHeight;
-        renderer.setMainFrameBufferOverride(null);
+    public void blitFrameBuffer(FrameBuffer source, FrameBuffer destination) {
+        blitFrameBuffer(source, destination, 0, 0, false);
+    }
+
+    /**
+     * Copies entire attachments using the renderer's native framebuffer blit.
+     * Depth formats must match. Multisample resolves use the driver's depth
+     * resolve and require equal source and destination dimensions.
+     *
+     * @param source the framebuffer to read (not null)
+     * @param destination the framebuffer to write, or null for the physical window
+     * @param sourceAttachment the color attachment to read
+     * @param destinationAttachment the color attachment to write (zero for the window)
+     * @param withDepth whether to copy depth as well
+     * @throws IllegalArgumentException for incompatible targets or feedback
+     * @throws UnsupportedOperationException if the renderer cannot perform the copy
+     */
+    public void blitFrameBuffer(FrameBuffer source, FrameBuffer destination, int sourceAttachment,
+            int destinationAttachment, boolean withDepth) {
+        blit(source, destination, sourceAttachment, destinationAttachment, withDepth, null, false,
+                source.getSamples(), defaultFramebufferWidth, defaultFramebufferHeight);
+    }
+
+    /**
+     * Draws color attachment zero into attachment zero without sRGB conversion
+     * or depth writes. The sample count is taken from the source.
+     *
+     * @param assetManager loads the blit material on first use
+     * @param source the framebuffer to sample (not null)
+     * @param destination the framebuffer to write, or null for the physical window
+     */
+    public void blitFrameBufferWithShader(AssetManager assetManager, FrameBuffer source,
+            FrameBuffer destination) {
+        blitFrameBufferWithShader(assetManager, source, destination, false, source.getSamples());
+    }
+
+    /**
+     * Draws color attachment zero into attachment zero, leaving depth untouched.
+     *
+     * @param assetManager loads the blit material on first use
+     * @param source the framebuffer to sample (not null)
+     * @param destination the framebuffer to write, or null for the physical window
+     * @param srgb whether to convert linear RGB to sRGB in the shader
+     * @param samples the source sample count (one for a regular texture)
+     */
+    public void blitFrameBufferWithShader(AssetManager assetManager, FrameBuffer source,
+            FrameBuffer destination, boolean srgb, int samples) {
+        blitFrameBufferWithShader(assetManager, source, destination, 0, 0, false, srgb, samples);
+    }
+
+    /**
+     * Draws selected attachments without sRGB conversion, using the source sample count.
+     *
+     * @param assetManager loads the blit material on first use
+     * @param source the framebuffer to sample (not null)
+     * @param destination the framebuffer to write, or null for the physical window
+     * @param sourceAttachment the color attachment to sample
+     * @param destinationAttachment the color attachment to write (zero for the window)
+     * @param withDepth whether to copy depth (sample zero for multisampled textures)
+     */
+    public void blitFrameBufferWithShader(AssetManager assetManager, FrameBuffer source,
+            FrameBuffer destination, int sourceAttachment, int destinationAttachment, boolean withDepth) {
+        blitFrameBufferWithShader(assetManager, source, destination, sourceAttachment, destinationAttachment,
+                withDepth, false, source.getSamples());
+    }
+
+    /**
+     * Draws the selected color texture over the entire destination. Sources must
+     * be base-level 2D textures. Multisampled color is averaged and depth uses
+     * sample zero. Single-sample textures use their configured filtering.
+     * Copying depth requires a sampleable depth texture and fragment depth output
+     * (OpenGL or OpenGL ES 3.0 and later). Stencil is never copied.
+     *
+     * @param assetManager loads the blit material on first use
+     * @param source the framebuffer to sample (not null)
+     * @param destination the framebuffer to write, or null for the physical window
+     * @param sourceAttachment the color attachment to sample
+     * @param destinationAttachment the color attachment to write (zero for the window)
+     * @param withDepth whether to write the sampled depth unconditionally
+     * @param srgb whether to convert linear RGB to sRGB in the shader
+     * @param samples the source sample count (one for a regular texture)
+     * @throws IllegalArgumentException for incompatible targets or feedback
+     * @throws UnsupportedOperationException if the required features are unavailable
+     */
+    public void blitFrameBufferWithShader(AssetManager assetManager, FrameBuffer source,
+            FrameBuffer destination, int sourceAttachment, int destinationAttachment, boolean withDepth,
+            boolean srgb, int samples) {
+        blit(source, destination, sourceAttachment, destinationAttachment, withDepth,
+                Objects.requireNonNull(assetManager), srgb, samples,
+                defaultFramebufferWidth, defaultFramebufferHeight);
+    }
+
+    /**
+     * Presents color attachment zero when the window size differs from the
+     * application's render resolution, bypassing any main framebuffer override.
+     *
+     * @param assetManager loads the blit material on first use
+     * @param source the framebuffer to sample (not null)
+     * @param windowWidth the physical window width in pixels
+     * @param windowHeight the physical window height in pixels
+     * @param srgb whether to convert linear RGB to sRGB in the shader
+     */
+    public void blitFrameBufferWithShader(AssetManager assetManager, FrameBuffer source,
+            int windowWidth, int windowHeight, boolean srgb) {
+        if (windowWidth <= 0 || windowHeight <= 0) {
+            throw new IllegalArgumentException("Invalid window dimensions");
+        }
+        blit(source, null, 0, 0, false, Objects.requireNonNull(assetManager), srgb, source.getSamples(),
+                windowWidth, windowHeight);
+    }
+
+    private void blit(FrameBuffer source, FrameBuffer destination, int sourceAttachment,
+            int destinationAttachment, boolean withDepth, AssetManager assets, boolean srgb, int samples,
+            int windowWidth, int windowHeight) {
+        int width = destination == null ? windowWidth : destination.getWidth();
+        int height = destination == null ? windowHeight : destination.getHeight();
+        if (width <= 0 || height <= 0) {
+            width = prevViewportWidth > 0 ? prevViewportWidth : source.getWidth();
+            height = prevViewportHeight > 0 ? prevViewportHeight : source.getHeight();
+        }
+        boolean shader = assets != null;
+        BlitValidation.check(renderer, source, destination, sourceAttachment, destinationAttachment,
+                withDepth, shader, samples, width, height);
+
+        int read = source.getTargetIndex();
+        int draw = destination == null ? 0 : destination.getTargetIndex();
+        boolean viewport = renderer.getViewPort(blitViewport);
+        boolean clipped = renderer.getClipRect(blitClip);
+        FrameBuffer override = renderer.getMainFrameBufferOverride();
+        FrameBuffer previous = renderer.getCurrentFrameBuffer();
         try {
-            renderer.setFrameBuffer(null);
-            setCamera(camera, true);
-            renderGeometry(geom);
-        } finally {
-            // Binding the override can reset the viewport to the entire framebuffer.
-            renderer.setMainFrameBufferOverride(mainFrameBuffer);
-            if (previous != null) {
-                setCamera(previous, previousOrtho, previousWidth, previousHeight);
-            } else {
-                prevCam = null;
+            if (override != null) {
+                // The override masks the actual binding during an offscreen pass.
+                renderer.setMainFrameBufferOverride(null);
+                previous = renderer.getCurrentFrameBuffer();
             }
+            renderer.clearClipRect();
+            if (draw != destinationAttachment) {
+                destination.setTargetIndex(destinationAttachment);
+            }
+            if (shader) {
+                renderer.setFrameBuffer(destination);
+                renderer.setViewPort(0, 0, width, height);
+                drawBlit(assets, source, sourceAttachment, destinationAttachment, withDepth, srgb, samples);
+            } else {
+                if (read != sourceAttachment) {
+                    source.setTargetIndex(sourceAttachment);
+                }
+                if (destination == null) {
+                    renderer.setViewPort(0, 0, width, height);
+                }
+                renderer.copyFrameBuffer(source, destination, true, withDepth);
+            }
+        } finally {
+            restoreBlitTarget(source, read);
+            restoreBlitTarget(destination, draw);
+            try {
+                renderer.setFrameBuffer(previous);
+            } finally {
+                restoreBlitViewport(override, viewport, clipped);
+            }
+        }
+    }
+
+    private void restoreBlitViewport(FrameBuffer override, boolean viewport, boolean clipped) {
+        try {
+            if (override != null) {
+                renderer.setMainFrameBufferOverride(override);
+            }
+        } finally {
+            // A framebuffer bind can reset the viewport. Restore pixel bounds last.
+            if (viewport) {
+                renderer.setViewPort(blitViewport[0], blitViewport[1], blitViewport[2], blitViewport[3]);
+            } else if (prevCam != null) {
+                setViewPort(prevCam, prevViewportWidth, prevViewportHeight);
+            }
+            if (clipped) {
+                renderer.setClipRect(blitClip[0], blitClip[1], blitClip[2], blitClip[3]);
+            } else if (viewport) {
+                renderer.clearClipRect();
+            }
+        }
+    }
+
+    private static void restoreBlitTarget(FrameBuffer buffer, int index) {
+        if (buffer != null && buffer.getTargetIndex() != index) {
+            if (index < 0) {
+                buffer.setMultiTarget(true);
+            } else {
+                buffer.setTargetIndex(index);
+            }
+        }
+    }
+
+    private void drawBlit(AssetManager assets, FrameBuffer source, int sourceAttachment,
+            int destinationAttachment, boolean withDepth, boolean srgb, int samples) {
+        if (blitMaterial == null) {
+            blitMaterial = new Material(assets, "Common/MatDefs/Blit/Blit.j3md");
+            blitGeometry = new Picture("Framebuffer blit");
+            blitGeometry.setMaterial(blitMaterial);
+            blitGeometry.updateGeometricState();
+        }
+        Texture color = source.getColorTarget(sourceAttachment).getTexture();
+        Texture depth = withDepth ? source.getDepthTarget().getTexture() : null;
+        if (blitMaterial.getParamValue("Texture") != color) {
+            blitMaterial.setTexture("Texture", color);
+        }
+        if (blitMaterial.getParamValue("DepthTexture") != depth) {
+            blitMaterial.setTexture("DepthTexture", depth);
+        }
+        blitMaterial.setBoolean("Srgb", srgb);
+        blitMaterial.setInt("BoundDrawBuffer", destinationAttachment);
+        if (samples > 1) {
+            blitMaterial.setInt("NumSamples", samples);
+        } else {
+            blitMaterial.clearParam("NumSamples");
+        }
+        RenderState state = blitMaterial.getAdditionalRenderState();
+        state.setDepthTest(withDepth);
+        state.setDepthWrite(withDepth);
+        state.setDepthFunc(RenderState.TestFunction.Always);
+
+        // Blit.vert operates in clip space. Leave the camera and its projection untouched.
+        RenderState previousState = forcedRenderState;
+        SafeArrayList<MatParamOverride> overrides = forcedOverrides;
+        try {
+            forcedRenderState = null;
+            forcedOverrides = blitOverrides;
+            blitMaterial.render(blitGeometry, this);
+        } finally {
+            forcedOverrides = overrides;
+            forcedRenderState = previousState;
         }
     }
 
