@@ -43,6 +43,7 @@ import com.jme3.renderer.Camera;
 import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Box;
+import org.jmonkeyengine.screenshottests.testframework.Scenario;
 import org.jmonkeyengine.screenshottests.testframework.ScreenshotTest;
 import org.jmonkeyengine.screenshottests.testframework.TestResolution;
 
@@ -59,7 +60,16 @@ public final class ScenarioMultiViewDisplayScale {
     }
 
     public static ScreenshotTest testMultiViewDisplayScale() {
-        return new ScreenshotTest(new BaseAppState() {
+        return new ScreenshotTest(
+                new Scenario("Filters", splitView()),
+                new Scenario("ShadowsAndFilters", ScenarioHiDpi.shadowPass(), splitView()))
+                .setTestResolution(new TestResolution(LOGICAL_WIDTH, LOGICAL_HEIGHT))
+                .setDisplayScaleMode(DISPLAY_SCALE)
+                .setFramesToTakeScreenshotsOn(2);
+    }
+
+    private static BaseAppState splitView() {
+        return new BaseAppState() {
             private ViewPort rightView;
             private FilterPostProcessor leftProcessor;
             private FilterPostProcessor rightProcessor;
@@ -136,9 +146,6 @@ public final class ScenarioMultiViewDisplayScale {
             @Override
             protected void onDisable() {
             }
-        })
-                .setTestResolution(new TestResolution(LOGICAL_WIDTH, LOGICAL_HEIGHT))
-                .setDisplayScaleMode(DISPLAY_SCALE)
-                .setFramesToTakeScreenshotsOn(2);
+        };
     }
 }
