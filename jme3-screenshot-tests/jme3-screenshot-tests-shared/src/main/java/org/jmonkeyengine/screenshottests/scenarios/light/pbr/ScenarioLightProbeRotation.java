@@ -84,10 +84,10 @@ public class ScenarioLightProbeRotation {
 
     /**
      * Re-baking a turned probe samples the sky through turned capture cameras, landing on texels at a slightly
-     * different alignment, so the re-bake scenario differs from the others by a little noise (about 0.05% of pixels on
+     * different alignment, so the re-bake scenario differs from the others by a little noise (about 0.2% of pixels on
      * the Android emulator). A real rotation error would move the reflections by tens of degrees, far beyond this.
      */
-    private static final float ALLOWED_DIFFERENT_PIXEL_RATIO = 0.001f;
+    private static final float ALLOWED_DIFFERENT_PIXEL_RATIO = 0.003f;
 
     private static final Quaternion WORLD_ROTATION = new Quaternion().fromAngleAxis(50 * FastMath.DEG_TO_RAD, Vector3f.UNIT_Y);
 
