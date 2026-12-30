@@ -218,6 +218,45 @@ class FilterPostProcessorTest {
     }
 
     @Test
+    void finalPassUsesTheSplitViewportAfterBindingTheOutput() {
+        RecordingRenderer recording = new RecordingRenderer() {
+            @Override
+            public void setFrameBuffer(FrameBuffer buffer) {
+                if (buffer != null) {
+                    // GLRenderer resets the viewport when it binds an offscreen framebuffer.
+                    setViewPort(0, 0, buffer.getWidth(), buffer.getHeight());
+                }
+            }
+        };
+        RenderManager manager = new RenderManager(recording) {
+            @Override
+            public void renderGeometry(Geometry geometry) {
+                assertEquals(320, recording.viewPortX);
+                assertEquals(0, recording.viewPortY);
+                assertEquals(321, recording.viewPortWidth);
+                assertEquals(480, recording.viewPortHeight);
+            }
+        };
+        Camera camera = new Camera(320, 240);
+        camera.setViewPort(0.5f, 1f, 0f, 1f);
+        ViewPort view = manager.createMainView("right", camera);
+        FrameBuffer output = new FrameBuffer(641, 480, 1);
+        view.setOutputFrameBuffer(output);
+        FilterPostProcessor processor = new FilterPostProcessor(null);
+        OutputFilter filter = new OutputFilter();
+        processor.addFilter(filter);
+        processor.initialize(manager, view);
+        processor.preFrame(0f);
+        assertEquals(321, view.getRenderTargetWidth());
+        processor.postFrame(null);
+
+        assertSame(output, view.getOutputFrameBuffer());
+        assertSame(output, filter.output);
+        assertEquals(1, filter.rendered);
+        processor.cleanup();
+    }
+
+    @Test
     void initializationUsesCurrentFilterFlagsForFinalOutputIncludingReuse() {
         RenderManager manager = outputRenderManager();
         Camera camera = new Camera(320, 240);

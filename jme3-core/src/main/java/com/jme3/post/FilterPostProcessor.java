@@ -280,6 +280,8 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
      * @param mat The `Material` to use for rendering the filter.
      */
     private void renderProcessing(Renderer r, FrameBuffer buff, Material mat) {
+        // Binding a framebuffer can reset the viewport to the full attachment.
+        r.setFrameBuffer(buff);
         // Adjust camera and viewport based on target framebuffer
         if (buff == outputBuffer) {
             Camera camera = prepareProcessingCamera(cameraWidth, cameraHeight, left, right, bottom, top);
@@ -301,7 +303,6 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
         fsQuad.setMaterial(mat);
         fsQuad.updateGeometricState();
 
-        r.setFrameBuffer(buff);
         r.clearBuffers(true, true, true); // Clear color, depth, and stencil buffers
         renderManager.renderGeometry(fsQuad);
     }
@@ -450,8 +451,8 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
             renderer.setFrameBuffer(outputBuffer);
             restoreSceneCamera();
             if (viewPort != null) {
-                renderManager.setCamera(viewPort.getCamera(), false,
-                        originalWidth, originalHeight);
+                viewPort.setOutputFrameBuffer(outputBuffer);
+                renderManager.setCamera(viewPort.getCamera(), false, originalWidth, originalHeight);
             }
         }
     }
@@ -577,13 +578,11 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
         originalWidth = w;
         originalHeight = h;
 
-        // Computing real dimension of the viewport based on its relative size within the canvas
-        width = (int) (w * (Math.abs(right - left)));
-        height = (int) (h * (Math.abs(bottom - top)));
-        width = Math.max(1, width);
-        height = Math.max(1, height);
-        logicalViewWidth = Math.max(1, (int) (cameraWidth * Math.abs(right - left)));
-        logicalViewHeight = Math.max(1, (int) (cameraHeight * Math.abs(top - bottom)));
+        // Round endpoints separately, just as RenderManager does for adjacent viewports.
+        width = viewSize(w, left, right);
+        height = viewSize(h, bottom, top);
+        logicalViewWidth = viewSize(cameraWidth, left, right);
+        logicalViewHeight = viewSize(cameraHeight, bottom, top);
 
         // Test if original dimensions differ from actual viewport dimensions.
         // If they are different, we are in a multiview situation, and the
@@ -649,6 +648,10 @@ public class FilterPostProcessor implements SceneProcessor, Savable {
         setupViewPortFrameBuffer();
         // Flags may change before filters receive their processor during init.
         updateLastFilterIndex();
+    }
+
+    private static int viewSize(int size, float start, float end) {
+        return Math.max(1, Math.abs((int) (end * size) - (int) (start * size)));
     }
 
     private void installMultiViewRenderCamera() {

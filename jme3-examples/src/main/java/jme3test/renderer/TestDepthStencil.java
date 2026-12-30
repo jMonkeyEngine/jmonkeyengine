@@ -142,7 +142,7 @@ public class TestDepthStencil extends SimpleApplication {
         //do FBO rendering
         r.setFrameBuffer(fb);
 
-        rm.setCamera(cam, false); // FBO uses current camera
+        rm.setCamera(cam, false, fb.getWidth(), fb.getHeight());
         r.clearBuffers(true, true, true);
         rm.renderScene(fbNode, viewPort);
         rm.flushQueue(viewPort);

@@ -122,11 +122,11 @@ public final class TranslucentBucketFilter extends Filter {
 
     @Override
     protected void postFrame(RenderManager renderManager, ViewPort viewPort, FrameBuffer prevFilterBuffer, FrameBuffer sceneBuffer) {
-        renderManager.setCamera(viewPort.getCamera(), false);
         if (prevFilterBuffer != sceneBuffer) {
             renderManager.getRenderer().copyFrameBuffer(prevFilterBuffer, sceneBuffer, true, false);
         }
         renderManager.getRenderer().setFrameBuffer(sceneBuffer);
+        renderManager.setCamera(viewPort.getCamera(), false, sceneBuffer.getWidth(), sceneBuffer.getHeight());
         viewPort.getQueue().renderQueue(RenderQueue.Bucket.Translucent, renderManager, viewPort.getCamera());
     }
 
