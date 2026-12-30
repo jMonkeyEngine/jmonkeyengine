@@ -36,13 +36,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.jme3.app.state.ScreenshotAppState;
 import com.jme3.asset.DesktopAssetManager;
+import com.jme3.effect.ParticleEmitter;
+import com.jme3.effect.ParticleMesh;
 import com.jme3.light.DirectionalLight;
+import com.jme3.material.Material;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Geometry;
 import com.jme3.shadow.DirectionalLightShadowRenderer;
 import com.jme3.system.NullRenderer;
 import com.jme3.texture.FrameBuffer;
+import java.io.File;
+import java.nio.ByteBuffer;
 import org.junit.jupiter.api.Test;
 
 class RenderTargetRestoreTest {
@@ -104,9 +110,42 @@ class RenderTargetRestoreTest {
         renderer.assertBounds(0, 0, 640, 480);
     }
 
+    @Test
+    void pointSpriteSizesUseTheRenderedWidth() {
+        camera.setViewPort(0.25f, 0.5f, 0f, 1f);
+        view.setOutputFrameBuffer(new FrameBuffer(800, 600, 1));
+        ParticleEmitter emitter = new ParticleEmitter("point", ParticleMesh.Type.Point, 1);
+        Material material = new Material(new DesktopAssetManager(true), "Common/MatDefs/Misc/Particle.j3md");
+        emitter.setMaterial(material);
+
+        emitter.runControlRender(manager, view);
+
+        assertEquals(camera.getProjectionMatrix().m00 * 100f,
+                (float) material.getParam("Quadratic").getValue());
+    }
+
+    @Test
+    void screenshotReadsAllPixelsAndRestoresTheSplitViewport() {
+        manager.notifyReshape(320, 240, 641, 481);
+        camera.setViewPort(0.5f, 1f, 0f, 1f);
+        manager.applyViewPort(view);
+        ScreenshotAppState screenshot = new ScreenshotAppState("") {
+            @Override
+            protected void writeImageFile(File file) {
+                // Only the framebuffer read is under test.
+            }
+        };
+        screenshot.initialize(manager, view);
+        screenshot.takeScreenshot();
+        screenshot.postFrame(null);
+        assertEquals(641 * 481 * 4, renderer.bytesRead);
+        renderer.assertBounds(320, 0, 321, 481);
+    }
+
     private static final class RecordingRenderer extends NullRenderer {
         private int[] viewport;
         private int[] clipRect;
+        private int bytesRead;
 
         @Override
         public void setViewPort(int x, int y, int width, int height) {
@@ -121,6 +160,12 @@ class RenderTargetRestoreTest {
         @Override
         public void clearClipRect() {
             clipRect = null;
+        }
+
+        @Override
+        public void readFrameBuffer(FrameBuffer buffer, ByteBuffer pixels) {
+            assertArrayEquals(new int[]{0, 0, 641, 481}, viewport);
+            bytesRead = pixels.remaining();
         }
 
         private void assertBounds(int x, int y, int width, int height) {

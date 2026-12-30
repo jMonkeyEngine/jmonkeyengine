@@ -35,7 +35,6 @@ import android.graphics.Bitmap;
 import com.jme3.app.Application;
 import com.jme3.post.SceneProcessor;
 import com.jme3.profile.AppProfiler;
-import com.jme3.renderer.Camera;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.Renderer;
 import com.jme3.renderer.ViewPort;
@@ -223,7 +222,6 @@ public class VideoRecorderAppState extends AbstractAppState {
 
     private class VideoProcessor implements SceneProcessor {
 
-        private Camera camera;
         private int width;
         private int height;
         private RenderManager renderManager;
@@ -269,9 +267,8 @@ public class VideoRecorderAppState extends AbstractAppState {
         @Override
         public void initialize(RenderManager rm, ViewPort viewPort) {
             logger.log(Level.INFO, "initialize in VideoProcessor");
-            this.camera = viewPort.getCamera();
-            this.width = camera.getWidth();
-            this.height = camera.getHeight();
+            this.width = viewPort.getRenderTargetWidth();
+            this.height = viewPort.getRenderTargetHeight();
             this.renderManager = rm;
             this.isInitialized = true;
             if (freeItems == null) {
