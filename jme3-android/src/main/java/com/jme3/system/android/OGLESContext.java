@@ -850,33 +850,27 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
             renderer.setMainFrameBufferOverride(restoreMainFramebuffer);
         }
 
-        renderer.setMainFrameBufferOverride(null);
         RenderManager renderManager = application.getRenderManager();
-        try {
-            if (linearResolveFrameBuffer != null) {
-                try {
-                    renderer.copyFrameBuffer(linearFrameBuffer, linearResolveFrameBuffer, true, false);
-                } catch (RuntimeException | Error failure) {
-                    renderer.invalidateState();
-                    renderer.setFrameBuffer(null);
-                    throw failure;
-                }
+        if (linearResolveFrameBuffer != null) {
+            try {
+                renderer.copyFrameBuffer(linearFrameBuffer, linearResolveFrameBuffer, true, false);
+            } catch (RuntimeException | Error failure) {
+                renderer.invalidateState();
+                renderer.setFrameBuffer(null);
+                throw failure;
             }
-            renderer.setFrameBuffer(null);
-            int blitWidth = Math.max(getFramebufferWidth(), 1);
-            int blitHeight = Math.max(getFramebufferHeight(), 1);
-            if (blitCamera.getWidth() != blitWidth || blitCamera.getHeight() != blitHeight) {
-                blitCamera.resize(blitWidth, blitHeight, true);
-            }
-            if (blitGeometry.getWidth() != blitWidth || blitGeometry.getHeight() != blitHeight) {
-                blitGeometry.setWidth(blitWidth);
-                blitGeometry.setHeight(blitHeight);
-            }            
-            blitGeometry.updateGeometricState();
-            renderManager.renderGeometry(blitGeometry, blitCamera, true);
-        } finally {
-            renderer.setMainFrameBufferOverride(restoreMainFramebuffer);
         }
+        int blitWidth = Math.max(getFramebufferWidth(), 1);
+        int blitHeight = Math.max(getFramebufferHeight(), 1);
+        if (blitCamera.getWidth() != blitWidth || blitCamera.getHeight() != blitHeight) {
+            blitCamera.resize(blitWidth, blitHeight, true);
+        }
+        if (blitGeometry.getWidth() != blitWidth || blitGeometry.getHeight() != blitHeight) {
+            blitGeometry.setWidth(blitWidth);
+            blitGeometry.setHeight(blitHeight);
+        }
+        blitGeometry.updateGeometricState();
+        renderManager.renderFrameBufferBlit(blitGeometry, blitCamera, restoreMainFramebuffer);
         return true;
     }
 

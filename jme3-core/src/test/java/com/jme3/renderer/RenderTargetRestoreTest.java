@@ -94,7 +94,26 @@ class RenderTargetRestoreTest {
     }
 
     @Test
-    void temporaryCameraRestoresTheOriginalTargetEvenWhenDrawingFails() {
+    void blitRestoresTheSplitViewportAfterBindingTheApplicationOverride() {
+        FrameBuffer target = new FrameBuffer(641, 480, 1);
+        camera.setViewPort(0.5f, 1f, 0f, 1f);
+        RenderManager blit = new RenderManager(renderer) {
+            @Override
+            public void renderGeometry(Geometry geometry) {
+                renderer.assertBounds(0, 0, 320, 240);
+            }
+        };
+        blit.setCamera(camera, false, target.getWidth(), target.getHeight());
+
+        blit.renderFrameBufferBlit(new Geometry(), new Camera(320, 240), target);
+
+        assertSame(target, renderer.override);
+        assertSame(camera, blit.getCurrentCamera());
+        renderer.assertBounds(320, 0, 321, 480);
+    }
+
+    @Test
+    void blitRestoresTheOriginalTargetEvenWhenDrawingFails() {
         RenderManager failing = new RenderManager(renderer) {
             @Override
             public void renderGeometry(Geometry geometry) {
@@ -105,7 +124,7 @@ class RenderTargetRestoreTest {
         failing.setCamera(camera, false, 640, 480);
         Camera temporary = new Camera(160, 120);
         assertThrows(IllegalStateException.class,
-                () -> failing.renderGeometry(new Geometry(), temporary, true));
+                () -> failing.renderFrameBufferBlit(new Geometry(), temporary, null));
         assertSame(camera, failing.getCurrentCamera());
         renderer.assertBounds(0, 0, 640, 480);
     }
@@ -146,6 +165,16 @@ class RenderTargetRestoreTest {
         private int[] viewport;
         private int[] clipRect;
         private int bytesRead;
+        private FrameBuffer override;
+
+        @Override
+        public void setMainFrameBufferOverride(FrameBuffer buffer) {
+            override = buffer;
+            if (buffer != null) {
+                // GLRenderer sets the full viewport when binding an offscreen framebuffer.
+                setViewPort(0, 0, buffer.getWidth(), buffer.getHeight());
+            }
+        }
 
         @Override
         public void setViewPort(int x, int y, int width, int height) {

@@ -826,22 +826,26 @@ public class RenderManager {
     }
 
     /**
-     * Renders one geometry through a temporary camera sized to its target.
-     * Restores the previous camera, projection mode and physical target size.
+     * Presents a full-screen geometry on the window framebuffer, then restores
+     * the application's framebuffer override and camera in that order.
      *
-     * @param geom the geometry to render
-     * @param camera the temporary camera
-     * @param ortho true to use the GUI projection
+     * @param geom the geometry used to present the rendered image
+     * @param camera the orthographic camera sized to the window framebuffer
+     * @param mainFrameBuffer the application override to restore, or null for the window
      */
-    public void renderGeometry(Geometry geom, Camera camera, boolean ortho) {
+    public void renderFrameBufferBlit(Geometry geom, Camera camera, FrameBuffer mainFrameBuffer) {
         Camera previous = prevCam;
         boolean previousOrtho = prevOrtho;
         int previousWidth = prevViewportWidth;
         int previousHeight = prevViewportHeight;
+        renderer.setMainFrameBufferOverride(null);
         try {
-            setCamera(camera, ortho);
+            renderer.setFrameBuffer(null);
+            setCamera(camera, true);
             renderGeometry(geom);
         } finally {
+            // Binding the override can reset the viewport to the entire framebuffer.
+            renderer.setMainFrameBufferOverride(mainFrameBuffer);
             if (previous != null) {
                 setCamera(previous, previousOrtho, previousWidth, previousHeight);
             } else {
