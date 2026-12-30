@@ -181,8 +181,8 @@ public class WaterFilter extends Filter implements JmeCloneable, Cloneable {
             if (!rtb) {
                 renderManager.setHandleTranslucentBucket(false);
             }
-            renderManager.setCamera(sceneCam, false);
             renderManager.getRenderer().setFrameBuffer(viewPort.getOutputFrameBuffer());
+            renderManager.setViewPortCamera(viewPort, false);
 
 
             underWater = false;

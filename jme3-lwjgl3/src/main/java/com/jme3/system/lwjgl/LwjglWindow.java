@@ -32,7 +32,6 @@
 package com.jme3.system.lwjgl;
 
 import com.jme3.app.Application;
-import com.jme3.asset.AssetManager;
 import com.jme3.input.JoyInput;
 import com.jme3.input.KeyInput;
 import com.jme3.input.MouseInput;
@@ -41,10 +40,8 @@ import com.jme3.input.lwjgl.SdlEventListener;
 import com.jme3.input.lwjgl.SdlJoystickInput;
 import com.jme3.input.lwjgl.SdlKeyInput;
 import com.jme3.input.lwjgl.SdlMouseInput;
-import com.jme3.material.Material;
 import com.jme3.math.Vector2f;
 import com.jme3.renderer.Caps;
-import com.jme3.renderer.Camera;
 import com.jme3.renderer.Limits;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.RendererException;
@@ -65,7 +62,6 @@ import com.jme3.texture.Image.Format;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.image.ColorSpace;
-import com.jme3.ui.Picture;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.SafeArrayList;
 
@@ -109,7 +105,6 @@ import static org.lwjgl.system.MemoryUtil.NULL;
  * @author Riccardo Balbo
  */
 public abstract class LwjglWindow extends LwjglContext implements Runnable {
-    private static final String BLIT_MATERIAL = "Common/MatDefs/Blit/Blit.j3md";
     private static final Logger LOGGER = Logger.getLogger(LwjglWindow.class.getName());
     private static final long SDL_SET_WINDOW_FULLSCREEN_MODE = apiGetFunctionAddress(
             SDL.getLibrary(), "SDL_SetWindowFullscreenMode");
@@ -232,15 +227,11 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
     private int oldLogicalWidth;
     private int oldLogicalHeight;
     private final Vector2f displayScale = new Vector2f(1, 1);
-    private Material blitMaterial;
-    private Picture blitGeometry;
-    private final Camera blitCamera = new Camera(1, 1);
     private FrameBuffer blitFramebuffer;
     private FrameBuffer blitResolveFramebuffer;
     // Cache the request, since a hardware fallback can use fewer samples.
     private int blitRequestedSamples;
     private Texture2D blitColorTexture;
-    private boolean blitFramebufferDirty;
     private boolean blitFramebufferTextureMultisampleWarningIssued;
     private boolean blitFramebufferResolveWarningIssued;
     private boolean windowStateChangedSinceLastSwap;
@@ -805,11 +796,16 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
         return null;
     }
 
+    private boolean canSampleMultisampleTexture() {
+        return renderer.getCaps().contains(Caps.TextureMultisample)
+                && (renderer.getCaps().contains(Caps.GLSL150) || renderer.getCaps().contains(Caps.GLSL310));
+    }
+
     private int getBlitFramebufferSampleCount() {
         int samples = Math.max(settings.getSamples(), 1);
         int requested = samples;
         if (samples > 1) {
-            boolean direct = renderer.getCaps().contains(Caps.TextureMultisample);
+            boolean direct = canSampleMultisampleTexture();
             boolean resolve = renderer.getCaps().contains(Caps.FrameBufferBlit);
             if (!renderer.getCaps().contains(Caps.FrameBufferMultisample) || (!direct && !resolve)) {
                 samples = 1;
@@ -842,7 +838,7 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
         destroyBlitFramebuffer();
         blitRequestedSamples = settings.getSamples();
         int samples = getBlitFramebufferSampleCount();
-        boolean resolve = samples > 1 && !renderer.getCaps().contains(Caps.TextureMultisample);
+        boolean resolve = samples > 1 && !canSampleMultisampleTexture();
         createBlitFramebuffer(width, height, samples, resolve);
         if (!resolve) {
             return;
@@ -919,50 +915,6 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
 
         blitColorTexture = colorTexture;
         blitFramebuffer = frameBuffer;
-        blitFramebufferDirty = true;
-    }
-
-    private boolean ensureBlitResources() {
-        if (!useBlitFramebuffer()) {
-            return false;
-        }
-
-        Application application = getApplicationListener();
-        if (application == null) {
-            return false;
-        }
-
-        AssetManager assetManager = application.getAssetManager();
-        RenderManager renderManager = application.getRenderManager();
-        if (assetManager == null || renderManager == null) {
-            return false;
-        }
-
-        if (blitMaterial == null) {
-            blitMaterial = new Material(assetManager, BLIT_MATERIAL);
-            blitMaterial.getAdditionalRenderState().setDepthTest(false);
-            blitMaterial.getAdditionalRenderState().setDepthWrite(false);
-        }
-        blitMaterial.setBoolean("Srgb", useBlitFramebufferShaderSrgbConversion());
-
-        if (blitGeometry == null) {
-            blitGeometry = new Picture("Blit FrameBuffer");
-            blitGeometry.setWidth(1f);
-            blitGeometry.setHeight(1f);
-            blitGeometry.setMaterial(blitMaterial);
-        }
-
-        if (blitFramebufferDirty && blitColorTexture != null) {
-            blitMaterial.setTexture("Texture", blitColorTexture);
-            if (blitFramebuffer != null && blitResolveFramebuffer == null && blitFramebuffer.getSamples() > 1) {
-                blitMaterial.setInt("NumSamples", blitFramebuffer.getSamples());
-            } else {
-                blitMaterial.clearParam("NumSamples");
-            }
-            blitFramebufferDirty = false;
-        }
-
-        return true;
     }
 
     private boolean useBlitFramebufferShaderSrgbConversion() {
@@ -982,13 +934,10 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
             blitColorTexture.getImage().dispose();
         }
         blitColorTexture = null;
-        blitFramebufferDirty = true;
     }
 
     private void destroyBlitFramebufferResources() {
         destroyBlitFramebuffer();
-        blitMaterial = null;
-        blitGeometry = null;
         blitFramebufferTextureMultisampleWarningIssued = false;
         blitFramebufferResolveWarningIssued = false;
     }
@@ -1004,15 +953,15 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
         }
 
         rebuildBlitFramebufferIfNeeded();
-        if (blitFramebuffer == null || !ensureBlitResources()) {
+        Application application = getApplicationListener();
+        if (blitFramebuffer == null || application == null || application.getAssetManager() == null
+                || application.getRenderManager() == null) {
             return false;
         }
 
-        GLRenderer glRenderer = (GLRenderer) renderer;
-        RenderManager renderManager = getApplicationListener().getRenderManager();
         FrameBuffer restoreMainFramebuffer = previousMainFramebuffer;
 
-        glRenderer.setMainFrameBufferOverride(blitFramebuffer);
+        renderer.setMainFrameBufferOverride(blitFramebuffer);
         try {
             listener.update();
             FrameBuffer currentMainFramebuffer = renderer.getCurrentFrameBuffer();
@@ -1020,41 +969,27 @@ public abstract class LwjglWindow extends LwjglContext implements Runnable {
                 restoreMainFramebuffer = currentMainFramebuffer;
             }
         } finally {
-            glRenderer.setMainFrameBufferOverride(restoreMainFramebuffer);
+            renderer.setMainFrameBufferOverride(restoreMainFramebuffer);
+            if (restoreMainFramebuffer == null) {
+                renderer.setFrameBuffer(null);
+            }
         }
 
-        glRenderer.setMainFrameBufferOverride(null);
-        Camera previousCamera = renderManager.getCurrentCamera();
-        try {
-            if (blitResolveFramebuffer != null) {
-                try {
-                    renderer.copyFrameBuffer(blitFramebuffer, blitResolveFramebuffer, true, false);
-                } catch (RuntimeException | Error failure) {
-                    renderer.invalidateState();
-                    renderer.setFrameBuffer(null);
-                    throw failure;
-                }
-            }
-            glRenderer.setFrameBuffer(null);
-            int blitWidth = Math.max(getFramebufferWidth(), 1);
-            int blitHeight = Math.max(getFramebufferHeight(), 1);
-            if (blitCamera.getWidth() != blitWidth
-                    || blitCamera.getHeight() != blitHeight) {
-                blitCamera.resize(blitWidth, blitHeight, true);
-            }
-            renderManager.setCamera(blitCamera, true);
-            if (blitGeometry.getWidth() != blitWidth || blitGeometry.getHeight() != blitHeight) {
-                blitGeometry.setWidth(blitWidth);
-                blitGeometry.setHeight(blitHeight);
-            }
-            blitGeometry.updateGeometricState();
-            renderManager.renderGeometry(blitGeometry);
-        } finally {
-            glRenderer.setMainFrameBufferOverride(restoreMainFramebuffer);
-            if (previousCamera != null) {
-                renderManager.setCamera(previousCamera, false);
+        RenderManager renderManager = application.getRenderManager();
+        if (blitResolveFramebuffer != null) {
+            try {
+                renderManager.blitFrameBuffer(blitFramebuffer, blitResolveFramebuffer);
+            } catch (RuntimeException | Error failure) {
+                renderer.invalidateState();
+                renderer.setFrameBuffer(null);
+                throw failure;
             }
         }
+        int blitWidth = Math.max(getFramebufferWidth(), 1);
+        int blitHeight = Math.max(getFramebufferHeight(), 1);
+        FrameBuffer source = blitResolveFramebuffer == null ? blitFramebuffer : blitResolveFramebuffer;
+        renderManager.blitFrameBufferWithShader(application.getAssetManager(), source,
+                blitWidth, blitHeight, useBlitFramebufferShaderSrgbConversion());
         return true;
     }
 

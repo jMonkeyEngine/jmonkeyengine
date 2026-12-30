@@ -247,7 +247,7 @@ public class ScreenshotAppState extends AbstractAppState implements ActionListen
     public void initialize(RenderManager rm, ViewPort vp) {
         renderer = rm.getRenderer();
         this.rm = rm;
-        reshape(vp, vp.getCamera().getWidth(), vp.getCamera().getHeight());
+        reshape(vp, vp.getRenderTargetWidth(), vp.getRenderTargetHeight());
     }
 
     @Override
@@ -278,14 +278,17 @@ public class ScreenshotAppState extends AbstractAppState implements ActionListen
             capture = false;
 
             Camera curCamera = rm.getCurrentCamera();
-            int viewX = (int) (curCamera.getViewPortLeft() * curCamera.getWidth());
-            int viewY = (int) (curCamera.getViewPortBottom() * curCamera.getHeight());
-            int viewWidth = (int) ((curCamera.getViewPortRight() - curCamera.getViewPortLeft()) * curCamera.getWidth());
-            int viewHeight = (int) ((curCamera.getViewPortTop() - curCamera.getViewPortBottom()) * curCamera.getHeight());
+            int viewX = (int) (curCamera.getViewPortLeft() * width);
+            int viewY = (int) (curCamera.getViewPortBottom() * height);
+            int viewWidth = (int) (curCamera.getViewPortRight() * width) - viewX;
+            int viewHeight = (int) (curCamera.getViewPortTop() * height) - viewY;
 
             renderer.setViewPort(0, 0, width, height);
-            renderer.readFrameBuffer(out, outBuf);
-            renderer.setViewPort(viewX, viewY, viewWidth, viewHeight);
+            try {
+                renderer.readFrameBuffer(out, outBuf);
+            } finally {
+                renderer.setViewPort(viewX, viewY, viewWidth, viewHeight);
+            }
 
             File file;
             String filename;

@@ -87,8 +87,10 @@ public class ReflectionProcessor implements SceneProcessor {
     public void postQueue(RenderQueue rq) {
         //we need special treatment for the sky because it must not be clipped
         rm.getRenderer().setFrameBuffer(reflectionBuffer);
+        int width = reflectionBuffer == null ? vp.getRenderTargetWidth() : reflectionBuffer.getWidth();
+        int height = reflectionBuffer == null ? vp.getRenderTargetHeight() : reflectionBuffer.getHeight();
         reflectionCam.setProjectionMatrix(null);
-        rm.setCamera(reflectionCam, false);
+        rm.setCamera(reflectionCam, false, width, height);
         rm.getRenderer().clearBuffers(true, true, true);
         //Rendering the sky without clipping
         rm.getRenderer().setDepthRange(1, 1);
@@ -96,7 +98,7 @@ public class ReflectionProcessor implements SceneProcessor {
         rm.getRenderer().setDepthRange(0, 1);
         //setting the clip plane to the cam
         reflectionCam.setClipPlane(reflectionClipPlane, Plane.Side.Positive);//,1
-        rm.setCamera(reflectionCam, false);
+        rm.setCamera(reflectionCam, false, width, height);
 
     }
 

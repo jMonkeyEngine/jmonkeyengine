@@ -1181,7 +1181,11 @@ public class ParticleEmitter extends Geometry {
 
         if (meshType == ParticleMesh.Type.Point) {
             float C = cam.getProjectionMatrix().m00;
-            C *= cam.getWidth() * 0.5f;
+            // Point sprites are rasterized in pixels of the active viewport.
+            int width = vp.getRenderTargetWidth();
+            int left = (int) (cam.getViewPortLeft() * width);
+            int right = (int) (cam.getViewPortRight() * width);
+            C *= (right - left) * 0.5f;
 
             // send attenuation params
             this.getMaterial().setFloat("Quadratic", C);

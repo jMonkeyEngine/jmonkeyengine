@@ -1509,6 +1509,27 @@ public final class GLRenderer implements Renderer {
      |* Camera and World transforms                                       *|
      \*********************************************************************/
     @Override
+    public boolean getViewPort(int[] store) {
+        store[0] = vpX;
+        store[1] = vpY;
+        store[2] = vpW;
+        store[3] = vpH;
+        return true;
+    }
+
+    @Override
+    public boolean getClipRect(int[] store) {
+        if (!context.clipRectEnabled) {
+            return false;
+        }
+        store[0] = clipX;
+        store[1] = clipY;
+        store[2] = clipW;
+        store[3] = clipH;
+        return true;
+    }
+
+    @Override
     public void setViewPort(int x, int y, int w, int h) {
         if (x != vpX || vpY != y || vpW != w || vpH != h) {
             gl.glViewport(x, y, w, h);
@@ -2142,84 +2163,42 @@ public final class GLRenderer implements Renderer {
     }
 
     @Override
-    public void copyFrameBuffer(FrameBuffer src, FrameBuffer dst, boolean copyColor,boolean copyDepth) {
-        if (caps.contains(Caps.FrameBufferBlit)) {
-            int srcX0 = 0;
-            int srcY0 = 0;
-            int srcX1;
-            int srcY1;
+    public void copyFrameBuffer(FrameBuffer src, FrameBuffer dst, boolean copyColor, boolean copyDepth) {
+        if (!caps.contains(Caps.FrameBufferBlit)) {
+            throw new RendererException("Framebuffer blitting not supported by the video hardware");
+        }
+        if (src == null) {
+            src = mainFbOverride;
+        }
+        if (dst == null) {
+            dst = mainFbOverride;
+        }
 
-            int dstX0 = 0;
-            int dstY0 = 0;
-            int dstX1;
-            int dstY1;
-
-            final int previousFramebuffer = context.boundFBO;
-            FrameBuffer prevFB = context.boundFB;
-
-            if (mainFbOverride != null) {
-                if (src == null) {
-                    src = mainFbOverride;
-                }
-                if (dst == null) {
-                    dst = mainFbOverride;
-                }
-            }
-
+        int previousFramebuffer = context.boundFBO;
+        FrameBuffer prevFB = context.boundFB;
+        try {
             if (src != null && isFrameBufferUpdateNeeded(src)) {
                 updateFrameBuffer(src);
             }
-
             if (dst != null && isFrameBufferUpdateNeeded(dst)) {
                 updateFrameBuffer(dst);
             }
 
-            if (src == null) {
-                glfbo.glBindFramebufferEXT(GLFbo.GL_READ_FRAMEBUFFER_EXT, defaultFBO);
-                srcX0 = vpX;
-                srcY0 = vpY;
-                srcX1 = vpX + vpW;
-                srcY1 = vpY + vpH;
-            } else {
-                glfbo.glBindFramebufferEXT(GLFbo.GL_READ_FRAMEBUFFER_EXT, src.getId());
-                srcX1 = src.getWidth();
-                srcY1 = src.getHeight();
-            }
-            if (dst == null) {
-                glfbo.glBindFramebufferEXT(GLFbo.GL_DRAW_FRAMEBUFFER_EXT, defaultFBO);
-                dstX0 = vpX;
-                dstY0 = vpY;
-                dstX1 = vpX + vpW;
-                dstY1 = vpY + vpH;
-            } else {
-                glfbo.glBindFramebufferEXT(GLFbo.GL_DRAW_FRAMEBUFFER_EXT, dst.getId());
-                dstX1 = dst.getWidth();
-                dstY1 = dst.getHeight();
-            }
-
+            glfbo.glBindFramebufferEXT(GLFbo.GL_READ_FRAMEBUFFER_EXT, src == null ? defaultFBO : src.getId());
+            glfbo.glBindFramebufferEXT(GLFbo.GL_DRAW_FRAMEBUFFER_EXT, dst == null ? defaultFBO : dst.getId());
             toggleFramebufferSrgb(dst);
 
-            int mask = 0;
-
-            if(copyColor){
-                mask|=GL.GL_COLOR_BUFFER_BIT;
-            }
-
-            if (copyDepth) {
-                mask |= GL.GL_DEPTH_BUFFER_BIT;
-            }
-
-            glfbo.glBlitFramebufferEXT(srcX0, srcY0, srcX1, srcY1,
-                    dstX0, dstY0, dstX1, dstY1, mask,
-                    GL.GL_NEAREST);
-
-
+            int mask = (copyColor ? GL.GL_COLOR_BUFFER_BIT : 0) | (copyDepth ? GL.GL_DEPTH_BUFFER_BIT : 0);
+            glfbo.glBlitFramebufferEXT(src == null ? vpX : 0, src == null ? vpY : 0,
+                    src == null ? vpX + vpW : src.getWidth(), src == null ? vpY + vpH : src.getHeight(),
+                    dst == null ? vpX : 0, dst == null ? vpY : 0,
+                    dst == null ? vpX + vpW : dst.getWidth(), dst == null ? vpY + vpH : dst.getHeight(),
+                    mask, GL.GL_NEAREST);
+        } finally {
             glfbo.glBindFramebufferEXT(GLFbo.GL_FRAMEBUFFER_EXT, previousFramebuffer);
             context.boundFBO = previousFramebuffer;
             context.boundFB = prevFB;
             toggleFramebufferSrgb(prevFB);
-        } else {
-            throw new RendererException("Framebuffer blitting not supported by the video hardware");
         }
     }
 
@@ -2616,6 +2595,11 @@ public final class GLRenderer implements Renderer {
 
 
     @Override
+    public FrameBuffer getMainFrameBufferOverride() {
+        return mainFbOverride;
+    }
+
+    @Override
     public FrameBuffer getCurrentFrameBuffer() {
         if(mainFbOverride!=null){
             return mainFbOverride;
@@ -2663,12 +2647,22 @@ public final class GLRenderer implements Renderer {
 
                     intBuf16.flip();
                     glext.glDrawBuffers(intBuf16);
+                    gl2.glReadBuffer(GLFbo.GL_COLOR_ATTACHMENT0_EXT);
                 } else {
-                    RenderBuffer rb = fb.getColorTarget(fb.getTargetIndex());
-                    // select this draw buffer
-                    gl2.glDrawBuffer(GLFbo.GL_COLOR_ATTACHMENT0_EXT + rb.getSlot());
-                    // select this read buffer
-                    gl2.glReadBuffer(GLFbo.GL_COLOR_ATTACHMENT0_EXT + rb.getSlot());
+                    int slot = fb.getColorTarget(fb.getTargetIndex()).getSlot();
+                    if (slot > 0 && caps.contains(Caps.OpenGLES30)) {
+                        // ES requires attachment i to be at draw buffer index i.
+                        intBuf16.clear();
+                        for (int i = 0; i < slot; i++) {
+                            intBuf16.put(GL.GL_NONE);
+                        }
+                        intBuf16.put(GLFbo.GL_COLOR_ATTACHMENT0_EXT + slot);
+                        intBuf16.flip();
+                        glext.glDrawBuffers(intBuf16);
+                    } else {
+                        gl2.glDrawBuffer(GLFbo.GL_COLOR_ATTACHMENT0_EXT + slot);
+                    }
+                    gl2.glReadBuffer(GLFbo.GL_COLOR_ATTACHMENT0_EXT + slot);
                 }
             }
         }

@@ -207,7 +207,7 @@ public class SimpleWaterProcessor implements SceneProcessor {
         rm.renderViewPort(reflectionView, savedTpf);
         rm.renderViewPort(refractionView, savedTpf);
         rm.getRenderer().setFrameBuffer(vp.getOutputFrameBuffer());
-        rm.setCamera(sceneCam, false);
+        rm.setCamera(sceneCam, false, vp.getRenderTargetWidth(), vp.getRenderTargetHeight());
 
     }
 
@@ -232,7 +232,7 @@ public class SimpleWaterProcessor implements SceneProcessor {
     //debug only : displays maps
     protected void displayMap(Renderer r, Picture pic, int left) {
         Camera cam = vp.getCamera();
-        rm.setCamera(cam, true);
+        rm.setViewPortCamera(vp, true);
         int h = cam.getHeight();
 
         pic.setPosition(left, h / 20f);
@@ -241,7 +241,7 @@ public class SimpleWaterProcessor implements SceneProcessor {
         pic.setHeight(128);
         pic.updateGeometricState();
         rm.renderGeometry(pic);
-        rm.setCamera(cam, false);
+        rm.setViewPortCamera(vp, false);
     }
 
     protected void loadTextures(AssetManager manager) {

@@ -31,10 +31,15 @@
  */
 package org.jmonkeyengine.screenshottests.testframework;
 
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 import com.jme3.app.AndroidHarnessFragment;
 import com.jme3.app.LegacyApplication;
 import com.jme3.app.SimpleApplication;
-
+import com.jme3.system.AppSettings;
+import com.jme3.system.DisplayScaleUtils;
 import java.util.concurrent.CountDownLatch;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -54,6 +59,19 @@ public class AndroidTestHarness extends AndroidHarnessFragment {
     @Override
     protected LegacyApplication createApplication(){
         return application;
+    }
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        View result = super.onCreateView(inflater, container, savedInstanceState);
+        if (view != null) {
+            AppSettings settings = application.getContext().getSettings();
+            if (DisplayScaleUtils.isEmulatedScaleMode(settings.getDisplayScaleMode())) {
+                // Scale the scenario's resolution instead of the device's entire display.
+                view.getHolder().setFixedSize(settings.getWidth(), settings.getHeight());
+            }
+        }
+        return result;
     }
 
     @Override
