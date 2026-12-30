@@ -133,6 +133,11 @@ abstract class FrameBufferTestSupport {
         int boundRenderbuffer;
         int drawFramebuffer;
         int readFramebuffer;
+        final Map<Integer, Integer> readBuffers = new HashMap<>();
+        boolean failBlit;
+        int blitMask;
+        int blitReadBuffer;
+        List<Integer> blitDrawBuffers;
         int blitDrawFramebuffer = -1;
         int blitReadFramebuffer = -1;
         int activeTextureUnit;
@@ -288,6 +293,7 @@ abstract class FrameBufferTestSupport {
                     return framebufferStatus;
                 case "glReadBuffer":
                     readBufferChanges++;
+                    readBuffers.put(readFramebuffer, (Integer) args[0]);
                     return null;
                 case "glEnable":
                 case "glDisable":
@@ -305,6 +311,12 @@ abstract class FrameBufferTestSupport {
                 case "glBlitFramebufferEXT":
                     blitDrawFramebuffer = drawFramebuffer;
                     blitReadFramebuffer = readFramebuffer;
+                    blitReadBuffer = readBuffers.getOrDefault(readFramebuffer, GL.GL_BACK);
+                    blitDrawBuffers = drawBuffers.get(drawFramebuffer);
+                    blitMask = (Integer) args[8];
+                    if (failBlit) {
+                        throw new RendererException("Simulated framebuffer blit failure");
+                    }
                     return null;
                 default:
                     if (method.getReturnType() == void.class) {

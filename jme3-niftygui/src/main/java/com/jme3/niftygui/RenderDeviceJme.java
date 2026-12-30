@@ -37,6 +37,7 @@ import com.jme3.material.Material;
 import com.jme3.material.RenderState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Matrix4f;
+import com.jme3.renderer.Camera;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.Renderer;
 import com.jme3.scene.Geometry;
@@ -452,7 +453,17 @@ public class RenderDeviceJme implements RenderDevice {
     @Override
     public void enableClip(int x0, int y0, int x1, int y1) {
         clipWasSet = true;
-        r.setClipRect(x0, getHeight() - y1, x1 - x0, y1 - y0);
+        Camera camera = display.vp.getCamera();
+        int width = display.vp.getRenderTargetWidth();
+        int height = display.vp.getRenderTargetHeight();
+        int left = (int) (camera.getViewPortLeft() * width);
+        int bottom = (int) (camera.getViewPortBottom() * height);
+        float scaleX = ((int) (camera.getViewPortRight() * width) - left) / (float) getWidth();
+        float scaleY = ((int) (camera.getViewPortTop() * height) - bottom) / (float) getHeight();
+        int x = Math.round(x0 * scaleX);
+        int y = Math.round((getHeight() - y1) * scaleY);
+        r.setClipRect(left + x, bottom + y, Math.round(x1 * scaleX) - x,
+                Math.round((getHeight() - y0) * scaleY) - y);
     }
 
     @Override

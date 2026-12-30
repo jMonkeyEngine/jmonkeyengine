@@ -410,7 +410,7 @@ public class HDRRenderer implements SceneProcessor {
         //renderToneMap(renderer, out);
         renderToneMap(renderer, null);
 
-        renderManager.setCamera(viewPort.getCamera(), false);
+        renderManager.setViewPortCamera(viewPort, false);
     }
 
     @Override

@@ -46,7 +46,6 @@ import android.view.ViewGroup.LayoutParams;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import com.jme3.app.Application;
-import com.jme3.asset.AssetManager;
 import com.jme3.input.*;
 import com.jme3.input.android.AndroidInputHandler;
 import com.jme3.input.android.AndroidInputHandler14;
@@ -55,10 +54,8 @@ import com.jme3.input.android.AndroidInputHandler24;
 import com.jme3.input.android.AndroidInputHandler26;
 import com.jme3.input.controls.SoftTextDialogInputListener;
 import com.jme3.input.dummy.DummyKeyInput;
-import com.jme3.material.Material;
 import com.jme3.math.Vector2f;
 import com.jme3.renderer.Caps;
-import com.jme3.renderer.Camera;
 import com.jme3.renderer.Limits;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.RendererException;
@@ -72,7 +69,6 @@ import com.jme3.texture.Image.Format;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.image.ColorSpace;
-import com.jme3.ui.Picture;
 import com.jme3.util.BufferAllocatorFactory;
 import com.jme3.util.PrimitiveAllocator;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -86,7 +82,6 @@ import javax.microedition.khronos.opengles.GL10;
 
 public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTextDialogInput {
 
-    private static final String BLIT_MATERIAL = "Common/MatDefs/Blit/Blit.j3md";
     private static final Logger logger = Logger.getLogger(OGLESContext.class.getName());
     private static final String SAFER_BUFFER_ALLOCATOR_CLASS = "com.jme3.util.SaferBufferAllocator";
     protected final AtomicBoolean created = new AtomicBoolean(false);
@@ -108,15 +103,11 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
     private final Vector2f displayScale = new Vector2f(1f, 1f);
     private float appliedDisplayScaleMode = Float.NaN;
     private Application application;
-    private Material blitMaterial;
-    private Picture blitGeometry;
-    private final Camera blitCamera = new Camera(1, 1);
     private FrameBuffer linearFrameBuffer;
     private FrameBuffer linearResolveFrameBuffer;
     // Cache the request, since a hardware fallback can use fewer samples.
     private int linearRequestedSamples;
     private Texture2D linearFrameBufferColorTexture;
-    private boolean linearFrameBufferDirty;
     private boolean multisampleTextureWarningIssued;
     private boolean multisampleResolveWarningIssued;
 
@@ -748,7 +739,6 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
 
         linearFrameBufferColorTexture = colorTexture;
         linearFrameBuffer = frameBuffer;
-        linearFrameBufferDirty = true;
     }
 
     private Format getLinearFrameBufferColorFormat() {
@@ -758,44 +748,6 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
         logger.warning("RGBA16F color framebuffer is not supported. "
                 + "Falling back to RGBA8 for Android sRGB blit conversion.");
         return Format.RGBA8;
-    }
-
-    private boolean ensureBlitResources() {
-        if (!useBlitFrameBuffer()) {
-            return false;
-        }
-
-        AssetManager assetManager = application.getAssetManager();
-        RenderManager renderManager = application.getRenderManager();
-        if (assetManager == null || renderManager == null) {
-            return false;
-        }
-
-        if (blitMaterial == null) {
-            blitMaterial = new Material(assetManager, BLIT_MATERIAL);
-            blitMaterial.getAdditionalRenderState().setDepthTest(false);
-            blitMaterial.getAdditionalRenderState().setDepthWrite(false);
-        }
-        blitMaterial.setBoolean("Srgb", useBlitSrgbConversion());
-
-        if (blitGeometry == null) {
-            blitGeometry = new Picture("Linear to sRGB Blit");
-            blitGeometry.setWidth(1f);
-            blitGeometry.setHeight(1f);
-            blitGeometry.setMaterial(blitMaterial);
-        }
-
-        if (linearFrameBufferDirty && linearFrameBufferColorTexture != null) {
-            blitMaterial.setTexture("Texture", linearFrameBufferColorTexture);
-            if (linearFrameBuffer != null && linearResolveFrameBuffer == null && linearFrameBuffer.getSamples() > 1) {
-                blitMaterial.setInt("NumSamples", linearFrameBuffer.getSamples());
-            } else {
-                blitMaterial.clearParam("NumSamples");
-            }
-            linearFrameBufferDirty = false;
-        }
-
-        return true;
     }
 
     private void destroyLinearFrameBuffer() {
@@ -811,13 +763,10 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
             linearFrameBufferColorTexture.getImage().dispose();
         }
         linearFrameBufferColorTexture = null;
-        linearFrameBufferDirty = true;
     }
 
     private void destroyLinearFrameBufferResources() {
         destroyLinearFrameBuffer();
-        blitMaterial = null;
-        blitGeometry = null;
         multisampleTextureWarningIssued = false;
         multisampleResolveWarningIssued = false;
     }
@@ -833,7 +782,8 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
         }
 
         rebuildLinearFrameBufferIfNeeded();
-        if (linearFrameBuffer == null || !ensureBlitResources()) {
+        if (linearFrameBuffer == null || application.getAssetManager() == null
+                || application.getRenderManager() == null) {
             return false;
         }
 
@@ -848,40 +798,26 @@ public class OGLESContext implements JmeContext, GLSurfaceView.Renderer, SoftTex
             }
         } finally {
             renderer.setMainFrameBufferOverride(restoreMainFramebuffer);
+            if (restoreMainFramebuffer == null) {
+                renderer.setFrameBuffer(null);
+            }
         }
 
-        renderer.setMainFrameBufferOverride(null);
         RenderManager renderManager = application.getRenderManager();
-        Camera previousCamera = renderManager.getCurrentCamera();
-        try {
-            if (linearResolveFrameBuffer != null) {
-                try {
-                    renderer.copyFrameBuffer(linearFrameBuffer, linearResolveFrameBuffer, true, false);
-                } catch (RuntimeException | Error failure) {
-                    renderer.invalidateState();
-                    renderer.setFrameBuffer(null);
-                    throw failure;
-                }
-            }
-            renderer.setFrameBuffer(null);
-            int blitWidth = Math.max(getFramebufferWidth(), 1);
-            int blitHeight = Math.max(getFramebufferHeight(), 1);
-            if (blitCamera.getWidth() != blitWidth || blitCamera.getHeight() != blitHeight) {
-                blitCamera.resize(blitWidth, blitHeight, true);
-            }
-            renderManager.setCamera(blitCamera, true);
-            if (blitGeometry.getWidth() != blitWidth || blitGeometry.getHeight() != blitHeight) {
-                blitGeometry.setWidth(blitWidth);
-                blitGeometry.setHeight(blitHeight);
-            }            
-            blitGeometry.updateGeometricState();
-            renderManager.renderGeometry(blitGeometry);
-        } finally {
-            renderer.setMainFrameBufferOverride(restoreMainFramebuffer);
-            if (previousCamera != null) {
-                renderManager.setCamera(previousCamera, false);
+        if (linearResolveFrameBuffer != null) {
+            try {
+                renderManager.blitFrameBuffer(linearFrameBuffer, linearResolveFrameBuffer);
+            } catch (RuntimeException | Error failure) {
+                renderer.invalidateState();
+                renderer.setFrameBuffer(null);
+                throw failure;
             }
         }
+        int blitWidth = Math.max(getFramebufferWidth(), 1);
+        int blitHeight = Math.max(getFramebufferHeight(), 1);
+        FrameBuffer source = linearResolveFrameBuffer == null ? linearFrameBuffer : linearResolveFrameBuffer;
+        renderManager.blitFrameBufferWithShader(application.getAssetManager(), source,
+                blitWidth, blitHeight, useBlitSrgbConversion());
         return true;
     }
 

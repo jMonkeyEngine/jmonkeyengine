@@ -5,6 +5,7 @@ MaterialDef Blit {
         Int NumSamples
         Boolean Srgb
         Texture2D Texture
+        Texture2D DepthTexture
     }
 
     Technique {
@@ -17,7 +18,8 @@ MaterialDef Blit {
         Defines {
             BOUND_DRAW_BUFFER : BoundDrawBuffer
             RESOLVE_MS : NumSamples
-            SRGB: Srgb
+            BLIT_SRGB : Srgb
+            COPY_DEPTH : DepthTexture
         }
     }
 

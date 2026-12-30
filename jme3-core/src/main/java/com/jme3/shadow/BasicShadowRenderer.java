@@ -206,7 +206,7 @@ public class BasicShadowRenderer implements SceneProcessor {
         r.setFrameBuffer(viewPort.getOutputFrameBuffer());
 
         renderManager.setForcedMaterial(null);
-        renderManager.setCamera(viewCam, false);
+        renderManager.setViewPortCamera(viewPort, false);
     }
 
     /**
@@ -242,8 +242,9 @@ public class BasicShadowRenderer implements SceneProcessor {
 
     @Override
     public void reshape(ViewPort vp, int w, int h) {
-        dispPic.setPosition(w / 20f, h / 20f);
-        dispPic.setWidth(w / 5f);
-        dispPic.setHeight(h / 5f);
+        Camera camera = vp.getCamera();
+        dispPic.setPosition(camera.getWidth() / 20f, camera.getHeight() / 20f);
+        dispPic.setWidth(camera.getWidth() / 5f);
+        dispPic.setHeight(camera.getHeight() / 5f);
     }
 }

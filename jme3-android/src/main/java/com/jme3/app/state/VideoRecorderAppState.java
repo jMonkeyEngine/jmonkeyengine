@@ -43,13 +43,17 @@ import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.system.JmeSystem;
 import com.jme3.system.Timer;
 import com.jme3.texture.FrameBuffer;
-import com.jme3.texture.Image;
-import com.jme3.util.AndroidScreenshots;
 import com.jme3.util.BufferUtils;
 import java.io.File;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.IntBuffer;
 import java.util.List;
-import java.util.concurrent.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingDeque;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadFactory;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -208,82 +212,136 @@ public class VideoRecorderAppState extends AbstractAppState {
         super.cleanup();
     }
 
-    private class WorkItem {
+    private static final class WorkItem {
+        private ByteBuffer buffer;
+        private Bitmap image;
+        private int[] pixels;
+        private int width;
+        private int height;
 
-        ByteBuffer buffer;
-        Bitmap image;
-        byte[] data;
+        private void prepare(int width, int height, int outputWidth, int outputHeight) {
+            this.width = width;
+            this.height = height;
+            int bytes = Math.multiplyExact(Math.multiplyExact(width, height), Integer.BYTES);
+            if (buffer == null || buffer.capacity() < bytes) {
+                buffer = BufferUtils.createByteBuffer(bytes);
+            }
+            buffer.clear();
+            buffer.limit(bytes);
+            if (image == null) {
+                image = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.RGB_565);
+                pixels = new int[Math.multiplyExact(outputWidth, outputHeight)];
+            }
+        }
 
-        public WorkItem(int width, int height) {
-            image = Bitmap.createBitmap(width, height,
-                    Bitmap.Config.ARGB_8888);
-            buffer = BufferUtils.createByteBuffer(width * height * 4);
+        /**
+         * Flips the OpenGL image and samples it at the fixed AVI resolution.
+         * Reading RGBA as a big-endian integer leaves RGB in the upper 24 bits.
+         */
+        private void convertPixels(int outputWidth, int outputHeight) {
+            buffer.rewind();
+            IntBuffer source = buffer.order(ByteOrder.BIG_ENDIAN).asIntBuffer();
+            double scaleX = (double) width / outputWidth;
+            double scaleY = (double) height / outputHeight;
+            for (int y = 0; y < outputHeight; y++) {
+                int row = (height - 1 - (int) ((y + 0.5) * scaleY)) * width;
+                int offset = y * outputWidth;
+                for (int x = 0; x < outputWidth; x++) {
+                    int rgba = source.get(row + (int) ((x + 0.5) * scaleX));
+                    pixels[offset + x] = 0xff000000 | (rgba >>> 8);
+                }
+            }
+            image.setPixels(pixels, 0, outputWidth, 0, 0, outputWidth, outputHeight);
         }
     }
 
     private class VideoProcessor implements SceneProcessor {
 
-        private Camera camera;
         private int width;
         private int height;
         private RenderManager renderManager;
         private boolean isInitialized = false;
-        private LinkedBlockingQueue<WorkItem> freeItems;
-        private LinkedBlockingQueue<WorkItem> usedItems = new LinkedBlockingQueue<>();
+        private final LinkedBlockingDeque<WorkItem> freeItems = new LinkedBlockingDeque<>();
+        private final LinkedBlockingQueue<WorkItem> usedItems = new LinkedBlockingQueue<>();
         private MjpegFileWriter writer;
-        private boolean fastMode = true;
 
-        public void addImage(Renderer renderer, FrameBuffer out) {
-            if (freeItems == null) {
+        private void addImage(Renderer renderer, FrameBuffer out) {
+            final WorkItem item;
+            try {
+                item = freeItems.take();
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
                 return;
             }
-            try {
-                final WorkItem item = freeItems.take();
-                usedItems.add(item);
-                item.buffer.clear();
-                renderer.readFrameBufferWithFormat(out, item.buffer, Image.Format.BGRA8);
-                executor.submit(new Callable<Void>() {
 
-                    @Override
-                    public Void call() throws Exception {
-                        if (fastMode) {
-                            item.data = item.buffer.array();
-                        } else {
-                            AndroidScreenshots.convertScreenShot(item.buffer, item.image);
-                            item.data = writer.writeImageToBytes(item.image, quality);
-                        }
-                        while (usedItems.peek() != item) {
-                            Thread.sleep(1);
-                        }
-                        writer.addImage(item.data);
-                        usedItems.poll();
-                        freeItems.add(item);
-                        return null;
-                    }
-                });
+            try {
+                // Earlier frames can still be encoding at the previous display scale.
+                renderer.setFrameBuffer(out);
+                FrameBuffer target = out != null ? out : renderer.getCurrentFrameBuffer();
+                int captureWidth = target == null ? width : target.getWidth();
+                int captureHeight = target == null ? height : target.getHeight();
+                item.prepare(captureWidth, captureHeight, writer.width, writer.height);
+                capture(renderer, out, item);
+                usedItems.add(item);
+                executor.execute(() -> encode(item));
+            } catch (RuntimeException | Error failure) {
+                usedItems.remove(item);
+                freeItems.addFirst(item);
+                throw failure;
+            }
+        }
+
+        private void capture(Renderer renderer, FrameBuffer out, WorkItem item) {
+            int w = item.width;
+            int h = item.height;
+            Camera camera = lastViewPort.getCamera();
+            renderer.setViewPort(0, 0, w, h);
+            try {
+                renderer.readFrameBuffer(out, item.buffer);
+            } finally {
+                int x = (int) (camera.getViewPortLeft() * w);
+                int y = (int) (camera.getViewPortBottom() * h);
+                renderer.setViewPort(x, y, (int) (camera.getViewPortRight() * w) - x,
+                        (int) (camera.getViewPortTop() * h) - y);
+            }
+        }
+
+        private void encode(WorkItem item) {
+            try {
+                item.convertPixels(writer.width, writer.height);
+                byte[] data = writer.writeImageToBytes(item.image, quality);
+                while (usedItems.peek() != item) {
+                    Thread.sleep(1);
+                }
+                writer.addImage(data);
             } catch (InterruptedException ex) {
-                Logger.getLogger(VideoRecorderAppState.class.getName()).log(Level.SEVERE, null, ex);
+                Thread.currentThread().interrupt();
+            } catch (Exception ex) {
+                logger.log(Level.SEVERE, "Error encoding video frame", ex);
+            } finally {
+                usedItems.remove(item);
+                // Reuse allocated buffers before allocating one for every CPU.
+                freeItems.addFirst(item);
             }
         }
 
         @Override
         public void initialize(RenderManager rm, ViewPort viewPort) {
             logger.log(Level.INFO, "initialize in VideoProcessor");
-            this.camera = viewPort.getCamera();
-            this.width = camera.getWidth();
-            this.height = camera.getHeight();
+            reshape(viewPort, viewPort.getRenderTargetWidth(), viewPort.getRenderTargetHeight());
             this.renderManager = rm;
-            this.isInitialized = true;
-            if (freeItems == null) {
-                freeItems = new LinkedBlockingQueue<WorkItem>();
+            if (!isInitialized) {
                 for (int i = 0; i < numCpus; i++) {
-                    freeItems.add(new WorkItem(width, height));
+                    freeItems.add(new WorkItem());
                 }
+                isInitialized = true;
             }
         }
 
         @Override
         public void reshape(ViewPort vp, int w, int h) {
+            width = w;
+            height = h;
         }
 
         @Override
@@ -308,12 +366,17 @@ public class VideoRecorderAppState extends AbstractAppState {
 
         @Override
         public void postFrame(FrameBuffer out) {
-            numFrames++;
-            addImage(renderManager.getRenderer(), out);
+            if (writer != null) {
+                numFrames++;
+                addImage(renderManager.getRenderer(), out);
+            }
         }
 
         @Override
         public void cleanup() {
+            if (!isInitialized) {
+                return;
+            }
             logger.log(Level.INFO, "cleanup in VideoProcessor");
             logger.log(Level.INFO, "VideoProcessor numFrames: {0}", numFrames);
             try {
@@ -321,11 +384,15 @@ public class VideoRecorderAppState extends AbstractAppState {
                     Thread.sleep(10);
                 }
                 logger.log(Level.INFO, "finishAVI in VideoProcessor");
-                writer.finishAVI();
+                if (writer != null) {
+                    writer.finishAVI();
+                }
             } catch (Exception ex) {
                 Logger.getLogger(VideoRecorderAppState.class.getName()).log(Level.SEVERE, "Error closing video: {0}", ex);
             }
             writer = null;
+            freeItems.clear();
+            isInitialized = false;
         }
 
         @Override
