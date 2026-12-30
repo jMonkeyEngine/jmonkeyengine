@@ -361,9 +361,10 @@ public class NiftyJmeDisplay implements SceneProcessor {
 
     @Override
     public void reshape(ViewPort vp, int w, int h) {
-        this.w = w;
-        this.h = h;
-        inputSys.setHeight(h);
+        // Layout and pointer events use logical coordinates, even on a HiDPI target.
+        this.w = vp.getCamera().getWidth();
+        this.h = vp.getCamera().getHeight();
+        inputSys.setHeight(this.h);
         nifty.resolutionChanged();
     }
 
@@ -379,10 +380,10 @@ public class NiftyJmeDisplay implements SceneProcessor {
     @Override
     public void postQueue(RenderQueue rq) {
         // render nifty before anything else
-        renderManager.setCamera(vp.getCamera(), true);
+        renderManager.setViewPortCamera(vp, true);
         //nifty.update();
         nifty.render(false);
-        renderManager.setCamera(vp.getCamera(), false);
+        renderManager.setViewPortCamera(vp, false);
     }
 
     @Override
